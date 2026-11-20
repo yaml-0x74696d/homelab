@@ -12,10 +12,10 @@
 
 ## How it works
 
-1. Installs `aide`, adds `/etc/aide/aide.conf.d/98_homelab_excludes` (before Debian's `99_aide_root` catch-all, the first matching rule wins) and runs `--config-check`
+1. Installs `aide`, adds `98_homelab_excludes` to `aide_conf_d` (`/etc/aide/aide.conf.d`, before Debian's `99_aide_root` catch-all, the first matching rule wins) and runs `--config-check`. EL's `/etc/aide.conf` has no conf.d: the role sets `database_in`/`database_out` to the plain `aide_db_path` / `aide_db_new_path` (no gzip), and an `@@x_include` of `/etc/aide.conf.d` goes ahead of EL's own rules. The rule groups Debian defines (`OwnerMode`, `Checksums`, `VarDir`, `VarFile`) are defined in the excludes file on EL
 2. Checks the local database against the recorded hash (`tasks/verify.yml`) before anything else
 3. Installs `/usr/local/sbin/aide-check` with `aide-check.service` and `.timer`
-4. Masks Debian's `dailyaidecheck.timer`. Ours runs at midday and pushes to ntfy instead of sending a mail at night
+4. Debian: masks `dailyaidecheck.timer`. Ours runs at midday and pushes to ntfy instead of sending a mail at night
 5. First run only, last: `aide --init` hashes the whole system (async), so the baseline already contains the files above
 6. Handlers then move `aide.db.new` to `aide.db` and record its SHA256 and the time on the controller (`meta: flush_handlers`, right away)
 
@@ -27,7 +27,7 @@
 - Only the counts leave the host, the changed paths stay local (ntfy.sh is a public relay)
 - Runs with low priority (`Nice=19`, idle I/O class)
 - `Persistent=true` catches up on a missed run after downtime
-- The service needs `dailyaidecheck-buildcache.service`, Debian's LVM rule cache, the same as Debian's own check
+- On Debian the service needs `dailyaidecheck-buildcache.service`, the LVM rule cache, the same as Debian's own check (`aide_check_unit_deps`)
 
 ## Accepting changes
 

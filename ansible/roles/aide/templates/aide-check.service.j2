@@ -1,8 +1,10 @@
 [Unit]
 Description=AIDE integrity check
+{% if aide_check_unit_deps %}
 # debian's lvm rule cache, same as its own daily check
-Requires=dailyaidecheck-buildcache.service
-After=dailyaidecheck-buildcache.service
+Requires={{ aide_check_unit_deps }}
+After={{ aide_check_unit_deps }}
+{% endif %}
 
 [Service]
 Type=oneshot

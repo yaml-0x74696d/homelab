@@ -8,6 +8,11 @@ aide_run_timeout: 3600
 aide_run_poll: 30
 aide_report_lines: 150   # diff lines shown by aide-accept.yml on accept
 
+# the baseline and the one --update writes. the same on both families (el's gz default is switched off)
+aide_db_path: /var/lib/aide/aide.db
+aide_db_new_path: /var/lib/aide/aide.db.new
+# aide_conf, aide_conf_d and the el additions: vars/<os_family>.yml
+
 # accepted db hashes, one <host>.sha256 each. semaphore sets AIDE_CHECKSUM_DIR (its rw volume),
 # on ctl-0 ansible/aide is a symlink into ~/homelab-sync, which syncthing keeps the same as that volume
 aide_checksum_dir: "{{ lookup('ansible.builtin.env', 'AIDE_CHECKSUM_DIR', default=playbook_dir ~ '/../aide') }}"
@@ -21,7 +26,7 @@ aide_excludes_common:
   - "/home/{{ admin_user }}/.ansible"
   - "/home/{{ admin_user }}/.cache"
   - /root/.cache
-  - /var/lib/aide/aide.db.new           # written during --update, gone after the accept
+  - "{{ aide_db_new_path }}"           # written during --update, gone after the accept
   - /var/log
   - /var/lib/rsyslog                    # read position, queue
   - /var/cache/apt
