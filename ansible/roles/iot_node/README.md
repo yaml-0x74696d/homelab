@@ -9,7 +9,7 @@
 
 ## How it works
 
-1. Regulatory domain: `cfg80211 ieee80211_regdom` in `/etc/modprobe.d` for the next boot, `iw reg set` now if it differs. The CT isn't allowed to set it
+1. `iw` from apt (a fresh node may not have it), then the regulatory domain: `cfg80211 ieee80211_regdom` in `/etc/modprobe.d` for the next boot, `iw reg set` now if it differs. The CT isn't allowed to set it
 2. `/usr/local/sbin/iot-wifi-back` (from `files/`) plus `/etc/default/iot-wifi` with the card's name and the pre-start wait
 3. Raw lines in `/etc/pve/lxc/<ct>.conf`, the API can't set them: `lxc.net.9` as `phys` on the card, named `wlan0` in the CT, with `iot_ip`; the script as `lxc.hook.stop` and `lxc.hook.pre-start`
 4. A changed line restarts the CT (`pct shutdown` + `start`, not reboot) and waits for its SSH

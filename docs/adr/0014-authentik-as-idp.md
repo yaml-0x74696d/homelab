@@ -37,7 +37,7 @@ Connecting apps:
 - Containers can't resolve internal names, so apps reach `auth.<domain>` through an `AddHost=` entry pointing at edge ([0032](0032-edge-vm-traefik-adguard-on-nixos.md))
 - Each app's client ID and secret is entered once, through its CLI or as a Podman secret from the vault
 
-- Enforced by: `deploy-authentik.yml` wraps the `podman_app` role; its pre-tasks refuse downgrades against the running image, skipped release series, and pulls while pve-1's thin pool is above `authentik_pool_max_pct` (85 %)
+- Enforced by: `deploy-authentik.yml` wraps the `podman_app` role; its pre-tasks refuse downgrades against the running image, skipped release series, and pulls while the thin pool on pod-1's node (`guest_nodes`) is above `authentik_pool_max_pct` (85 %)
 
 ## Consequences
 

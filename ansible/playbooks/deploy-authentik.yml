@@ -8,7 +8,7 @@
     authentik_user: "{{ podman_svc_prefix }}authentik"
     authentik_user_env:
       XDG_RUNTIME_DIR: "/run/user/{{ apps.authentik.uid }}"
-    authentik_pool_node: pve-1           # thin pool pod-1's disk lives on
+    authentik_pool_node: "{{ guest_nodes['pod-1'] }}"   # node whose thin pool holds pod-1's disk
     authentik_pool_lv: pve/data
     authentik_pool_max_pct: 85           # refuse to pull above this
     authentik_ready_retries: 30
