@@ -7,7 +7,7 @@
 ## Runs on
 
 - pod_vms, podman_hosts, proxmox, lxc_containers (`playbooks/aide.yml`)
-- Only the hosts `roles/reach` found up in its first play. Hosts in `reach_optional_hosts` (the part-time nodes and their guests) may be off, the run still exits 0. Any other host that's down fails it
+- Only the hosts `roles/reach` found up in its first play. A host that's down fails the run
 - The NixOS VMs (netbird, edge) do the same as a Nix module: `nixos/base/aide.nix` + `nixos/aide-accept.sh <host>`
 
 ## How it works

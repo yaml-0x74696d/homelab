@@ -10,7 +10,7 @@ Status: Accepted
 - Alternatives:
   - A Podman app in pod-1 on pve-1 (why not: still no add-ons)
   - HAOS on pve-1 (why not: pve-1 runs full, no headroom left for edge)
-- Why pve-3: room for 3 GB, firmware compiles included. HA being off while pve-3 is off is accepted
+- Why pve-3: room for 3 GB, firmware compiles included. HA being off while pve-3 is down is accepted
 
 ## Decision
 
@@ -29,7 +29,7 @@ Status: Accepted
 - Harder: HA's config isn't in git, a rebuild means a restore
 - Harder: the vzdump job isn't in code, a rebuilt cluster needs it set up again by hand
 - Harder: the trusted proxies change by hand when Traefik moves (edge)
-- Accepted: HA and its automations are off while pve-3 is off
+- Accepted: HA and its automations are off while pve-3 is down
 - Accepted: on the first Saturday of a month the vzdump can overlap the weekly `update.yml` ([0024](0024-ansible-run-os-updates.md)) while it updates pve-3
 
 - Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (OpenTofu), [0013](0013-pbs-file-level-backups.md) (backups), [0024](0024-ansible-run-os-updates.md) (updates), [0028](0028-iot-gateway-lxc.md) (the MQTT broker HA uses)

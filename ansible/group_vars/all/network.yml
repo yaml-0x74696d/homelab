@@ -30,7 +30,7 @@ dns_ip: 192.168.178.53         # service ip, follows whichever host runs dns (ed
 dns_ip_host: edge              # who holds dns_ip (adguard home on edge, adr 0032)
 mqtt_broker_ip: "{{ iot_lan_ip }}"   # lan consumers (ha); sensors use iot_ip
 
-# proxmox node of each guest: tofu places them there, roles/reach lets the guests of part_time_nodes be off
+# proxmox node of each guest, tofu places them there
 guest_nodes:
   edge: pve-1
   pod-1: pve-1
@@ -41,7 +41,6 @@ guest_nodes:
   storage: pve-3
   log: pve-3
   iot: pve-1                   # the node with the wifi card
-part_time_nodes: [pve-3]       # switched off now and then
 
 # proxmox guest ids (tofu creates them with the same ids)
 vmids: { edge: 200, pod1: 201, pod2: 202, pod3: 203, haos: 210, netbird: 250, storage: 300, log: 301, iot: 302 }

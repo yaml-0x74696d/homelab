@@ -7,8 +7,7 @@ Where the hardware is written down, and what to change when a node is replaced, 
 | What | Where |
 |---|---|
 | Node names and IPs | `inventory.yml` (`proxmox`), `group_vars/all/network.yml` (`pveN_ip`) |
-| Which guest runs on which node | `guest_nodes` in `network.yml`, read by OpenTofu and `roles/reach` |
-| Nodes that are off now and then | `part_time_nodes` in `network.yml` (their guests may be down without failing a run) |
+| Which guest runs on which node | `guest_nodes` in `network.yml`, read by OpenTofu |
 | Guest size: cores, RAM, balloon floor, disk | `vms` and `lxcs` in `tofu/locals.tf` |
 | CPU type | `cpu { type = "host" }` in `tofu/vms.tf`: a guest needs the CPU level of the node it runs on ([ADR 0025](adr/0025-debian-guests-until-x86-64-v3.md)) |
 | NIC MACs (they pin the DHCP leases) | `macs` in `private.yml` |
@@ -53,7 +52,7 @@ The new box takes over the old node's name, IP and guests.
 
 1. Move its guests away (above), or retire them
 2. Shut it down, `pvecm delnode <name>` on a remaining node
-3. Remove it from `inventory.yml`, `network.yml` (`pveN_ip`, `part_time_nodes`), `infra_routes` in `apps.yml` (its UI route), and the Homepage node tile in `apps/homepage/services.yaml.j2` (Servers)
+3. Remove it from `inventory.yml`, `network.yml` (`pveN_ip`), `infra_routes` in `apps.yml` (its UI route), and the Homepage node tile in `apps/homepage/services.yaml.j2` (Servers)
 4. Gatus follows the inventory. Prometheus lists the nodes by hand (`pve-hosts` in `apps/prometheus/config/prometheus.yml.j2`). Edit, then `just deploy-app prometheus`, `just deploy-app gatus` and `just deploy-app homepage`
 
 ## Resize a guest

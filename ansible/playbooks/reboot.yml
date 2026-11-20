@@ -2,7 +2,6 @@
 # reboots the hosts that need one: lxcs and pod vms first, then the pve nodes, one host at a time.
 # a host without a due reboot is left alone. stops at the first failure. ctl-1 isn't in it: it runs semaphore,
 # reboot it from the controller (ssh -t ctl-1 sudo reboot). the nixos vms reboot in their own window.
-# hosts in reach_optional_hosts may be off
 - name: Reach
   hosts: lxc_containers:pod_vms:proxmox
   gather_facts: false
