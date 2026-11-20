@@ -1,0 +1,32 @@
+---
+- name: Check the password hash
+  ansible.builtin.assert:
+    that: pve_grub_password_hash is match('^grub\.pbkdf2\.sha512\.[0-9]+\.[0-9A-F]+\.[0-9A-F]+$')
+    fail_msg: "grub_password_hash in the vault is empty or not a grub-mkpasswd-pbkdf2 hash"
+    quiet: true
+  no_log: true
+
+- name: Grub superuser
+  ansible.builtin.template:
+    src: 01_users.j2
+    dest: "{{ pve_grub_users_file }}"
+    owner: root
+    group: root
+    mode: '0700'   # the hash stays root-only (grub.cfg turns 0400 with it)
+  diff: false
+  no_log: true
+  notify: Update grub
+
+# without it every entry asks for the password and the node can't boot alone
+- name: Boot entries unrestricted
+  ansible.builtin.replace:
+    path: "{{ pve_grub_linux_script }}"
+    regexp: '^(CLASS="--class gnu-linux --class gnu --class os)"'
+    replace: '\1 --unrestricted"'
+  notify: Update grub
+
+# stops the play before the handler runs update-grub: a restricted entry waits for a password at boot
+- name: Check the entries are unrestricted
+  ansible.builtin.command: "grep -q -- '--unrestricted' {{ pve_grub_linux_script }}"
+  changed_when: false
+  when: not ansible_check_mode

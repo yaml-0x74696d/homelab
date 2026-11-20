@@ -89,3 +89,6 @@ smb_passwords:
   paperless: "CHANGE_ME"
   immich: "CHANGE_ME"
   archive: "CHANGE_ME"
+
+# pbkdf2 hash of the grub password on the pve nodes (roles/pve_grub): grub-mkpasswd-pbkdf2, the password itself goes into vaultwarden
+grub_password_hash: ""

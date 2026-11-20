@@ -1,0 +1,6 @@
+---
+# grub superuser password on the pve nodes (roles/pve_grub). not in site.yml
+- name: Deploy grub password
+  hosts: proxmox
+  roles:
+    - pve_grub
