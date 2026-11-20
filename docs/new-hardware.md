@@ -383,7 +383,7 @@ The encryption steps are in [bootstrap](bootstrap.md#pve-3-debian-with-luks-prox
    pvesh get /nodes/<node>/qemu/<vmid>/migrate --target <target>   # lists local disks and anything that blocks it; for CT 302: .../lxc/302/migrate
    ```
 
-5. Fresh PBS backups: `ansible pod_vms -b -a 'systemctl start pbs-backup.service'`, then the PBS UI shows today's snapshot per pod. Edge and NetBird have no file backup, so take a dump into PBS first: `vzdump 200 --mode snapshot --storage pbs` (pve-1) or `vzdump 250 --mode snapshot --storage pbs` (pve-2). CT 302 is migrated, not restored, and can be rebuilt from [iot](iot.md#build-the-gateway)
+5. Fresh PBS backups: `ansible pod_vms -b -a 'systemctl start pbs-backup.service'`, then the PBS UI shows today's snapshot per pod. Edge and NetBird have no file backup, so take a dump into PBS first: `vzdump 200 --mode snapshot --storage pbs` (pve-1) or `vzdump 250 --mode snapshot --storage pbs` (pve-2). CT 302 is migrated, not restored: its dump is taken in phase 1 right before the move, only as insurance, and the gateway can also be rebuilt from [iot](iot.md#build-the-gateway)
 6. Back up what the rebuild loses, from the node itself, to another machine (not the node, never git). Take the facts the partitioning is decided from at the same time:
 
    ```bash
@@ -428,7 +428,9 @@ move 201 pve-3 && ssh root@<pve3_ip> qm start 201
 # edge next: LAN DNS is down from the shutdown until it is up on pve-3
 move 200 pve-3 && ssh root@<pve3_ip> qm start 200
 # iot: the stop hook hands the card back to the host, the CT goes to pve-2
-pct shutdown 302 --timeout 60 && [ "$(pct status 302)" = "status: stopped" ] && pct migrate 302 pve-2
+pct shutdown 302 --timeout 60 && [ "$(pct status 302)" = "status: stopped" ] || exit 1
+vzdump 302 --mode stop --storage pbs && pvesm list pbs --vmid 302    # insurance: the new dump has to be listed
+pct migrate 302 pve-2                                                 # the migrate is the way, the dump is only the fallback
 ```
 
 Then the CT starts on pve-2 with the card there. `guest_nodes.iot` stays `pve-1`, so tell the play where the CT is:
@@ -445,7 +447,9 @@ The first play installs `iw`, sets the regulatory domain, the hook and the card'
 pve-2 (CT 302 goes back to pve-1 first, which is rebuilt by now):
 
 ```bash
-pct shutdown 302 --timeout 60 && [ "$(pct status 302)" = "status: stopped" ] && pct migrate 302 pve-1
+pct shutdown 302 --timeout 60 && [ "$(pct status 302)" = "status: stopped" ] || exit 1
+vzdump 302 --mode stop --storage pbs && pvesm list pbs --vmid 302    # insurance: the new dump has to be listed
+pct migrate 302 pve-1
 # on pve-1: the hook and the card's lines come with deploy-iot (the default iot_node is pve-1)
 cd ~/homelab/ansible && ansible-playbook playbooks/deploy-iot.yml --limit pve-1,iot
 # then, if the play did not restart it
