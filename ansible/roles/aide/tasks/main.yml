@@ -1,6 +1,8 @@
 ---
 - name: Load the os family's names
-  ansible.builtin.include_vars: "{{ ansible_facts['os_family'] }}.yml"
+  ansible.builtin.include_vars:
+    file: "{{ ansible_facts['os_family'] }}.yml"
+    name: _aide_os
 
 - name: Install aide
   ansible.builtin.package:
@@ -13,7 +15,7 @@
     state: directory
     mode: '0755'
 
-# el only: db paths, then the include of our excludes ahead of its rules
+# el only: the db paths
 - name: Point aide.conf at our db and excludes
   ansible.builtin.lineinfile:
     path: "{{ aide_conf }}"
@@ -23,6 +25,15 @@
   loop: "{{ aide_conf_lines }}"
   loop_control:
     label: "{{ item.line }}"
+
+# el only: our excludes before its rules. not in aide_conf_lines, which sits in the os dict and can't name aide_conf_d
+- name: Include our excludes
+  ansible.builtin.lineinfile:
+    path: "{{ aide_conf }}"
+    regexp: '^@@x_include {{ aide_conf_d }} '
+    line: '@@x_include {{ aide_conf_d }} ^[a-zA-Z0-9_-]+$'
+    insertafter: '^gzip_dbout='
+  when: ansible_facts['os_family'] == 'RedHat'
 
 # 98: before debian's 99_aide_root catch-all, first matching rule wins
 - name: Exclude churn paths

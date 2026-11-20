@@ -1,0 +1,3 @@
+---
+# from vars/<os_family>.yml, loaded into _cronie_os. the default({}) is for the arg spec check, it runs before the load
+cronie_service: "{{ (_cronie_os | default({})).cronie_service | default('') }}"

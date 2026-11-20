@@ -1,3 +1,9 @@
 ---
 # chrony_servers, chrony_makestep_*: group_vars/all/base.yml (shared with nixos/base)
-# chrony_service, chrony_conf and the paths in it: vars/<os_family>.yml
+# from vars/<os_family>.yml, loaded into _chrony_os. the default({}) is for the arg spec check, it runs before the load
+chrony_service: "{{ (_chrony_os | default({})).chrony_service | default('') }}"
+chrony_conf: "{{ (_chrony_os | default({})).chrony_conf | default('') }}"
+chrony_keyfile: "{{ (_chrony_os | default({})).chrony_keyfile | default('') }}"
+chrony_sourcedir: "{{ (_chrony_os | default({})).chrony_sourcedir | default('') }}"
+chrony_confdir: "{{ (_chrony_os | default({})).chrony_confdir | default('') }}"
+chrony_driftfile: "{{ (_chrony_os | default({})).chrony_driftfile | default('') }}"

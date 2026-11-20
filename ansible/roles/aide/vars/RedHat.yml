@@ -4,13 +4,12 @@ aide_conf_d: /etc/aide.conf.d
 aide_check_unit_deps: ""
 aide_mask_debian_timer: false
 
-# el's aide.conf has no conf.d: point the db at our paths, then read ours before its rules
+# el's aide.conf has no conf.d: point the db at our paths (the include of our dir is its own task)
 aide_conf_lines:
   - { regexp: '^database_in=', line: 'database_in=file:{{ aide_db_path }}' }
   - { regexp: '^database_out=', line: 'database_out=file:{{ aide_db_new_path }}' }
   - { regexp: '^database_new=', line: 'database_new=file:{{ aide_db_new_path }}' }
   - { regexp: '^gzip_dbout=', line: 'gzip_dbout=no' }
-  - { regexp: '^@@x_include {{ aide_conf_d }} ', line: '@@x_include {{ aide_conf_d }} ^[a-zA-Z0-9_-]+$', insertafter: '^gzip_dbout=' }
 
 # the groups debian's rules define and our excludes use
 aide_extra_groups:

@@ -1,6 +1,8 @@
 ---
 - name: Load the os family's names
-  ansible.builtin.include_vars: "{{ ansible_facts['os_family'] }}.yml"
+  ansible.builtin.include_vars:
+    file: "{{ ansible_facts['os_family'] }}.yml"
+    name: _cronie_os
 
 - name: Refresh the apt cache
   ansible.builtin.apt:

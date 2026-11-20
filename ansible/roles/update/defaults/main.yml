@@ -1,7 +1,8 @@
 ---
 update_cache_valid_time: 3600   # seconds
 
-# update_conffile_patterns: vars/<os_family>.yml
+# from vars/<os_family>.yml, loaded into _update_os. the default({}) is for the arg spec check, it runs before the load
+update_conffile_patterns: "{{ (_update_os | default({})).update_conffile_patterns | default([]) }}"
 update_conffile_dirs: [/etc]
 
 # lxcs share the node's kernel, so needrestart's kernel check means nothing there
