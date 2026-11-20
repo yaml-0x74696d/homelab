@@ -52,6 +52,7 @@ What each host backs up (`pbs_jobs` and `pbs_exclude` in `host_vars/pod-{1,2,3}.
 
 - Accepted: `media` on the pool disk is not backed up. The other pool shares are, from the storage CT
 - Accepted: the Prometheus TSDB is skipped. It's bulky, and losing old metrics is fine
+- Accepted: one token for every host on purpose, so any pod can be restored anywhere. Any host with `/etc/pbs.env` can read every group, the pool shares from the storage CT included ([0043](0043-pool-on-one-disk-pbs-on-the-pool-disk.md))
 - Accepted: the token can add backups and restore the backups it owns, but not prune or delete. pod-1/2/3 share it, so each can read the others' backups. Pruning and garbage collection are set by hand on the server
 
 - Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (rebuild from code), [0043](0043-pool-on-one-disk-pbs-on-the-pool-disk.md) (pool backup), [0044](0044-second-backup-copy-on-a-mirrored-usb-bay.md) (second copy), [0005](0005-prevent-destroy-on-stateful-vms.md) (recovery path), [0019](0019-ntfy-single-alert-channel.md) (alerts), [0030](0030-haos-vm-on-pve-3.md) (HAOS vzdump), [0037](0037-actual-budget-on-pod-2.md) (Actual's sync log), [0038](0038-linkding-memos-excalidraw-on-pod-3.md) (linkding, Memos)
