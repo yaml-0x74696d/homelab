@@ -400,6 +400,8 @@ apps:
         vault: mullvad_wireguard_private_key
       - name: searxng-mullvad-address
         vault: mullvad_wireguard_address
+      - name: searxng-vpn-control
+        template: vpn-control.json.j2   # gluetun control server key, nothing uses it
     dirs:
       - path: valkey   # the limiter's counters, kept across restarts
         owner: 999   # valkey in the alpine image
