@@ -48,6 +48,12 @@ variable "debian_image_url" {
   description = "debian cloud image (qcow2)"
 }
 
+variable "rhel_image" {
+  type        = string
+  default     = "local:import/rhel-10.qcow2"
+  description = "rhel 10 kvm guest image (qcow2) on pve-3 for the vms with image = \"rhel\", uploaded by hand, see README. only read when the disk is created"
+}
+
 variable "lxc_template" {
   type        = string
   default     = "local:vztmpl/debian-13-standard_13.6-1_amd64.tar.zst"

@@ -57,7 +57,7 @@ resource "proxmox_virtual_environment_vm" "pod" {
 
   disk {
     datastore_id = local.datastore[each.value.node]
-    import_from  = proxmox_download_file.debian[each.value.node].id
+    import_from  = each.value.image == "rhel" ? var.rhel_image : proxmox_download_file.debian[each.value.node].id
     interface    = "scsi0"
     size         = each.value.disk
     iothread     = true
