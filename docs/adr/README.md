@@ -57,3 +57,4 @@ Format: status, context, decision, consequences.
 - [44. Second backup copy on a mirrored USB bay](0044-second-backup-copy-on-a-mirrored-usb-bay.md)
 - [45. Full-disk encryption with TPM2 and Secure Boot](0045-full-disk-encryption-with-tpm2-and-secure-boot.md)
 - [46. pod-3 on Rocky Linux 10, the other guests stay Debian](0046-pod-3-on-rocky-linux-10.md)
+- [47. SearXNG egress through Mullvad](0047-searxng-egress-through-mullvad.md)
