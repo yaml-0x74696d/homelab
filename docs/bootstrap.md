@@ -54,7 +54,7 @@ Syncthing and the offsite copy, **(hand)** once ctl-1 exists (step 5), all steps
 
 ## 1. Proxmox nodes
 
-**(hand)** Install PVE from the ISO on pve-1 and pve-2, each on its IP from `network.yml`. pve-3 is installed encrypted, Debian first and Proxmox on top ([below](#pve-3-debian-with-luks-proxmox-on-top), [ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). Then:
+**(hand)** Install each node encrypted, Debian first and Proxmox on top, on its IP from `network.yml` ([below](#pve-3-debian-with-luks-proxmox-on-top), [ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). Then:
 
 ```bash
 # pve-1

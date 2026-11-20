@@ -152,7 +152,7 @@ In transit:
 At rest:
 - The vault is encrypted with Ansible Vault, the controller's private folder sits on encrypted secure storage
 - Semaphore encrypts its key store (`semaphore_key_encryption`)
-- pve-3 is encrypted: LUKS on every disk, unlocked by the TPM while Secure Boot is on ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). The other nodes and the guest disks are not encrypted at rest
+- The three Proxmox nodes are encrypted: LUKS on every disk, unlocked by the TPM while Secure Boot is on ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). ctl-1 has no TPM and the guest disks are not encrypted at rest
 
 ## Supply chain and change control
 

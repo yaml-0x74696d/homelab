@@ -22,8 +22,8 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 
 | Node | Box | RAM | Role |
 |---|---|---|---|
-| pve-1 | Small form factor PC | 8 GB | Running the edge VM, its WiFi card is the IoT AP (in CT 302) |
-| pve-2 | Small form factor PC | 8 GB | Running the NetBird VM and routing peer |
+| pve-1 | Small form factor PC, encrypted | 8 GB | Running the edge VM, its WiFi card is the IoT AP (in CT 302) |
+| pve-2 | Small form factor PC, encrypted | 8 GB | Running the NetBird VM and routing peer |
 | pve-3 | Small form factor PC, NVMe + SATA SSD + 1 HDD inside, 2-disk USB bay, always on, encrypted | 64 GB | 3 TB pool disk and PBS datastore, ZFS mirror in the bay (second backup copy, rarely used media) |
 | ctl-1 | Single-board computer (arm64), SD card | little | Not in the cluster: Semaphore, always on, .100 |
 
