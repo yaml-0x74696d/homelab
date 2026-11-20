@@ -17,6 +17,9 @@ model {
     description "TLS certificates"
     style { icon tech:letsencrypt }
   }
+  mullvad = external "Mullvad" {
+    description "VPN provider, SearXNG's only way out"
+  }
   ntfy = external "ntfy.sh" {
     description "Push alerts to the phone"
   }
@@ -91,7 +94,9 @@ model {
     searxng = app "SearXNG" {
       web = container "SearXNG" { technology "metasearch" }
       valkey = cache "SearXNG Valkey"
+      vpn = container "SearXNG VPN" { technology "gluetun, wireguard" }
       web -> valkey
+      web -> vpn
     }
     homepage = ui "Homepage" { technology "dashboard" }
     pdfcraft = ui "PDFCraft" { technology "pdf tools, wasm" }
@@ -282,6 +287,7 @@ model {
   remote.netbird -> cloudflare "ACME DNS-01"
   remote.router-peer -[wg]-> remote.netbird.signal "registers"
   router -> remote.netbird "forwards 443, STUN + the TURN relay range"
+  apps.searxng.vpn -[wg]-> mullvad "all search traffic"
 
   // sso
   apps.vaultwarden -[oidc]-> identity.authentik.server "login"
