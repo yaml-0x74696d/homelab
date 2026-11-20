@@ -59,8 +59,9 @@ Syncthing and the offsite copy, **(hand)** once ctl-1 exists (step 5), all steps
 ```bash
 # pve-1
 pvecm create homelab
-# pve-2, pve-3
-pvecm add <pve1_ip>
+# pve-2, pve-3: root@pam has 2FA, so the join goes over ssh. First the new node's root key (ssh-keygen -N '')
+# into the cluster's keys on pve-1: echo '<public key>' >> /etc/pve/priv/authorized_keys
+pvecm add <pve1_ip> --use_ssh
 
 # any node: the token for OpenTofu, its secret goes into terraform.tfvars
 pveum user token add root@pam terraform --privsep 0
@@ -124,7 +125,7 @@ unset T B H
 
 ### pve-3: Debian with LUKS, Proxmox on top
 
-The disks are encrypted and unlock through the TPM while Secure Boot is on ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). The PVE ISO has no LUKS option, so Debian 13 goes on first and Proxmox VE on top (the official "Install Proxmox VE on Debian 13" path). The passphrase and every LUKS header backup go into secure storage, never git.
+The disks are encrypted and unlock through the TPM while Secure Boot is on ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). The PVE ISO has no LUKS option, so Debian 13 goes on first and Proxmox VE on top (the official "Install Proxmox VE on Debian 13" path). The passphrase and every LUKS header backup go into secure storage, never git. The order matters: dracut before the Proxmox kernel, Proxmox before ZFS, Secure Boot on before the first TPM enrollment.
 
 **(hand)** Checks from a live USB before anything is installed:
 
@@ -136,52 +137,36 @@ cat /sys/class/tpm/tpm0/tpm_version_major                      # 2, so the TPM i
 smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd; the hdds get a long test later
 ```
 
-- BIOS: AHCI, VT-x and VT-d on, TPM on, power recovery "on" (the node is always on). Secure Boot and the BIOS password come last, once everything boots
+- BIOS: AHCI, VT-x and VT-d on, TPM on, power recovery "on" (the node is always on). Secure Boot and the BIOS password come at step 7, once everything boots
 
-**(hand)** Install. On a swap, the new box is built next to the running old pve-3: only the NVMe and the SSD are in it, it gets a temporary IP (`<temp ip>`) and doesn't join the cluster yet. The SSD is the new SATA SSD (the old one stays in the old box). Steps 5 (hard disks), 7, 8 and 12 then happen at the cutover ([new-hardware](new-hardware.md#replace-pve-3-the-swap)):
+**(hand)** Install. On a swap, the new box is built next to the running old pve-3: only the NVMe and the SSD are in it, it gets a temporary IP (`<temp ip>`) and doesn't join the cluster yet. The SSD is the new SATA SSD (the old one stays in the old box). Steps 10 (hard disks) and 12 then happen at the cutover ([new-hardware](new-hardware.md#replace-pve-3-the-swap)). Disks are always named by `/dev/disk/by-id/...` with the serial checked (`lsblk -o NAME,SIZE,SERIAL`), the `sdX` names move, especially with the USB bay:
 
 1. Debian 13 installer, guided "encrypted LVM" on the NVMe: root and swap inside the LUKS volume, the EFI partition and `/boot` outside. Hostname `pve-3`
 2. `/etc/hosts`: `pve-3` has to resolve to its LAN IP (`pve3_ip`), not 127.0.1.1
 3. `/etc/network/interfaces`: the bridge `vmbr0` (`lan_bridge`) on the NIC, address `pve3_ip` (`<temp ip>` while the old box runs), gateway `gateway_ip`
 4. SSH host keys, on a replaced node: the old `ssh_host_*` files back into `/etc/ssh`, `systemctl restart ssh`
-5. The other disks, one LUKS volume per partition (use `/dev/disk/by-id/...`, the `sdX` names move):
+5. dracut builds the initramfs from here on. initramfs-tools doesn't hand `tpm2-device` to the root volume, dracut does it with systemd-cryptsetup:
 
    ```bash
-   apt install cryptsetup systemd-cryptsetup tpm2-tools
-   cryptsetup luksFormat --type luks2 <ssd partition>
-   cryptsetup luksFormat --type luks2 <pool disk partition>
-   cryptsetup luksFormat --type luks2 <bay disk 1 partition>
-   cryptsetup luksFormat --type luks2 <bay disk 2 partition>
+   apt -s install dracut | grep -i '^Remv'                       # may remove initramfs-tools only, never proxmox-*
+   apt install dracut cryptsetup systemd-cryptsetup tpm2-tools
+   printf 'add_dracutmodules+=" systemd crypt tpm2-tss "\ninstall_optional_items+=" /etc/crypttab "\n' > /etc/dracut.conf.d/10-tpm2.conf
    ```
 
-   `/etc/crypttab`, one line each. `nofail` keeps a missing disk from stopping the boot, the timeout caps the wait:
+   `/etc/crypttab` for the NVMe root, `tpm2-device=auto` goes on every line, this one too (the key is enrolled at step 9, until then it asks for the passphrase):
 
    ```
-   ssd       UUID=<luks uuid>  none  luks,discard,tpm2-device=auto
-   pool      UUID=<luks uuid>  none  luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
-   bay-a     UUID=<luks uuid>  none  luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
-   bay-b     UUID=<luks uuid>  none  luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
+   nvme-crypt  UUID=<luks uuid>  none  luks,discard,tpm2-device=auto
    ```
-
-6. The SSD becomes the cluster's `local-lvm` (the shared `storage.cfg` expects volume group `pve`, thin pool `data`):
 
    ```bash
-   cryptsetup open <ssd partition> ssd
-   pvcreate /dev/mapper/ssd && vgcreate pve /dev/mapper/ssd
-   lvcreate -l 95%FREE -T pve/data      # on a swap: -L <size> instead, ~320 GB stay free for the temporary volume
+   dracut --force --regenerate-all
+   lsinitrd /boot/initrd.img-$(uname -r) | grep -E 'tpm2|libtss2|systemd-cryptsetup'   # the TPM libraries and the unlock are in the image
+   lsinitrd -f etc/crypttab /boot/initrd.img-$(uname -r) | grep tpm2-device           # and the crypttab line
+   reboot                                                                              # still unlocks with the passphrase
    ```
 
-7. The pool disk: `cryptsetup open <pool disk partition> pool && mkfs.ext4 -L pool /dev/mapper/pool`, then `blkid -s UUID -o value /dev/mapper/pool` is `storage_pool_uuid`. `roles/pool` mounts it
-8. The bay mirror, then its datasets (`ashift=12`: 4K sectors, `autoexpand=on`: the mirror grows when both disks are replaced by bigger ones):
-
-   ```bash
-   cryptsetup open <bay disk 1 partition> bay-a && cryptsetup open <bay disk 2 partition> bay-b
-   zpool create -o ashift=12 -o autoexpand=on -O compression=lz4 -O mountpoint=none bay mirror /dev/mapper/bay-a /dev/mapper/bay-b
-   zfs create -o mountpoint=<storage_bay_host> bay/shares
-   zfs create -o mountpoint=<pbs_bay_datastore_path> bay/pbs
-   ```
-
-9. Proxmox VE on top, with the same repo and major version as pve-1 (`pveversion -v` there):
+6. Proxmox VE on top, with the same repo and major version as pve-1 (`pveversion -v` there):
 
    ```bash
    # the pve repo and key as on pve-1, then
@@ -191,22 +176,91 @@ smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd
    apt install proxmox-ve postfix open-iscsi chrony && reboot
    ```
 
-10. TPM2 unlock, every LUKS volume (it asks for the passphrase once per volume). The passphrase slot stays as the fallback:
+7. Secure Boot, before any TPM key exists. The TPM key is sealed to the Secure Boot state (PCR 7), enrolled earlier it would be sealed to the wrong one:
 
-    ```bash
-    for d in <nvme luks partition> <ssd partition> <pool disk partition> <bay disk 1 partition> <bay disk 2 partition>; do
-      systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 "$d"
-      cryptsetup luksHeaderBackup "$d" --header-backup-file "luks-header-$(basename "$d").img"   # into secure storage
-    done
-    update-initramfs -u -k all
+   ```bash
+   apt install proxmox-secure-boot-support      # signed shim, grub and Proxmox kernel
+   apt-mark manual proxmox-secure-boot-support
+   apt list --installed 'proxmox-kernel-*signed*' 2>/dev/null | grep -c signed          # at least 1
+   ```
+
+   Then in the BIOS: Secure Boot on (standard keys) and the BIOS password. Boot and check:
+
+   ```bash
+   mokutil --sb-state                           # SecureBoot enabled
+   dpkg -s proxmox-secure-boot-support | grep -i '^Status'
+   ```
+
+   - **Pin check:** `dpkg -s proxmox-secure-boot-support` after every `apt full-upgrade`, before the reboot. An upgrade has removed the package once, and the node then failed to boot with Secure Boot on (0x1a)
+8. The SSD becomes the cluster's `local-lvm` (the shared `storage.cfg` expects volume group `pve`, thin pool `data`):
+
+   ```bash
+   S=/dev/disk/by-id/<ssd id>                    # serial checked against lsblk
+   cryptsetup luksFormat --type luks2 "${S}-part1"    # one partition on the disk first
+   cryptsetup open "${S}-part1" ssd
+   pvcreate /dev/mapper/ssd && vgcreate pve /dev/mapper/ssd
+   lvcreate -l 95%FREE -T pve/data      # on a swap: -L <size> instead, the rest stays free for the temporary volume
+   ```
+
+   `/etc/crypttab`, `discard` for the SSD:
+
+   ```
+   ssd  UUID=<luks uuid>  none  luks,discard,tpm2-device=auto
+   ```
+
+9. TPM2 unlock for every LUKS volume present (it asks for the passphrase once per volume). The passphrase slot stays as the fallback. The header backups go to `/run` (RAM), off the box, then they are deleted:
+
+   ```bash
+   for d in <nvme luks partition> "${S}-part1"; do
+     systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 "$d"
+     cryptsetup luksHeaderBackup "$d" --header-backup-file "/run/luks-header-$(basename "$d").img"
+   done
+   dracut --force --regenerate-all
+   lsinitrd /boot/initrd.img-$(uname -r) | grep -E 'tpm2|libtss2|systemd-cryptsetup'
+   scp /run/luks-header-*.img <secure storage>: && shred -u /run/luks-header-*.img
+   reboot                                       # no passphrase prompt
+   ```
+
+10. The hard disks (at the cutover on a swap, [new-hardware](new-hardware.md#replace-pve-3-the-swap)): the pool disk and the bay disks, one LUKS volume each, `crypttab` line with `tpm2-device=auto` and `nofail` (a missing disk doesn't stop the boot), the timeout caps the wait, then `systemd-cryptenroll` as in step 9:
+
+    ```
+    pool   UUID=<luks uuid>  none  luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
+    bay-a  UUID=<luks uuid>  none  luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
+    bay-b  UUID=<luks uuid>  none  luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
     ```
 
-11. Secure Boot on and a BIOS password, then reboot: the disks must unlock without a prompt
-12. `pvecm add <pve1_ip>` ([step 1](#1-proxmox-nodes))
+    ```bash
+    P=/dev/disk/by-id/<pool disk id>-part1
+    cryptsetup luksFormat --type luks2 "$P" && cryptsetup open "$P" pool
+    mkfs.ext4 -L pool /dev/mapper/pool && blkid -s UUID -o value /dev/mapper/pool     # = storage_pool_uuid
+    ```
 
-- **Check:** the initramfs-tools unlock may not carry the TPM key. If it still asks for the passphrase, switch the initramfs to dracut (`apt install dracut`, it ships systemd-cryptsetup) and run `update-initramfs -u -k all` again
-- **Check:** the Proxmox kernel under Secure Boot on a Debian base (`proxmox-secure-boot-support`, PVE docs "Secure Boot"). The PCR 7 binding only works once the node boots with Secure Boot on
-- A changed Secure Boot state or a BIOS reset breaks the TPM unlock: type the passphrase once, then `systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 <dev>`
+    The bay mirror comes last, after Proxmox is installed (step 6): ZFS is part of the Proxmox kernel, not of Debian. `ashift=12`: 4K sectors, `autoexpand=on`: the mirror grows when both disks are replaced by bigger ones:
+
+    ```bash
+    cryptsetup open /dev/disk/by-id/<bay disk 1 id>-part1 bay-a && cryptsetup open /dev/disk/by-id/<bay disk 2 id>-part1 bay-b
+    zpool create -o ashift=12 -o autoexpand=on -O compression=lz4 -O mountpoint=none bay mirror /dev/mapper/bay-a /dev/mapper/bay-b
+    zfs create -o mountpoint=<storage_bay_host> bay/shares
+    zfs create -o mountpoint=<pbs_bay_datastore_path> bay/pbs
+    ```
+
+11. The GRUB password, from ctl-0 (the hash is `grub_password_hash` in the vault, the password in Vaultwarden): `ansible-playbook playbooks/deploy-pve-grub.yml -l pve-3 --check --diff`, then without `--check`. It doesn't change PCR 7. The node still boots alone, a boot line can't be edited without the password
+12. Join the cluster. `root@pam` has 2FA, so the join goes over SSH. First the new node's root key into the cluster's keys, on pve-1:
+
+    ```bash
+    # new node: a key if there is none, and the pve-1 host key accepted
+    test -f /root/.ssh/id_ed25519 || ssh-keygen -q -t ed25519 -N '' -f /root/.ssh/id_ed25519
+    ssh-keyscan -H <pve1_ip> >> /root/.ssh/known_hosts
+    cat /root/.ssh/id_ed25519.pub                # paste it on pve-1 below
+    # pve-1
+    echo '<public key>' >> /etc/pve/priv/authorized_keys
+    # new node
+    pvecm add <pve1_ip> --use_ssh
+    ```
+
+- A changed Secure Boot state or a BIOS reset breaks the TPM unlock: type the passphrase once, then `systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 <dev>` for every volume
+- A shim, SBAT, dbx or firmware update changes PCR 7 too: reboot it while someone is there, and enroll again if it asks for the passphrase
+- If the TPM refuses to unlock after a reboot, someone goes to the box and types the passphrase, there is no remote unlock
 
 ## 2. Guests (OpenTofu)
 
