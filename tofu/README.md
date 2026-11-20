@@ -1,7 +1,7 @@
 # tofu
 
 - OpenTofu builds the pod VMs, the NetBird VM, the edge VM, the Home Assistant OS VM, the storage, log and IoT gateway LXCs with the `bpg/proxmox` provider
-- The Debian guests are created from a Debian cloud image, HAOS from its own image (step 3b)
+- The Debian guests are created from a Debian cloud image, HAOS from its own image (step 3b), pod-3 from the RHEL image (step 3c)
 - cloud-init sets the IP, the admin user and the SSH key on the Debian guests
 - IPs, VMIDs, the admin user, the SSH key path and the pool paths come from `../ansible/group_vars/all/` (read in `locals.tf`), so OpenTofu and Ansible can't drift apart
 - Guest sizes are in the `vms` / `lxcs` maps in `locals.tf`, nodes come from `guest_nodes` in `network.yml`, MACs from `macs` in `private.yml`
@@ -42,6 +42,21 @@ wget -qO- https://github.com/home-assistant/operating-system/releases/download/$
 
 - Only read when the disk is created, HAOS updates itself after that
 - The router pins `haos_ip` to `macs.haos` (DHCP reservation), HAOS has no cloud-init
+
+## 3c. RHEL image (once, on pve-3)
+
+pod-3 runs RHEL 10 ([ADR 0046](../docs/adr/0046-pod-3-on-rhel-10.md)), its disk is imported from `rhel_image`. AlmaLinux 10 GenericCloud works the same, name the file the same.
+
+- Download the "KVM Guest Image" (qcow2) of RHEL 10 from the Red Hat customer portal (the developer subscription is enough) and check its sha256 against the portal
+- Upload it by hand into the import dir of pve-3:
+
+```bash
+scp rhel-10-x86_64-kvm.qcow2 root@<pve-3>:/var/lib/vz/import/rhel-10.qcow2
+```
+
+- If the file name differs, set `rhel_image` (`local:import/<name>`)
+- Only read when the disk is created. The VM keeps its disk after that (`ignore_changes` on `import_from`), so a newer image never touches it
+- The vms with `image = "rhel"` in `locals.tf` use it, the others take the Debian cloud image
 
 ## 4. Apply
 
