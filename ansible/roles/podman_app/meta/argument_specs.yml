@@ -138,3 +138,12 @@ argument_specs:
         description: >-
           Root of the private config overlay. Default `$HOMELAB_PRIVATE_DIR`, else `private_dir`. Semaphore
           sets the env var to its mount of ctl-1's copy (roles/ctl_base). empty = none
+      podman_app_cifs_vers:
+        type: str
+        description: SMB dialect of the pool mounts
+      podman_app_cifs_seal:
+        type: bool
+        description: Add seal to the mount options (SMB3 encryption)
+      podman_app_cifs_creds_dir:
+        type: str
+        description: Folder of the root-only <share>.creds files

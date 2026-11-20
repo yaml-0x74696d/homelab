@@ -10,6 +10,7 @@
   register: pool_mounted
   changed_when: false
   failed_when: false
+  check_mode: false   # read-only probe, must run in --check too
 
 # unmounted, the folder stays root-only: the CT's root can't write to the bare mountpoint
 - name: Root-owned pool mountpoint
@@ -39,6 +40,7 @@
 - name: Check the bay mount
   ansible.builtin.command: "mountpoint -q {{ storage_bay_host }}"
   changed_when: false
+  check_mode: false
   when: samba_shares | selectattr('disk', 'defined') | selectattr('disk', 'eq', 'bay') | list | length > 0
 
 # the bay is a zfs dataset mounted by zfs, not by this role (docs/bootstrap.md)

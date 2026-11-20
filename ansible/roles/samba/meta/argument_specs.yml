@@ -23,7 +23,7 @@ argument_specs:
         description: Oldest SMB version allowed
       samba_smb_encrypt:
         type: str
-        choices: [off, desired, required]
+        choices: ["off", desired, required]
         description: smb encrypt, desired = encrypted when the client can
       samba_max_log_size:
         type: int
