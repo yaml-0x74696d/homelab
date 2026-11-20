@@ -222,7 +222,7 @@ PBS backs up the app data. The VMs themselves are rebuilt from code.
 Where backups go:
 - PBS runs on the pve-3 host
 - Datastore 1 (`homelab`) is a folder on the pool disk (`pbs_datastore_path`)
-- Datastore 2 is a dataset on the bay mirror (`pbs_bay_datastore_path`). A local sync job copies datastore 1 into it, verified snapshots only, and a weekly verify job runs on datastore 1. A PBS webhook sends a Gatus heartbeat after the sync
+- Datastore 2 is a dataset on the bay mirror (`pbs_bay_datastore_path`). A local sync job copies datastore 1 into it, verified snapshots only. Datastore 1 verifies every snapshot on upload (`verify-new`), so the copy doesn't lag, and a weekly verify job re-checks the old ones. PBS webhooks send a Gatus heartbeat after a good sync and after a good verify, and a failed verify pushes a failure
 
 How a backup runs:
 - Every pod VM has the PBS client (`roles/pbs`), started by a timer every evening at 20:00
