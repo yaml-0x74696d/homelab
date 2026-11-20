@@ -52,7 +52,7 @@ roles/podman_app/
 ```
 
 - Defaults point at group_vars (`mosquitto_port: "{{ mqtt_port }}"`): the value is kept in one place, the role stays reusable
-- `vars/` isn't used: too strong to be overridden
+- `vars/<os_family>.yml` only holds package and unit names that differ between Debian and RHEL, loaded with `include_vars`. Everything someone may want to turn stays in `defaults/`
 
 Every `README.md` has the same headings, in this order:
 
