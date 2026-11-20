@@ -51,6 +51,10 @@ homepage_ha_token: "CHANGE_ME"   # ha long-lived token, the haos tile reads syst
 pbs_token_secret: "CHANGE_ME"
 pbs_fingerprint: "CHANGE_ME"
 
+# rhel subscription of pod-3 (roles/vm_base, rhc connect). organization id + activation key from console.redhat.com
+rhsm_org_id: ""
+rhsm_activation_key: ""
+
 vault_netbird_setup_key: "CHANGE_ME"
 
 # nixos vms' /var/lib/secrets (playbooks/nixos-secrets.yml). cloudflare.env takes cf_token, aide's ntfy.env ntfy_url/ntfy_token
