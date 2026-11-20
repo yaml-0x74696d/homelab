@@ -1,9 +1,8 @@
 ---
 update_cache_valid_time: 3600   # seconds
 
-# leftovers from force-confold: the package's new version of a config we changed
+# update_conffile_patterns: vars/<os_family>.yml
 update_conffile_dirs: [/etc]
-update_conffile_patterns: ["*.dpkg-dist", "*.dpkg-new", "*.ucf-dist"]
 
 # lxcs share the node's kernel, so needrestart's kernel check means nothing there
 update_check_kernel: true

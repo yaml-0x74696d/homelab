@@ -1,0 +1,2 @@
+---
+update_conffile_patterns: ["*.rpmnew", "*.rpmsave"]
