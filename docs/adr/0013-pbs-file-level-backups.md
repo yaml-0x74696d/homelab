@@ -18,7 +18,7 @@ Status: Accepted
 ## Decision
 
 The setup:
-- `proxmox-backup-client` on every pod VM and in the storage CT (`roles/pbs`, `deploy-pbs.yml`), not vzdump. The storage CT pushes the pool shares except `media`. On pod-3 (RHEL) the client comes differently ([0046](0046-pod-3-on-rhel-10.md))
+- `proxmox-backup-client` on every pod VM and in the storage CT (`roles/pbs`, `deploy-pbs.yml`), not vzdump. The storage CT pushes the pool shares except `media`. On pod-3 (RHEL) the client runs in a container, because Proxmox ships no rpm ([0046](0046-pod-3-on-rhel-10.md))
 - PBS runs as a host package on pve-3, with the datastore `homelab` at `pbs_datastore_path` on the pool disk. A local sync job copies it to a second datastore on the bay mirror ([0044](0044-second-backup-copy-on-a-mirrored-usb-bay.md))
 - The client logs in with the token `backup@pbs!client`, which has the `DatastoreBackup` role on `/datastore/homelab` only
 - Retention is set in the PBS UI: garbage collection daily, keep 7 daily / 4 weekly / 3 monthly
