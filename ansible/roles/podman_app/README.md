@@ -14,7 +14,7 @@
 
 ## How it works
 
-1. Checks the entry: `runtime: podman`, `state: present`, the right host (a `hosts:` entry: no port, routes, tiles or sources), unique container names, one named like the app and the rest `<name>-<role>`, `after`/`cifs` only naming what the entry has, `user` on every container with `container_uid`, a password per CIFS user, one source per secret, a template per container (+ `<name>.pod.j2` for a pod), known `allow_from` names (single-host apps only)
+1. Checks the entry: `runtime: podman`, `state: present`, the right host (a `hosts:` entry: no port, routes, tiles or sources), unique container names, one named like the app and the rest `<name>-<role>`, `after`/`binds_to`/`cifs` only naming what the entry has, `user` on every container with `container_uid`, a password per CIFS user, one source per secret, a template per container (+ `<name>.pod.j2` for a pod), known `allow_from` names (single-host apps only)
 2. Writes `svc-<name>:<uid*65536>:65536` to `/etc/subuid` and `/etc/subgid` before creating the user, so useradd doesn't add a second range. Then checks there's exactly one line each
 3. Creates group + user `svc-<name>` with the map's `uid`: locked password, `nologin`, member of `svc-apps` (may read the ntfy env file) and of each `devices` entry's group on the host (`render` for `/dev/dri/renderD128`, never `root`)
 4. Linger, then starts `user@<uid>.service`. A range change on an existing user runs `podman system migrate`
@@ -22,7 +22,7 @@
 6. Pool shares (`cifs`): `cifs-utils`, `/etc/cifs/<share>.creds` (root, `0600`, password from `smb_passwords`), an fstab line at `cifs_mount_root/<path>` with `uid`/`gid` = `svc-<name>`, `seal`, `nofail` and `x-systemd.automount` (EL: plus `context=`, see below), then the automount unit started. A changed line unmounts the share so the next access mounts the new options, and restarts the app
 7. Unit files for each container:
    - `container.d/10-homelab.conf`: house rules (`Notify=healthy`, `HealthOnFailure=kill`, restart with backoff, start timeout, `WantedBy=default.target`)
-   - `<container>.container.d/50-map.conf`: what the map says (image + tag, `AutoUpdate=registry` unless `auto_update: false`, `Pod=` or `UserNS=keep-id`, `User=`, `StopTimeout=`, `Notify=false` + `HealthOnFailure=none` for `healthcheck: false`, `NoNewPrivileges=`, caps, `ReadOnly=`, `AddDevice=` + `GroupAdd=keep-groups`, `Requires=` + `After=` for `after`, the mount gate for `cifs`)
+   - `<container>.container.d/50-map.conf`: what the map says (image + tag, `AutoUpdate=registry` unless `auto_update: false`, `Pod=` or `UserNS=keep-id`, `User=`, `StopTimeout=`, `Notify=false` + `HealthOnFailure=none` for `healthcheck: false`, `NoNewPrivileges=`, caps, `ReadOnly=`, `AddDevice=` + `GroupAdd=keep-groups`, `Requires=` + `After=` for `after`, `BindsTo=` + `After=` for `binds_to`, the mount gate for `cifs`)
    - `<container>.container`: rendered from `apps/<name>/<container>.container.j2` (volumes, ports, env, health)
    - a pod also gets `<name>.pod` from `apps/<name>/<name>.pod.j2` (ports, `AddHost=`) and `<name>.pod.d/50-map.conf` (`PodName=`, `UserNS=keep-id`)
 8. Config: `apps/<name>/config/` mirrored to `/srv/apps/<name>/config/`, `*.j2` rendered, the rest copied, files gone from the repo removed. With `private_dir` set (in `private.yml`), `<private_dir>/apps/<name>/config/` lays over it: plain files, no templates, a file there replaces the public one with the same path and is never shown in `--diff`. A set `private_dir` without `apps/` fails the deploy, a silent public-only run would drop the private files as stale. Owned by root and world-readable (worker uids land on subuids), so the app can't rewrite it; units mount it `:ro`. A change restarts the app
@@ -100,6 +100,7 @@ An app with more than one container runs as one pod:
 
 - A pod shares one network: the containers reach each other on `127.0.0.1:<port>`, not by name. `PublishPort=` and `AddHost=` go in `apps/<name>/<name>.pod.j2`, podman refuses them on a pod's container (`scripts/check_wiring.py` checks that)
 - `after` waits for the other container's health (`Notify=healthy`), like compose's `service_healthy`. `Requires=` also stops and restarts it with that container
+- `binds_to` is `after` for a container that must not outlive the other one: `BindsTo=` also stops it when the other crashes or restarts on its own (searxng and its VPN container, so it never runs while the tunnel's firewall is down).
 - `container_uid` sets `UserNS=keep-id:uid=<n>,gid=<n>`, on the pod for a pod. That uid is then `svc-<name>` on the host, so it owns the data dirs without `owner` and the CIFS files. A `dirs` owner below it maps to `uid*65536 + owner`, above it to `uid*65536 + owner - 1`
 - Keep-id makes `svc-<name>`'s uid the default user, so every container states its `user` (root for images that drop privileges themselves)
 - `cifs` mounts the share on the host, the unit template bind-mounts `cifs_mount_root/<path>`. A container listing the path in its own `cifs` waits for it: `ExecStartPre=` `ls` (triggers the automount), then `findmnt -t cifs`, with `Restart=` retrying
