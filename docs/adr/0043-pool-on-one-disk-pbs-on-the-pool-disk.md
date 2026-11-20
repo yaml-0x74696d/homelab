@@ -21,7 +21,7 @@ Status: Accepted
 The setup:
 - `roles/pool` mounts the disk by UUID (`storage_pool_uuid` in `private.yml`) at `storage_pool_host` with `pool_disk_opts`: `nofail` and a device timeout (`pool_device_timeout`), so a missing disk doesn't stop the node booting
 - The mountpoint belongs to root while nothing is mounted, so the storage CT can't write into the bare folder. The shares live in a `shares` folder on the disk (`storage_shares_host`), owned by the CT's mapped root (`pool_ct_root_uid`) and bind-mounted into CT 300. The disk root stays with root, so the CT can't see datastore 1 (`pbs` next to `shares`)
-- The disk holds the shares `media`, `nextcloud`, `documents`, `homelab` and `photos` (`samba_shares` in `storage.yml`, no `disk:`), and PBS datastore 1 (`homelab`) at `pbs_datastore_path`. The datastore starts fresh, no history moves
+- The disk holds the shares `media`, `nextcloud`, `documents`, `homelab` and `photos` (`samba_shares` in `storage.yml`, no `disk:`), and PBS datastore 1 (`homelab`) at `pbs_datastore_path`. The datastore starts fresh, only the newest pod-3 snapshot is pulled in from the old one (pod-3 is rebuilt from it)
 - `roles/pool` also makes the share folders, so `roles/samba` in the storage CT only shares them
 - The storage CT backs the shares up with `roles/pbs` (`host_vars/storage.yml`): `nextcloud`, `documents`, `homelab` and `photos` as `pbs_archives`, the shared token `backup@pbs!client`, `pbs_change_detection_mode: metadata`, nightly at `pbs_pool_backup_time`, after the pod VMs
 - `media` is not backed up, it can be ripped or synced again
@@ -45,6 +45,7 @@ How it runs:
 
 - Accepted: no parity on the pool disk
 - Accepted: `media` is in no backup, a dead pool disk loses it
-- Accepted: the PBS history of the old datastore is gone
+- Accepted: the PBS history of the old datastore is gone, except the newest pod-3 snapshot
+- Accepted: the storage CT's pool backup uses the same token `backup@pbs!client` as every pod VM, on purpose: any pod or the storage CT can restore any group, so any host with `/etc/pbs.env` can also read the pool data (photos, documents). The token can't prune or delete
 
 - Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (CT bind mount), [0002](0002-generic-docker-app-role.md) (CIFS mounts), [0004](0004-mergerfs-instead-of-zfs.md) (superseded), [0005](0005-prevent-destroy-on-stateful-vms.md) (storage CT has no data), [0013](0013-pbs-file-level-backups.md) (PBS), [0017](0017-smb-shares-to-docker-vms.md) (SMB), [0044](0044-second-backup-copy-on-a-mirrored-usb-bay.md) (second copy)
