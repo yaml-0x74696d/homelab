@@ -11,8 +11,8 @@
 ## How it works
 
 1. Installs `chrony`
-2. Renders `/etc/chrony/chrony.conf` with one `server … iburst nts` line per server
-3. Enables and starts chrony
+2. Renders `chrony_conf` (`/etc/chrony/chrony.conf`, `/etc/chrony.conf` on EL) with one `server … iburst nts` line per server
+3. Enables and starts `chrony_service` (`chrony`, `chronyd` on EL)
 4. Restarts chrony when the config changes
 
 ## Settings
@@ -31,6 +31,7 @@ Set in `group_vars/all/base.yml`, shared with `nixos/base`.
 
 - NTS needs outbound tcp/4460 for the key exchange, then udp/123
 - Check with `chronyc -N authdata` (NTS column) and `chronyc tracking`
+- The config path, unit name and the key, drift, source and conf dirs come from `vars/Debian.yml` / `vars/RedHat.yml`
 
 ## Related
 

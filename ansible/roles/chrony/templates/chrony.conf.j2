@@ -3,13 +3,13 @@
 server {{ server }} iburst nts
 {% endfor %}
 
-sourcedir /etc/chrony/sources.d
-keyfile /etc/chrony/chrony.keys
-driftfile /var/lib/chrony/chrony.drift
+sourcedir {{ chrony_sourcedir }}
+keyfile {{ chrony_keyfile }}
+driftfile {{ chrony_driftfile }}
 ntsdumpdir /var/lib/chrony
 logdir /var/log/chrony
 maxupdateskew 100.0
 rtcsync
 makestep {{ chrony_makestep_threshold }} {{ chrony_makestep_limit }}
 leapseclist /usr/share/zoneinfo/leap-seconds.list
-confdir /etc/chrony/conf.d
+confdir {{ chrony_confdir }}
