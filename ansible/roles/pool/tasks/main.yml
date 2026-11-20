@@ -67,28 +67,36 @@
     index_var: idx
     label: "{{ item.name }}"
 
-- name: Install hdparm
+- name: Install hdparm and smartmontools
   ansible.builtin.apt:
-    name: hdparm
+    name: [hdparm, smartmontools]
     state: present
     update_cache: true
   when: pool_spindown_minutes | int > 0
 
-- name: Spin-down udev rule
-  ansible.builtin.copy:
-    dest: "{{ pool_spindown_file }}"
-    content: |
-      # managed by ansible (roles/pool)
-      ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", RUN+="/usr/sbin/hdparm -S {{ pool_spindown_minutes | int * 12 }} /dev/%k"
+# no validator: smartd has no check-only mode
+- name: Smartd skips sleeping disks
+  ansible.builtin.lineinfile:
+    path: "{{ pool_smartd_conf }}"
+    regexp: '^DEVICESCAN'
+    line: "DEVICESCAN {{ pool_smartd_devicescan }}"
+  when: pool_spindown_minutes | int > 0
+  notify: Restart smartd
+
+- name: Disk udev rule
+  ansible.builtin.template:
+    src: disk.rules.j2
+    dest: "{{ pool_udev_file }}"
     owner: root
     group: root
     mode: '0644'
-  when: pool_spindown_minutes | int > 0
-  notify: Apply spin-down
+    validate: udevadm verify %s
+  when: pool_spindown_minutes | int > 0 or pool_read_ahead_kb | int > 0
+  notify: Apply disk rules
 
-- name: No spin-down rule
+- name: No disk udev rule
   ansible.builtin.file:
-    path: "{{ pool_spindown_file }}"
+    path: "{{ pool_udev_file }}"
     state: absent
-  when: pool_spindown_minutes | int == 0
-  notify: Apply spin-down
+  when: pool_spindown_minutes | int == 0 and pool_read_ahead_kb | int == 0
+  notify: Apply disk rules

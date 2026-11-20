@@ -1,6 +1,6 @@
 # pool
 
-- Mounts the pool disk on the pve-3 host, checks the bay mirror, makes the share folders and spins the hard disks down when idle
+- Mounts the pool disk on the pve-3 host, checks the bay mirror, makes the share folders, spins the hard disks down when idle and sets their read-ahead
 - One 3 TB ext4 disk holds the pool (media, nextcloud, documents, homelab, photos). The bay mirror (two disks, ZFS on LUKS) holds timemachine, iso, backups and media-archive
 
 ## Runs on
@@ -12,28 +12,33 @@
 
 1. Checks `pool_spindown_minutes` is 0 to 20
 2. While the pool is not mounted, the mountpoint `storage_pool_host` (`/mnt/storage/pool`) belongs to root, so the CT's root can't write to the bare folder
-3. Mounts the disk by UUID (`storage_pool_uuid` in `private/private.yml`) with `pool_disk_opts` (`nofail` and a device timeout, so a missing disk doesn't stop the boot)
+3. Mounts the disk by UUID (`storage_pool_uuid` in `private/private.yml`) with `pool_disk_opts` (`nofail` and a device timeout, so a missing disk doesn't stop the boot, and `x-systemd.before=` for `pool_mount_before`, so `pve-guests` and the PBS proxy start on the mounted disk, not the bare folder)
 4. Makes the shares folder `storage_shares_host` (`<pool>/shares`) and hands it to the CT's mapped root user (`pool_ct_root_uid`, `100000`). The pool root itself stays with root: PBS datastore 1 lives next to it in `<pool>/pbs` and the CT never sees it
 5. If a share has `disk: bay`, checks that `storage_bay_host` is a mount point and hands its root to the same user. The ZFS datasets are created and mounted by hand ([bootstrap](../../../docs/bootstrap.md))
-6. Creates one folder per Samba share on its disk (pool shares inside `storage_shares_host`) (`disk` in `samba_shares`, default `storage_share_disk_default`), setgid `2770`. The group is the mapped root + `samba_gid_base` + the share's position in the list
-7. Spin-down: installs `hdparm` and writes a udev rule that runs `hdparm -S` on every rotational `sd` disk. Rotational means the hard disks, the SSD and the NVMe are left alone
+6. Creates one folder per Samba share on its disk (`disk` in `samba_shares`, default `storage_share_disk_default`, the pool ones inside `storage_shares_host`), setgid `2770`. The group is the mapped root + `samba_gid_base` + the share's position in the list
+7. Disk rules: installs `hdparm` and `smartmontools` and writes one udev rule (`pool_udev_file`) for every rotational `sd` disk (the hard disks, the SSD and the NVMe are left alone). It sets the read-ahead (`pool_read_ahead_kb`, for sequential media reads) and runs `hdparm -S` for the spin-down
+8. smartd: the `DEVICESCAN` line in `pool_smartd_conf` gets `standby,q` (`pool_smartd_devicescan`), so its half-hourly poll skips a sleeping disk instead of waking it
 
 ## Settings
 
 | Variable | Default | What |
 |---|---|---|
 | `pool_device_timeout` | `30s` | How long the boot waits for the pool disk |
-| `pool_disk_opts` | `defaults,noatime,nofail,x-systemd.device-timeout=<timeout>` | Mount options |
+| `pool_mount_before` | `pve-guests.service`, `proxmox-backup-proxy.service` | Units the mount is ordered before |
+| `pool_disk_opts` | `defaults,noatime,nofail,x-systemd.device-timeout=<timeout>,x-systemd.before=<unit>…` | Mount options |
 | `pool_ct_root_uid` | `100000` | The unprivileged CT's root user, as seen from the host |
 | `pool_spindown_minutes` | `10` | Idle minutes before a disk spins down, `0` = off, at most 20 |
-| `pool_spindown_file` | `/etc/udev/rules.d/60-pool-spindown.rules` | The udev rule |
+| `pool_read_ahead_kb` | `4096` | Read-ahead of the rotational disks, `0` = kernel default |
+| `pool_udev_file` | `/etc/udev/rules.d/60-pool-disks.rules` | The udev rule, checked with `udevadm verify` before it is written |
+| `pool_smartd_conf` | `/etc/smartd.conf` | smartd's config |
+| `pool_smartd_devicescan` | `-d removable -n standby,q -m root -M exec …` | Arguments of the `DEVICESCAN` line, only with spin-down on |
 | `storage_pool_uuid`, `storage_pool_host`, `storage_shares_host`, `storage_bay_host`, `storage_share_disk_default`, `samba_shares`, `samba_gid_base` | group_vars | Shared with the other storage roles |
 
 ## Notes
 
 - No parity and no mirror on the pool disk. The shares except `media` go into PBS from the storage CT ([ADR 0043](../../../docs/adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md))
 - The share folders are created here, as the real root user, because the unprivileged CT can't chgrp on the host mounts
-- A disk that never reaches idle (a scan, a share in use) stays spinning. A USB bridge without ATA pass-through ignores the rule
+- A disk that never reaches idle (a scan, a share in use) stays spinning. A USB bridge without ATA pass-through ignores the spin-down. smartd's config has no check-only mode, so that line isn't validated
 - Order on the first run: `--limit pve-3`, then `tofu apply` (CT 300), then `--limit storage`
 - The disk UUID lives in `private/private.yml`, the example only has a placeholder (`CHANGE_ME-…`)
 

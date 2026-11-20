@@ -1,0 +1,5 @@
+# managed by ansible (roles/pool)
+ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1"
+{%- if pool_read_ahead_kb | int > 0 %}, ATTR{queue/read_ahead_kb}="{{ pool_read_ahead_kb }}"{% endif %}
+{%- if pool_spindown_minutes | int > 0 %}, RUN+="/usr/sbin/hdparm -S {{ pool_spindown_minutes | int * 12 }} /dev/%k"{% endif %}
+
