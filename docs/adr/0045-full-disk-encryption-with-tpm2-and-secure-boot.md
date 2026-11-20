@@ -18,7 +18,7 @@ Status: Accepted
   - The Proxmox ISO installer (why not: it has no LUKS option, so Proxmox goes on top of Debian)
   - PCR 7 only, no GRUB password (why not: anyone at the console adds `init=/bin/sh` to a boot line and gets a root shell on unlocked disks)
   - More PCRs (11 or 15) or a signed unified kernel image (why not: a bigger project, every kernel update would need a re-enroll or a signing setup. It can come later)
-  - Live migration of the guests off pve-1 and pve-2 (why not: `cpu = host` ties a guest to its node's CPU, and the disks are local)
+  - Live migration of the guests off pve-1 and pve-2 (why not: `cpu = host` ties a guest to its node's CPU, so a guest moves offline)
 - Why: LUKS under every disk, unlocked by the TPM and bound to the Secure Boot state, plus a GRUB password, keeps the node unattended and closes the cheap ways in
 
 ## Decision
@@ -43,9 +43,11 @@ What it does not protect against:
 - A planted look-alike LUKS volume that asks for the passphrase on the console, if I type it in
 
 pve-1 and pve-2 follow once pve-3 runs encrypted, one node at a time ([new-hardware](../new-hardware.md#encrypt-pve-1--pve-2-one-at-a-time)):
-- Their guests move to pve-3 by offline migration (shut down, local disks, no live migration because `cpu = host`), and back after the rebuild
+- pve-1: edge and pod-1 move to pve-3 by offline migration (shut down, copy, start; no live migration because `cpu = host`), CT 302 moves to pve-2, which has the same WiFi card, and IoT keeps running there
+- pve-2: CT 302 goes back to pve-1 first, then netbird and pod-2 move to pve-3. Everything goes back after the rebuild
 - The node is rebuilt like pve-3, with the same name and IP, and rejoins the cluster
-- The IoT CT 302 stays down while pve-1 is rebuilt, its WiFi card is in pve-1
+- Semaphore is paused for the whole window, because the cluster has two nodes and an update or reboot on one of them stops it
+- One LUKS passphrase per node, in Vaultwarden. The LUKS header backups are copied off the box and deleted from it
 - ctl-1 is still open
 
 
@@ -67,9 +69,10 @@ pve-1 and pve-2 follow once pve-3 runs encrypted, one node at a time ([new-hardw
 - Accepted: a running machine holds its keys in RAM, the disks are decrypted while it is up
 - Accepted: the GRUB hash is in `grub.cfg`, which is root-only once it has a password
 - Accepted: ctl-1 has no TPM, so it stays unencrypted until I pick another way
-- Accepted: every guest of pve-1 and pve-2 is down while it migrates, twice
-- Accepted: IoT is down while pve-1 is rebuilt
-- Accepted: LAN DNS is down while edge migrates and the VPN while pod-2 and the NetBird VM migrate
+- Accepted: every VM of pve-1 and pve-2 is down while it migrates, twice
+- Accepted: IoT is down for the minutes CT 302 takes to move, twice
+- Accepted: LAN DNS is down about 5 minutes while edge migrates, SSO while pod-1 migrates, the VPN while pod-2 and the NetBird VM migrate, and monitoring (Gatus, Prometheus, Grafana) while pod-2 is parked
+- Accepted: a TPM that refuses to unlock means a walk to the box, there is no remote recovery
 - Accepted: with one node out the cluster has two, one more loss stops it
 
 - Related: [0011](0011-proxmox-as-hypervisor.md) (Proxmox), [0016](0016-ansible-vault-for-secrets.md) (secrets), [0043](0043-pool-on-one-disk-pbs-on-the-pool-disk.md) (pool disk), [0044](0044-second-backup-copy-on-a-mirrored-usb-bay.md) (bay)
