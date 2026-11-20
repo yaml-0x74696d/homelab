@@ -203,7 +203,7 @@ The disks:
    ```bash
    cryptsetup luksFormat --type luks2 <sdb partition> && cryptsetup open <sdb partition> pool
    mkfs.ext4 -L pool /dev/mapper/pool && mkdir -p /mnt/pool-new && mount /dev/mapper/pool /mnt/pool-new
-   X='--exclude=/timemachine --exclude=/iso --exclude=/backups'      # the bay shares, from samba_shares (on: bay)
+   X='--exclude=/timemachine --exclude=/iso --exclude=/backups'      # the bay shares, from samba_shares (disk: bay)
    rsync -aHAX --numeric-ids --info=progress2 $X <temp mount>/pool/ /mnt/pool-new/
    ```
 

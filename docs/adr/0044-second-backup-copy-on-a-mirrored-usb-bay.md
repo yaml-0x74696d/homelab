@@ -21,7 +21,7 @@ Status: Accepted
 The setup:
 - The bay disks (`sdc`, `sdd`) are one ZFS mirror, `bay`, on LUKS (`ashift=12`, `autoexpand=on`, `compression=lz4`). Creation is by hand ([bootstrap](../bootstrap.md))
 - Two datasets: `bay/pbs` at `pbs_bay_datastore_path` (PBS datastore 2) and `bay/shares` at `storage_bay_host` (bind-mounted into CT 300 at `storage_bay_root`)
-- The shares `timemachine`, `iso`, `backups` and the new `media-archive` live there (`on: bay` in `samba_shares`). `media-archive` is Jellyfin's second library, files move there by hand
+- The shares `timemachine`, `iso`, `backups` and the new `media-archive` live there (`disk: bay` in `samba_shares`). `media-archive` is Jellyfin's second library, files move there by hand
 - A local sync job copies datastore 1 to datastore 2, verified snapshots only. A weekly verify job on datastore 1 decides what counts as verified
 - A PBS webhook notification target pushes a Gatus heartbeat (`gatus_sync_heartbeat`) after a good sync. A missing push alerts like the backup heartbeats
 - The disks spin down after `pool_spindown_minutes` idle (`roles/pool`, a udev rule)

@@ -122,7 +122,7 @@ The disks:
 The sharing:
 - The storage LXC (CT 300, unprivileged) gets the pool disk as a bind mount at `/srv/storage` and the bay at `/srv/storage-bay`
 - Samba (SMB3, `smb encrypt = desired`) in the LXC shares it out
-- Shares: backups, iso, media, media-archive, nextcloud, documents, photos, homelab and timemachine (capped at 1 TB). `on: bay` in `samba_shares` puts a share on the mirror
+- Shares: backups, iso, media, media-archive, nextcloud, documents, photos, homelab and timemachine (capped at 1 TB). `disk: bay` in `samba_shares` puts a share on the mirror
 - Every share except homelab and timemachine (admin only) has its own service user, the group IDs count up from a base number
 - pod-3 mounts the shares its apps need over CIFS under `/srv/<path>` (`cifs_mount_root`, `path` from `apps.yml`), with the app's UID/GID and `seal` (encrypted). Jellyfin gets `media` and `media-archive` as two libraries
 - Databases never go on CIFS, they stay on the VM disk

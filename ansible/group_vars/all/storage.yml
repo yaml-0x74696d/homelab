@@ -3,7 +3,7 @@ storage_pool_host: /mnt/storage/pool   # pool disk (ext4) on the pve-3 host
 storage_bay_host: /mnt/storage/bay     # bay mirror (zfs on luks) on the pve-3 host
 storage_root: /srv/storage             # pool bind-mounted into the storage CT
 storage_bay_root: /srv/storage-bay     # bay bind-mounted into the storage CT
-storage_share_on_default: pool         # where a share lives when it sets no `on`
+storage_share_disk_default: pool         # where a share lives when it sets no `disk`
 cifs_mount_root: /srv                   # where the pod vms mount pool shares
 # storage_pool_uuid (the pool disk) lives in private/private.yml
 
@@ -14,15 +14,15 @@ pbs_datastore_path: "{{ storage_pool_host }}/pbs"   # datastore 1, on the pool d
 pbs_bay_datastore_path: /mnt/storage/bay-pbs        # datastore 2, its own zfs dataset on the bay
 
 # admin_user = full access; each service user is scoped to its share.
-# on: bay = the zfs mirror in the usb bay, no `on` = the pool disk (storage_share_on_default)
+# disk: bay = the zfs mirror in the usb bay, no `disk` = the pool disk (storage_share_disk_default)
 samba_shares:
-  - { name: backups, service_user: backup, on: bay }
-  - { name: iso, service_user: pve, on: bay }
+  - { name: backups, service_user: backup, disk: bay }
+  - { name: iso, service_user: pve, disk: bay }
   - { name: media, service_user: media }
   - { name: nextcloud, service_user: nextcloud }
   - { name: documents, service_user: paperless }
   - { name: homelab }
   - { name: photos, service_user: immich }
   # append-only below: index sets the gid, so don't reorder
-  - { name: timemachine, time_machine: true, tm_size: "1T", on: bay }   # admin only
-  - { name: media-archive, service_user: archive, on: bay }   # rarely played media, jellyfin library 2
+  - { name: timemachine, time_machine: true, tm_size: "1T", disk: bay }   # admin only
+  - { name: media-archive, service_user: archive, disk: bay }   # rarely played media, jellyfin library 2

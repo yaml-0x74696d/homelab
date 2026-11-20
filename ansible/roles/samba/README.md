@@ -32,7 +32,7 @@
 | timemachine | bay | Admin only |
 | media-archive | bay | Jellyfin (second library) |
 
-- `on: bay` puts a share on the bay mirror, no `on` means the pool disk (`storage_share_on_default`)
+- `disk: bay` puts a share on the bay mirror, no `disk` means the pool disk (`storage_share_disk_default`)
 
 - `valid users` and `write list` are the share's group, with `force group` on every share
 - Files get mode `0660`, folders `2770` (setgid, group only)
