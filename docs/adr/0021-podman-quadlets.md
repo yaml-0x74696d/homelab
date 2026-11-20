@@ -45,6 +45,7 @@ Secrets and access:
 Storage:
 - CIFS mounts use `x-systemd.automount`, so a dropped share is remounted on the next access
 - Services that use CIFS paths wait for the share: `ExecStartPre=/usr/bin/ls <path>` (the access triggers the automount), then `ExecStartPre=/usr/bin/findmnt -t cifs <path>`, + `Restart=on-failure` with backoff (an assert never triggers `Restart=`, and autofs alone counts as a mountpoint)
+- Jellyfin transcodes on a tmpfs (`jellyfin_transcode_size`) and its media mount has a bigger CIFS read-ahead (`readahead: true`, [0017](0017-smb-shares-to-docker-vms.md)). A pre-read on playback start comes later if films still buffer
 - `UserNS=keep-id` maps the container's UID onto `svc-<app>` (gid = uid, on the pod for a pod), and every container then sets `User=`
 
 Hosts:
@@ -64,6 +65,7 @@ Hosts:
 - Harder: more files per app (one unit per container and pod) instead of one compose file
 - Harder: keep-id needs a re-owned copy of every image it runs, so those images take twice the disk (paperless: about 7 GB more)
 
+- Accepted: the transcode tmpfs counts against pod-3's RAM
 - Accepted: an update can still break a service between two weekly runs. Health checks and rollback limit the damage, and ntfy reports it
 - Accepted: a database update restarts its app with it, Sunday midday, for up to a minute
 - Accepted: an in-place purge keeps the VM's history (old packages, cloud-init state) that a rebuild would clear
