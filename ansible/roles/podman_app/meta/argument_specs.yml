@@ -109,7 +109,7 @@ argument_specs:
               path: {type: str, required: true, description: "Mount point under cifs_mount_root (photos = /srv/photos)"}
               file_mode: {type: str, default: "0660"}
               dir_mode: {type: str, default: "0770"}
-              opts: {type: list, elements: str, default: [], description: "More mount options: ro, nobrl"}
+              opts: {type: list, elements: str, default: [], description: "More mount options: ro, nobrl, rsize, rasize"}
           start_timeout:
             type: str
             description: TimeoutStartSec, default podman_app_start_timeout
