@@ -245,8 +245,7 @@ apps:
       - path: config
       - path: cache
     cifs:
-      # read-ahead: rasize needs 1M..32M (fs/smb/client/fs_context.c), rsize is capped by what the server negotiates
-      - {share: media, user: media, path: media, opts: [ro, rsize=4194304, rasize=16777216]}
+      - {share: media, user: media, path: media, readahead: true, opts: [ro]}
     containers:
       - name: jellyfin
         image: docker.io/jellyfin/jellyfin

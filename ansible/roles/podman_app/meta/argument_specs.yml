@@ -109,7 +109,8 @@ argument_specs:
               path: {type: str, required: true, description: "Mount point under cifs_mount_root (photos = /srv/photos)"}
               file_mode: {type: str, default: "0660"}
               dir_mode: {type: str, default: "0770"}
-              opts: {type: list, elements: str, default: [], description: "More mount options: ro, nobrl, rsize, rasize"}
+              readahead: {type: bool, default: false, description: "Add rsize/rasize from jellyfin_cifs_rsize and jellyfin_cifs_rasize"}
+              opts: {type: list, elements: str, default: [], description: "More mount options: ro, nobrl"}
           start_timeout:
             type: str
             description: TimeoutStartSec, default podman_app_start_timeout
