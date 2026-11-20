@@ -127,11 +127,11 @@ smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd
 
 - BIOS: AHCI, VT-x and VT-d on, TPM on, power recovery "on" (the node is always on). Secure Boot and the BIOS password come last, once everything boots
 
-**(hand)** Install:
+**(hand)** Install. On a swap, the new box is built next to the running old pve-3: only the NVMe and the SSD are in it, it gets a temporary IP (`<temp ip>`) and doesn't join the cluster yet. The SSD is the new SATA SSD (the old one stays in the old box). Steps 5 (hard disks), 7, 8 and 12 then happen at the cutover ([new-hardware](new-hardware.md#replace-pve-3-the-swap)):
 
 1. Debian 13 installer, guided "encrypted LVM" on the NVMe: root and swap inside the LUKS volume, the EFI partition and `/boot` outside. Hostname `pve-3`
 2. `/etc/hosts`: `pve-3` has to resolve to its LAN IP (`pve3_ip`), not 127.0.1.1
-3. `/etc/network/interfaces`: the bridge `vmbr0` (`lan_bridge`) on the NIC, address `pve3_ip`, gateway `gateway_ip`
+3. `/etc/network/interfaces`: the bridge `vmbr0` (`lan_bridge`) on the NIC, address `pve3_ip` (`<temp ip>` while the old box runs), gateway `gateway_ip`
 4. SSH host keys, on a replaced node: the old `ssh_host_*` files back into `/etc/ssh`, `systemctl restart ssh`
 5. The other disks, one LUKS volume per partition (use `/dev/disk/by-id/...`, the `sdX` names move):
 
@@ -157,7 +157,7 @@ smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd
    ```bash
    cryptsetup open <ssd partition> ssd
    pvcreate /dev/mapper/ssd && vgcreate pve /dev/mapper/ssd
-   lvcreate -l 95%FREE -T pve/data
+   lvcreate -l 95%FREE -T pve/data      # on a swap: -L <size> instead, ~320 GB stay free for the temporary volume
    ```
 
 7. The pool disk: `cryptsetup open <pool disk partition> pool && mkfs.ext4 -L pool /dev/mapper/pool`, then `blkid -s UUID -o value /dev/mapper/pool` is `storage_pool_uuid`. `roles/pool` mounts it
