@@ -1,5 +1,5 @@
 ---
-# appstream/baseos. tim checks: dnf info catatonit
+# appstream/baseos
 podman_base_packages:
   - podman
   - crun

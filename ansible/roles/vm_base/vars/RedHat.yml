@@ -10,11 +10,11 @@ vm_base_packages:
   - dnf-utils           # needs-restarting
   - libselinux-utils    # getenforce
   - python3-libselinux  # ansible's file modules on selinux
-  - node-exporter       # epel. tim checks: dnf --enablerepo=epel info node-exporter
+  - node-exporter       # epel
 
 vm_base_services:
   - auditd
   - fail2ban
-  - node_exporter   # tim checks: rpm -ql node-exporter | grep service
+  - node_exporter   # unit of the epel package
 
 vm_base_sshd_service: sshd
