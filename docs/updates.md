@@ -87,7 +87,7 @@ nixos/update.sh <netbird|edge>
 - The Debian pod VMs: in place (`dist-upgrade` to the new release, one VM at a time), or rebuilt from OpenTofu with a new image and the data restored. A rebuild needs a restore rehearsal first ([restore-rehearsal.md](restore-rehearsal.md))
 - The LXCs: a new template (`lxc_template` in `tofu/variables.tf`), rebuilt, `base.yml` again
 - The PVE nodes follow Proxmox's release, not Debian's
-- pod-3 runs RHEL 10: a minor release comes with `dnf-automatic` and `update.yml`, the PBS client built from source is rebuilt by hand ([bootstrap.md](bootstrap.md#10-pod-3-on-rhel-10)). The developer subscription needs a yearly renewal
+- pod-3 runs RHEL 10: a minor release comes with `dnf-automatic` and `update.yml`, the PBS client image is rebuilt by hand (`-e pbs_client_rebuild=true`) ([bootstrap.md](bootstrap.md#10-pod-3-on-rhel-10)). The developer subscription needs a yearly renewal
 
 ## After any update
 

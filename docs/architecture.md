@@ -92,7 +92,7 @@ How a VM is built:
 - OpenTofu creates it from the Debian genericcloud image, pod-3 from a RHEL 10 image uploaded by hand ([ADR 0046](adr/0046-pod-3-on-rhel-10.md))
 - cloud-init sets the IP, the admin user and the SSH key
 - `vm-preparation.yml` hardens it (`roles/vm_base`) and installs Podman. The roles take package and unit names from `vars/<os_family>.yml`
-- pod-3 (RHEL 10): registered with `rhc`, SELinux enforcing, firewalld rich rules instead of ufw, `dnf-automatic`, a source-built PBS client
+- pod-3 (RHEL 10): registered with `rhc`, SELinux enforcing, firewalld rich rules instead of ufw, `dnf-automatic`, the PBS client in a container
 - Every VM has `prevent_destroy`, because the databases live on the VM disk ([ADR 0005](adr/0005-prevent-destroy-on-stateful-vms.md))
 
 Memory:
