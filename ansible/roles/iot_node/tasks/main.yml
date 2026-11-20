@@ -1,4 +1,9 @@
 ---
+- name: Install iw
+  ansible.builtin.apt:
+    name: iw
+    state: present
+
 - name: Regulatory domain at boot
   ansible.builtin.copy:
     dest: /etc/modprobe.d/cfg80211-regdom.conf
