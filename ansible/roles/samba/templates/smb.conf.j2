@@ -8,14 +8,14 @@
    log file = /var/log/samba/log.%m
    max log size = {{ samba_max_log_size }}
    server min protocol = {{ samba_min_protocol }}
-   smb encrypt = desired
+   smb encrypt = {{ samba_smb_encrypt }}
    # mac client interop, inert unless a share loads vfs_fruit (timemachine)
    fruit:aapl = yes
    fruit:model = TimeCapsule8,119
 
 {% for share in samba_shares %}
 [{{ share.name }}]
-   path = {{ storage_root }}/{{ share.name }}
+   path = {{ storage_bay_root if share.on | default(storage_share_on_default) == 'bay' else storage_root }}/{{ share.name }}
    valid users = @{{ share.name }}
    write list = @{{ share.name }}
    force group = {{ share.name }}

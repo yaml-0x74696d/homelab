@@ -51,10 +51,15 @@ resource "proxmox_virtual_environment_container" "storage" {
     }
   }
 
-  # host mergerfs pool (roles/mergerfs); must exist before this mounts
+  # host pool disk and bay mirror (roles/pool); both must exist before this mounts
   mount_point {
     volume = local.storage.storage_pool_host
     path   = local.storage.storage_root
+  }
+
+  mount_point {
+    volume = local.storage.storage_bay_host
+    path   = local.storage.storage_bay_root
   }
 
   # template and first user only count at creation: a new template is for new cts, existing ones update

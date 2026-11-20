@@ -11,5 +11,6 @@ samba_svc_uid_base: 3101   # first UID for the service users, uid = base + share
 samba_rotate_passwords: false
 
 samba_min_protocol: SMB3   # oldest SMB version allowed
+samba_smb_encrypt: desired   # off, desired or required
 samba_max_log_size: 1000    # KB per log file
 samba_tm_size_default: 1T   # time machine cap when a share sets no tm_size
