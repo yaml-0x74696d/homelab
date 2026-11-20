@@ -21,7 +21,7 @@
 6. Debian: `needrestart -r a` restarts the services on old libraries, then a second run lists what's left. pve nodes: quorum is checked again after the restarts. EL: `needs-restarting -s` lists the services on old libraries and `needs-restarting -r` says if a reboot is due, nothing is restarted
 7. Looks for `update_conffile_patterns` in `/etc`: `*.dpkg-dist`, `*.dpkg-new`, `*.ucf-dist` on Debian, `*.rpmnew`, `*.rpmsave` on EL
 8. AIDE: if the check in step 3 was clean and packages changed, `aide --update` and the new database is accepted (`roles/aide`, `tasks/accept.yml`)
-9. Records the result per host. The last play prints it and pushes it to ntfy, plus a line per host that was down (`reach_down` from `roles/reach`)
+9. Records the result per host (EL: packages = dnf's Installed lines, stale = `needs-restarting -s`, reboot = `needs-restarting -r` rc 1). The last play prints it and pushes it to ntfy, plus a line per host that was down (`reach_down` from `roles/reach`)
 
 ## Reading the summary
 
