@@ -1,5 +1,8 @@
 ---
-# vm_base_packages, vm_base_services, vm_base_sshd_service: vars/<os_family>.yml
+# from vars/<os_family>.yml, loaded into _vm_base_os. the default({}) is for the arg spec check, it runs before the load
+vm_base_packages: "{{ (_vm_base_os | default({})).vm_base_packages | default([]) }}"
+vm_base_services: "{{ (_vm_base_os | default({})).vm_base_services | default([]) }}"
+vm_base_sshd_service: "{{ (_vm_base_os | default({})).vm_base_sshd_service | default('') }}"
 
 # 1 strict, 2 loose: a routing peer needs 2 (asymmetric paths through the tunnel)
 vm_base_rp_filter: 1

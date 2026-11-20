@@ -11,7 +11,15 @@ aide_report_lines: 150   # diff lines shown by aide-accept.yml on accept
 # the baseline and the one --update writes. the same on both families (el's gz default is switched off)
 aide_db_path: /var/lib/aide/aide.db
 aide_db_new_path: /var/lib/aide/aide.db.new
-# aide_conf, aide_conf_d and the el additions: vars/<os_family>.yml
+# from vars/<os_family>.yml, loaded into _aide_os. the default({}) is for the arg spec check, it runs before the load
+aide_conf: "{{ (_aide_os | default({})).aide_conf | default('') }}"
+aide_conf_d: "{{ (_aide_os | default({})).aide_conf_d | default('') }}"
+aide_check_unit_deps: "{{ (_aide_os | default({})).aide_check_unit_deps | default('') }}"
+aide_mask_debian_timer: "{{ (_aide_os | default({})).aide_mask_debian_timer | default(false) }}"
+aide_conf_lines: "{{ (_aide_os | default({})).aide_conf_lines | default([]) }}"
+aide_extra_groups: "{{ (_aide_os | default({})).aide_extra_groups | default([]) }}"
+aide_os_excludes: "{{ (_aide_os | default({})).aide_os_excludes | default([]) }}"
+aide_os_var_files: "{{ (_aide_os | default({})).aide_os_var_files | default([]) }}"
 
 # accepted db hashes, one <host>.sha256 each. semaphore sets AIDE_CHECKSUM_DIR (its rw volume),
 # on ctl-0 ansible/aide is a symlink into ~/homelab-sync, which syncthing keeps the same as that volume

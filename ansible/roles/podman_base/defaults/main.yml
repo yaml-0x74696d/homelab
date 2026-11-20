@@ -1,5 +1,6 @@
 ---
-# podman_base_packages: vars/<os_family>.yml
+# from vars/<os_family>.yml, loaded into _podman_base_os. the default({}) is for the arg spec check, it runs before the load
+podman_base_packages: "{{ (_podman_base_os | default({})).podman_base_packages | default([]) }}"
 
 podman_base_ntfy_env: /etc/podman-ntfy.env   # ntfy settings for the wrapper
 podman_base_wrapper: /usr/local/bin/podman-auto-update-ntfy   # the auto-update wrapper

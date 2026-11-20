@@ -12,7 +12,9 @@
     label: "{{ item.name }}"
 
 - name: Load the os family's names
-  ansible.builtin.include_vars: "{{ ansible_facts['os_family'] }}.yml"
+  ansible.builtin.include_vars:
+    file: "{{ ansible_facts['os_family'] }}.yml"
+    name: _pbs_os
 
 - name: Client from the pbs-client repo
   when: pbs_install_client and ansible_facts['os_family'] == 'Debian'
