@@ -101,6 +101,15 @@ tofu apply nb.plan; rm -f nb.plan
 - The keys are one-off and expire after `netbird_setup_key_expiry_seconds`. A new device, or re-enrolling pod-2, needs a fresh key: [netbird.md, onboarding step 1](../docs/netbird.md#onboarding-a-device)
 - Adopting click-made objects: [docs/netbird-by-hand.md](../docs/netbird-by-hand.md)
 
+## Parked guests
+
+While pve-1 or pve-2 is rebuilt, its guests run on pve-3 by hand ([new-hardware](../docs/new-hardware.md#encrypt-pve-1--pve-2-one-at-a-time)). `guest_nodes` stays as it is, so the code and the real node disagree until the guests are back.
+
+- No `tofu plan` or `apply` in that time, not even targeted. The provider finds a guest by node and VMID: it probably reports it missing on its old node and plans a replace, and `prevent_destroy` then stops the run. tim checks: one `tofu plan -target=...` on a parked guest before the first move, to see which it is
+- The API endpoint defaults to pve-1 (`pve_endpoint`), so while pve-1 is down nothing runs anyway
+- Don't edit `guest_nodes` to match: `iot_node` follows it and Ansible plays use it
+- After the guests are back, `tofu plan` has to be empty. Anything else is a guest on the wrong node: move it, don't apply
+
 ## Related
 
 - [ADR 0001: OpenTofu and cloud-init for VMs](../docs/adr/0001-tofu-and-cloud-init-for-vms.md)
