@@ -9,5 +9,5 @@ Environment=VPN_SERVICE_PROVIDER=mullvad
 Environment=VPN_TYPE=wireguard
 Environment=SERVER_COUNTRIES={{ mullvad_server_countries | join(',') }}
 # the published port, the firewall drops all other input
-Environment=FIREWALL_INPUT_PORTS=8080
+Environment=FIREWALL_INPUT_PORTS={{ searxng_port }}
 HealthCmd=/gluetun-entrypoint healthcheck
