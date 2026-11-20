@@ -12,7 +12,7 @@
 ## How it works
 
 - Debian, with `pbs_install_client`: adds the `pbs-client` apt repo (deb822, Proxmox release key) and installs `proxmox-backup-client` and `sqlite3`
-- EL: upstream ships no rpm. `just pbs-client-el` builds the client at a pinned tag in an el10 container on the controller (`scripts/pbs_client_el.sh`, tag and image are env dials there) and writes the binary, its sha256 and `ldd.txt` to `ansible/pbs-client-el/`. The role installs the libs it links against, checks the binary's sha256 and copies it to `pbs_client_dest`. dnf never updates it: bump the tag in the script and rebuild
+- EL: upstream ships no rpm, so the client runs from Proxmox's Debian package in a container. The role installs `podman` and `sqlite`, puts `files/Containerfile` into `pbs_client_build_dir` and builds `pbs_client_image` on the host (Debian trixie slim, Proxmox's `pbs-client` repo and key). A wrapper at `pbs_client_wrapper` has the client's name, so `pbs-backup` calls it like on Debian. Nothing comes from the controller, Semaphore can deploy it. The image is not touched by dnf: `-e pbs_client_rebuild=true` rebuilds it without the layer cache to pick up a newer client
 - `/etc/pbs.env` (mode `0600`) holds the repository, the token secret and the server fingerprint
 - Checks that each Podman postgres job names a Podman app (`app`), whose svc user it dumps as
 - Installs `/usr/local/sbin/pbs-backup`, `pbs-backup.service` and a `.timer`
@@ -93,6 +93,15 @@
 <!-- settings:end -->
 
 Also from the vault: `pbs_token_secret`, `pbs_fingerprint`, the token secret and the server fingerprint. From group_vars, shared with other roles: `pbs_staging_dir`, `ntfy_timeout`, `podman_apps_root`, `podman_svc_prefix` (also used by `roles/podman_app`).
+
+## The client container on EL
+
+- The wrapper is `podman run --rm --network host --security-opt label=disable --env-file /etc/pbs.env`, as root
+- `backup`: the staging folder and every `pbs_archives` path are mounted read-only at the same path, so `pbs-backup` passes the host paths as they are
+- `restore`: the target (last argument) is created and mounted read-write. Files come back as root with their numeric owners, without SELinux labels (the first start of the app relabels them)
+- `label=disable` instead of `:z`: a relabel would change the labels of the app data for every other container. The container only reads, or writes the restore target
+- A restore by hand, the same as `pbc` in [bootstrap](../../../docs/bootstrap.md#7-restore-the-data): `sudo /usr/local/bin/proxmox-backup-client restore host/pod-3/<time> podman-apps.pxar /var/tmp/restore/podman-apps`
+- Only the client is in the container. The dumps (`podman exec` as the svc users, `sqlite3`) run on the host
 
 ## Notes
 

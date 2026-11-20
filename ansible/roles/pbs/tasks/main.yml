@@ -54,35 +54,49 @@
         state: present
         update_cache: true
 
-# upstream has no rpm: the binary is built by `just pbs-client-el`, not updated by dnf
-- name: Client built from source
+# upstream has no rpm: the client runs from proxmox's debian package in a container, built here on the host,
+# so nothing comes from the controller (semaphore can deploy it too)
+- name: Client in a container
   when: pbs_install_client and ansible_facts['os_family'] == 'RedHat'
   block:
-    - name: Install the client's libs + sqlite
+    - name: Install podman + sqlite
       ansible.builtin.dnf:
         name: "{{ pbs_client_packages }}"
         state: present
 
-    - name: Hash the built client on the controller
-      ansible.builtin.stat:
-        path: "{{ pbs_client_src }}"
-        checksum_algorithm: sha256
-      register: pbs_client_built
-      delegate_to: localhost
-      become: false
+    - name: Build dir
+      ansible.builtin.file:
+        path: "{{ pbs_client_build_dir }}"
+        state: directory
+        mode: '0755'
 
-    - name: Check the built client
-      ansible.builtin.assert:
-        that:
-          - pbs_client_built.stat.exists
-          - pbs_client_built.stat.checksum == pbs_client_sha256
-        fail_msg: "{{ pbs_client_src }} is missing or not the build with sha256 {{ pbs_client_sha256 }}, run `just pbs-client-el`"
-        quiet: true
-
-    - name: Install the client
+    - name: Containerfile
       ansible.builtin.copy:
-        src: "{{ pbs_client_src }}"
-        dest: "{{ pbs_client_dest }}"
+        src: Containerfile
+        dest: "{{ pbs_client_build_dir }}/Containerfile"
+        mode: '0644'
+      register: pbs_client_containerfile
+
+    - name: Look for the image
+      ansible.builtin.command: podman image exists {{ pbs_client_image }}
+      register: pbs_client_image_present
+      changed_when: false
+      failed_when: pbs_client_image_present.rc not in [0, 1]
+      check_mode: false
+
+    # pbs_client_rebuild skips the layer cache, that is how a newer client package arrives
+    - name: Build the client image
+      ansible.builtin.command:
+        argv: "{{ ['podman', 'build', '--pull=newer', '--tag', pbs_client_image, '--build-arg', 'BASE=' ~ pbs_client_base_image]
+                  + (['--no-cache'] if pbs_client_rebuild else [])
+                  + ['--file', pbs_client_build_dir ~ '/Containerfile', pbs_client_build_dir] }}"
+      when: pbs_client_image_present.rc != 0 or pbs_client_containerfile is changed or pbs_client_rebuild
+      changed_when: true
+
+    - name: Client wrapper
+      ansible.builtin.template:
+        src: proxmox-backup-client.sh.j2
+        dest: "{{ pbs_client_wrapper }}"
         owner: root
         group: root
         mode: '0755'

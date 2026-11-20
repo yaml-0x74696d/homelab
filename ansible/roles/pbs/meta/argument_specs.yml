@@ -99,16 +99,22 @@ argument_specs:
       pbs_client_packages:
         type: list
         elements: str
-        description: Client package + sqlite (vars/<os_family>.yml). On EL the libs the built client links against
-      pbs_client_src:
-        type: path
-        description: EL only, the built client on the controller (`just pbs-client-el`)
-      pbs_client_dest:
-        type: path
-        description: EL only, where it lands on the guest
-      pbs_client_sha256:
+        description: Client package + sqlite (vars/<os_family>.yml). On EL podman + sqlite, the client is in a container
+      pbs_client_image:
         type: str
-        description: EL only, sha256 the built client must have. Default is the file the build wrote next to it
+        description: EL only, name of the locally built client image
+      pbs_client_base_image:
+        type: str
+        description: EL only, the Debian base the client image is built on
+      pbs_client_build_dir:
+        type: path
+        description: EL only, where the Containerfile is put and built
+      pbs_client_wrapper:
+        type: path
+        description: EL only, the script with the client's name that runs the container
+      pbs_client_rebuild:
+        type: bool
+        description: EL only, rebuild the image without the layer cache (a newer client package)
       pbs_exclude:
         type: list
         elements: str

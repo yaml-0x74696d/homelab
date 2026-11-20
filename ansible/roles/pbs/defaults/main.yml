@@ -36,10 +36,15 @@ pbs_install_client: true
 pbs_change_detection_mode: legacy
 # from vars/<os_family>.yml, loaded into _pbs_os. the default({}) is for the arg spec check, it runs before the load
 pbs_client_packages: "{{ (_pbs_os | default({})).pbs_client_packages | default([]) }}"
-pbs_client_src: "{{ playbook_dir }}/../pbs-client-el/proxmox-backup-client"
-pbs_client_dest: /usr/local/bin/proxmox-backup-client
-# what the build wrote next to the binary. pin the hash in host_vars to make a bump a reviewed change
-pbs_client_sha256: "{{ (lookup('ansible.builtin.file', pbs_client_src ~ '.sha256', errors='ignore') | default('', true) | trim).split(' ') | first }}"
+
+# el: no rpm, so the client runs in a container built on the host (files/Containerfile) behind a wrapper with the
+# client's name. the packages are podman + sqlite for the dumps
+pbs_client_image: localhost/pbs-client:latest
+pbs_client_base_image: docker.io/library/debian:trixie-slim
+pbs_client_build_dir: /usr/local/share/pbs-client
+pbs_client_wrapper: /usr/local/bin/proxmox-backup-client
+# true = rebuild without the layer cache to pick up a newer client: -e pbs_client_rebuild=true
+pbs_client_rebuild: false
 
 # per-host, set in host_vars/<host>.yml
 pbs_jobs: []          # dbs to dump: {name, type: postgres|sqlite, container?, path?, data_dir?, app?}
