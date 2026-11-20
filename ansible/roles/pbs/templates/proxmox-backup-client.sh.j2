@@ -1,0 +1,22 @@
+#!/bin/sh
+# managed by ansible (roles/pbs). runs proxmox-backup-client from the {{ pbs_client_image }} container
+# backup: the folders it pushes are mounted read-only at the same path. restore: its target is mounted read-write
+# label=disable: :z/:Z would relabel the app data for every other container, and the files come back unlabeled either way
+set -eu
+
+mounts=""
+if [ "${1:-}" = restore ]; then
+  for target; do :; done   # the last argument
+  if [ "$target" != - ] && [ "$target" != restore ]; then
+    mkdir -p "$target"
+    mounts="-v $target:$target"
+  fi
+else
+{% for d in [pbs_staging_dir] + (pbs_archives | map(attribute='path') | list) %}
+  if [ -d "{{ d }}" ]; then mounts="$mounts -v {{ d }}:{{ d }}:ro"; fi
+{% endfor %}
+fi
+
+# word splitting of $mounts is intended, the paths have no spaces
+# shellcheck disable=SC2086
+exec podman run --rm --network host --security-opt label=disable --env-file /etc/pbs.env $mounts "{{ pbs_client_image }}" "$@"
