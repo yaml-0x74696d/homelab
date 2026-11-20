@@ -254,6 +254,7 @@
                 'file_mode=' ~ item.file_mode | default('0660'), 'dir_mode=' ~ item.dir_mode | default('0770'),
                 'vers=' ~ podman_app_cifs_vers, 'mfsymlinks', 'nofail', '_netdev', 'x-systemd.automount']
                + (['rsize=' ~ jellyfin_cifs_rsize, 'rasize=' ~ jellyfin_cifs_rasize] if item.readahead | default(false) else [])
+               + (['seal'] if podman_app_cifs_seal else [])
                + item.opts | default([])) | join(',') }}"
     state: present
   loop: "{{ podman_app_entry.cifs | default([]) }}"

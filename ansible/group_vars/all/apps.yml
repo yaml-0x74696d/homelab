@@ -248,11 +248,12 @@ apps:
       - path: cache
     cifs:
       - {share: media, user: media, path: media, readahead: true, opts: [ro]}
+      - {share: media-archive, user: archive, path: media-archive, readahead: true, opts: [ro]}
     containers:
       - name: jellyfin
         image: docker.io/jellyfin/jellyfin
         tag: latest
-        cifs: [media]
+        cifs: [media, media-archive]
     homepage: {group: Homecloud, icon: sh-jellyfin}
     routes:
       - host: media
