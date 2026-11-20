@@ -73,6 +73,7 @@ deployment {
     pve3 = node "pve-3" {
       description "Storage and cloud node, always on, encrypted, 64G"
       pod3 = vm "pod-3" {
+        description "RHEL 10, SELinux + firewalld"
         instanceOf media.nextcloud
         instanceOf media.immich
         instanceOf media.jellyfin
