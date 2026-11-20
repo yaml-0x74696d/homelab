@@ -31,6 +31,9 @@ linkding_oidc_id: "CHANGE_ME"
 linkding_oidc_secret: "CHANGE_ME"
 
 searxng_secret: "CHANGE_ME"
+# mullvad wireguard config (account page, wireguard-config): PrivateKey and the ipv4 Address, e.g. 10.64.x.x/32
+mullvad_wireguard_private_key: ""
+mullvad_wireguard_address: ""
 
 nextcloud_admin_pass: "CHANGE_ME"
 nextcloud_db_pass: "CHANGE_ME"

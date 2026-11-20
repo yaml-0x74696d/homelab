@@ -39,6 +39,7 @@ jellyfin_transcode_size: 6G        # apps/jellyfin, tmpfs for transcodes, counts
 # cifs read-ahead for mounts with `readahead: true` in apps.yml. rasize needs 1M..32M (fs/smb/client/fs_context.c)
 jellyfin_cifs_rsize: 4194304
 jellyfin_cifs_rasize: 16777216
+mullvad_server_countries: [Germany]   # apps/searxng, gluetun picks a server in these
 
 mqtt_user: iot                    # shared by sensors, ha and the exporter; password: mqtt_password (vault)
 
