@@ -6,7 +6,7 @@ argument_specs:
       vm_base_packages:
         type: list
         elements: str
-        description: Packages installed on every host
+        description: Packages installed on every host (vars/<os_family>.yml)
       vm_base_rp_filter:
         type: int
         choices: [0, 1, 2]
@@ -20,7 +20,10 @@ argument_specs:
       vm_base_services:
         type: list
         elements: str
-        description: Services enabled and started, plus `cockpit.socket` when `vm_base_cockpit`
+        description: Services enabled and started, plus `cockpit.socket` when `vm_base_cockpit` (vars/<os_family>.yml)
+      vm_base_sshd_service:
+        type: str
+        description: Name of the ssh unit (vars/<os_family>.yml)
       vm_base_guest_agent:
         type: bool
         description: Installs qemu-guest-agent. Off on bare metal (ctl-1)
@@ -34,3 +37,26 @@ argument_specs:
       vm_base_cockpit_protocol_header:
         type: str
         description: Header telling cockpit the proxy spoke TLS (`ProtocolHeader`)
+      vm_base_sshd_dropin:
+        type: path
+        description: sshd drop-in with the hardening, first match wins
+      vm_base_rhsm_org_id:
+        type: str
+        description: Red Hat organization id (vault), el only
+      vm_base_rhsm_activation_key:
+        type: str
+        no_log: true
+        description: Red Hat activation key (vault), el only
+      vm_base_crb_repo:
+        type: str
+        description: CRB repo id on a registered RHEL
+      vm_base_epel_release_url:
+        type: str
+        description: The epel-release rpm
+      vm_base_epel_key_url:
+        type: str
+        description: EPEL's signing key
+      vm_base_dnf_upgrade_type:
+        type: str
+        choices: [default, security]
+        description: What dnf-automatic installs

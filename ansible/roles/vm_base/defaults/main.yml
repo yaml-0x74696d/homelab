@@ -1,15 +1,5 @@
 ---
-vm_base_packages:
-  - auditd
-  - libpam-pwquality
-  - curl
-  - gnupg
-  - ca-certificates
-  - fail2ban
-  - apparmor
-  - apparmor-utils
-  - unattended-upgrades
-  - needrestart
+# vm_base_packages, vm_base_services, vm_base_sshd_service: vars/<os_family>.yml
 
 # 1 strict, 2 loose: a routing peer needs 2 (asymmetric paths through the tunnel)
 vm_base_rp_filter: 1
@@ -26,15 +16,22 @@ vm_base_sysctl:
   net.ipv6.conf.default.disable_ipv6: 1
   kernel.kptr_restrict: 2
 
-vm_base_services:
-  - auditd
-  - fail2ban
-  - apparmor
-  - prometheus-node-exporter
-
 # off on bare metal (ctl-1): no hypervisor to talk to, no ram for a web console
 vm_base_guest_agent: true
 vm_base_cockpit: true
 # behind the edge proxy: websocket origins cockpit accepts, header carrying the proxy's scheme
 vm_base_cockpit_origins: ["https://{{ inventory_hostname }}.{{ domain }}"]
 vm_base_cockpit_protocol_header: X-Forwarded-Proto
+
+# first match wins, so 00- beats the distro's own drop-ins and sshd_config
+vm_base_sshd_dropin: /etc/ssh/sshd_config.d/00-homelab.conf
+
+# el only: registration (distribution RedHat), then crb + epel
+vm_base_rhsm_org_id: "{{ rhsm_org_id | default('') }}"                    # vault
+vm_base_rhsm_activation_key: "{{ rhsm_activation_key | default('') }}"    # vault
+vm_base_crb_repo: "codeready-builder-for-rhel-10-{{ ansible_facts['architecture'] }}-rpms"
+vm_base_epel_release_url: https://dl.fedoraproject.org/pub/epel/epel-release-latest-10.noarch.rpm
+vm_base_epel_key_url: https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-10
+
+# el only: dnf-automatic
+vm_base_dnf_upgrade_type: security

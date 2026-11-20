@@ -1,0 +1,20 @@
+---
+vm_base_packages:
+  - auditd
+  - libpam-pwquality
+  - curl
+  - gnupg
+  - ca-certificates
+  - fail2ban
+  - apparmor
+  - apparmor-utils
+  - unattended-upgrades
+  - needrestart
+
+vm_base_services:
+  - auditd
+  - fail2ban
+  - apparmor
+  - prometheus-node-exporter
+
+vm_base_sshd_service: ssh

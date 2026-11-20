@@ -1,0 +1,20 @@
+---
+# curl-minimal ships on EL and provides curl, the full package would conflict
+vm_base_packages:
+  - audit
+  - libpwquality
+  - gnupg2
+  - ca-certificates
+  - fail2ban            # epel
+  - dnf-automatic
+  - dnf-utils           # needs-restarting
+  - libselinux-utils    # getenforce
+  - python3-libselinux  # ansible's file modules on selinux
+  - node-exporter       # epel. tim checks: dnf --enablerepo=epel info node-exporter
+
+vm_base_services:
+  - auditd
+  - fail2ban
+  - node_exporter   # tim checks: rpm -ql node-exporter | grep service
+
+vm_base_sshd_service: sshd

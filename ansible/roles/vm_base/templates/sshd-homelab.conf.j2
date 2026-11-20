@@ -1,0 +1,7 @@
+# managed by ansible (roles/vm_base). first match wins, so this beats sshd_config and the distro's drop-ins
+PermitRootLogin no
+X11Forwarding no
+PasswordAuthentication no
+MaxAuthTries {{ ssh_max_auth_tries }}
+ClientAliveInterval {{ ssh_client_alive_interval }}
+ClientAliveCountMax {{ ssh_client_alive_count_max }}

@@ -1,7 +1,7 @@
 # vm_base
 
-- Hardening and base packages every Debian VM gets, whatever runs on it
-- The firewall and the container runtime are not part of it: `vm-preparation.yml` adds ufw, `roles/podman_base` adds Podman
+- Hardening and base packages every VM gets, whatever runs on it. Debian, and RHEL 10 (AlmaLinux 10 as plan B) on pod-3
+- The firewall and the container runtime are not part of it: `vm-preparation.yml` adds ufw (firewalld on EL), `roles/podman_base` adds Podman
 
 ## Runs on
 
@@ -11,14 +11,19 @@
 
 ## How it works
 
-1. Installs `vm_base_packages` (auditd, fail2ban, AppArmor, unattended-upgrades, needrestart, ...), the guest agent and cockpit when on, and node_exporter without its recommends (they pull ipmitool + openipmi)
-2. unattended-upgrades: security origins only, no automatic reboot. Stops if apt has no Debian-Security source
-3. sysctl from `vm_base_sysctl` (syncookies, no redirects, rp_filter, no IPv6, ...), and the same keys removed from `/etc/sysctl.conf`
-4. Login banner in `/etc/issue` + `/etc/issue.net`
-5. sshd: no root login, no passwords, no X11, `MaxAuthTries` + keepalive from group_vars
-6. auditd watches shadow, passwd, sudoers and sshd_config
-7. Cockpit (`/etc/cockpit/cockpit.conf`): the browser origin `https://<host>.<domain>` and `X-Forwarded-Proto`, since it sits behind Traefik. A change stops `cockpit.service`, the socket starts it again with the new config
-8. Timezone, hostname = inventory name (also `127.0.1.1` in `/etc/hosts`), then enables `vm_base_services`
+Package and unit names come from `vars/Debian.yml` or `vars/RedHat.yml` (`include_vars` on `os_family`). Tasks only branch where the behaviour differs.
+
+1. EL only: registers with `rhc connect` (activation key + org id from the vault) when the distribution is RHEL, then enables CRB and EPEL 10
+2. Installs `vm_base_packages` (guest agent, cockpit, auditd, fail2ban, update tooling, ...). Debian adds AppArmor and needrestart, EL adds the SELinux tools. node_exporter comes without its recommends on Debian (they pull ipmitool + openipmi), from EPEL on EL
+3. Debian: unattended-upgrades, security origins only, no automatic reboot. EL: `dnf-automatic` with `upgrade_type = security`, no reboot, and a check that the repos carry security errata
+4. EL: `getenforce` must say Enforcing
+5. sysctl from `vm_base_sysctl` (syncookies, no redirects, rp_filter, no IPv6, ...), and the same keys removed from `/etc/sysctl.conf`
+6. Login banner in `/etc/issue` + `/etc/issue.net`
+7. sshd: the drop-in `/etc/ssh/sshd_config.d/00-homelab.conf` with no root login, no passwords, no X11, `MaxAuthTries` + keepalive from group_vars. First match wins, so it also beats EL's `50-redhat.conf` (`X11Forwarding yes`)
+8. EL: fail2ban `[sshd]` jail with the systemd backend
+9. auditd watches shadow, passwd, sudoers, sshd_config and `sshd_config.d`. A change loads the rules with `augenrules --load`, since auditd refuses a manual restart on EL
+10. Cockpit (`/etc/cockpit/cockpit.conf`): the browser origin `https://<host>.<domain>` and `X-Forwarded-Proto`, since it sits behind Traefik. A change stops `cockpit.service`, the socket starts it again with the new config
+11. Timezone, hostname = inventory name (also `127.0.1.1` in `/etc/hosts`), then enables `vm_base_services`
 
 ## Settings
 
