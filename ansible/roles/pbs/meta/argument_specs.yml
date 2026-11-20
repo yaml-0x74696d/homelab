@@ -96,6 +96,19 @@ argument_specs:
           app:
             type: str
             description: "Postgres: the apps.yml app, the dump runs as svc-<app>"
+      pbs_client_packages:
+        type: list
+        elements: str
+        description: Client package + sqlite (vars/<os_family>.yml). On EL the libs the built client links against
+      pbs_client_src:
+        type: path
+        description: EL only, the built client on the controller (`just pbs-client-el`)
+      pbs_client_dest:
+        type: path
+        description: EL only, where it lands on the guest
+      pbs_client_sha256:
+        type: str
+        description: EL only, sha256 the built client must have. Default is the file the build wrote next to it
       pbs_exclude:
         type: list
         elements: str

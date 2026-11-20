@@ -16,6 +16,9 @@ id_rsa*
 # aide db hashes: on the controller a symlink into the offsite-synced private folder
 ansible/aide
 
+# proxmox-backup-client for el, built by `just pbs-client-el`
+ansible/pbs-client-el/
+
 # ansible: installed collections, ansible-lint cache, run artifacts
 ansible/collections/
 .ansible/

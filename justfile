@@ -40,6 +40,10 @@ quadlet:
     {{ container_cli }} run --rm -v "$PWD:/repo:ro" {{ quadlet_image }} bash -c \
         'apt-get update -qq && apt-get install -y -qq --no-install-recommends podman >/dev/null && bash /repo/scripts/check_quadlet.sh'
 
+# proxmox-backup-client for the el vms, built in an el10 container: ansible/pbs-client-el/ (see roles/pbs)
+pbs-client-el:
+    CONTAINER_CLI={{ container_cli }} scripts/pbs_client_el.sh ansible/pbs-client-el
+
 # export every view as png for the docs
 c4:
     {{ likec4 }} export png architecture --outdir {{ img_dir }} --flat --seq

@@ -11,7 +11,8 @@
 
 ## How it works
 
-- With `pbs_install_client`: adds the `pbs-client` apt repo (deb822, Proxmox release key) and installs `proxmox-backup-client`. Installs `sqlite3` when a job needs it
+- Debian, with `pbs_install_client`: adds the `pbs-client` apt repo (deb822, Proxmox release key) and installs `proxmox-backup-client` and `sqlite3`
+- EL: upstream ships no rpm. `just pbs-client-el` builds the client at a pinned tag in an el10 container on the controller (`scripts/pbs_client_el.sh`, tag and image are env dials there) and writes the binary, its sha256 and `ldd.txt` to `ansible/pbs-client-el/`. The role installs the libs it links against, checks the binary's sha256 and copies it to `pbs_client_dest`. dnf never updates it: bump the tag in the script and rebuild
 - `/etc/pbs.env` (mode `0600`) holds the repository, the token secret and the server fingerprint
 - Checks that each Podman postgres job names a Podman app (`app`), whose svc user it dumps as
 - Installs `/usr/local/sbin/pbs-backup`, `pbs-backup.service` and a `.timer`

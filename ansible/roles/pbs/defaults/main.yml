@@ -34,6 +34,11 @@ pbs_archives:
 pbs_install_client: true
 # metadata = only changed files are read again (big, mostly static trees). legacy reads everything
 pbs_change_detection_mode: legacy
+# el: the client is built by `just pbs-client-el` on the controller, then copied. pbs_client_packages: vars/<os_family>.yml
+pbs_client_src: "{{ playbook_dir }}/../pbs-client-el/proxmox-backup-client"
+pbs_client_dest: /usr/local/bin/proxmox-backup-client
+# what the build wrote next to the binary. pin the hash in host_vars to make a bump a reviewed change
+pbs_client_sha256: "{{ (lookup('ansible.builtin.file', pbs_client_src ~ '.sha256', errors='ignore') | default('', true) | trim).split(' ') | first }}"
 
 # per-host, set in host_vars/<host>.yml
 pbs_jobs: []          # dbs to dump: {name, type: postgres|sqlite, container?, path?, data_dir?, app?}
