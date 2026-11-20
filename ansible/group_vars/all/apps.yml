@@ -405,7 +405,8 @@ apps:
       - name: searxng
         image: docker.io/searxng/searxng
         tag: latest
-        after: [searxng-redis, searxng-vpn]   # no start before the tunnel is up
+        after: [searxng-redis]
+        binds_to: [searxng-vpn]   # never runs without the tunnel's firewall, valkey only listens on 127.0.0.1
       - name: searxng-redis
         image: docker.io/valkey/valkey
         tag: 8-alpine
