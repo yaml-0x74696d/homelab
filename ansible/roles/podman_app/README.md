@@ -16,7 +16,7 @@
 
 1. Checks the entry: `runtime: podman`, `state: present`, the right host (a `hosts:` entry: no port, routes, tiles or sources), unique container names, one named like the app and the rest `<name>-<role>`, `after`/`cifs` only naming what the entry has, `user` on every container with `container_uid`, a password per CIFS user, one source per secret, a template per container (+ `<name>.pod.j2` for a pod), known `allow_from` names (single-host apps only)
 2. Writes `svc-<name>:<uid*65536>:65536` to `/etc/subuid` and `/etc/subgid` before creating the user, so useradd doesn't add a second range. Then checks there's exactly one line each
-3. Creates group + user `svc-<name>` with the map's `uid`: locked password, `nologin`, member of `svc-apps` (may read the ntfy env file) and of each `devices` entry's group on the host (`render` for `/dev/dri/renderD128`)
+3. Creates group + user `svc-<name>` with the map's `uid`: locked password, `nologin`, member of `svc-apps` (may read the ntfy env file) and of each `devices` entry's group on the host (`render` for `/dev/dri/renderD128`, never `root`)
 4. Linger, then starts `user@<uid>.service`. A range change on an existing user runs `podman system migrate`
 5. Data dir `/srv/apps/<name>` (+ `dirs`), owned by `svc-<name>`. A dir with `owner: <uid>` belongs to that uid inside the container instead (host id `uid*65536 + owner - 1`, with keep-id see below), and the app dir becomes `0711` so the uid can pass through
 6. Pool shares (`cifs`): `cifs-utils`, `/etc/cifs/<share>.creds` (root, `0600`, password from `smb_passwords`), an fstab line at `cifs_mount_root/<path>` with `uid`/`gid` = `svc-<name>`, `seal`, `nofail` and `x-systemd.automount` (EL: plus `context=`, see below), then the automount unit started. A changed line unmounts the share so the next access mounts the new options, and restarts the app
@@ -103,7 +103,7 @@ An app with more than one container runs as one pod:
 - `container_uid` sets `UserNS=keep-id:uid=<n>,gid=<n>`, on the pod for a pod. That uid is then `svc-<name>` on the host, so it owns the data dirs without `owner` and the CIFS files. A `dirs` owner below it maps to `uid*65536 + owner`, above it to `uid*65536 + owner - 1`
 - Keep-id makes `svc-<name>`'s uid the default user, so every container states its `user` (root for images that drop privileges themselves)
 - `cifs` mounts the share on the host, the unit template bind-mounts `cifs_mount_root/<path>`. A container listing the path in its own `cifs` waits for it: `ExecStartPre=` `ls` (triggers the automount), then `findmnt -t cifs`, with `Restart=` retrying
-- `devices` adds `AddDevice=` and `GroupAdd=keep-groups`, and puts `svc-<name>` in the device's group on the host
+- `devices` adds `AddDevice=` and `GroupAdd=keep-groups`, and puts `svc-<name>` in the device's group on the host (not root's, `/dev/net/tun` is world-accessible)
 - `ShmSize=`, `Tmpfs=`, `Exec=` are plain unit keys: they go in the template, not the map. In a pod `ShmSize=` goes in the pod template (one IPC namespace)
 - `hosts: [a, b]` instead of `host:` runs one copy on each host (cloudflare-ddns). Only for apps nothing reaches: no port, routes, homepage or `allow_from`, those resolve the app to one host
 - Config vs secrets: anything secret goes in `secrets:` (a podman secret), plain config and static files in `apps/<name>/config/`
