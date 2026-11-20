@@ -1,0 +1,14 @@
+---
+# podman's recommends on trixie are listed explicitly: rootless needs pasta, newuidmap and a user dbus
+podman_base_packages:
+  - podman
+  - crun       # not runc: docker's containerd.io conflicts with debian's runc
+  - passt
+  - uidmap
+  - dbus-user-session
+  - catatonit
+  - systemd-container
+  - acl
+  - jq
+  - bsdextrautils   # column, for `apps ps`
+  - skopeo          # tag lists for the versions page (roles/app_versions)

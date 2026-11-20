@@ -1,0 +1,13 @@
+---
+# appstream/baseos. tim checks: dnf info catatonit
+podman_base_packages:
+  - podman
+  - crun
+  - passt
+  - shadow-utils    # newuidmap
+  - catatonit
+  - systemd-container
+  - acl
+  - jq
+  - util-linux      # column, for `apps ps`
+  - skopeo          # tag lists for the versions page (roles/app_versions)
