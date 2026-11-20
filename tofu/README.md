@@ -103,12 +103,14 @@ tofu apply nb.plan; rm -f nb.plan
 
 ## Parked guests
 
-While pve-1 or pve-2 is rebuilt, its guests run on pve-3 by hand ([new-hardware](../docs/new-hardware.md#encrypt-pve-1--pve-2-one-at-a-time)). `guest_nodes` stays as it is, so the code and the real node disagree until the guests are back.
+While pve-1 or pve-2 is rebuilt, its guests run on pve-3 (CT 302 on pve-2) by hand ([new-hardware](../docs/new-hardware.md#encrypt-pve-1--pve-2-one-at-a-time)). `guest_nodes` stays as it is, so the code and the real node disagree until the guests are back.
 
-- No `tofu plan` or `apply` in that time, not even targeted. The provider finds a guest by node and VMID: it probably reports it missing on its old node and plans a replace, and `prevent_destroy` then stops the run. tim checks: one `tofu plan -target=...` on a parked guest before the first move, to see which it is
-- The API endpoint defaults to pve-1 (`pve_endpoint`), so while pve-1 is down nothing runs anyway
+- Plans are fine, applies are not. A plan only reads, and shows the parked guests as a diff (the provider finds a guest by node and VMID, so it probably wants to replace it, and `prevent_destroy` stops that anyway). tim checks: one `tofu plan -target=...` on a parked guest before the first move, to see which it is
+- The API endpoint defaults to pve-1. While pve-1 is down, point it at pve-3: `tofu plan -var 'pve_endpoint=https://<pve-3 ip>:8006/'`
+- No `tofu apply` while a guest is parked, not even targeted
 - Don't edit `guest_nodes` to match: `iot_node` follows it and Ansible plays use it
-- After the guests are back, `tofu plan` has to be empty. Anything else is a guest on the wrong node: move it, don't apply
+- `deploy-authentik.yml` reads the thin pool of the node `guest_nodes` names for pod-1. While pod-1 is parked on pve-3 that is the wrong pool (or a node that is down): don't run it
+- After the guests are back, `tofu plan` shows one create on the rebuilt node, `proxmox_download_file.debian["<node>"]` (the new install has no image yet). Apply only that: `tofu apply -target='proxmox_download_file.debian["<node>"]'`. Anything else is a guest on the wrong node: move it, don't apply
 
 ## Related
 
