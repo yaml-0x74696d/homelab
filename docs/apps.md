@@ -54,3 +54,17 @@ The role only builds apps, it has no remove path (`state: absent` is refused). B
 4. Edge, Gatus and Homepage follow `apps.yml`: `nixos/update.sh edge` (or the nightly build), `just deploy-app gatus`, `just deploy-app homepage`
 5. Semaphore: delete its template, if it had one
 6. AIDE accept on the host: `ansible-playbook playbooks/aide-accept.yml -l <host>`
+
+## Jellyfin and pod-3's RAM
+
+Jellyfin has no memory cap, so pod-3's page cache holds the films it reads from the CIFS pool.
+
+- Transcodes: `/cache/transcodes` (Jellyfin's default) is a tmpfs of `jellyfin_transcode_size` (`app_settings.yml`, 6G). It counts against pod-3's RAM, nothing reaches the disk. No Jellyfin setting to change
+- Read-ahead: the media mount has `rsize` and `rasize` in its `opts` in `apps.yml`. The kernel accepts `rasize` from 1M to 32M (`fs/smb/client/fs_context.c`), `rsize` is capped by what Samba negotiates. The pool disks' own read-ahead (`blockdev --setra`) belongs to the pool role on pve-3
+- Not built: a pre-read on playback start. Jellyfin's webhook plugin sends the item id, not the file path, so a listener would need a Jellyfin API key to look the path up. A later option if films still buffer
+
+Test it:
+- Play a film, the Jellyfin dashboard shows direct play or transcode per stream
+- `free -h` on pod-3: buff/cache grows while it plays
+- `findmnt /srv/media -o OPTIONS` shows `rsize` and `rasize` (the mount picks them up after the next automount, a changed fstab line unmounts it on deploy)
+- Transcode dir, as `svc-jellyfin`: `podman exec jellyfin df -h /cache/transcodes`
