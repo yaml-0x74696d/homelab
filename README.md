@@ -24,7 +24,7 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 |---|---|---|---|
 | pve-1 | Small form factor PC | 8 GB | Running the edge VM, its WiFi card is the IoT AP (in CT 302) |
 | pve-2 | Small form factor PC | 8 GB | Running the NetBird VM and routing peer |
-| pve-3 | Desktop PC, 1 SSD + 4 HDDs | 16 GB | ~11 TB HDD in a mergerfs pool, running PBS |
+| pve-3 | Small form factor PC, NVMe + SATA SSD + 1 HDD inside, 2-disk USB bay, always on, encrypted | 64 GB | 3 TB pool disk and PBS datastore, ZFS mirror in the bay (second backup copy, rarely used media) |
 | ctl-1 | Single-board computer (arm64), SD card | little | Not in the cluster: Semaphore, always on, .100 |
 
 ## VM/LXC
@@ -33,7 +33,7 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 |---|---|---|---|---|---|---|
 | pod-1 | VM 201 | pve-1 | 4 | 4 GB (3 GB) | 32 GB | .201 |
 | pod-2 | VM 202 | pve-2 | 4 | 4 GB (2 GB) | 32 GB | .202 |
-| pod-3 | VM 203 | pve-3 | 4 | 12 GB (8 GB) | 64 GB | .203 |
+| pod-3 | VM 203 | pve-3 | 4 | 24 GB (16 GB) | 64 GB | .203 |
 | netbird | VM 250 | pve-2 | 2 | 2 GB (1 GB) | 20 GB | .250 |
 | edge | VM 200 | pve-1 | 1 | 1.5 GB (1.5 GB) | 16 GB | .200 (+ DNS service IP .53) |
 | haos | VM 210 | pve-3 | 2 | 3 GB (no balloon) | 32 GB | .210 |
@@ -88,12 +88,12 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 ## Decisions
 
 - [docs/adr/](docs/adr/README.md): one record per decision
-- 0001 OpenTofu + cloud-init · 0002 generic app role (superseded by [0021](docs/adr/0021-podman-quadlets.md)) · 0003 NetBird · 0004 mergerfs · 0005 prevent_destroy
+- 0001 OpenTofu + cloud-init · 0002 generic app role (superseded by [0021](docs/adr/0021-podman-quadlets.md)) · 0003 NetBird · 0004 mergerfs (superseded by [0043](docs/adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md)) · 0005 prevent_destroy
 - 0006 `:latest` + Diun (superseded by [0021](docs/adr/0021-podman-quadlets.md)) · 0007 group_vars as source of truth · 0008 NixOS DMZ (superseded by [0035](docs/adr/0035-nixos-for-netbird-and-edge.md)) · 0009 AIDE · 0010 LAN DNS service IP
 - 0011 Proxmox as hypervisor · 0012 no Kubernetes (superseded by [0033](docs/adr/0033-no-kubernetes.md)) · 0013 PBS file-level backups · 0014 Authentik · 0015 TLS via DNS-01 (superseded by [0034](docs/adr/0034-tls-via-dns-01.md))
 - 0016 Ansible Vault · 0017 SMB to the pod VMs · 0018 DOCKER-USER filtering (superseded by [0026](docs/adr/0026-ufw-as-guest-firewall.md)) · 0019 ntfy alerts · 0020 same checks locally + CI · 0021 Podman quadlets
 - 0022 central logging over RELP (superseded by 0043) · 0023 chrony with NTS · 0024 OS updates through Ansible · 0025 Debian guests until x86-64-v3 · 0026 ufw as the guest firewall · 0027 Gatus from the apps map
-- 0028 IoT gateway LXC · 0029 WiFi card in the gateway · 0030 HAOS VM on pve-3 · 0031 Semaphore on a single-board computer · 0032 edge VM · 0033 no Kubernetes · 0034 TLS via DNS-01 · 0035 NixOS for NetBird + edge · 0036 AI assistant in a sandbox · 0037 Actual Budget · 0038 linkding, Memos, Excalidraw · 0039 Syncthing ctl-0 ↔ ctl-1 · 0040 NetBird policy as code · 0041 Grafana dashboards as code · 0042 AIDE auto-accept · 0043 central logging and Loki
+- 0028 IoT gateway LXC · 0029 WiFi card in the gateway · 0030 HAOS VM on pve-3 · 0031 Semaphore on a single-board computer · 0032 edge VM · 0033 no Kubernetes · 0034 TLS via DNS-01 · 0035 NixOS for NetBird + edge · 0036 AI assistant in a sandbox · 0037 Actual Budget · 0038 linkding, Memos, Excalidraw · 0039 Syncthing ctl-0 ↔ ctl-1 · 0040 NetBird policy as code · 0041 Grafana dashboards as code · 0042 AIDE auto-accept · 0043 central logging and Loki · 0043 pool on one disk, PBS on it · 0044 second backup copy on a USB bay mirror · 0045 disk encryption with TPM2
 
 ## Docs
 
@@ -121,7 +121,7 @@ ansible/
   group_vars/all/  Variables: network, ports, storage, hosts, apps, base (+ vault.yml.example, private/private.yml.example)
   group_vars/<group>.yml  login per group (user, become)
   inventory.yml    hosts only: pod_vms, podman_hosts (ctl-1), proxmox, lxc_containers, netbird_agent, appliances (haos)
-  roles/           app_versions, aide, chrony, cronie, ctl_base, gatus_push, iot_ap, iot_node, journald, login_notify, loki, lxc_base, mergerfs, mosquitto, mqtt_exporter, netbird_agent, ota_server, pbs, podman_app, podman_base, pve_fail2ban, pve_firewall, pve_thinpool, reach, rsyslog, samba, update, vm_base
+  roles/           app_versions, aide, chrony, cronie, ctl_base, gatus_push, iot_ap, iot_node, journald, login_notify, loki, lxc_base, mosquitto, mqtt_exporter, netbird_agent, ota_server, pbs, podman_app, podman_base, pool, pve_fail2ban, pve_firewall, pve_thinpool, reach, rsyslog, samba, update, vm_base
   apps/<name>/     Quadlet units + templates per app
   playbooks/       deploy-<app>.yml, deploy-app.yml (podman), site.yml, vm-preparation, update, aide, push-keys, ...
 nixos/           Flake for the NixOS VMs: netbird, edge (+ update.sh, aide-accept.sh)

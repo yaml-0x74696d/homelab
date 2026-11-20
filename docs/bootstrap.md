@@ -54,7 +54,7 @@ Syncthing and the offsite copy, **(hand)** once ctl-1 exists (step 5), all steps
 
 ## 1. Proxmox nodes
 
-**(hand)** Install PVE from the ISO on pve-1/2/3, each on its IP from `network.yml`. Then:
+**(hand)** Install PVE from the ISO on pve-1 and pve-2, each on its IP from `network.yml`. pve-3 is installed encrypted, Debian first and Proxmox on top ([below](#pve-3-debian-with-luks-proxmox-on-top), [ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). Then:
 
 ```bash
 # pve-1
@@ -69,7 +69,7 @@ pvesm set local --content iso,vztmpl,backup,snippets,import
 
 - The token has to be exempt from 2FA, more in [tofu/README.md](../tofu/README.md), step 1
 
-From ctl-0, keys first, then the pool on pve-3 (the storage CT bind-mounts it):
+From ctl-0, keys first, then the disks on pve-3 (the storage CT bind-mounts them). The pool disk's UUID goes into `private.yml` as `storage_pool_uuid` (`blkid` on the mapped device, see below), the ZFS mirror has to exist and be mounted at `storage_bay_host`:
 
 ```bash
 cd ~/homelab/ansible
@@ -78,21 +78,124 @@ ansible-playbook playbooks/push-keys.yml -l proxmox
 ansible-playbook playbooks/deploy-storage.yml -l pve-3
 ```
 
-PBS on pve-3 as a host package ([ADR 0013](adr/0013-pbs-file-level-backups.md)):
+PBS on pve-3 as a host package ([ADR 0013](adr/0013-pbs-file-level-backups.md)), datastore 1 on the pool disk, datastore 2 on the bay mirror ([ADR 0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md), [ADR 0044](adr/0044-second-backup-copy-on-a-mirrored-usb-bay.md)). The paths are `pbs_datastore_path` and `pbs_bay_datastore_path` from `storage.yml`:
 
 ```bash
 apt install proxmox-backup-server
-proxmox-backup-manager datastore create homelab /mnt/pbs
+install -d -o backup -g backup <pbs_datastore_path> <pbs_bay_datastore_path>   # the mount roots belong to root or the CT
+proxmox-backup-manager datastore create homelab <pbs_datastore_path>
+proxmox-backup-manager datastore create homelab-bay <pbs_bay_datastore_path> --gc-schedule daily
 proxmox-backup-manager user create backup@pbs
 proxmox-backup-manager user generate-token backup@pbs client   # secret into the vault as pbs_token_secret
 proxmox-backup-manager cert info | grep -i fingerprint     # into the vault as pbs_fingerprint
 # user and token both: a token only gets what its user has too
 proxmox-backup-manager acl update /datastore/homelab DatastoreBackup --auth-id backup@pbs
 proxmox-backup-manager acl update /datastore/homelab DatastoreBackup --auth-id 'backup@pbs!client'
+# weekly verify of datastore 1, then the copy to datastore 2 (verified snapshots only, vanished ones removed)
+proxmox-backup-manager verify-job create homelab-verify --store homelab --schedule 'sat 03:00' --ignore-verified true
+proxmox-backup-manager sync-job create homelab-to-bay --store homelab-bay --remote-store homelab \
+  --schedule '23:30' --verified-only true --remove-vanished true --notification-mode notification-system
 ```
 
-- **(hand)** In the PBS UI: retention (keep 7 daily / 4 weekly / 3 monthly) and daily garbage collection
-- **(hand)** In the PVE UI: storage `pbs` pointing at the datastore, used by the HAOS vzdump job
+- **(hand)** In the PBS UI: retention of datastore 1 (keep 7 daily / 4 weekly / 3 monthly) and daily garbage collection
+- **(hand)** The sync heartbeat to Gatus: a webhook target that pushes `gatus_sync_heartbeat` after a good sync. A missing push alerts, like the backup heartbeats. Run `--help` on each command first, the flags differ between PBS versions, and the webhook header value is base64 in the API:
+
+```bash
+proxmox-backup-manager notification endpoint webhook create gatus-sync --method post \
+  --url '<gatus_push_url>/api/v1/endpoints/<gatus_push_group>_<gatus_sync_heartbeat>/external?success=true' \
+  --header "name=Authorization,value=$(printf 'Bearer {{ secrets.token }}' | base64 -w0)" \
+  --secret name=token,value=<gatus_push_token>
+proxmox-backup-manager notification matcher create sync-ok --mode all \
+  --match-severity info --match-field exact:type=sync --target gatus-sync
+```
+
+- **(hand)** In the PVE UI: storage `pbs` pointing at datastore 1, used by the HAOS vzdump job
+
+### pve-3: Debian with LUKS, Proxmox on top
+
+The disks are encrypted and unlock through the TPM while Secure Boot is on ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). The PVE ISO has no LUKS option, so Debian 13 goes on first and Proxmox VE on top (the official "Install Proxmox VE on Debian 13" path). The passphrase and every LUKS header backup go into secure storage, never git.
+
+**(hand)** Checks from a live USB before anything is installed:
+
+```bash
+free -g                                                        # 64 GB; memtest86+ one full pass from the USB menu
+grep -m1 -o -w avx2 /proc/cpuinfo                              # must print avx2
+/lib64/ld-linux-x86-64.so.2 --help | grep x86-64-v3            # must say "supported"
+cat /sys/class/tpm/tpm0/tpm_version_major                      # 2, so the TPM is present and on
+smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd; the hdds get a long test later
+```
+
+- BIOS: AHCI, VT-x and VT-d on, TPM on, power recovery "on" (the node is always on). Secure Boot and the BIOS password come last, once everything boots
+
+**(hand)** Install:
+
+1. Debian 13 installer, guided "encrypted LVM" on the NVMe: root and swap inside the LUKS volume, the EFI partition and `/boot` outside. Hostname `pve-3`
+2. `/etc/hosts`: `pve-3` has to resolve to its LAN IP (`pve3_ip`), not 127.0.1.1
+3. `/etc/network/interfaces`: the bridge `vmbr0` (`lan_bridge`) on the NIC, address `pve3_ip`, gateway `gateway_ip`
+4. SSH host keys, on a replaced node: the old `ssh_host_*` files back into `/etc/ssh`, `systemctl restart ssh`
+5. The other disks, one LUKS volume per partition (use `/dev/disk/by-id/...`, the `sdX` names move):
+
+   ```bash
+   apt install cryptsetup systemd-cryptsetup tpm2-tools
+   cryptsetup luksFormat --type luks2 <ssd partition>
+   cryptsetup luksFormat --type luks2 <pool disk partition>
+   cryptsetup luksFormat --type luks2 <bay disk 1 partition>
+   cryptsetup luksFormat --type luks2 <bay disk 2 partition>
+   ```
+
+   `/etc/crypttab`, one line each. `nofail` keeps a missing disk from stopping the boot, the timeout caps the wait:
+
+   ```
+   ssd       UUID=<luks uuid>  none  luks,discard,tpm2-device=auto
+   pool      UUID=<luks uuid>  none  luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
+   bay-a     UUID=<luks uuid>  none  luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
+   bay-b     UUID=<luks uuid>  none  luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
+   ```
+
+6. The SSD becomes the cluster's `local-lvm` (the shared `storage.cfg` expects volume group `pve`, thin pool `data`):
+
+   ```bash
+   cryptsetup open <ssd partition> ssd
+   pvcreate /dev/mapper/ssd && vgcreate pve /dev/mapper/ssd
+   lvcreate -l 95%FREE -T pve/data
+   ```
+
+7. The pool disk: `cryptsetup open <pool disk partition> pool && mkfs.ext4 -L pool /dev/mapper/pool`, then `blkid -s UUID -o value /dev/mapper/pool` is `storage_pool_uuid`. `roles/pool` mounts it
+8. The bay mirror, then its datasets (`ashift=12`: 4K sectors, `autoexpand=on`: the mirror grows when both disks are replaced by bigger ones):
+
+   ```bash
+   cryptsetup open <bay disk 1 partition> bay-a && cryptsetup open <bay disk 2 partition> bay-b
+   zpool create -o ashift=12 -o autoexpand=on -O compression=lz4 -O mountpoint=none bay mirror /dev/mapper/bay-a /dev/mapper/bay-b
+   zfs create -o mountpoint=<storage_bay_host> bay/shares
+   zfs create -o mountpoint=<pbs_bay_datastore_path> bay/pbs
+   ```
+
+9. Proxmox VE on top, with the same repo and major version as pve-1 (`pveversion -v` there):
+
+   ```bash
+   # the pve repo and key as on pve-1, then
+   apt update && apt full-upgrade
+   apt install proxmox-default-kernel && reboot
+   apt remove linux-image-amd64 'linux-image-6.12*' os-prober && update-grub
+   apt install proxmox-ve postfix open-iscsi chrony && reboot
+   ```
+
+10. TPM2 unlock, every LUKS volume (it asks for the passphrase once per volume). The passphrase slot stays as the fallback:
+
+    ```bash
+    for d in <nvme luks partition> <ssd partition> <pool disk partition> <bay disk 1 partition> <bay disk 2 partition>; do
+      systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 "$d"
+      cryptsetup luksHeaderBackup "$d" --header-backup-file "luks-header-$(basename "$d").img"   # into secure storage
+    done
+    update-initramfs -u -k all
+    ```
+
+11. Secure Boot on and a BIOS password, then reboot: the disks must unlock without a prompt
+12. `pvecm add <pve1_ip>` ([step 1](#1-proxmox-nodes))
+
+- **Check:** the initramfs-tools unlock may not carry the TPM key. If it still asks for the passphrase, switch the initramfs to dracut (`apt install dracut`, it ships systemd-cryptsetup) and run `update-initramfs -u -k all` again
+- **Check:** the Proxmox kernel under Secure Boot on a Debian base (`proxmox-secure-boot-support`, PVE docs "Secure Boot"). The PCR 7 binding only works once the node boots with Secure Boot on
+- A changed Secure Boot state or a BIOS reset breaks the TPM unlock: type the passphrase once, then `systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 <dev>`
 
 ## 2. Guests (OpenTofu)
 
@@ -200,7 +303,7 @@ ansible-playbook playbooks/site.yml --skip-tags pbs_timer
 Per app, after its deploy, so the user, subuid range, units and secrets exist: stop the units, restore from PBS, start ([docs/restore-rehearsal.md](restore-rehearsal.md) has the full walk-through).
 
 - Authentik first: its database brings back every OIDC provider and the forward-auth outposts
-- CIFS data (photos, media, documents) lives on the pool, not in PBS
+- The pool shares except `media` are in PBS as group `host/pool` (`nextcloud.pxar`, `documents.pxar`, `homelab.pxar`, `photos.pxar`), pushed from the storage CT. `media` and the bay shares aren't in PBS
 
 On the target host:
 
@@ -224,6 +327,7 @@ sudo systemctl --user -M svc-<app>@ start <app>-pod
 ```
 
 - A single-container app (no db) only needs the stop, the `rsync` and a start of `<app>`
+- Pool shares: stop the apps that use the share, then on the storage CT `pbc restore host/pool/<time> photos.pxar /srv/storage/photos` (same `pbc` helper, `/etc/pbs.env` is there too)
 - **(hand)** HAOS: restore VM 210 from its vzdump in the PVE UI, then add the vzdump job again (Datacenter, Backup, first Saturday 15:00, [ADR 0030](adr/0030-haos-vm-on-pve-3.md)). HA's trusted proxies come back with it
 - When every app is back, the backup timer: `ansible-playbook playbooks/deploy-pbs.yml --tags pbs_timer`
 

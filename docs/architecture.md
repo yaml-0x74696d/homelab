@@ -45,11 +45,12 @@ Three Proxmox nodes, each with one pod VM.
 
 ![](img/pve2.png)
 
-**pve-3**: desktop PC, 16 GB RAM, 1 SSD + 4 HDDs
+**pve-3**: small form factor PC, 64 GB RAM, always on
+- Disks: NVMe (the Proxmox host only), SATA SSD (VM and CT disks), one HDD inside (the pool disk), two HDDs in a USB bay (the mirror)
 - Runs pod-3, the HAOS VM, the storage LXC and the log LXC
-- Gets turned off now and then, so only what may be down runs here
-- Has the mergerfs pool
+- Has the pool disk and the bay mirror
 - PBS is installed directly on the host
+- Every disk is LUKS, unlocked by the TPM while Secure Boot is on ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md))
 
 ![](img/pve3.png)
 
@@ -61,7 +62,7 @@ Ansible also sets up a couple of services on the hosts themselves:
 | pve_firewall | All nodes |
 | AIDE | All nodes |
 | pve_thinpool | All nodes |
-| mergerfs | pve-3 |
+| pool (disk, spin-down, share folders) | pve-3 |
 
 - `update.yml` updates every apt host one at a time (LXCs, VMs, then the nodes), restarts stale services, re-baselines AIDE and reports pending reboots ([0024](adr/0024-ansible-run-os-updates.md))
 
@@ -80,8 +81,8 @@ Each node runs one pod VM, grouped by what the apps need. Ingress and LAN DNS ru
 ![](img/media.png)
 
 - Every app runs as a rootless Podman quadlet, no Docker. All three run the PBS client and AIDE
-- Home Assistant runs as HAOS, an appliance VM on pve-3 (VM 210, `haos_ip`): it updates and configures itself inside, Ansible never logs in. It's off whenever pve-3 is
-- pod-3 runs the heavy services, pve-3 has the most RAM
+- Home Assistant runs as HAOS, an appliance VM on pve-3 (VM 210, `haos_ip`): it updates and configures itself inside, Ansible never logs in. It's down whenever pve-3 is
+- pod-3 runs the heavy services (24 GB, balloon floor 16 GB), pve-3 has the most RAM
 - Jellyfin on pod-3 has no memory cap and transcodes on a tmpfs, the page cache holds what it reads from the pool ([apps.md](apps.md#jellyfin-and-pod-3s-ram))
 - The full per-node picture is in the deployment views under [Nodes](#nodes)
 
@@ -108,26 +109,24 @@ How an app is deployed:
 
 ## Storage
 
-The bulk storage is one big pool on pve-3, shared to the pod VMs over SMB.
+The bulk storage is on pve-3, shared to the pod VMs over SMB.
 
 ![](img/storage.png)
 
-The pool:
-- 4 disks in pve-3: 3× 3 TB and 1× 2 TB, about 11 TB together
-- Each disk is plain ext4, mounted by UUID
-- mergerfs joins them into one folder, `/mnt/storage/pool`
-- New files go to the disk with the most free space (`category.create=mfs`)
-- A disk with less than 20 GB free gets no new files (`minfreespace=20G`)
-- The pool only mounts once all 4 disks are there
-- There is no parity: if a disk dies, only the files on that disk are lost ([ADR 0004](adr/0004-mergerfs-instead-of-zfs.md))
+The disks:
+- The pool disk: one 3 TB ext4 disk inside, mounted by UUID at `/mnt/storage/pool` (`nofail` and a device timeout, so the node boots without it). It holds the shares `media`, `nextcloud`, `documents`, `homelab` and `photos`, and PBS datastore 1
+- The bay mirror: two 3 TB disks in a USB bay, always plugged in. LUKS on each, a ZFS mirror (`bay`) on top, mounted at `/mnt/storage/bay`. It holds the shares `timemachine`, `iso`, `backups` and `media-archive`, and PBS datastore 2
+- All hard disks spin down after 10 idle minutes (`pool_spindown_minutes`)
+- No parity on the pool disk, the mirror survives one disk ([ADR 0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md), [ADR 0044](adr/0044-second-backup-copy-on-a-mirrored-usb-bay.md))
 
 The sharing:
-- The storage LXC (CT 300, unprivileged) gets the pool as a bind mount at `/srv/storage`
-- Samba (SMB3) in the LXC shares it out
-- Shares: backups, iso, media, nextcloud, documents, photos, homelab and timemachine (capped at 1 TB)
+- The storage LXC (CT 300, unprivileged) gets the pool disk as a bind mount at `/srv/storage` and the bay at `/srv/storage-bay`
+- Samba (SMB3, `smb encrypt = desired`) in the LXC shares it out
+- Shares: backups, iso, media, media-archive, nextcloud, documents, photos, homelab and timemachine (capped at 1 TB). `on: bay` in `samba_shares` puts a share on the mirror
 - Every share except homelab and timemachine (admin only) has its own service user, the group IDs count up from a base number
-- pod-3 mounts the shares its apps need over CIFS under `/srv/<path>` (`cifs_mount_root`, `path` from `apps.yml`), with the app's UID/GID
+- pod-3 mounts the shares its apps need over CIFS under `/srv/<path>` (`cifs_mount_root`, `path` from `apps.yml`), with the app's UID/GID and `seal` (encrypted). Jellyfin gets `media` and `media-archive` as two libraries
 - Databases never go on CIFS, they stay on the VM disk
+- The storage and log LXCs hold no data worth restoring: they are rebuilt with OpenTofu and Ansible
 
 ## DNS
 
@@ -222,10 +221,12 @@ PBS backs up the app data. The VMs themselves are rebuilt from code.
 
 Where backups go:
 - PBS runs on the pve-3 host
-- Its datastore `homelab` is a 100 GB thin LV on the SSD, separate from the HDD pool
+- Datastore 1 (`homelab`) is a folder on the pool disk (`pbs_datastore_path`)
+- Datastore 2 is a dataset on the bay mirror (`pbs_bay_datastore_path`). A local sync job copies datastore 1 into it, verified snapshots only, and a weekly verify job runs on datastore 1. A PBS webhook sends a Gatus heartbeat after the sync
 
 How a backup runs:
 - Every pod VM has the PBS client (`roles/pbs`), started by a timer every evening at 20:00
+- The storage LXC has it too and pushes `nextcloud`, `documents`, `homelab` and `photos` from the pool disk at 22:00 (`pbs_pool_backup_time`), in `metadata` change-detection mode
 - A random delay keeps the hosts from starting at the same time
 - First the databases are dumped (Postgres, SQLite `.backup`)
 - Then `/srv/apps` (`podman_apps_root`) goes up as one archive
@@ -234,9 +235,9 @@ How a backup runs:
 
 What's in and out:
 - Which databases each host dumps is set in `pbs_jobs` in `host_vars/`
-- Left out: Jellyfin's cache and transcodes, the Prometheus TSDB (`pbs_exclude`). edge, the LXCs and ctl-1 run no PBS client
-- Bulk media on the pool (photos, media, documents) isn't backed up; irreplaceable files are kept outside the lab
-- No VM images: a broken VM is rebuilt with OpenTofu + Ansible and the data restored ([ADR 0013](adr/0013-pbs-file-level-backups.md))
+- Left out: Jellyfin's cache and transcodes, the Prometheus TSDB (`pbs_exclude`). edge, the log and IoT LXCs and ctl-1 run no PBS client
+- `media` on the pool disk and the bay shares (`timemachine`, `iso`, `backups`, `media-archive`) aren't in PBS; irreplaceable files are kept outside the lab
+- VM images only for HAOS (a vzdump job); the pod VMs and the storage and log LXCs are rebuilt with OpenTofu + Ansible and the data restored ([ADR 0013](adr/0013-pbs-file-level-backups.md))
 
 ## Monitoring
 
