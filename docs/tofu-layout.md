@@ -41,7 +41,7 @@ tofu/
 ## Where the values come from
 
 - `locals.tf` reads `network`, `ports`, `hosts`, `storage`, `apps` and `private/private.yml` with `yamldecode(file(...))`. The same files are read by Ansible and NixOS ([ADR 0007](adr/0007-group-vars-single-source-of-truth.md))
-- Only what OpenTofu alone needs is kept here: sizes in the maps, credentials in tfvars. Nodes come from `guest_nodes`, `roles/reach` reads them too
+- Only what OpenTofu alone needs is kept here: sizes in the maps, credentials in tfvars. Nodes come from `guest_nodes`
 - One resource per kind, `for_each` over a map: a guest is added by adding a map entry (`pod` VMs, the image per node). netbird, edge and the LXCs differ too much and are written out
 
 ## Which value is used
