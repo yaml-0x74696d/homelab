@@ -6,7 +6,6 @@
       {{ node_reboot_summary_hosts | map('extract', hostvars) | selectattr('node_reboot_result', 'defined')
          | map(attribute='node_reboot_result') | list }}
     # from roles/reach, so -l only lists the limited hosts
-    node_reboot_skipped: "{{ groups['reach_skipped'] | default([]) }}"
     node_reboot_down: "{{ groups['reach_down'] | default([]) }}"
 
 - name: Summary
@@ -20,10 +19,7 @@
       {% for h in node_reboot_down %}
       {{ h }}: DOWN, not rebooted
       {% endfor %}
-      {% for h in node_reboot_skipped %}
-      {{ h }}: off, skipped
-      {% endfor %}
-  when: (node_reboot_done + node_reboot_down + node_reboot_skipped) | length > 0
+  when: (node_reboot_done + node_reboot_down) | length > 0
   block:
     - name: Print summary
       ansible.builtin.debug:

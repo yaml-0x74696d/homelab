@@ -25,7 +25,7 @@ The setup:
 - Three plays, one host at a time (`serial: 1`): `lxc_containers`, then `pod_vms` and `podman_hosts`, then `proxmox`. Guests first, so a bad package shows up before a node gets it
 - Explicit groups, not `all`: the NixOS VMs update through Nix ([0035](0035-nixos-for-netbird-and-edge.md))
 - The podman hosts update their images with `podman auto-update` ([0021](0021-podman-quadlets.md)). This run only covers the OS
-- Before the plays, `roles/reach` checks every host. The part-time nodes and their guests (`part_time_nodes`, `guest_nodes` in `network.yml`) may be off: skipped, the run exits 0. Any other host that's down is skipped too, listed as DOWN, the run exits non-zero
+- Before the plays, `roles/reach` checks every host. A host that's down is skipped, listed as DOWN, and the run exits non-zero
 
 How it runs per host:
 1. pve nodes: `pvecm status` must say `Quorate: Yes` (`update_check_quorum`)

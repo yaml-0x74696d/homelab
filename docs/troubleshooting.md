@@ -237,8 +237,8 @@ Commands run on the host being backed up.
 - Cause: the database container isn't running (the app is stopped)
 - Fix: start the app, run again (`systemctl start pbs-backup.service`, it waits until done). An empty dump also fails the run on purpose
 
-**Every run fails while pve-3 is off**
-- pve-3 holds the datastore. With pve-3 off, every run fails and pushes to ntfy
+**Every run fails**
+- pve-3 holds the datastore. With pve-3 down, every run fails and pushes to ntfy
 
 ## Known open
 

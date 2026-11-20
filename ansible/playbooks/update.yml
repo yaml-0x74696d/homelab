@@ -1,7 +1,7 @@
 ---
 # os updates on every apt host, one at a time: lxcs, vms, then the pve nodes.
 # never reboots, the summary says where one is due. the nixos vm updates on its own.
-# a failed host stops the run and pushes an alert. hosts in reach_optional_hosts may be off
+# a failed host stops the run and pushes an alert
 - name: Reach
   hosts: lxc_containers:pod_vms:podman_hosts:proxmox
   gather_facts: false

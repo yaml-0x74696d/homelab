@@ -69,7 +69,7 @@ resource "proxmox_virtual_environment_container" "storage" {
   }
 }
 
-# central rsyslog (relp) + loki and alloy (ADR 0043). pve-3 gets switched off now and then, roles/reach lets it be down
+# central rsyslog (relp) + loki and alloy (ADR 0043)
 resource "proxmox_virtual_environment_container" "log" {
   node_name     = local.lxcs.log.node
   vm_id         = local.lxcs.log.vmid
