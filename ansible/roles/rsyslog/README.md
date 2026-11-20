@@ -11,9 +11,9 @@
 
 ## How it works
 
-1. Installs `rsyslog` and `rsyslog-relp`
+1. Installs `rsyslog_packages` (`rsyslog`, `rsyslog-relp`). EL also labels `rsyslog_relp_port` as `syslogd_port_t` (`community.general.seport`), or SELinux blocks the RELP connection
 2. Renders `/etc/rsyslog.conf`: reads the journal with `imjournal` (state file, rate limit; the first start begins at the end of the journal, not its oldest entry) and writes those files. `imuxsock` is loaded without the system socket, only for extra sockets packages add (postfix's chroot on the LXCs)
-3. Renders `/etc/logrotate.d/rsyslog` for those files
+3. Renders `/etc/logrotate.d/rsyslog` for those files. The reopen command after a rotate is `rsyslog_rotate_command` (`vars/<os_family>.yml`)
 4. Client: `/etc/rsyslog.d/90-forward.conf` sends everything with `omrelp`. A disk-assisted queue holds messages while the log LXC is down and survives a reboot
 5. Server: `10-server.conf` takes RELP on `log_relp_port` and writes `<rsyslog_remote_dir>/<host>/<program>.log` with `RSYSLOG_FileFormat` (RFC 3339 stamps: year, zone, microseconds, which Alloy parses). Dirs are group `adm`, Alloy reads them as a member of it. The host name comes from the sender's IP through a lookup table built from the inventory (`hosts.json`), not from what the message claims. Unknown IPs go to `unknown/`
 6. Checks the whole config with `rsyslogd -N1` before the restart

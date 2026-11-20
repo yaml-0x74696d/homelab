@@ -17,3 +17,21 @@ argument_specs:
         type: int
         description: >-
           For how many updates after start stepping is allowed, set in group_vars/all/base.yml, default 3
+      chrony_service:
+        type: str
+        description: Unit name (vars/<os_family>.yml)
+      chrony_conf:
+        type: path
+        description: Config file (vars/<os_family>.yml)
+      chrony_keyfile:
+        type: path
+        description: keyfile path (vars/<os_family>.yml)
+      chrony_sourcedir:
+        type: path
+        description: sourcedir path (vars/<os_family>.yml)
+      chrony_confdir:
+        type: path
+        description: confdir path (vars/<os_family>.yml)
+      chrony_driftfile:
+        type: path
+        description: driftfile path (vars/<os_family>.yml)

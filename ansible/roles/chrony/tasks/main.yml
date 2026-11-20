@@ -1,14 +1,21 @@
 ---
-- name: Install chrony
+- name: Load the os family's names
+  ansible.builtin.include_vars: "{{ ansible_facts['os_family'] }}.yml"
+
+- name: Refresh the apt cache
   ansible.builtin.apt:
+    update_cache: true
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Install chrony
+  ansible.builtin.package:
     name: chrony
     state: present
-    update_cache: true
 
 - name: Chrony config
   ansible.builtin.template:
     src: chrony.conf.j2
-    dest: /etc/chrony/chrony.conf
+    dest: "{{ chrony_conf }}"
     mode: "0644"
     validate: /usr/sbin/chronyd -p -f %s
   notify: Restart chrony
@@ -16,7 +23,7 @@
 # --check doesn't install the package, so the unit doesn't exist yet
 - name: Enable chrony
   ansible.builtin.systemd:
-    name: chrony
+    name: "{{ chrony_service }}"
     state: started
     enabled: true
   ignore_errors: "{{ ansible_check_mode }}"

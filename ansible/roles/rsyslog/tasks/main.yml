@@ -1,9 +1,25 @@
 ---
-- name: Install rsyslog with relp
+- name: Load the os family's names
+  ansible.builtin.include_vars: "{{ ansible_facts['os_family'] }}.yml"
+
+- name: Refresh the apt cache
   ansible.builtin.apt:
-    name: [rsyslog, rsyslog-relp]
-    state: present
     update_cache: true
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Install rsyslog with relp
+  ansible.builtin.package:
+    name: "{{ rsyslog_packages }}"
+    state: present
+
+# selinux only lets rsyslog use its own ports
+- name: Label the relp port
+  community.general.seport:
+    ports: "{{ rsyslog_relp_port }}"
+    proto: tcp
+    setype: syslogd_port_t
+    state: present
+  when: ansible_facts['os_family'] == 'RedHat'
 
 - name: Create rsyslog work dir
   ansible.builtin.file:

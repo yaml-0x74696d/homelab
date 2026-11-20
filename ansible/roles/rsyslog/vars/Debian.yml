@@ -1,0 +1,3 @@
+---
+rsyslog_packages: [rsyslog, rsyslog-relp]
+rsyslog_rotate_command: /usr/lib/rsyslog/rsyslog-rotate
