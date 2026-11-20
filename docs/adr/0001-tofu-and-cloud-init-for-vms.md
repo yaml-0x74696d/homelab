@@ -31,7 +31,7 @@ Login to Proxmox:
 - The provider also logs in over SSH (agent, root) to import disks and upload files
 
 Guest details:
-- The storage LXC comes from the `debian-13-standard` template: unprivileged, nesting on, the pool bind-mounted
+- The storage LXC comes from the `debian-13-standard` template: unprivileged, nesting on, the pool disk and the bay bind-mounted
 - Disks use `virtio-scsi-single` with iothread
 - `discard = "on"` and `ssd = true` let the guest's trim free blocks in the thin pool
 - Ballooning: the pod VMs and the NetBird VM have a floor (`floating`) below their full RAM (`dedicated`). edge keeps its full RAM, HAOS has no ballooning
@@ -50,7 +50,7 @@ Guest details:
 - Easier: guest specs are in one reviewed map instead of the PVE UI
 
 - Harder: the bootstrap order matters:
-  1. mergerfs pool (`deploy-storage.yml --limit pve-3`)
+  1. pool disk and bay (`deploy-storage.yml --limit pve-3`)
   2. `tofu apply`
   3. `vm-preparation.yml`
   4. Samba
@@ -62,4 +62,4 @@ Guest details:
 - Accepted: settings changed by hand get reverted unless they are declared (e.g. discard/ssd, without them the thin pool fills up)
 - Accepted: a `--privsep 0` token has full control of the cluster. It only lives in the git-ignored `terraform.tfvars` and can be revoked
 
-- Related: [0005](0005-prevent-destroy-on-stateful-vms.md) (prevent_destroy), [0007](0007-group-vars-single-source-of-truth.md) (shared vars), [0011](0011-proxmox-as-hypervisor.md) (Proxmox), [0025](0025-debian-guests-until-x86-64-v3.md) (guest OS), [0026](0026-ufw-as-guest-firewall.md) (cloud-init vs firewalld), [0035](0035-nixos-for-netbird-and-edge.md) (NixOS on the NetBird VM)
+- Related: [0005](0005-prevent-destroy-on-stateful-vms.md) (prevent_destroy), [0007](0007-group-vars-single-source-of-truth.md) (shared vars), [0011](0011-proxmox-as-hypervisor.md) (Proxmox), [0025](0025-debian-guests-until-x86-64-v3.md) (guest OS), [0026](0026-ufw-as-guest-firewall.md) (cloud-init vs firewalld), [0035](0035-nixos-for-netbird-and-edge.md) (NixOS on the NetBird VM), [0043](0043-pool-on-one-disk-pbs-on-the-pool-disk.md) (pool disk)

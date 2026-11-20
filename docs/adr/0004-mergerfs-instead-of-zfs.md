@@ -1,6 +1,6 @@
 # 4. mergerfs instead of ZFS
 
-Status: Accepted
+Status: Superseded by [0043](0043-pool-on-one-disk-pbs-on-the-pool-disk.md)
 
 ## Context
 
