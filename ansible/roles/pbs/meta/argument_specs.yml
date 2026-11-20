@@ -66,7 +66,7 @@ argument_specs:
         description: How the client finds changed files
       pbs_timeout:
         type: str
-        description: A wedged push is killed after this
+        description: A wedged push is killed after this. The storage CT sets 12h, its first run reads the whole pool
       pbs_jobs:
         type: list
         elements: dict

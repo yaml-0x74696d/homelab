@@ -6,7 +6,7 @@
 
 ## Runs on
 
-- pod_vms and the storage CT (`playbooks/deploy-pbs.yml`). The storage CT pushes the pool shares, see [ADR 0043](../../../docs/adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md)
+- the `pbs_clients` group: pod_vms and the storage CT (`playbooks/deploy-pbs.yml`). The storage CT pushes the pool shares, see [ADR 0043](../../../docs/adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md)
 - Target: PBS as a host package on pve-3, datastore `homelab` on the pool disk (`pbs_datastore_path`)
 
 ## How it works

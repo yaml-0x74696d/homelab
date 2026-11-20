@@ -23,6 +23,12 @@ all:
       # members stay in their primary group (pod_vms/proxmox) for connection vars.
       hosts:
         pod-2:   # routing peer
+    pbs_clients:
+      # every host with a pbs backup timer (roles/pbs), gatus expects a heartbeat from each
+      children:
+        pod_vms:
+      hosts:
+        storage:
     pod_vms:
       # the app vms, rootless podman only
       hosts:

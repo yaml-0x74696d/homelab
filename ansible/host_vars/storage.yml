@@ -7,6 +7,8 @@ lxc_base_ufw: true
 pbs_id: pool
 pbs_on_calendar: "{{ pbs_pool_backup_time }}"
 pbs_change_detection_mode: metadata
+# the first run reads every file and takes hours, the default 1h would kill it every night
+pbs_timeout: 12h
 pbs_archives:
   - { name: nextcloud, path: "{{ storage_root }}/nextcloud" }
   - { name: documents, path: "{{ storage_root }}/documents" }
