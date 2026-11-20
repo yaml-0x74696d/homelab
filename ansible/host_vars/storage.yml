@@ -1,3 +1,14 @@
 ---
 # filters with ufw (roles/samba), so lxc_base adds the node-exporter rule there
 lxc_base_ufw: true
+
+# the pool disk's shares go into pbs from here (roles/pbs). media stays out, it can be ripped again.
+# the bay shares (timemachine, iso, backups, media-archive) aren't backed up: the bay is the second copy's disk
+pbs_id: pool
+pbs_on_calendar: "{{ pbs_pool_backup_time }}"
+pbs_change_detection_mode: metadata
+pbs_archives:
+  - { name: nextcloud, path: "{{ storage_root }}/nextcloud" }
+  - { name: documents, path: "{{ storage_root }}/documents" }
+  - { name: homelab, path: "{{ storage_root }}/homelab" }
+  - { name: photos, path: "{{ storage_root }}/photos" }

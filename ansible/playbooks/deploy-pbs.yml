@@ -1,7 +1,7 @@
 ---
-# pbs backup clients on the pod vms. needs pve-3 (the datastore) powered on.
+# pbs backup clients: the pod vms and the storage ct (the pool shares). needs pve-3 (the datastore)
 - name: Pbs backup client
-  hosts: pod_vms
+  hosts: pod_vms:storage
   become: true
   roles:
     - pbs

@@ -72,6 +72,8 @@ gatus_push_url: "http://{{ hostvars[apps.gatus.host].ansible_host }}:{{ apps.gat
 gatus_push_group: heartbeats
 gatus_push_path: /api/v1/endpoints/{key}/external?success=true   # {key} = <group>_<name>
 gatus_push_timeout: 10            # seconds per push
+gatus_sync_heartbeat: sync-bay    # endpoint name, pbs' webhook pushes it after the datastore 1 -> 2 sync (docs/bootstrap.md)
+gatus_backup_hosts: "{{ groups['pod_vms'] + ['storage'] }}"   # hosts with a backup heartbeat
 gatus_heartbeat_threshold: 1      # missed windows before ntfy, pushes before it resolves
 
 # thin pool fill: roles/pve_thinpool writes the metrics, gatus queries prometheus for them
@@ -116,5 +118,7 @@ app_sources:
   vpn: "{{ netbird_overlay_cidr }}"   # peers that talk to pod-2's overlay ip directly (dns-relay)
   pod-1: "{{ pod1_ip }}"   # pbs pushes its heartbeat to gatus (pod-2 comes in as netbird)
   pod-3: "{{ pod3_ip }}"
+  storage: "{{ storage_ip }}"   # pool backup heartbeat
+  pve-3: "{{ pve3_ip }}"        # pbs webhook, the sync heartbeat
 # more ingress ips while two traefiks run side by side (firewall only), empty otherwise
 ingress_extra_sources: []

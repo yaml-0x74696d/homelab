@@ -11,40 +11,51 @@
   loop_control:
     label: "{{ item.name }}"
 
-- name: Keyrings dir
-  ansible.builtin.file:
-    path: /etc/apt/keyrings
-    state: directory
-    mode: '0755'
+- name: Proxmox backup client package
+  when: pbs_install_client
+  block:
+    - name: Keyrings dir
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: '0755'
 
-- name: Proxmox release key
-  # download.proxmox.com's cdn serves a cert for the wrong host; enterprise host has a valid one (same key)
-  ansible.builtin.get_url:
-    url: "https://enterprise.proxmox.com/debian/proxmox-release-{{ ansible_facts['distribution_release'] }}.gpg"
-    dest: /etc/apt/keyrings/proxmox-release.gpg
-    mode: '0644'
+    - name: Proxmox release key
+      # download.proxmox.com's cdn serves a cert for the wrong host; enterprise host has a valid one (same key)
+      ansible.builtin.get_url:
+        url: "https://enterprise.proxmox.com/debian/proxmox-release-{{ ansible_facts['distribution_release'] }}.gpg"
+        dest: /etc/apt/keyrings/proxmox-release.gpg
+        mode: '0644'
 
-- name: Deb822 support
+    - name: Deb822 support
+      ansible.builtin.apt:
+        name: python3-debian   # needed by deb822_repository
+        state: present
+
+    - name: Pbs-client repo
+      ansible.builtin.deb822_repository:
+        name: pbs-client
+        types: [deb]
+        uris: http://download.proxmox.com/debian/pbs-client
+        suites: ["{{ ansible_facts['distribution_release'] }}"]
+        components: [main]
+        architectures: [amd64]
+        signed_by: /etc/apt/keyrings/proxmox-release.gpg
+        state: present
+
+    - name: Install client
+      ansible.builtin.apt:
+        name: proxmox-backup-client
+        state: present
+        update_cache: true
+
+
+- name: Install sqlite3
   ansible.builtin.apt:
-    name: python3-debian   # needed by deb822_repository
-    state: present
-
-- name: Pbs-client repo
-  ansible.builtin.deb822_repository:
-    name: pbs-client
-    types: [deb]
-    uris: http://download.proxmox.com/debian/pbs-client
-    suites: ["{{ ansible_facts['distribution_release'] }}"]
-    components: [main]
-    architectures: [amd64]
-    signed_by: /etc/apt/keyrings/proxmox-release.gpg
-    state: present
-
-- name: Install client + sqlite3
-  ansible.builtin.apt:
-    name: [proxmox-backup-client, sqlite3]
+    name: sqlite3
     state: present
     update_cache: true
+  when: pbs_jobs | selectattr('type', 'eq', 'sqlite') | list | length > 0
 
 - name: Credentials env
   ansible.builtin.template:

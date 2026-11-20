@@ -1,7 +1,7 @@
 ---
 argument_specs:
   main:
-    short_description: Proxmox Backup client, db dumps first, then the apps folders
+    short_description: Proxmox Backup client, db dumps first (if any), then the folders
     options:
       pbs_on_calendar:
         type: str
@@ -44,6 +44,26 @@ argument_specs:
       pbs_heartbeat_timeout:
         type: int
         description: Seconds the heartbeat push may take
+      pbs_archives:
+        type: list
+        elements: dict
+        description: Folders pushed as archives, a missing folder is skipped
+        options:
+          name:
+            type: str
+            required: true
+            description: Archive name, the pxar file is <name>.pxar
+          path:
+            type: str
+            required: true
+            description: Folder to push
+      pbs_install_client:
+        type: bool
+        description: Add the pbs-client repo and install the client, false where it is already there
+      pbs_change_detection_mode:
+        type: str
+        choices: [legacy, data, metadata]
+        description: How the client finds changed files
       pbs_timeout:
         type: str
         description: A wedged push is killed after this
