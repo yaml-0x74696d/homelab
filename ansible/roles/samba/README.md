@@ -6,7 +6,7 @@
 ## Runs on
 
 - The storage LXC (CT 300), in the second play of `deploy-storage.yml`, after `pool` on pve-3
-- The pool disk reaches the CT as a bind mount at `storage_root` (`/srv/storage`), the bay mirror at `storage_bay_root` (`/srv/storage-bay`)
+- The pool disk's shares folder (`storage_shares_host`, `<pool>/shares`) reaches the CT as a bind mount at `storage_root` (`/srv/storage`), the bay mirror at `storage_bay_root` (`/srv/storage-bay`). PBS datastore 1 is in `<pool>/pbs` and isn't visible in the CT
 
 ## How it works
 

@@ -51,9 +51,10 @@ resource "proxmox_virtual_environment_container" "storage" {
     }
   }
 
-  # host pool disk and bay mirror (roles/pool); both must exist before this mounts
+  # the shares folder of the pool disk and the bay shares (roles/pool); both must exist before this mounts.
+  # not the pool disk root: datastore 1 lives next to the shares and stays out of the CT
   mount_point {
-    volume = local.storage.storage_pool_host
+    volume = "${local.storage.storage_pool_host}/${local.storage.storage_shares_dir}"
     path   = local.storage.storage_root
   }
 
