@@ -83,7 +83,7 @@ Each node runs one pod VM, grouped by what the apps need. Ingress and LAN DNS ru
 ![](img/media.png)
 
 - Every app runs as a rootless Podman quadlet, no Docker. The three pod VMs run the PBS client and AIDE, the storage LXC runs the PBS client for the pool shares
-- SearXNG runs with a gluetun container in its pod, so every search leaves through a Mullvad tunnel and the pod has no other way out ([ADR 0047](adr/0047-searxng-egress-through-mullvad.md))
+- SearXNG runs with a gluetun container in its pod, so every search leaves through a Mullvad tunnel and the pod has no other way out to the internet ([ADR 0047](adr/0047-searxng-egress-through-mullvad.md))
 - Home Assistant runs as HAOS, an appliance VM on pve-3 (VM 210, `haos_ip`): it updates and configures itself inside, Ansible never logs in. It's down whenever pve-3 is
 - pod-3 runs the heavy services (24 GB, balloon floor 16 GB), pve-3 has the most RAM (64 GB, next to HAOS, the claude VM and two LXCs)
 - Jellyfin on pod-3 has no memory cap and transcodes on a tmpfs, the page cache holds what it reads from the pool ([apps.md](apps.md#jellyfin-and-pod-3s-ram))
