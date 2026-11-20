@@ -1,0 +1,3 @@
+---
+# what the source-built client links against (scripts/pbs_client_el.sh prints ldd) + sqlite3 for the dumps
+pbs_client_packages: [fuse3-libs, libacl, openssl-libs, sqlite]

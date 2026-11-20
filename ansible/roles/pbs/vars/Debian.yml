@@ -1,0 +1,2 @@
+---
+pbs_client_packages: [proxmox-backup-client, sqlite3]

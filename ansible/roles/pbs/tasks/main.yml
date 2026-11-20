@@ -11,8 +11,11 @@
   loop_control:
     label: "{{ item.name }}"
 
-- name: Proxmox backup client package
-  when: pbs_install_client
+- name: Load the os family's names
+  ansible.builtin.include_vars: "{{ ansible_facts['os_family'] }}.yml"
+
+- name: Client from the pbs-client repo
+  when: pbs_install_client and ansible_facts['os_family'] == 'Debian'
   block:
     - name: Keyrings dir
       ansible.builtin.file:
@@ -43,19 +46,44 @@
         signed_by: /etc/apt/keyrings/proxmox-release.gpg
         state: present
 
-    - name: Install client
+    - name: Install client + sqlite3
       ansible.builtin.apt:
-        name: proxmox-backup-client
+        name: "{{ pbs_client_packages }}"
         state: present
         update_cache: true
 
+# upstream has no rpm: the binary is built by `just pbs-client-el`, not updated by dnf
+- name: Client built from source
+  when: pbs_install_client and ansible_facts['os_family'] == 'RedHat'
+  block:
+    - name: Install the client's libs + sqlite
+      ansible.builtin.dnf:
+        name: "{{ pbs_client_packages }}"
+        state: present
 
-- name: Install sqlite3
-  ansible.builtin.apt:
-    name: sqlite3
-    state: present
-    update_cache: true
-  when: pbs_jobs | selectattr('type', 'eq', 'sqlite') | list | length > 0
+    - name: Hash the built client on the controller
+      ansible.builtin.stat:
+        path: "{{ pbs_client_src }}"
+        checksum_algorithm: sha256
+      register: pbs_client_built
+      delegate_to: localhost
+      become: false
+
+    - name: Check the built client
+      ansible.builtin.assert:
+        that:
+          - pbs_client_built.stat.exists
+          - pbs_client_built.stat.checksum == pbs_client_sha256
+        fail_msg: "{{ pbs_client_src }} is missing or not the build with sha256 {{ pbs_client_sha256 }}, run `just pbs-client-el`"
+        quiet: true
+
+    - name: Install the client
+      ansible.builtin.copy:
+        src: "{{ pbs_client_src }}"
+        dest: "{{ pbs_client_dest }}"
+        owner: root
+        group: root
+        mode: '0755'
 
 - name: Credentials env
   ansible.builtin.template:
