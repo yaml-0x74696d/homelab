@@ -42,5 +42,11 @@ guest_nodes:
   log: pve-3
   iot: pve-1                   # the node with the wifi card
 
+# os of each pod vm (debian or rhel): tofu picks the image, homepage the icon. the roles read the os from the host itself
+guest_os:
+  pod-1: debian
+  pod-2: debian
+  pod-3: rhel
+
 # proxmox guest ids (tofu creates them with the same ids)
 vmids: { edge: 200, pod1: 201, pod2: 202, pod3: 203, haos: 210, netbird: 250, storage: 300, log: 301, iot: 302 }

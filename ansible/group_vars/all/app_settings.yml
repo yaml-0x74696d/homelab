@@ -15,9 +15,8 @@ homepage_one_row_max: 7   # more tiles than this split into even rows
 homepage_layout: tabs      # tabs or rows (one page). try the other: ansible-playbook playbooks/deploy-app.yml -e app=homepage -e homepage_layout=rows
 homepage_header_style: boxedWidgets   # boxedWidgets, boxed, underlined or clean
 homepage_metrics_refresh_ms: 30000   # prometheus widgets on the pod tiles
-# the pod tiles' icon follows the vm's os, names from selfh.st/icons
+# the pod tiles' icon follows the vm's os (guest_os in network.yml), names from selfh.st/icons
 homepage_os_icons: {debian: sh-debian, rhel: sh-red-hat}
-homepage_pod_os: {pod-1: debian, pod-2: debian, pod-3: rhel}
 # ha system monitor sensors for the haos tile, check the ids in ha (settings, entities)
 homepage_haos_disk_entity: sensor.system_monitor_disk_usage
 homepage_haos_boot_entity: sensor.system_monitor_uptime   # system monitor: when the vm booted

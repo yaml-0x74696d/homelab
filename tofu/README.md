@@ -56,7 +56,7 @@ scp rhel-10-x86_64-kvm.qcow2 root@<pve-3>:/var/lib/vz/import/rhel-10.qcow2
 
 - If the file name differs, set `rhel_image` (`local:import/<name>`)
 - Only read when the disk is created. The VM keeps its disk after that (`ignore_changes` on `import_from`), so a newer image never touches it
-- The vms with `image = "rhel"` in `locals.tf` use it, the others take the Debian cloud image
+- The vms whose `guest_os` is `rhel` (`network.yml`, read into `image` in `locals.tf`) use it, the others take the Debian cloud image
 
 ## 4. Apply
 
