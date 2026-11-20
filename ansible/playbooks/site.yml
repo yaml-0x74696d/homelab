@@ -89,6 +89,6 @@
   import_playbook: deploy-app.yml
   vars:
     app: excalidraw
-# backup clients: needs the apps present + pve-3 (datastore) on
+# backup clients: after the apps (their data) and the storage ct (the pool shares)
 - name: Deploy pbs backup client
   import_playbook: deploy-pbs.yml
