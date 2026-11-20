@@ -9,7 +9,7 @@
 
 ## How it works
 
-1. Installs `podman_base_packages`: Podman with `crun`, what Debian only recommends for rootless (`passt`, `uidmap`, `dbus-user-session`, `catatonit`), `systemd-container`, `acl`, `jq`, `bsdextrautils` (column), `skopeo` (the versions page needs it)
+1. Installs `podman_base_packages` (`vars/<os_family>.yml`): Podman with `crun`, what Debian only recommends for rootless (`passt`, `uidmap`, `dbus-user-session`, `catatonit`), `systemd-container`, `acl`, `jq`, `bsdextrautils` (column), `skopeo` (the versions page needs it). On EL `shadow-utils` brings `newuidmap`, `util-linux` the column tool, and the user dbus is already there
 2. `short-name-mode = "enforcing"` in `/etc/containers/registries.conf.d/`: an ambiguous short image name fails instead of picking a registry
 3. Group `podman_svc_group` (`svc-apps`) and `/etc/podman-ntfy.env` (root:svc-apps, 0640) with the ntfy URL and token
 4. `/usr/local/bin/apps`, the all-apps view (see below)
@@ -38,7 +38,7 @@
 <!-- settings:start -->
 | Variable | Default | What |
 |---|---|---|
-| `podman_base_packages` | see `defaults/main.yml` | podman's recommends on trixie are listed explicitly: rootless needs pasta, newuidmap and a user dbus |
+| `podman_base_packages` | `vars/<os_family>.yml` | podman's recommends on trixie are listed explicitly: rootless needs pasta, newuidmap and a user dbus |
 | `podman_base_ntfy_env` | `/etc/podman-ntfy.env` | ntfy settings for the wrapper |
 | `podman_base_wrapper` | `/usr/local/bin/podman-auto-update-ntfy` | the auto-update wrapper |
 | `podman_base_apps_helper` | `/usr/local/bin/apps` | `apps ps` = every svc user's containers |
@@ -51,9 +51,9 @@ Also from group_vars: `podman_svc_group` (app_settings.yml, shared with `roles/p
 
 - `crun`, not `runc`: Docker's `containerd.io` conflicts with Debian's `runc` package
 - Loopback is always accepted, so apps on the same VM reach each other's ports (the VM is the trust boundary)
-- No firewall here: ufw stays the host firewall (`vm-preparation.yml`), `roles/podman_app` adds each app's rules. firewalld is out on Debian: cloud-init conflicts with it (Debian #1025618, a boot ordering cycle)
+- No firewall here: ufw stays the host firewall on Debian and firewalld on EL (`vm-preparation.yml`), `roles/podman_app` adds each app's rules. firewalld is out on Debian: cloud-init conflicts with it (Debian #1025618, a boot ordering cycle)
 - Newer tags of pinned images show on the versions page ([`roles/app_versions`](../app_versions/README.md)), nothing is pushed any more
-- Published rootless ports are plain host sockets (pasta), so ufw filters them directly. No `DOCKER-USER` workaround
+- Published rootless ports are plain host sockets (pasta), so ufw and firewalld filter them directly. No `DOCKER-USER` workaround
 
 ## Related
 
