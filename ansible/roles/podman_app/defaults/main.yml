@@ -41,6 +41,7 @@ podman_app_restart_max_delay: 10min   # retry forever with backoff: longest dela
 podman_app_cifs_vers: "3.1.1"          # smb dialect of the pool mounts
 podman_app_cifs_seal: true             # encrypt the mount (smb3 seal), pairs with smb encrypt on the server
 podman_app_cifs_creds_dir: /etc/cifs   # <share>.creds, root-only
+podman_app_cifs_context: "system_u:object_r:container_file_t:s0"   # el: selinux label of the mounts
 
 # more than one container = one pod: apps/<name>/<name>.pod.j2, <name>-pod.service
 podman_app_pod: "{{ podman_app_entry.containers | default([]) | length > 1 }}"

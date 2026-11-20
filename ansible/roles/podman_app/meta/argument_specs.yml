@@ -147,3 +147,6 @@ argument_specs:
       podman_app_cifs_creds_dir:
         type: str
         description: Folder of the root-only <share>.creds files
+      podman_app_cifs_context:
+        type: str
+        description: EL, SELinux context= of every pool mount, so containers can use it without a relabel

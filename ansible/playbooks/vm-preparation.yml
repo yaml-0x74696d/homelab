@@ -3,58 +3,106 @@
   hosts: pod_vms
   become: true
 
+  vars:
+    # el's public zone lets these in from anywhere, the rich rules below replace them
+    vm_prep_default_services: [ssh, cockpit, dhcpv6-client]
+
   roles:
     - vm_base
     - podman_base
 
   tasks:
-    - name: Install ufw
-      ansible.builtin.apt:
-        name: ufw
-        state: present
+    - name: ufw on Debian
+      when: ansible_facts['os_family'] == 'Debian'
+      block:
+        - name: Install ufw
+          ansible.builtin.apt:
+            name: ufw
+            state: present
 
-    - name: Set default ufw policies
-      community.general.ufw:
-        direction: "{{ item.direction }}"
-        policy: "{{ item.policy }}"
-      loop:
-        - { direction: 'incoming', policy: 'deny' }
-        - { direction: 'outgoing', policy: 'allow' }
+        - name: Set default ufw policies
+          community.general.ufw:
+            direction: "{{ item.direction }}"
+            policy: "{{ item.policy }}"
+          loop:
+            - { direction: 'incoming', policy: 'deny' }
+            - { direction: 'outgoing', policy: 'allow' }
 
-    - name: Allow ufw ports & rate limiting
-      community.general.ufw:
-        rule: "{{ item.rule | default('allow') }}"
-        port: "{{ item.port | default(omit) }}"
-        proto: "{{ item.proto | default('any') }}"
-        src: "{{ item.src | default(lan_cidr) }}"
-        direction: in
-      loop:
-        - { rule: 'limit', port: "{{ ssh_port }}" }
-        - { port: "{{ cockpit_port }}", src: "{{ cockpit_allow_from }}" }
-        - { port: "{{ node_exporter_port }}", proto: 'tcp', src: "{{ prometheus_ip }}" }
+        - name: Allow ufw ports & rate limiting
+          community.general.ufw:
+            rule: "{{ item.rule | default('allow') }}"
+            port: "{{ item.port | default(omit) }}"
+            proto: "{{ item.proto | default('any') }}"
+            src: "{{ item.src | default(lan_cidr) }}"
+            direction: in
+          loop:
+            - { rule: 'limit', port: "{{ ssh_port }}" }
+            - { port: "{{ cockpit_port }}", src: "{{ cockpit_allow_from }}" }
+            - { port: "{{ node_exporter_port }}", proto: 'tcp', src: "{{ prometheus_ip }}" }
 
-    - name: Drop the old LAN-wide cockpit rule
-      community.general.ufw:
-        rule: allow
-        port: "{{ cockpit_port }}"
-        proto: any
-        src: "{{ lan_cidr }}"
-        direction: in
-        delete: true
-      when: cockpit_allow_from != lan_cidr
+        - name: Drop the old LAN-wide cockpit rule
+          community.general.ufw:
+            rule: allow
+            port: "{{ cockpit_port }}"
+            proto: any
+            src: "{{ lan_cidr }}"
+            direction: in
+            delete: true
+          when: cockpit_allow_from != lan_cidr
 
-    - name: Drop the old LAN-wide node-exporter rule
-      community.general.ufw:
-        rule: allow
-        port: "{{ node_exporter_port }}"
-        proto: tcp
-        src: "{{ lan_cidr }}"
-        direction: in
-        delete: true
+        - name: Drop the old LAN-wide node-exporter rule
+          community.general.ufw:
+            rule: allow
+            port: "{{ node_exporter_port }}"
+            proto: tcp
+            src: "{{ lan_cidr }}"
+            direction: in
+            delete: true
 
-    - name: Enable ufw
-      community.general.ufw:
-        state: enabled
+        - name: Enable ufw
+          community.general.ufw:
+            state: enabled
+
+    # same ports and sources as ufw. no rate limit: a rich rule limit is per rule, not per source,
+    # fail2ban's sshd jail (roles/vm_base) covers brute force
+    - name: firewalld on EL
+      when: ansible_facts['os_family'] == 'RedHat'
+      block:
+        - name: Install firewalld
+          ansible.builtin.package:
+            name: firewalld
+            state: present
+
+        - name: Enable firewalld
+          ansible.builtin.systemd:
+            name: firewalld
+            state: started
+            enabled: true
+          ignore_errors: "{{ ansible_check_mode }}"   # --check doesn't install the package
+
+        - name: Allow ports in firewalld
+          ansible.posix.firewalld:
+            rich_rule: >-
+              rule family="ipv4" source address="{{ item.src }}"
+              port port="{{ item.port }}" protocol="{{ item.proto }}" accept
+            permanent: true
+            immediate: true
+            state: enabled
+          loop:
+            - { port: "{{ ssh_port }}", proto: tcp, src: "{{ lan_cidr }}" }
+            - { port: "{{ cockpit_port }}", proto: tcp, src: "{{ cockpit_allow_from }}" }
+            - { port: "{{ node_exporter_port }}", proto: tcp, src: "{{ prometheus_ip }}" }
+          ignore_errors: "{{ ansible_check_mode }}"
+
+        # after the rich rules, so ssh never drops out
+        - name: Drop the services the zone opens to everyone
+          ansible.posix.firewalld:
+            service: "{{ item }}"
+            permanent: true
+            immediate: true
+            state: disabled
+          loop: "{{ vm_prep_default_services }}"
+          ignore_errors: "{{ ansible_check_mode }}"
 
     # last, so the baseline already contains the hardening above
     - name: AIDE file integrity
