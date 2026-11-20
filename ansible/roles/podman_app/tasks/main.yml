@@ -130,7 +130,7 @@
   loop: [subuid, subgid]
   register: podman_app_subid
 
-# rootless gets a device only through the svc user's groups (render for /dev/dri)
+# rootless gets a device only through the svc user's groups (render for /dev/dri), never root's (/dev/net/tun)
 - name: Find the device groups of {{ podman_app_name }}
   ansible.builtin.stat:
     path: "{{ item }}"
@@ -148,7 +148,7 @@
     name: "{{ podman_app_user }}"
     uid: "{{ podman_app_entry.uid }}"
     group: "{{ podman_app_user }}"
-    groups: "{{ [podman_svc_group] + podman_app_devices.results | default([]) | map(attribute='stat.gr_name') | unique }}"
+    groups: "{{ [podman_svc_group] + podman_app_devices.results | default([]) | map(attribute='stat.gr_name') | reject('eq', 'root') | unique }}"
     append: true
     home: "{{ podman_app_home }}"
     shell: /usr/sbin/nologin

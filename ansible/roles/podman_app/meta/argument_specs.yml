@@ -88,7 +88,7 @@ argument_specs:
               add_caps: {type: list, elements: str, default: []}
               after: {type: list, elements: str, default: [], description: "Containers of this app that must be healthy first (Requires= + After=)"}
               cifs: {type: list, elements: str, default: [], description: "cifs paths this container mounts, it waits for them (start gate)"}
-              devices: {type: list, elements: str, default: [], description: "Host devices (/dev/dri/renderD128). svc-<name> joins the device's group"}
+              devices: {type: list, elements: str, default: [], description: "Host devices (/dev/dri/renderD128). svc-<name> joins the device's group, except root"}
           dirs:
             type: list
             elements: dict
