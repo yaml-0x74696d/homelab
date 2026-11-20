@@ -1,7 +1,7 @@
 ---
 argument_specs:
   main:
-    short_description: dist-upgrade with needrestart, conffile report and aide re-baseline, one host
+    short_description: dist-upgrade (apt) or dnf upgrade, restart report, conffile report and aide re-baseline, one host
     options:
       update_cache_valid_time:
         type: int
@@ -13,7 +13,7 @@ argument_specs:
       update_conffile_patterns:
         type: list
         elements: str
-        description: File patterns that count as one
+        description: File patterns that count as one (vars/<os_family>.yml)
       update_check_kernel:
         type: bool
         description: needrestart's kernel check. `false` on the LXCs, they run the node's kernel

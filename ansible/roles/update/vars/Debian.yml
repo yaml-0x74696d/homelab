@@ -1,0 +1,3 @@
+---
+# leftovers from force-confold: the package's new version of a config we changed
+update_conffile_patterns: ["*.dpkg-dist", "*.dpkg-new", "*.ucf-dist"]

@@ -1,7 +1,7 @@
 # update
 
-- OS updates for the apt hosts, one host at a time
-- Restarts services still running old libraries, never reboots
+- OS updates for the apt and dnf hosts, one host at a time
+- Debian: restarts services still running old libraries. EL: lists them. Never reboots
 - Re-baselines AIDE after the upgrade, if nothing had changed before it
 - Ends with one summary in the terminal and on ntfy
 
@@ -16,16 +16,16 @@
 1. pve nodes only: `pvecm status` must say `Quorate: Yes`
 2. Pauses the `aide-check` timer and waits if a check is running. The timer starts again at the end, also after a failure
 3. Checks the AIDE database against the recorded hash (`roles/aide`, `tasks/verify.yml`), then runs `aide --check`
-4. Installs `needrestart` if it's missing
-5. `apt dist-upgrade` with autoremove. pve needs dist-upgrade, plain upgrade holds back kernel, qemu and zfs
-6. `needrestart -r a` restarts the services on old libraries, then a second run lists what's left. pve nodes: quorum is checked again after the restarts
-7. Looks for `*.dpkg-dist`, `*.dpkg-new` and `*.ucf-dist` in `/etc`
+4. Debian: installs `needrestart` if it's missing
+5. Debian: `apt dist-upgrade` with autoremove. pve needs dist-upgrade, plain upgrade holds back kernel, qemu and zfs. EL: `dnf upgrade` of everything (not only security, that is what `dnf-automatic` does)
+6. Debian: `needrestart -r a` restarts the services on old libraries, then a second run lists what's left. pve nodes: quorum is checked again after the restarts. EL: `needs-restarting -s` lists the services on old libraries and `needs-restarting -r` says if a reboot is due, nothing is restarted
+7. Looks for `update_conffile_patterns` in `/etc`: `*.dpkg-dist`, `*.dpkg-new`, `*.ucf-dist` on Debian, `*.rpmnew`, `*.rpmsave` on EL
 8. AIDE: if the check in step 3 was clean and packages changed, `aide --update` and the new database is accepted (`roles/aide`, `tasks/accept.yml`)
 9. Records the result per host. The last play prints it and pushes it to ntfy, plus a line per host that was down (`reach_down` from `roles/reach`)
 
 ## Reading the summary
 
-- `REBOOT due`: new kernel or microcode, or `/run/reboot-required`. `playbooks/reboot.yml` does it, one host at a time ([`roles/node_reboot`](../node_reboot/README.md))
+- `REBOOT due`: new kernel or microcode, or `/run/reboot-required` (EL: `needs-restarting -r`). `playbooks/reboot.yml` does it, one host at a time ([`roles/node_reboot`](../node_reboot/README.md))
 - `stale`: services needrestart doesn't restart on its own (dbus, logind, ...). Reboot or restart by hand
 - `new conffiles`: we kept our config (`force-confold`), the package's version sits next to it. Merge by hand, then delete it
 - `aide review, was dirty before`: something changed before the upgrade. Not accepted, run `aide-accept.yml` and look first
