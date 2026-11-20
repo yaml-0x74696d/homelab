@@ -18,7 +18,7 @@ Status: Accepted
 ## Decision
 
 The setup:
-- `proxmox-backup-client` on every pod VM and in the storage CT (`roles/pbs`, `deploy-pbs.yml`), not vzdump. The storage CT pushes the pool shares except `media`
+- `proxmox-backup-client` on every pod VM and in the storage CT (`roles/pbs`, `deploy-pbs.yml`), not vzdump. The storage CT pushes the pool shares except `media`. On pod-3 (RHEL) the client comes differently ([0046](0046-pod-3-on-rhel-10.md))
 - PBS runs as a host package on pve-3, with the datastore `homelab` at `pbs_datastore_path` on the pool disk. A local sync job copies it to a second datastore on the bay mirror ([0044](0044-second-backup-copy-on-a-mirrored-usb-bay.md))
 - The client logs in with the token `backup@pbs!client`, which has the `DatastoreBackup` role on `/datastore/homelab` only
 - Retention is set in the PBS UI: garbage collection daily, keep 7 daily / 4 weekly / 3 monthly
@@ -55,4 +55,4 @@ What each host backs up (`pbs_jobs` and `pbs_exclude` in `host_vars/pod-{1,2,3}.
 - Accepted: one token for every host on purpose, so any pod can be restored anywhere. Any host with `/etc/pbs.env` can read every group, the pool shares from the storage CT included ([0043](0043-pool-on-one-disk-pbs-on-the-pool-disk.md))
 - Accepted: the token can add backups and restore the backups it owns, but not prune or delete. pod-1/2/3 share it, so each can read the others' backups. Pruning and garbage collection are set by hand on the server
 
-- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (rebuild from code), [0043](0043-pool-on-one-disk-pbs-on-the-pool-disk.md) (pool backup), [0044](0044-second-backup-copy-on-a-mirrored-usb-bay.md) (second copy), [0005](0005-prevent-destroy-on-stateful-vms.md) (recovery path), [0019](0019-ntfy-single-alert-channel.md) (alerts), [0030](0030-haos-vm-on-pve-3.md) (HAOS vzdump), [0037](0037-actual-budget-on-pod-2.md) (Actual's sync log), [0038](0038-linkding-memos-excalidraw-on-pod-3.md) (linkding, Memos)
+- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (rebuild from code), [0043](0043-pool-on-one-disk-pbs-on-the-pool-disk.md) (pool backup), [0044](0044-second-backup-copy-on-a-mirrored-usb-bay.md) (second copy), [0005](0005-prevent-destroy-on-stateful-vms.md) (recovery path), [0019](0019-ntfy-single-alert-channel.md) (alerts), [0030](0030-haos-vm-on-pve-3.md) (HAOS vzdump), [0037](0037-actual-budget-on-pod-2.md) (Actual's sync log), [0038](0038-linkding-memos-excalidraw-on-pod-3.md) (linkding, Memos), [0046](0046-pod-3-on-rhel-10.md) (the client on RHEL)

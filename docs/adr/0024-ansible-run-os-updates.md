@@ -4,7 +4,7 @@ Status: Accepted
 
 ## Context
 
-- The apt hosts are pve-1/2/3, pod-1/2/3 and the storage, log and IoT LXCs
+- The apt hosts are pve-1/2/3, pod-1/2 and the storage, log and IoT LXCs. pod-3 runs RHEL 10 and updates with dnf ([0046](0046-pod-3-on-rhel-10.md))
 - Only the pod VMs, ctl-1 and the LXCs get unattended security updates (`roles/vm_base`, `roles/lxc_base`), the PVE nodes wait for a run
 - A kernel check via `uname -r` against `/boot` flags the LXCs every time, they have no kernel there
 - Checking only the kernel misses services still running on an old libc or openssl
@@ -57,4 +57,4 @@ How I hear about it:
 - Accepted: a host that's down at the start doesn't stop the run, the others still get updated. A failure during an update still stops it
 - Accepted: the weekly run is unattended. Its summary comes through ntfy, a failed run turns its Gatus check red ([0027](0027-gatus-generated-from-apps-map.md))
 
-- Related: [0009](0009-aide-with-manual-accept.md) (AIDE), [0019](0019-ntfy-single-alert-channel.md) (ntfy), [0021](0021-podman-quadlets.md) (image updates), [0025](0025-debian-guests-until-x86-64-v3.md) (Debian guests), [0027](0027-gatus-generated-from-apps-map.md) (failed runs), [0031](0031-semaphore-on-a-single-board-computer.md) (scheduled runs), [0035](0035-nixos-for-netbird-and-edge.md) (NixOS updates)
+- Related: [0009](0009-aide-with-manual-accept.md) (AIDE), [0019](0019-ntfy-single-alert-channel.md) (ntfy), [0021](0021-podman-quadlets.md) (image updates), [0025](0025-debian-guests-until-x86-64-v3.md) (superseded), [0027](0027-gatus-generated-from-apps-map.md) (failed runs), [0031](0031-semaphore-on-a-single-board-computer.md) (scheduled runs), [0035](0035-nixos-for-netbird-and-edge.md) (NixOS updates), [0046](0046-pod-3-on-rhel-10.md) (dnf on pod-3)

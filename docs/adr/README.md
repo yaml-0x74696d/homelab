@@ -34,7 +34,7 @@ Format: status, context, decision, consequences.
 - [22. Central logging with rsyslog over RELP](0022-central-logging-relp.md)
 - [23. chrony with NTS for time sync](0023-chrony-with-nts.md)
 - [24. OS updates through one Ansible run](0024-ansible-run-os-updates.md)
-- [25. Debian 13 for the guests until the CPUs have x86-64-v3](0025-debian-guests-until-x86-64-v3.md)
+- [25. Debian 13 for the guests until the CPUs have x86-64-v3](0025-debian-guests-until-x86-64-v3.md) (superseded by 45)
 - [26. ufw as the guest firewall, also for Podman](0026-ufw-as-guest-firewall.md)
 - [27. Gatus for uptime checks, generated from the apps map](0027-gatus-generated-from-apps-map.md)
 - [28. IoT gateway LXC: MQTT hub, firmware pulled from the gateway, one shared user without TLS](0028-iot-gateway-lxc.md)
@@ -55,3 +55,4 @@ Format: status, context, decision, consequences.
 - [43. Pool on one disk, PBS on the pool disk](0043-pool-on-one-disk-pbs-on-the-pool-disk.md)
 - [44. Second backup copy on a mirrored USB bay](0044-second-backup-copy-on-a-mirrored-usb-bay.md)
 - [45. Full-disk encryption with TPM2 and Secure Boot](0045-full-disk-encryption-with-tpm2-and-secure-boot.md)
+- [46. pod-3 on RHEL 10, the other guests stay Debian](0046-pod-3-on-rhel-10.md)

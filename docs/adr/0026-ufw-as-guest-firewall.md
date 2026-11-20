@@ -27,6 +27,6 @@ Status: Accepted
 
 - Harder: per-app owner-match rules (one app may not reach another app's port on the same VM) would have to go into ufw's `before.rules`
 
-- Accepted: no firewalld on the guests while they run Debian ([0025](0025-debian-guests-until-x86-64-v3.md))
+- Accepted: no firewalld on the Debian guests. pod-3 runs RHEL 10 and uses firewalld ([0046](0046-pod-3-on-rhel-10.md))
 
-- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (cloud-init), [0018](0018-docker-user-port-filtering.md) (Docker's ports), [0021](0021-podman-quadlets.md) (Podman), [0025](0025-debian-guests-until-x86-64-v3.md) (Debian), [0027](0027-gatus-generated-from-apps-map.md) (gatus), [0028](0028-iot-gateway-lxc.md) (ufw + pve firewall on the iot lxc)
+- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (cloud-init), [0018](0018-docker-user-port-filtering.md) (Docker's ports), [0021](0021-podman-quadlets.md) (Podman), [0025](0025-debian-guests-until-x86-64-v3.md) (superseded), [0027](0027-gatus-generated-from-apps-map.md) (gatus), [0028](0028-iot-gateway-lxc.md) (ufw + pve firewall on the iot lxc), [0046](0046-pod-3-on-rhel-10.md) (pod-3 on RHEL)
