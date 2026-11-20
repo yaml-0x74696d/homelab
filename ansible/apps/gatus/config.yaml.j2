@@ -181,7 +181,7 @@ endpoints:
    gatus won't start with an empty token, so no token = no block #}
 {% if gatus_push_token | default('') %}
 external-endpoints:
-{% for h in groups['pod_vms'] %}
+{% for h in gatus_backup_hosts %}
   - name: "backup-{{ h }}"
     group: {{ gatus_push_group }}
     token: "{{ gatus_push_token }}"
@@ -194,6 +194,17 @@ external-endpoints:
         success-threshold: {{ gatus_heartbeat_threshold }}
 {% endif %}
 {% endfor %}
+  - name: "{{ gatus_sync_heartbeat }}"
+    group: {{ gatus_push_group }}
+    token: "{{ gatus_push_token }}"
+    heartbeat:
+      interval: {{ heartbeat_daily }}
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+        failure-threshold: {{ gatus_heartbeat_threshold }}
+        success-threshold: {{ gatus_heartbeat_threshold }}
+{% endif %}
 {% for t in gatus_semaphore_templates %}
   - name: "semaphore-{{ t.name }}"
     group: {{ gatus_push_group }}

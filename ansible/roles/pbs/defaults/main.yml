@@ -4,7 +4,7 @@ pbs_on_calendar: "{{ pbs_backup_time }}"
 pbs_randomized_delay: "{{ pbs_backup_delay }}"
 
 # pbs target. the token adds backups and restores its own backups, no prune or delete (role DatastoreBackup on /datastore/homelab)
-pbs_datastore: homelab
+pbs_datastore: homelab   # datastore 1, on the pool disk
 pbs_token_id: "backup@pbs!client"
 pbs_repository: "{{ pbs_token_id }}@{{ pve3_ip }}:{{ pbs_port }}:{{ pbs_datastore }}"
 pbs_id: "{{ inventory_hostname }}"        # backup group id, one per host
@@ -24,6 +24,16 @@ pbs_heartbeat_timeout: "{{ gatus_push_timeout }}"
 
 # a wedged push (e.g. pve-3 half-up) must not hold the lock forever
 pbs_timeout: 1h
+
+# what goes into the snapshot, one pxar per entry. a missing folder is skipped (a host without apps)
+# name kept from the docker days, so the snapshots stay one series
+pbs_archives:
+  - { name: podman-apps, path: "{{ podman_apps_root }}" }
+
+# false where the client is already there
+pbs_install_client: true
+# metadata = only changed files are read again (big, mostly static trees). legacy reads everything
+pbs_change_detection_mode: legacy
 
 # per-host, set in host_vars/<host>.yml
 pbs_jobs: []          # dbs to dump: {name, type: postgres|sqlite, container?, path?, data_dir?, app?}

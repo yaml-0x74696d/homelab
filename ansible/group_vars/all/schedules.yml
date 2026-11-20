@@ -27,6 +27,8 @@ aide_auto_accept_time: "17:00"
 # pbs backup (roles/pbs), the delay keeps the hosts apart on the datastore
 pbs_backup_time: "*-*-* 20:00:00"
 pbs_backup_delay: 20m
+# the pool shares from the storage ct, after the pod vms are done (20:00 + delay)
+pbs_pool_backup_time: "*-*-* 22:00:00"
 
 # podman auto-update (roles/podman_base)
 podman_auto_update_time: "Sun *-*-* 13:00:00"   # midday, someone is around to fix it

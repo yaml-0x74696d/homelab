@@ -1,31 +1,31 @@
 # pbs
 
-- Proxmox Backup client: dumps the databases first, then pushes the apps folder as an archive
+- Proxmox Backup client: dumps the databases first (where a host has any), then pushes its folders as archives
 - Only data: the VMs are rebuilt from OpenTofu + Ansible and the configs live in git. Only the volumes and databases can't be replaced
 - Uses the file-level `proxmox-backup-client`, not vzdump VM images
 
 ## Runs on
 
-- pod_vms (`playbooks/deploy-pbs.yml`)
-- Target: PBS as a host package on pve-3, datastore `homelab` on a 100 GB thin LV (`/mnt/pbs`)
-- pve-3 must be on while the backup runs
+- pod_vms and the storage CT (`playbooks/deploy-pbs.yml`). The storage CT pushes the pool shares, see [ADR 0042](../../../docs/adr/0042-pool-on-one-disk-pbs-on-the-pool-disk.md)
+- Target: PBS as a host package on pve-3, datastore `homelab` on the pool disk (`pbs_datastore_path`)
 
 ## How it works
 
-1. Adds the `pbs-client` apt repo (deb822, Proxmox release key) and installs `proxmox-backup-client` and `sqlite3`
-2. `/etc/pbs.env` (mode `0600`) holds the repository, the token secret and the server fingerprint
-3. Checks that each Podman postgres job names a Podman app (`app`), whose svc user it dumps as
-4. Installs `/usr/local/sbin/pbs-backup`, `pbs-backup.service` and a `.timer`
-5. Each run:
-   1. Takes a lock
-   2. Creates a fresh staging folder
-   3. Dumps every database in `pbs_jobs`
-   4. Pushes to PBS
-   5. Wipes the staging folder
-   6. Pushes a heartbeat to Gatus (after `backup ok`)
-6. The push sends these archives under the backup ID `<host>`:
-   - `dumps.pxar`: the staging folder with the dumps
-   - `podman-apps.pxar`: `podman_apps_root`, without the live database files, because the dumps replace them
+- With `pbs_install_client`: adds the `pbs-client` apt repo (deb822, Proxmox release key) and installs `proxmox-backup-client`. Installs `sqlite3` when a job needs it
+- `/etc/pbs.env` (mode `0600`) holds the repository, the token secret and the server fingerprint
+- Checks that each Podman postgres job names a Podman app (`app`), whose svc user it dumps as
+- Installs `/usr/local/sbin/pbs-backup`, `pbs-backup.service` and a `.timer`
+- Each run:
+  1. Takes a lock
+  2. Creates a fresh staging folder
+  3. Dumps every database in `pbs_jobs`
+  4. Pushes to PBS
+  5. Wipes the staging folder
+  6. Pushes a heartbeat to Gatus (after `backup ok`)
+- The push sends these archives under the backup ID `pbs_id` (the hostname unless set):
+  - `dumps.pxar`: the staging folder with the dumps, only when `pbs_jobs` isn't empty
+  - one `<name>.pxar` per `pbs_archives` entry, a missing folder is skipped. The default is `podman-apps.pxar`: `podman_apps_root`, without the live database files, because the dumps replace them
+- `--change-detection-mode` comes from `pbs_change_detection_mode`
 
 ## Dump types
 
@@ -43,8 +43,10 @@
 | pod-1 | Authentik (Postgres), Gitea, Vaultwarden (SQLite) | nothing |
 | pod-2 | Grafana, Gatus, Actual Budget (SQLite) | Prometheus TSDB (bulky, old metrics aren't worth keeping) |
 | pod-3 | Nextcloud, Immich, Paperless (Postgres), Jellyfin, Linkding, Memos (SQLite) | Jellyfin cache and transcodes |
+| storage (CT 300) | none, pushes `nextcloud`, `documents`, `homelab` and `photos` from the pool disk as `pool` | `media`, and the bay shares |
 
-- The bulk data on the CIFS pool (photos, media, documents, files) isn't in here
+- The pod hosts don't back up the CIFS shares. The storage CT does that for the pool disk
+- The storage CT runs the client in `metadata` mode: only changed files are read again, so the nightly run stays short on a big, mostly static tree
 
 ## Safety
 
@@ -60,6 +62,7 @@
 ## Server side (by hand, not in this role)
 
 - Pruning and garbage collection are set in the PBS UI: GC daily, keep 7 daily / 4 weekly / 3 monthly
+- The second datastore, the sync job to it and the weekly verify job: [bootstrap](../../../docs/bootstrap.md)
 - With privilege separation, the user and the token both need the ACL. The token only gets what both have
 
 ## Settings
@@ -90,6 +93,7 @@ Also from the vault: `pbs_token_secret`, `pbs_fingerprint`, the token secret and
 ## Notes
 
 - The release key is downloaded from `enterprise.proxmox.com`, because the CDN serves a certificate for the wrong host (it's the same key)
+- In the storage CT the same role runs unchanged: the CT is Debian with a root user, `/run` and `/var/backups`. It reads the shares as the CT's root, so every owner is readable
 - The client talks to pve-3's IP with the fingerprint directly. Traefik only sits in front of the web UI
 
 ## Related
