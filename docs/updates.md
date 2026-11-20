@@ -7,20 +7,21 @@ What updates itself, what waits for a run, and how the pinned parts move. Times 
 | What | When | How | Reports |
 |---|---|---|---|
 | App images on a floating tag (`latest`, `stable`, ...) and the databases and caches on the tag of their major (`16-alpine`, `8-alpine`) | Sun 13:00 | `podman auto-update` per svc user, rolls back when the new container fails its health check ([ADR 0021](adr/0021-podman-quadlets.md)) | ntfy: updated, rolled back, failed |
-| Security updates, pod VMs, ctl-1 and LXCs | daily | unattended-upgrades, security origins only, no reboot ([ADR 0024](adr/0024-ansible-run-os-updates.md)) | |
+| Security updates, pod VMs, ctl-1 and LXCs | daily | unattended-upgrades (`dnf-automatic` on pod-3), security origins only, no reboot ([ADR 0024](adr/0024-ansible-run-os-updates.md)) | |
 | AIDE changes that packages explain | daily 17:00, Semaphore | `aide-auto-accept.yml` accepts a host only if every changed path belongs to a package upgraded since the last accept and verifies clean ([ADR 0042](adr/0042-aide-auto-accept-after-package-upgrades.md)) | ntfy: counts. A host that waits is listed in the run output |
 | NixOS VMs | netbird 03:00, edge 04:00 | `system.autoUpgrade`, reboots only inside their window, one after the other | |
 | Home Assistant OS | in HA | HA's own updates, Ansible never logs in | HA |
 
-## Debian hosts: `update.yml`
+## Debian and RHEL hosts: `update.yml`
 
-All apt hosts in one run: the LXCs, then the pod VMs and ctl-1, then the PVE nodes, one host at a time. Semaphore runs it on its schedule, by hand:
+All apt hosts and pod-3 (dnf) in one run: the LXCs, then the pod VMs and ctl-1, then the PVE nodes, one host at a time. Semaphore runs it on its schedule, by hand:
 
 ```bash
 ansible-playbook playbooks/update.yml
 ```
 
-- `dist-upgrade`, then `needrestart` restarts what runs on old libraries. Nothing reboots
+- Debian: `dist-upgrade`, then `needrestart` restarts what runs on old libraries. pod-3: `dnf upgrade`, then `needs-restarting` lists the services on old libraries and says if a reboot is due, nothing is restarted. Nothing reboots
+- New package configs are `*.dpkg-dist`, `*.dpkg-new`, `*.ucf-dist` on Debian and `*.rpmnew`, `*.rpmsave` on pod-3
 - AIDE is checked before and re-baselined after, so an update needs no accept, unless the host was dirty before
 - The summary at the end (terminal + ntfy) is the to-do list. How to read it: [`roles/update/README.md`](../ansible/roles/update/README.md#reading-the-summary)
 
@@ -82,11 +83,11 @@ nixos/update.sh <netbird|edge>
 
 ## The next Debian release
 
-- Debian 13 gets security updates until mid-2028. The guests move before that
-- The pod VMs: in place (`dist-upgrade` to the new release, one VM at a time), or rebuilt from OpenTofu with a new image and the data restored. A rebuild needs a restore rehearsal first ([restore-rehearsal.md](restore-rehearsal.md))
+- Debian 13 gets security updates until mid-2028. The Debian guests move before that
+- The Debian pod VMs: in place (`dist-upgrade` to the new release, one VM at a time), or rebuilt from OpenTofu with a new image and the data restored. A rebuild needs a restore rehearsal first ([restore-rehearsal.md](restore-rehearsal.md))
 - The LXCs: a new template (`lxc_template` in `tofu/variables.tf`), rebuilt, `base.yml` again
 - The PVE nodes follow Proxmox's release, not Debian's
-- Before a guest OS change, check the EL10 list in [bootstrap.md](bootstrap.md#guests-on-el10-what-changes) for what else moves with it
+- pod-3 runs RHEL 10: a minor release comes with `dnf-automatic` and `update.yml`, the PBS client built from source is rebuilt by hand ([bootstrap.md](bootstrap.md#10-pod-3-on-rhel-10)). The developer subscription needs a yearly renewal
 
 ## After any update
 

@@ -315,7 +315,7 @@ ansible-playbook playbooks/deploy-login-notify.yml
 ansible-playbook playbooks/deploy-pve-thinpool.yml
 ansible-playbook playbooks/deploy-pve-fail2ban.yml
 ansible-playbook playbooks/deploy-pve-zfs.yml     # pve-3 only: arc cap and zpool metrics
-ansible-playbook playbooks/vm-preparation.yml    # pod-N: vm_base, podman_base, ufw, aide
+ansible-playbook playbooks/vm-preparation.yml    # pod-N: vm_base, podman_base, ufw (firewalld on pod-3), aide
 ansible-playbook playbooks/base.yml -l '!ctl-1'  # cron, journald, rsyslog, chrony, lxc hardening
 ansible-playbook playbooks/deploy-storage.yml -l storage
 ```
@@ -450,40 +450,30 @@ ansible pod_vms -b -a 'systemctl start pbs-backup.service'   # one backup now, t
 - Gatus: every check green
 - One SSO login per app
 
-## Guests on EL10: what changes
+## 10. pod-3 on RHEL 10
 
-The guests stay Debian 13 until the CPUs have x86-64-v3 ([ADR 0025](adr/0025-debian-guests-until-x86-64-v3.md)). The PVE nodes and the NetBird VM aren't affected. These are the Debian-only places a move would hit.
+pod-3 runs RHEL 10 ([ADR 0046](adr/0046-pod-3-on-rhel-10.md)), pod-1 and pod-2 stay Debian. The steps in 2 to 9 apply to it too, with these differences. AlmaLinux 10 is plan B: same roles, same steps, no registration (`rhsm_*` stay unused).
 
-Images (`tofu/variables.tf`):
-- `debian_image_url` → an EL10 GenericCloud image, `lxc_template` → an EL10 LXC template
-- All guests on a node move together: with `cpu = host`, an EL10 guest can only run on a node with x86-64-v3
+Before the first run:
+- **(hand)** Vault: `rhsm_org_id` and `rhsm_activation_key`. Make the activation key in console.redhat.com, on the developer subscription (renew it every year, without it dnf stops getting updates)
+- **(hand)** The RHEL 10 KVM image on pve-3, [tofu/README.md](../tofu/README.md#3c-rhel-image-once-on-pve-3)
+- `just pbs-client-el` on ctl-0: builds the PBS client for EL in an AlmaLinux 10 container into `ansible/pbs-client-el/` (no rpm exists upstream). Bump the tag in `scripts/pbs_client_el.sh` to match the PBS server
+- Check the EPEL names: `dnf --enablerepo=epel info node-exporter` (`vm_base_packages` in `roles/vm_base/vars/RedHat.yml`: package `node-exporter`, unit `node_exporter`) and `dnf info catatonit`
 
-Packages and repos:
-- Every `ansible.builtin.apt` → `ansible.builtin.dnf` (or `package` where the name is the same): vm_base, podman_base, podman_app, cronie, chrony, aide, rsyslog, pbs, update, lxc_base, samba, mosquitto, mqtt_exporter, ota_server, iot_ap, netbird_agent
-- `deb822_repository` → `yum_repository` (pbs, netbird_agent), EPEL on (fail2ban, node_exporter, hostapd)
-- `ansible_facts['distribution_release']` in repo URLs (pbs)
-- `vm_base_packages`: `auditd` → `audit`, `libpam-pwquality` → `libpwquality`, `apparmor*` out, `unattended-upgrades` → `dnf-automatic`, `needrestart` → `dnf-utils`, `prometheus-node-exporter` → EPEL's `golang-github-prometheus-node-exporter` (other unit name)
-- PBS client: no EL package, only the static binary ([ADR 0013](adr/0013-pbs-file-level-backups.md))
-- cronie: the unit is `crond`, not `cronie`
+Steps:
+1. `tofu plan -target='proxmox_virtual_environment_vm.pod["pod-3"]'`, then apply the plan: one VM to add. The image only counts when the disk is created. If the image has no guest agent, set `agent { enabled = false }` for this apply (see the guest agent note in [tofu/README.md](../tofu/README.md))
+2. `ssh-keygen -R <pod3_ip>` on ctl-0
+3. `ansible-playbook playbooks/vm-preparation.yml -l pod-3`, twice. The second run must show `changed=0`. It registers with `rhc connect`, enables CRB and EPEL, sets up firewalld, and fails if `getenforce` is not `Enforcing`
+4. `base.yml`, `login-banner.yml` and `push-keys.yml` with `-l pod-3`
+5. The apps as in 6 and 7: deploy, stop, restore from `host/pod-3`, start. The svc uids come from `apps.yml`, so the numeric owners in the archive fit. Restored files land as `var_t`, the first start relabels them (`:Z`)
+6. `deploy-pbs.yml -l pod-3`, then `systemctl start pbs-backup.service`
+7. `aide.yml -l pod-3`, then `aide-accept.yml -l pod-3`
 
-Updates (`roles/update`, `vm_base/tasks/unattended_upgrades.yml`, [ADR 0024](adr/0024-ansible-run-os-updates.md)):
-- dist-upgrade → `dnf upgrade`
-- `/run/reboot-required` → `needs-restarting -r`, needrestart → `needs-restarting -s`
-- New configs: `.rpmnew` instead of `.dpkg-dist`
-- Security-only auto updates through `dnf-automatic` (`upgrade_type = security`)
-
-Firewall ([ADR 0026](adr/0026-ufw-as-guest-firewall.md)):
-- ufw → firewalld: vm-preparation, `podman_app` (rules + `ufw-stale.j2`), `lxc_base` (`ufw_rules.yml` + `ufw-stale.j2`)
-- Per-source app rules become rich rules or one zone per caller
-
-SELinux instead of AppArmor ([ADR 0021](adr/0021-podman-quadlets.md)):
-- Local volumes already carry `:Z`
-- CIFS volumes have no label: `context=system_u:object_r:container_file_t:s0` in the `podman_app` fstab opts, or the `virt_use_samba` boolean
-- `apparmor` out of `vm_base_services`
-
-Paths:
-- chrony: `/etc/chrony/chrony.conf` → `/etc/chrony.conf`
-- aide: `/etc/aide/aide.conf.d/` → `/etc/aide.conf` (check the include), the Debian daily-check mask goes, the excludes swap apt paths for `/var/lib/dnf`, `/var/cache/dnf`
-- sshd: EL reads `sshd_config.d/` first (`50-redhat.conf`), so the hardening goes into a drop-in instead of lines in `sshd_config`
-
-ADRs to revise then: 0025 (superseded), 0026 (firewalld), 0024 (dnf), 0013 (static PBS client), 0021 (SELinux)
+Checks:
+- `getenforce` says Enforcing and `sudo ausearch -m AVC -ts boot` is empty. Run it after every step
+- `sudo sshd -T | grep -E 'x11|permitroot|passwordauth'`: no, no, no
+- `sudo firewall-cmd --list-rich-rules`: one rule per port and source, and `firewall-cmd --list-services` no `ssh`/`cockpit`
+- `sudo rhc status` is connected, `systemctl list-timers 'dnf-automatic*'`
+- Nextcloud opens a file in each external storage (CIFS with `context=`), Immich takes an upload, Paperless picks up a file from the consume folder, Jellyfin scans a library
+- `sudo reboot`: every app is back without help (linger, quadlets, CIFS automount)
+- `update.yml -l pod-3 --check` first, then for real
