@@ -1,7 +1,7 @@
 galaxy_info:
-  role_name: mergerfs
+  role_name: pool
   author: tim
-  description: union the data disks into one pool
+  description: mount the pool disk and the bay mirror, make the share folders
   license: MIT
   min_ansible_version: "2.15"
   platforms:

@@ -28,12 +28,8 @@ macs:
   log: { lan: "BC:24:11:00:03:01" }
   iot: { lan: "BC:24:11:00:03:02" }
 
-# ext4 disks unioned into the pool (blkid on pve-3)
-storage_disks:
-  - { path: /mnt/storage/disk1, uuid: "CHANGE_ME-disk1-uuid" }
-  - { path: /mnt/storage/disk2, uuid: "CHANGE_ME-disk2-uuid" }
-  - { path: /mnt/storage/disk3, uuid: "CHANGE_ME-disk3-uuid" }
-  - { path: /mnt/storage/disk4, uuid: "CHANGE_ME-disk4-uuid" }
+# ext4 uuid of the pool disk (blkid on pve-3)
+storage_pool_uuid: "CHANGE_ME-pool-uuid"
 
 # authentik public client netbird logs in with (audience == client id), not a secret
 netbird_oidc_client_id: "CHANGE_ME-authentik-client-id"

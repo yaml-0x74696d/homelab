@@ -1,0 +1,20 @@
+---
+argument_specs:
+  main:
+    short_description: Mount the pool disk, check the bay mirror, make the share folders, spin the hdds down
+    options:
+      pool_device_timeout:
+        type: str
+        description: How long the boot waits for the pool disk before it goes on without it
+      pool_disk_opts:
+        type: str
+        description: Mount options of the pool disk
+      pool_ct_root_uid:
+        type: int
+        description: The storage CT's root user, as seen from the host
+      pool_spindown_minutes:
+        type: int
+        description: Idle minutes before the rotational disks spin down, 0 = off, at most 20
+      pool_spindown_file:
+        type: str
+        description: The udev rule that sets the spin-down

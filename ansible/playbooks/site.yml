@@ -58,8 +58,7 @@
     app: semaphore
 - name: Deploy iot gateway (lxc)
   import_playbook: deploy-iot.yml
-# needs pve-3 powered on
-- name: Deploy storage (mergerfs + samba)
+- name: Deploy storage (pool + samba)
   import_playbook: deploy-storage.yml
 # home cloud (pod-3): cifs-mounts pool shares, so runs after storage
 - name: Deploy nextcloud
