@@ -16,7 +16,7 @@
 
     - name: No baseline on {{ inventory_hostname }}
       ansible.builtin.debug:
-        msg: "no /var/lib/aide/aide.db, run playbooks/aide.yml first. skipping"
+        msg: "no {{ aide_db_path }}, run playbooks/aide.yml first. skipping"
       when: not aide_db.stat.exists
 
     - name: Skip {{ inventory_hostname }}
@@ -24,7 +24,7 @@
       when: not aide_db.stat.exists
 
     - name: Diff against baseline on {{ inventory_hostname }}
-      ansible.builtin.command: aide --config=/etc/aide/aide.conf --update
+      ansible.builtin.command: "aide --config={{ aide_conf }} --update"
       register: aide_update
       failed_when: aide_update.rc >= 14
       changed_when: false

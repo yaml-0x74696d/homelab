@@ -1,4 +1,7 @@
 # managed by ansible (roles/aide). login-home + var-file rules, churn excludes on top of debian's rules.
+{% for l in aide_extra_groups %}
+{{ l }}
+{% endfor %}
 {% for h in aide_login_homes %}
 {{ h }}$ d VarDir
 {{ h }}/{{ aide_history_files }}$ f VarFile
@@ -10,10 +13,10 @@ ContentFile = OwnerMode+n+Checksums
 {% for p in aide_var_dirs %}
 {{ p }}$ d VarDir
 {% endfor %}
-{% for p in aide_var_files %}
+{% for p in aide_var_files + aide_os_var_files %}
 {{ p }}$ f VarFile
 {% endfor %}
-{% for p in aide_excludes_common %}
+{% for p in aide_excludes_common + aide_os_excludes %}
 !{{ p }}(/|$)
 {% endfor %}
 {% for g in group_names if g in aide_excludes_by_group %}

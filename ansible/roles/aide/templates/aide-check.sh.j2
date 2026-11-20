@@ -13,7 +13,7 @@ notify() {
   curl -fsS -m {{ ntfy_timeout }} "${hdr[@]}" -d "$2" "$URL" >/dev/null 2>&1 || true
 }
 
-out=$(aide --config=/etc/aide/aide.conf --check 2>&1)
+out=$(aide --config={{ aide_conf }} --check 2>&1)
 rc=$?
 printf '%s\n' "$out"
 

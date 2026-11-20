@@ -1,23 +1,43 @@
 ---
+- name: Load the os family's names
+  ansible.builtin.include_vars: "{{ ansible_facts['os_family'] }}.yml"
+
 - name: Install aide
-  ansible.builtin.apt:
+  ansible.builtin.package:
     name: aide
     state: present
+
+- name: Conf.d dir
+  ansible.builtin.file:
+    path: "{{ aide_conf_d }}"
+    state: directory
+    mode: '0755'
+
+# el only: db paths, then the include of our excludes ahead of its rules
+- name: Point aide.conf at our db and excludes
+  ansible.builtin.lineinfile:
+    path: "{{ aide_conf }}"
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+    insertafter: "{{ item.insertafter | default(omit) }}"
+  loop: "{{ aide_conf_lines }}"
+  loop_control:
+    label: "{{ item.line }}"
 
 # 98: before debian's 99_aide_root catch-all, first matching rule wins
 - name: Exclude churn paths
   ansible.builtin.template:
     src: 98_homelab_excludes.j2
-    dest: /etc/aide/aide.conf.d/98_homelab_excludes
+    dest: "{{ aide_conf_d }}/98_homelab_excludes"
     mode: '0644'
 
 - name: Remove 99_homelab_excludes
   ansible.builtin.file:
-    path: /etc/aide/aide.conf.d/99_homelab_excludes
+    path: "{{ aide_conf_d }}/99_homelab_excludes"
     state: absent
 
 - name: Check aide config
-  ansible.builtin.command: aide --config=/etc/aide/aide.conf --config-check
+  ansible.builtin.command: "aide --config={{ aide_conf }} --config-check"
   changed_when: false
 
 - name: Verify recorded db hash
@@ -44,6 +64,7 @@
     enabled: false
     masked: true
     state: stopped
+  when: aide_mask_debian_timer
 
 - name: Enable aide-check timer
   ansible.builtin.systemd:
@@ -54,9 +75,9 @@
 
 # last, so the baseline already has the check script, units and timer links in it
 - name: Build baseline if none
-  ansible.builtin.command: aide --config=/etc/aide/aide.conf --init
+  ansible.builtin.command: "aide --config={{ aide_conf }} --init"
   args:
-    creates: /var/lib/aide/aide.db
+    creates: "{{ aide_db_path }}"
   async: "{{ aide_run_timeout }}"
   poll: "{{ aide_run_poll }}"
   notify: Aide baseline built
