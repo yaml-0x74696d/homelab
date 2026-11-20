@@ -6,14 +6,14 @@ What the lab protects, from whom, and which file or ADR enforces each control. C
 
 | Data | Where it lives | Backed up by PBS |
 |---|---|---|
-| Photos | Immich, `photos` share on the pool | Database yes, the files no ([ADR 0013](adr/0013-pbs-file-level-backups.md)) |
-| Documents and files | Paperless, Nextcloud, shares on the pool | Databases yes, the files no |
+| Photos | Immich, `photos` share on the pool disk | Yes, files from the storage CT, database from pod-3 ([ADR 0013](adr/0013-pbs-file-level-backups.md)) |
+| Documents and files | Paperless, Nextcloud, shares on the pool disk | Yes, files from the storage CT, databases from pod-3 |
 | Passwords | Vaultwarden on pod-1 (SQLite) | Yes |
 | Logins | Authentik on pod-1 (Postgres) | Yes |
-| Backups | PBS datastore on pve-3 | It is the backup |
+| Backups | PBS datastore on the pool disk of pve-3, a second copy on the bay mirror | It is the backup ([ADR 0044](adr/0044-second-backup-copy-on-a-mirrored-usb-bay.md)) |
 | Config and secrets | this repo (public), the vault, `private.yml`, tfvars and tofu state on the controller | git, an off-site copy of the private folder ([ADR 0016](adr/0016-ansible-vault-for-secrets.md)) |
 
-- Irreplaceable files are also kept outside the lab. The pool has no parity ([ADR 0004](adr/0004-mergerfs-instead-of-zfs.md))
+- Irreplaceable files are also kept outside the lab. The pool disk has no parity, its shares except `media` go into PBS and from there onto the bay mirror. `media` has no backup (accepted, [ADR 0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md))
 - Sensor readings and metrics are low value and not covered here
 
 ## Threat model
@@ -148,7 +148,7 @@ In transit:
 At rest:
 - The vault is encrypted with Ansible Vault, the controller's private folder sits on encrypted secure storage
 - Semaphore encrypts its key store (`semaphore_key_encryption`)
-- Node disks, guest disks, the pool and the PBS datastore are not encrypted at rest
+- pve-3 is encrypted: LUKS on every disk, unlocked by the TPM while Secure Boot is on ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). The other nodes and the guest disks are not encrypted at rest
 
 ## Supply chain and change control
 
@@ -192,11 +192,11 @@ Collected from the ADRs, one line each. The ADR has the reasoning.
 | edge allows SSH local forwarding, a jump host for admin keys | [0032](adr/0032-edge-vm-traefik-adguard-on-nixos.md) |
 | Anyone who knows the ntfy topic can read and post, login alerts include user and source IP | [0019](adr/0019-ntfy-single-alert-channel.md) |
 | One Gatus push token is shared, any pod VM can fake a heartbeat | [0027](adr/0027-gatus-generated-from-apps-map.md) |
-| pod-1 and pod-3 reach Gatus directly, without Authentik | [0027](adr/0027-gatus-generated-from-apps-map.md) |
+| pod-1, pod-3, the storage CT and pve-3 reach Gatus directly, without Authentik | [0027](adr/0027-gatus-generated-from-apps-map.md) |
 | Logs cross the LAN in plain text, the log LXC is a single copy | [0022](adr/0022-central-logging-relp.md) |
 | Anyone on the IoT WiFi can read and fake sensors and trigger a flash, MQTT is plain text | [0028](adr/0028-iot-gateway-lxc.md) |
 | Authentik is a single point of failure for logins | [0014](adr/0014-authentik-as-idp.md) |
-| Bulk media on the pool has no parity and no backup | [0004](adr/0004-mergerfs-instead-of-zfs.md), [0013](adr/0013-pbs-file-level-backups.md) |
+| `media` on the pool disk has no parity and no backup | [0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md), [0013](adr/0013-pbs-file-level-backups.md) |
 | The PBS token can't prune, retention is set by hand on the server | [0013](adr/0013-pbs-file-level-backups.md) |
 | edge, the LXCs and ctl-1 have no PBS backup, they are rebuilt from code | [0013](adr/0013-pbs-file-level-backups.md), [0031](adr/0031-semaphore-on-a-single-board-computer.md) |
 | An image update can break a service between two weekly runs | [0021](adr/0021-podman-quadlets.md) |

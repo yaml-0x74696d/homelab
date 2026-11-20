@@ -11,8 +11,9 @@ Where the hardware is written down, and what to change when a node is replaced, 
 | Guest size: cores, RAM, balloon floor, disk | `vms` and `lxcs` in `tofu/locals.tf` |
 | CPU type | `cpu { type = "host" }` in `tofu/vms.tf`: a guest needs the CPU level of the node it runs on ([ADR 0025](adr/0025-debian-guests-until-x86-64-v3.md)) |
 | NIC MACs (they pin the DHCP leases) | `macs` in `private.yml` |
-| Pool disks | `storage_disks` (UUIDs) in `private.yml`, `roles/mergerfs` |
-| PBS datastore | a thin LV on pve-3's SSD, mounted at `/mnt/pbs` ([bootstrap step 1](bootstrap.md#1-proxmox-nodes)) |
+| Pool disk | `storage_pool_uuid` in `private.yml`, `roles/pool` |
+| Bay mirror | ZFS pool `bay` on LUKS, by hand ([bootstrap](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top)), paths `storage_bay_host` and `pbs_bay_datastore_path` |
+| PBS datastores | `pbs_datastore_path` on the pool disk, `pbs_bay_datastore_path` on the bay ([bootstrap step 1](bootstrap.md#1-proxmox-nodes)) |
 | Thin pool Authentik's deploy watches | `authentik_pool_node` / `authentik_pool_lv` in `playbooks/deploy-authentik.yml` |
 | IoT WiFi card | the node in `guest_nodes.iot`, passed into the IoT LXC ([ADR 0029](adr/0029-wifi-card-in-the-gateway.md)) |
 | ctl-1 (ARM, outside the cluster) | `podman_hosts`, no PBS client, static network config on the host itself |
@@ -29,7 +30,7 @@ The new box takes over the old node's name, IP and guests.
 1. Install Proxmox, give it the old name and IP, join the cluster ([bootstrap step 1](bootstrap.md#1-proxmox-nodes)). Remove the old node from the cluster first, on a remaining node: `pvecm delnode <name>`, then its leftover dir `rm -r /etc/pve/nodes/<name>`, or the new node finds the old one's guests and certs there
 2. After the join: `pvecm updatecerts` on the new node. Remove the old host key on the controller (`ssh-keygen -R <ip>`) and in Semaphore's `known_hosts` ([troubleshooting](troubleshooting.md#proxmox-opentofu-vms), "A renamed VM keeps its old hostname")
 3. If the CPU level differs (x86-64-v2 vs v3), every guest that will run on it has to match: `cpu = host` passes the node's CPU straight through
-4. Storage that lived on the old box (the pool disks, the PBS datastore on pve-3): UUIDs of new disks into `storage_disks` (moved disks keep theirs), the datastore LV again
+4. Storage that lived on the old box (the pool disk, the bay, the PBS datastores on pve-3): the new UUID into `storage_pool_uuid`, the datastores again
 5. Its guests: `tofu apply -target=...` per guest ([bootstrap step 2](bootstrap.md#2-guests-opentofu)), then base, apps and data restore (steps 3 to 7). The MACs in `private.yml` stay, so the DHCP leases do too
 6. AIDE baselines for the node and its guests (step 8)
 

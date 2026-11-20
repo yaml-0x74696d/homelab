@@ -240,6 +240,32 @@ Commands run on the host being backed up.
 **Every run fails**
 - pve-3 holds the datastore. With pve-3 down, every run fails and pushes to ntfy
 
+**The pool backup in the storage CT fails or is slow**
+- Cause: pve-3 down, the pool disk not mounted (the archive folders are missing, the run skips them and the snapshot is small), or the first run reading everything
+- Fix: `ansible storage -b -a 'journalctl -u pbs-backup -n 20 --no-pager'`. The first run is a full read, later ones use `metadata` mode and only read changed files
+
+## Storage (pool disk and bay)
+
+**The shares are down after a boot, `/mnt/storage/pool` is empty**
+- Cause: the pool disk didn't unlock or appear in time (`nofail` let the node boot without it), so the mountpoint is the bare root-owned folder
+- Fix: `systemctl status cryptsetup@pool`, `lsblk`. Unlock by hand if the TPM refused (`cryptsetup open <partition> pool`), `mount /mnt/storage/pool`, `pct reboot 300`. Don't `mkdir` or copy into the bare folder
+
+**A bay disk dropped, `zpool status bay` says DEGRADED or SUSPENDED**
+- Cause: the USB bridge reset or the disk went to sleep and didn't come back. One disk gone = DEGRADED and the shares keep working. Both gone, or the bridge down = SUSPENDED and every access hangs
+- Fix: check `dmesg | grep -i usb`, replug the bay, `cryptsetup open` the missing disk if its mapping is gone, then `zpool online bay <device>` and `zpool clear bay`. A long `zpool scrub bay` afterwards. A dead disk: `zpool replace bay <old> <new>` with a LUKS volume on the new disk first (`autoexpand` grows the mirror once both are bigger)
+
+**`zpool status bay` shows checksum errors on one disk**
+- Cause: a bad cable or bridge first, an ageing disk second (both are old, same batch)
+- Fix: `zpool clear bay`, scrub, and watch `smartctl -a` on both. If the count comes back, replace that disk
+
+**A bay disk never spins down, or `hdparm -C` says `unknown`**
+- Cause: the USB bridge ignores ATA power commands, or something reads the disk (a scan, a share in use)
+- Fix: `hdparm -C /dev/sdX`, `fuser -vm /mnt/storage/bay`. The rule is in `/etc/udev/rules.d/60-pool-spindown.rules` (`pool_spindown_minutes`)
+
+**Gatus `sync-bay` heartbeat is red**
+- Cause: the sync job from datastore 1 to 2 didn't finish or didn't run (bay down, verify not done: only verified snapshots are copied)
+- Fix: PBS UI, Administration, Sync Jobs, run it and read the task log. The webhook target and matcher are listed under Notifications
+
 ## Known open
 
 - Chromium hangs on the Authentik redirect for some apps, other browsers log in

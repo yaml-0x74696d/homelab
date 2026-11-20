@@ -13,6 +13,7 @@ How a backup is proven to restore: take a fresh PBS snapshot, restore one Podman
 
 - Grafana: its data dir belongs to a uid inside the container (`472:0`), so a wrong owner shows right away
 - Immich: the Postgres app with the most rows and the hardest import (vector extension). Paperless has no documents, so it would prove little
+- The pool shares (`host/pool`, pushed from the storage CT: `nextcloud.pxar`, `documents.pxar`, `homelab.pxar`, `photos.pxar`) restore the same way into a scratch folder, `proxmox-backup-client restore host/pool/<time> photos.pxar <dir>`. `media` and the bay shares aren't in PBS
 - Other apps work the same way. The table under [Results](#results) says which ones were rehearsed
 
 ## Values
@@ -25,7 +26,7 @@ MEM=3072                    # MB
 DISK=32G                    # pod-3's apps.pxar is restored whole
 ```
 
-- pve-3 has about 3 GB free on a normal day and already swaps, so pod-3 goes off for the rehearsal, see [Make room](#make-room)
+- pve-3 has 64 GB, so the throwaway VM fits next to pod-3. pod-3 still goes off, so the restore can't lean on the source, see [Make room](#make-room)
 - Commands marked "controller" run from `ansible/` on ctl-0 (fish), the rest on the node or the throwaway (bash)
 
 ## 1. Fresh backup
@@ -50,7 +51,7 @@ Built by hand with `qm` from the cloud image tofu already downloaded to every VM
 
 ### Make room
 
-pod-3 goes off: frees ~7 GB on pve-3, and the restore can't lean on the source. pod-3's apps (Nextcloud, Immich, Jellyfin, Paperless, linkding, Memos, Excalidraw) are down until step 7, Gatus alerts on them are expected.
+pod-3 goes off, so the restore can't lean on the source. pod-3's apps (Nextcloud, Immich, Jellyfin, Paperless, linkding, Memos, Excalidraw) are down until step 7, Gatus alerts on them are expected.
 
 ```bash
 qm shutdown 203 --timeout 180    # clean guest shutdown, the apps' user units stop
