@@ -31,7 +31,7 @@
 
 ## Notes
 
-- No parity and no mirror on the pool disk. The shares except `media` go into PBS from the storage CT ([ADR 0042](../../../docs/adr/0042-pool-on-one-disk-pbs-on-the-pool-disk.md))
+- No parity and no mirror on the pool disk. The shares except `media` go into PBS from the storage CT ([ADR 0043](../../../docs/adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md))
 - The share folders are created here, as the real root user, because the unprivileged CT can't chgrp on the host mounts
 - A disk that never reaches idle (a scan, a share in use) stays spinning. A USB bridge without ATA pass-through ignores the rule
 - Order on the first run: `--limit pve-3`, then `tofu apply` (CT 300), then `--limit storage`
@@ -39,6 +39,6 @@
 
 ## Related
 
-- [ADR 0042: pool on one disk, PBS on the pool disk](../../../docs/adr/0042-pool-on-one-disk-pbs-on-the-pool-disk.md)
-- [ADR 0043: second backup copy on a mirrored USB bay](../../../docs/adr/0043-second-backup-copy-on-a-mirrored-usb-bay.md)
+- [ADR 0043: pool on one disk, PBS on the pool disk](../../../docs/adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md)
+- [ADR 0044: second backup copy on a mirrored USB bay](../../../docs/adr/0044-second-backup-copy-on-a-mirrored-usb-bay.md)
 - `samba` role (shares the folders), `podman_app` (CIFS mounts on the pod VMs), `pbs` (the pool backup from the storage CT)

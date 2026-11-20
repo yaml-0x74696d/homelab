@@ -1,0 +1,50 @@
+# 43. Pool on one disk, PBS on the pool disk
+
+Status: Accepted
+
+## Context
+
+- pve-3 moves to a new box, and the four old data disks leave the pool: one threw uncorrectable read errors, the others are old
+- One new 3 TB disk is enough for the shares that matter (photos, documents, Nextcloud files, homelab, some media)
+- The PBS datastore was a 100 GB thin LV on the SSD, with 4.7 GB used. It doesn't need the SSD, and the SSD only carries guest disks now
+- The old pool had no parity and no backup of its bulk data ([0004](0004-mergerfs-instead-of-zfs.md))
+
+- Alternatives:
+  - Keep mergerfs over the one disk (why not: nothing left to union, a FUSE layer for no reason)
+  - ZFS on the single disk (why not: RAM overhead and no redundancy to show for it)
+  - SnapRAID (why not: needs a parity disk and sync jobs)
+  - Keep the old disks in the pool (why not: old, mixed sizes, one already failing)
+- Why: one plain ext4 disk is the smallest thing that works, and the data gets a real backup instead of a union
+
+## Decision
+
+The setup:
+- `roles/pool` mounts the disk by UUID (`storage_pool_uuid` in `private.yml`) at `storage_pool_host` with `pool_disk_opts`: `nofail` and a device timeout (`pool_device_timeout`), so a missing disk doesn't stop the node booting
+- The mountpoint belongs to root while nothing is mounted, so the storage CT can't write into the bare folder. The mounted root belongs to the CT's mapped root (`pool_ct_root_uid`)
+- The disk holds the shares `media`, `nextcloud`, `documents`, `homelab` and `photos` (`samba_shares` in `storage.yml`, no `on:`), and PBS datastore 1 (`homelab`) at `pbs_datastore_path`. The datastore starts fresh, no history moves
+- `roles/pool` also makes the share folders, so `roles/samba` in the storage CT only shares them
+- The storage CT backs the shares up with `roles/pbs` (`host_vars/storage.yml`): `nextcloud`, `documents`, `homelab` and `photos` as `pbs_archives`, the shared token `backup@pbs!client`, `pbs_change_detection_mode: metadata`, nightly at `pbs_pool_backup_time`, after the pod VMs
+- `media` is not backed up, it can be ripped or synced again
+
+How it runs:
+1. `deploy-storage.yml --limit pve-3` mounts the disk and makes the folders
+2. A targeted `tofu apply` on the storage CT binds the folders into CT 300
+3. `deploy-storage.yml --limit storage` shares them
+4. `deploy-pbs.yml --limit storage` installs the backup timer
+
+- Enforced by: `argument_specs` on `roles/pool` and `roles/pbs`, the mountpoint check in `roles/samba`, and the Gatus heartbeat `backup-storage`
+
+## Consequences
+
+- Easier: one plain ext4 disk, readable on any Linux box
+- Easier: the shares that matter are in PBS, with history, instead of one copy on a disk
+- Easier: a missing pool disk doesn't stop the node, the shares stay down and the rest of the lab runs
+
+- Harder: the datastore and the shares live on the same disk. A dead disk takes both, the copy on the bay mirror ([0044](0044-second-backup-copy-on-a-mirrored-usb-bay.md)) covers that
+- Harder: the pool is one disk, it can't grow by adding a disk
+
+- Accepted: no parity on the pool disk
+- Accepted: `media` is in no backup, a dead pool disk loses it
+- Accepted: the PBS history of the old datastore is gone
+
+- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (CT bind mount), [0002](0002-generic-docker-app-role.md) (CIFS mounts), [0004](0004-mergerfs-instead-of-zfs.md) (superseded), [0005](0005-prevent-destroy-on-stateful-vms.md) (storage CT has no data), [0013](0013-pbs-file-level-backups.md) (PBS), [0017](0017-smb-shares-to-docker-vms.md) (SMB), [0044](0044-second-backup-copy-on-a-mirrored-usb-bay.md) (second copy)
