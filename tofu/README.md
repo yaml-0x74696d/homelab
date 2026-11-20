@@ -45,7 +45,7 @@ wget -qO- https://github.com/home-assistant/operating-system/releases/download/$
 
 ## 4. Apply
 
-The storage CT bind-mounts the pool, so the pool has to exist first:
+The storage CT bind-mounts the pool disk's shares folder and the bay's shares dataset, so both have to exist first (the pool role makes the folder, the bay is a ZFS dataset made by hand, [bootstrap](../docs/bootstrap.md#pve-3-debian-with-luks-proxmox-on-top)):
 
 ```bash
 cd ../ansible && ansible-playbook playbooks/deploy-storage.yml --limit pve-3

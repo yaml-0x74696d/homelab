@@ -1,7 +1,9 @@
 ---
 storage_pool_host: /mnt/storage/pool   # pool disk (ext4) on the pve-3 host
 storage_bay_host: /mnt/storage/bay     # bay mirror (zfs on luks) on the pve-3 host
-storage_root: /srv/storage             # pool bind-mounted into the storage CT
+storage_shares_dir: shares             # folder on the pool disk that holds the shares (tofu reads this name)
+storage_shares_host: "{{ storage_pool_host }}/{{ storage_shares_dir }}"   # only this is bind-mounted into the storage CT, datastore 1 stays out
+storage_root: /srv/storage             # storage_shares_host inside the storage CT
 storage_bay_root: /srv/storage-bay     # bay bind-mounted into the storage CT
 storage_share_disk_default: pool         # where a share lives when it sets no `disk`
 cifs_mount_root: /srv                   # where the pod vms mount pool shares

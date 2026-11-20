@@ -30,9 +30,11 @@
     opts: "{{ pool_disk_opts }}"
     state: mounted
 
-- name: Hand the pool root to the container's mapped root
+# the CT only sees this folder; the pool root (datastore 1 next to it) stays with root
+- name: Shares folder, owned by the container's mapped root
   ansible.builtin.file:
-    path: "{{ storage_pool_host }}"
+    path: "{{ storage_shares_host }}"
+    state: directory
     owner: "{{ pool_ct_root_uid }}"
     group: "{{ pool_ct_root_uid }}"
     mode: '0755'
@@ -55,7 +57,7 @@
 - name: Create share directories
   # real root here; the unprivileged container can't chgrp on the mount
   ansible.builtin.file:
-    path: "{{ (storage_bay_host if item.disk | default(storage_share_disk_default) == 'bay' else storage_pool_host) }}/{{ item.name }}"
+    path: "{{ (storage_bay_host if item.disk | default(storage_share_disk_default) == 'bay' else storage_shares_host) }}/{{ item.name }}"
     state: directory
     owner: "{{ pool_ct_root_uid }}"
     group: "{{ pool_ct_root_uid + samba_gid_base + idx }}"

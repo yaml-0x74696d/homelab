@@ -120,7 +120,7 @@ The disks:
 - No parity on the pool disk, the mirror survives one disk ([ADR 0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md), [ADR 0044](adr/0044-second-backup-copy-on-a-mirrored-usb-bay.md))
 
 The sharing:
-- The storage LXC (CT 300, unprivileged) gets the pool disk as a bind mount at `/srv/storage` and the bay at `/srv/storage-bay`
+- The storage LXC (CT 300, unprivileged) gets the pool disk's `shares` folder as a bind mount at `/srv/storage` and the bay at `/srv/storage-bay`. PBS datastore 1 sits next to `shares` on the pool disk, outside the mount
 - Samba (SMB3, `smb encrypt = desired`) in the LXC shares it out
 - Shares: backups, iso, media, media-archive, nextcloud, documents, photos, homelab and timemachine (capped at 1 TB). `disk: bay` in `samba_shares` puts a share on the mirror
 - Every share except homelab and timemachine (admin only) has its own service user, the group IDs count up from a base number

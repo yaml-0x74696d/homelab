@@ -20,7 +20,7 @@ Status: Accepted
 
 The setup:
 - `roles/pool` mounts the disk by UUID (`storage_pool_uuid` in `private.yml`) at `storage_pool_host` with `pool_disk_opts`: `nofail` and a device timeout (`pool_device_timeout`), so a missing disk doesn't stop the node booting
-- The mountpoint belongs to root while nothing is mounted, so the storage CT can't write into the bare folder. The mounted root belongs to the CT's mapped root (`pool_ct_root_uid`)
+- The mountpoint belongs to root while nothing is mounted, so the storage CT can't write into the bare folder. The shares live in a `shares` folder on the disk (`storage_shares_host`), owned by the CT's mapped root (`pool_ct_root_uid`) and bind-mounted into CT 300. The disk root stays with root, so the CT can't see datastore 1 (`pbs` next to `shares`)
 - The disk holds the shares `media`, `nextcloud`, `documents`, `homelab` and `photos` (`samba_shares` in `storage.yml`, no `disk:`), and PBS datastore 1 (`homelab`) at `pbs_datastore_path`. The datastore starts fresh, no history moves
 - `roles/pool` also makes the share folders, so `roles/samba` in the storage CT only shares them
 - The storage CT backs the shares up with `roles/pbs` (`host_vars/storage.yml`): `nextcloud`, `documents`, `homelab` and `photos` as `pbs_archives`, the shared token `backup@pbs!client`, `pbs_change_detection_mode: metadata`, nightly at `pbs_pool_backup_time`, after the pod VMs
@@ -28,7 +28,7 @@ The setup:
 
 How it runs:
 1. `deploy-storage.yml --limit pve-3` mounts the disk and makes the folders
-2. A targeted `tofu apply` on the storage CT binds the folders into CT 300
+2. A targeted `tofu apply` on the storage CT binds the shares folder and the bay shares into CT 300
 3. `deploy-storage.yml --limit storage` shares them
 4. `deploy-pbs.yml --limit storage` installs the backup timer
 
