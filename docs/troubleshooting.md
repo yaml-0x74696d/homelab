@@ -260,7 +260,7 @@ Commands run on the host being backed up.
 
 **A bay disk never spins down, or `hdparm -C` says `unknown`**
 - Cause: the USB bridge ignores ATA power commands, or something reads the disk (a scan, a share in use)
-- Fix: `hdparm -C /dev/sdX`, `fuser -vm /mnt/storage/bay`. The rule is in `/etc/udev/rules.d/60-pool-spindown.rules` (`pool_spindown_minutes`)
+- Fix: `hdparm -C /dev/sdX`, `fuser -vm /mnt/storage/bay`. The rule is in `/etc/udev/rules.d/60-pool-disks.rules` (`pool_spindown_minutes`)
 
 **Gatus `sync-bay` heartbeat is red**
 - Cause: the sync job from datastore 1 to 2 didn't finish or didn't run (bay down, verify not done: only verified snapshots are copied)

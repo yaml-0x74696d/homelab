@@ -1,4 +1,9 @@
 ---
-- name: Apply spin-down
-  ansible.builtin.shell: udevadm control --reload && udevadm trigger --subsystem-match=block --action=change
+- name: Apply disk rules
+  ansible.builtin.shell: udevadm control --reload && udevadm trigger --subsystem-match=block --sysname-match='sd[a-z]' --action=change
   changed_when: true
+
+- name: Restart smartd
+  ansible.builtin.systemd:
+    name: smartmontools
+    state: restarted
