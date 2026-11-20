@@ -217,7 +217,7 @@
 
 # host mounts, not podman cifs volumes: rootless can't mount cifs. the creds file stays on the host for fstab
 - name: Install cifs-utils for {{ podman_app_name }}
-  ansible.builtin.apt:
+  ansible.builtin.package:
     name: cifs-utils
     state: present
   when: podman_app_entry.cifs | default([]) | length > 0
@@ -243,6 +243,7 @@
   diff: false
 
 # uid/gid = svc-<name>: root in the container, or container_uid with keep-id.
+# el: context= labels the whole mount for containers, a :Z on a cifs volume can't relabel it
 # present, not mounted: x-systemd.automount mounts it on first access, and again after a drop
 - name: Pool shares in fstab for {{ podman_app_name }}
   ansible.posix.mount:
@@ -255,6 +256,7 @@
                 'vers=' ~ podman_app_cifs_vers, 'mfsymlinks', 'nofail', '_netdev', 'x-systemd.automount']
                + (['rsize=' ~ jellyfin_cifs_rsize, 'rasize=' ~ jellyfin_cifs_rasize] if item.readahead | default(false) else [])
                + (['seal'] if podman_app_cifs_seal else [])
+               + (['context=' ~ podman_app_cifs_context] if ansible_facts['os_family'] == 'RedHat' else [])
                + item.opts | default([])) | join(',') }}"
     state: present
   loop: "{{ podman_app_entry.cifs | default([]) }}"
@@ -436,34 +438,69 @@
   notify: Restart app
   when: podman_app_config | length > 0
 
-- name: Read the ufw rules
-  ansible.builtin.command: ufw status
-  register: podman_app_ufw_status
-  changed_when: false
-  check_mode: false
+- name: ufw rules of {{ podman_app_name }}
+  when: ansible_facts['os_family'] == 'Debian'
+  block:
+    - name: Read the ufw rules
+      ansible.builtin.command: ufw status
+      register: podman_app_ufw_status
+      changed_when: false
+      check_mode: false
 
-# rules this app had before (comment 'podman <app>') that aren't wanted anymore
-- name: Find stale ufw rules of {{ podman_app_name }}
-  ansible.builtin.set_fact:
-    podman_app_ufw_stale: "{{ lookup('ansible.builtin.template', 'ufw-stale.j2') | from_yaml or [] }}"
+    # rules this app had before (comment 'podman <app>') that aren't wanted anymore
+    - name: Find stale ufw rules of {{ podman_app_name }}
+      ansible.builtin.set_fact:
+        podman_app_ufw_stale: "{{ lookup('ansible.builtin.template', 'ufw-stale.j2') | from_yaml or [] }}"
 
-- name: Drop stale ufw rules of {{ podman_app_name }}
-  community.general.ufw:
-    rule: allow
-    port: "{{ item.port | string }}"
-    proto: "{{ item.proto }}"
-    from_ip: "{{ item.src }}"
-    delete: true
-  loop: "{{ podman_app_ufw_stale }}"
+    - name: Drop stale ufw rules of {{ podman_app_name }}
+      community.general.ufw:
+        rule: allow
+        port: "{{ item.port | string }}"
+        proto: "{{ item.proto }}"
+        from_ip: "{{ item.src }}"
+        delete: true
+      loop: "{{ podman_app_ufw_stale }}"
 
-- name: Allow ports in ufw for {{ podman_app_name }}
-  community.general.ufw:
-    rule: allow
-    port: "{{ item.port | string }}"
-    proto: "{{ item.proto }}"
-    from_ip: "{{ item.src }}"
-    comment: "podman {{ podman_app_name }}"
-  loop: "{{ podman_app_rules }}"
+    - name: Allow ports in ufw for {{ podman_app_name }}
+      community.general.ufw:
+        rule: allow
+        port: "{{ item.port | string }}"
+        proto: "{{ item.proto }}"
+        from_ip: "{{ item.src }}"
+        comment: "podman {{ podman_app_name }}"
+      loop: "{{ podman_app_rules }}"
+
+# same ports and sources as ufw. stale = a rich rule on one of this app's ports that isn't wanted anymore
+- name: firewalld rules of {{ podman_app_name }}
+  when: ansible_facts['os_family'] == 'RedHat'
+  block:
+    - name: Read the rich rules
+      ansible.builtin.command: firewall-cmd --permanent --list-rich-rules
+      register: podman_app_fw_rules
+      changed_when: false
+      check_mode: false
+
+    - name: Find stale rich rules of {{ podman_app_name }}
+      ansible.builtin.set_fact:
+        podman_app_fw_stale: "{{ lookup('ansible.builtin.template', 'firewalld-stale.j2') | from_yaml or [] }}"
+
+    - name: Drop stale rich rules of {{ podman_app_name }}
+      ansible.posix.firewalld:
+        rich_rule: "{{ item }}"
+        permanent: true
+        immediate: true
+        state: disabled
+      loop: "{{ podman_app_fw_stale }}"
+
+    - name: Allow ports in firewalld for {{ podman_app_name }}
+      ansible.posix.firewalld:
+        rich_rule: >-
+          rule family="ipv4" source address="{{ item.src }}"
+          port port="{{ item.port }}" protocol="{{ item.proto }}" accept
+        permanent: true
+        immediate: true
+        state: enabled
+      loop: "{{ podman_app_rules }}"
 
 - name: Render the secrets of {{ podman_app_name }}
   ansible.builtin.set_fact:
