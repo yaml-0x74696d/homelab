@@ -73,8 +73,8 @@ deployment {
     }
 
     pve3 = node "pve-3" {
-      description "Storage and cloud node, turned off now and then, 6c / 15.5G"
       instanceOf observability.rsyslog
+      description "Storage and cloud node, always on, encrypted, 64G"
       pod3 = vm "pod-3" {
         instanceOf media.nextcloud
         instanceOf media.immich
@@ -96,6 +96,8 @@ deployment {
       }
       storage = lxc "storage" {
         instanceOf storage.samba
+        instanceOf storage.bay
+        instanceOf storage.pbs-client
         instanceOf observability.node-exporter
         instanceOf observability.rsyslog
       }
@@ -106,6 +108,7 @@ deployment {
       }
       pbs = host "PBS" {
         instanceOf storage.pbs
+        instanceOf storage.pbs-copy
       }
     }
 
