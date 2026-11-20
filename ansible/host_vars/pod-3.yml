@@ -12,3 +12,5 @@ pbs_jobs:
 
 pbs_exclude:
   - jellyfin/cache
+  # tim checks: grep TranscodingTempPath encoding.xml
+  - jellyfin/config/transcodes
