@@ -13,7 +13,7 @@
 
 Package and unit names come from `vars/Debian.yml` or `vars/RedHat.yml` (`include_vars` on `os_family`). Tasks only branch where the behaviour differs.
 
-1. EL only: registers with `rhc connect` (activation key + org id from the vault) when the distribution is RHEL, then enables CRB and EPEL 10
+1. EL only: registers with `redhat_subscription` (activation key + org id from the vault, over D-Bus so the key stays out of argv) when the distribution is RHEL, then `rhc connect` for Insights and remote management (skipped once `vm_base_insights_marker` exists), then enables CRB and EPEL 10
 2. Installs `vm_base_packages` (guest agent, cockpit, auditd, fail2ban, update tooling, ...). Debian adds AppArmor and needrestart, EL adds the SELinux tools. node_exporter comes without its recommends on Debian (they pull ipmitool + openipmi), from EPEL on EL
 3. Debian: unattended-upgrades, security origins only, no automatic reboot. EL: `dnf-automatic` with `upgrade_type = security`, no reboot, and a check that the repos carry security errata
 4. EL: `getenforce` must say Enforcing
