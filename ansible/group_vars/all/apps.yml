@@ -396,6 +396,10 @@ apps:
     secrets:
       - name: searxng-secret
         vault: searxng_secret
+      - name: searxng-mullvad-key
+        vault: mullvad_wireguard_private_key
+      - name: searxng-mullvad-address
+        vault: mullvad_wireguard_address
     dirs:
       - path: valkey   # the limiter's counters, kept across restarts
         owner: 999   # valkey in the alpine image
@@ -403,10 +407,15 @@ apps:
       - name: searxng
         image: docker.io/searxng/searxng
         tag: latest
-        after: [searxng-redis]
+        after: [searxng-redis, searxng-vpn]   # no start before the tunnel is up
       - name: searxng-redis
         image: docker.io/valkey/valkey
         tag: 8-alpine
+      - name: searxng-vpn   # the pod's egress, everything leaves through mullvad
+        image: docker.io/qmcgaw/gluetun
+        tag: v3.41.3
+        add_caps: [NET_ADMIN]
+        devices: [/dev/net/tun]
     homepage: {group: Tools, icon: sh-searxng, label: SearXNG}
     routes:
       - host: search
