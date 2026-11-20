@@ -6,7 +6,7 @@ views {
       color slate
       include edge, identity, remote, apps, media, automation, observability, storage
     }
-    include cloudflare, letsencrypt, ntfy, router, github
+    include cloudflare, letsencrypt, mullvad, ntfy, router, github
     // one edge per idea, the rest is in landscape and the flows
     exclude apps -> identity, media -> identity, remote -> identity, observability -> identity
     exclude storage -> identity, storage -> media, storage -> observability
@@ -21,7 +21,7 @@ views {
       color slate
       include edge, identity, remote, apps, media, automation, observability, storage
     }
-    include cloudflare, letsencrypt, ntfy, router, github
+    include cloudflare, letsencrypt, mullvad, ntfy, router, github
     autoLayout TopBottom
   }
 
