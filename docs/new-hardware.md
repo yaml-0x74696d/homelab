@@ -352,3 +352,136 @@ ansible-playbook playbooks/aide-accept.yml -l pve-3,storage,log    # after deplo
 3. `/root/swap` copies on any machine other than secure storage: `shred -u -r`. The LUKS header backups were deleted from `/run` at the bootstrap steps, they only exist in secure storage
 4. `sde`: `wipefs -a /dev/disk/by-id/<sde id>`, then `shred -v -n1` on it if it still reads (it held shards of the pool), and it goes in the bin
 5. The old SSD stays on the shelf until pod-3 is rebuilt and has made its first backup. Then it and the old box's system disk (if that is another disk) are erased before they are shelved or binned, from a live USB: `blkdiscard -f /dev/disk/by-id/<id>` for a SATA SSD, `nvme format -s 1 /dev/nvme0n1` for an NVMe (or `hdparm --security-erase` when the drive supports it). Check with `lsblk -f`: nothing left
+## Encrypt pve-1 / pve-2 (one at a time)
+
+After pve-3 runs encrypted, pve-1 and then pve-2 are rebuilt the same way ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)): Debian 13 with LUKS on every disk, TPM2 unlock bound to Secure Boot, a BIOS password, Proxmox on top, same name and IP, back into the cluster. Their guests wait on pve-3 meanwhile. A guest moves by offline migration (shut down, local disks, no live migration because `cpu = host`), so every guest is down while it moves, twice. One node at a time, pve-2 only after pve-1 is done and checked.
+
+Who is on which node (`guest_nodes` in `network.yml`):
+
+| Node | Guests that move | Stays down | Outage while they move |
+|---|---|---|---|
+| pve-1 | edge (VM 200), pod-1 (VM 201) | iot (CT 302), down for the whole rebuild | LAN DNS and every Traefik route while edge moves, pod-1's apps while it moves, IoT sensors for the whole rebuild |
+| pve-2 | netbird (VM 250), pod-2 (VM 202) | nothing | the VPN while pod-2 (routing peer) or the NetBird VM moves, pod-2's apps |
+
+CT 302 can't move: its WiFi card is in pve-1. Its disk is on pve-1's local storage, which the rebuild wipes, so it goes through a backup (phase 1).
+
+Open the bootstrap steps for the rebuild at [bootstrap](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top), they are not repeated here.
+
+**Phase 0, pre-checks (the day before)**
+
+1. pve-3 is healthy and the cluster is quorate: `pvecm status` shows 3 nodes, `systemctl --failed` is empty on pve-3, the pool, the bay and the PBS datastores are up
+2. pve-3 has room for the guests of the node. tim checks: `free -g` and `pvesm status` on pve-3 (storage `local-lvm`). Needed: pve-1 is edge 1.5 GB + pod-1 4 GB RAM and 16 + 32 GB disk, pve-2 is netbird 2 GB + pod-2 4 GB RAM and 20 + 32 GB disk, on top of what pve-3 runs ([README](../README.md#vmlxc)). The same storage name `local-lvm` on both ends is what lets a local disk migrate
+3. Fresh PBS backups: `ansible pod_vms -b -a 'systemctl start pbs-backup.service'`, then the PBS UI shows today's snapshot per pod. Edge, NetBird and CT 302 have no file backup, so take a dump into PBS first: `vzdump 200 250 --mode snapshot --storage pbs` (online, the guest agent freezes the file system) and `vzdump 302 --mode stop --storage pbs` (stops the CT, it stays down anyway)
+4. Semaphore: pause the `update` template (a reboot of the second node loses quorum), and `aide`, `repo-pull` and the others whose hosts will be missing. Gatus shows red for the parked guests, mute the ntfy topic and tell the household
+5. Back up what the rebuild loses, from the node itself, into secure storage (never git):
+
+   ```bash
+   mkdir -p /root/enc && cd /root/enc
+   tar czf ssh-hostkeys.tgz -C /etc/ssh $(cd /etc/ssh && ls ssh_host_*)
+   cp /etc/network/interfaces /etc/hosts .
+   lsblk -o NAME,SIZE,SERIAL,FSTYPE,UUID,MOUNTPOINT > lsblk.txt
+   pveversion -v > pve.txt
+   ```
+
+   `/etc/pve/nodes/<node>` is cluster config and goes away at the delnode, phase 2 copies it first
+6. BIOS, at the machine, before the day: TPM on (pve-2's may be off, then `cat /sys/class/tpm/tpm0/tpm_version_major` prints nothing from a live USB), AHCI, VT-x and VT-d, power recovery "on". Secure Boot is off today: it is turned on in phase 2 as in bootstrap step 11, together with the BIOS password. A BIOS password lost is a box lost: it goes into secure storage first
+7. The LUKS passphrase is in secure storage. Same one as pve-3 or its own is tim's choice, the header backups are per disk either way
+8. `just check` green on the branch, and a copy of this page on a machine that stays up
+
+- Timing: edge is a 16 GB disk over the LAN. Time one pod VM (`time qm migrate ...`) first and plan from that. Roughly 3 to 10 minutes per guest with the shutdown and the start, tim checks
+- Do it at night. While the node is rebuilt the cluster has 2 nodes: do not reboot pve-3 or the other node in that window, one more loss stops the cluster (`/etc/pve` read-only, nothing can start or join)
+- **Rollback:** nothing changed yet
+
+**Phase 1, guests off the node (on the node, one guest at a time, `qm`/`pct` only)**
+
+pve-1:
+
+```bash
+# pod-1 first: the least critical, and it tells how long a disk takes
+qm shutdown 201 && qm migrate 201 pve-3 && ssh pve-3 qm start 201
+# edge last: LAN DNS is down from the shutdown until it is up on pve-3
+qm shutdown 200 && qm migrate 200 pve-3 && ssh pve-3 qm start 200
+# iot: stays down, the card goes back to the host by the stop hook (the dump was phase 0)
+pct shutdown 302
+```
+
+pve-2:
+
+```bash
+qm shutdown 202 && qm migrate 202 pve-3 && ssh pve-3 qm start 202       # the routing peer: VPN down from here
+qm shutdown 250 && qm migrate 250 pve-3 && ssh pve-3 qm start 250       # the NetBird VM
+```
+
+- Edge: all LAN DNS is down while it is off, because `dns_ip` is the only DNS server the router hands out ([ADR 0010](adr/0010-lan-dns-on-a-service-ip.md)). Expect the shutdown, the copy and the start, so roughly 5 minutes (tim checks with the pod-1 timing). The service IP follows the VM on its own, `dns_ip_host` stays `edge`. Cached answers on clients carry some devices through. The same gap again when edge goes back. Every Traefik route and every Authentik login is down for the same time. If that is too long, set the router's DNS to a public resolver for the window and back to `.53` after (tim decides)
+- NetBird: VPN clients can't reach the LAN while pod-2 is off (it is the only routing peer). Whether already connected clients keep their tunnels while the NetBird VM is off: tim checks. Plan for a VPN outage from the pod-2 shutdown until the NetBird VM is up on pve-3, minutes, not hours. Also the `dns-relay` on pod-2 is down, so VPN clients have no DNS then
+- Each moved guest: `qm config <vmid>` on pve-3 shows the same MAC (the DHCP pins hold), the guest answers on its IP, Gatus is green for it
+- The tofu `guest_nodes` entries stay as they are. While guests are parked, no `tofu plan` or `apply` and no `deploy-authentik.yml` (it watches pve-1's thin pool for pod-1, [tofu/README.md](../tofu/README.md#parked-guests))
+- **Checkpoint:** `qm list` and `pct list` on the node show nothing running, the moved guests run on pve-3, the CT 302 dump is in PBS (`proxmox-backup-client snapshot list ct/302 --repository backup@pbs@<pve3_ip>:homelab`, or the PBS UI)
+- **Rollback:** a moved guest goes back with the same `qm migrate <vmid> <node>` and a start. Nothing on the node is touched yet
+
+**Phase 2, rebuild (the node is empty, no way back from the delnode on)**
+
+1. Shut the node down. On pve-3 (or the other remaining node):
+
+   ```bash
+   pvecm status                                  # quorate, the node offline, 2 of 3 votes
+   cp -a /etc/pve/nodes/<node> /root/<node>-node-backup      # host.fw, and lxc/302.conf on pve-1
+   pvecm delnode <node>
+   rm -r /etc/pve/nodes/<node>
+   pvecm status                                  # 2 nodes, quorate
+   ```
+
+   - `/root/<node>-node-backup` goes into secure storage too. Wiping the disks is the point of no return: the CT 302 dump in PBS is then the only copy
+2. Install as in [bootstrap](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top), with these differences:
+   - Steps 1 to 4 as written: hostname `pve-1` or `pve-2`, `/etc/hosts` and `/etc/network/interfaces` from the backup (`pve1_ip` / `pve2_ip`, `lan_bridge`, `gateway_ip`), the old `ssh_host_*` files back into `/etc/ssh`, so the other nodes' known hosts don't change
+   - Steps 5 and 6 for the node's own disks only. The thin pool must come out as volume group `pve`, thin pool `data` (`local-lvm`), the shared `storage.cfg` expects those names. tim checks: `lsblk` and `vgs` on the node. With one disk, the volume group of the guided installer is named after the host, so name it `pve` in the installer, or rename with `vgrename` before the Proxmox install
+   - Steps 7 and 8 (pool disk, bay) don't apply
+   - Step 9 with the same PVE repo and major version as pve-3 (`pveversion -v` there, compare with `pve.txt`)
+   - Steps 10 and 11: TPM2 on every LUKS volume, header backups to secure storage, then Secure Boot on and the BIOS password. Reboot: the disks must unlock without a prompt. This is the checkpoint, no join before it
+3. Join the cluster with the same name and IP, from another node's address (`pvecm add <pve3_ip>`, for pve-2 `<pve1_ip>` works too). The token for OpenTofu, the `pbs` storage, users and firewall options come with the cluster config, nothing in the vault changes
+   - **Checkpoint:** `pvecm status` shows 3 nodes, quorate. `ssh -o BatchMode=yes root@<node ip> true` works both ways. `pvesm status` shows `local-lvm` on the node
+- **Rollback:** before the delnode, power the node on and migrate the guests back, nothing is lost. After the delnode and before the wipe, the old install still boots, remove its cluster config as in the pve-3 swap ([new-hardware](#replace-pve-3-the-swap), step 5 of phase B) and join it as it was. After the wipe there is no old install: the forward path is the only way, with the guests on pve-3 and the dumps in PBS. If the TPM unlock never works, the passphrase slot unlocks every volume by hand and the troubleshooting line in bootstrap applies
+
+**Phase 3, host config and guests back**
+
+```bash
+cd ~/homelab/ansible
+ansible-playbook playbooks/deploy-pve-firewall.yml -l <node> --check --diff    # host.fw went with the node dir
+ansible-playbook playbooks/deploy-login-notify.yml -l <node>
+ansible-playbook playbooks/journald.yml -l <node>
+ansible-playbook playbooks/login-banner.yml -l <node>
+ansible-playbook playbooks/deploy-pve-thinpool.yml -l <node>
+```
+
+- Run each with `--check --diff` first, then without. node_exporter by hand as it was (Prometheus scrapes the node IP), the PVE `pbs` storage needs nothing
+- The guests back, shut down first, one at a time, the same `qm migrate` as before, then start on the node. Edge is the DNS gap again, so it goes first or last as suits the hour:
+
+  ```bash
+  ssh pve-3 'qm shutdown 200 && qm migrate 200 pve-1'; qm start 200
+  ```
+
+- pve-1 only, CT 302: it was deleted from the cluster with the node directory. Restore it from the dump, then put the card back:
+
+  ```bash
+  pct restore 302 <pbs storage>:backup/ct/302/<time> --storage local-lvm    # same vmid, the MAC comes with it
+  pveam update && pveam download local debian-13-standard_13.6-1_amd64.tar.zst   # only if a new CT is ever made here
+  cd ~/homelab/ansible && ansible-playbook playbooks/deploy-iot.yml --limit pve-1 --check --diff
+  ```
+
+  The first play of `deploy-iot.yml` sets the regulatory domain, the hook and the card's lines in the CT config again (`iot_wifi_nic` has to match the card's name on the rebuilt node: `iw dev`, [iot](iot.md#move-to-pve-2)). Then `pct start 302` and the checks in [iot](iot.md#check-it). If the CT won't start with `Failed to retrieve ifindex`, see the troubleshooting line there
+- AIDE: a new baseline for the node, the hash goes to Semaphore through Syncthing, so check it arrived before Semaphore's next `aide` run:
+
+  ```bash
+  ansible-playbook playbooks/aide.yml -l <node>
+  ```
+
+- The pod VMs, edge and NetBird kept their AIDE baselines on their own disks. If the next `aide` run reports a diff for a moved guest, look at it, then `aide-accept.yml` (pod VMs) or `../nixos/aide-accept.sh <host>`
+- **Rollback:** a guest that doesn't come up on the rebuilt node migrates back to pve-3 and runs there. The rebuilt node can stay empty until it is fixed
+
+**Phase 4, checks and cleanup**
+
+- Gatus: every check green. `pvecm status`: 3 nodes, quorate. `qm list` / `pct list` on every node match `guest_nodes` and nothing is left on pve-3 that belongs elsewhere
+- `cd ~/homelab/tofu && tofu plan` shows no changes. A diff here is a guest on the wrong node or a changed config: fix the guest, don't apply ([ADR 0005](adr/0005-prevent-destroy-on-stateful-vms.md)). Only now is tofu allowed again
+- A PBS snapshot of each pod VM from after the move, then the dumps of 200, 250 and 302 may be removed from PBS
+- Semaphore schedules back on, ntfy unmuted
+- Next node: repeat from phase 0. ctl-1 is not part of this, it has no TPM ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md))
