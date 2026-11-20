@@ -1,10 +1,13 @@
 ---
 - name: Restart sshd
-  ansible.builtin.systemd: { name: ssh, state: restarted }
+  ansible.builtin.systemd: { name: "{{ vm_base_sshd_service }}", state: restarted }
+# augenrules works on both families, auditd refuses a manual stop on el
+- name: Load audit rules
+  ansible.builtin.command: augenrules --load
+  changed_when: true
 - name: Restart fail2ban
   ansible.builtin.systemd: { name: fail2ban, state: restarted }
-- name: Restart auditd
-  ansible.builtin.systemd: { name: auditd, state: restarted }
+  ignore_errors: "{{ ansible_check_mode }}"
 # socket activated, the next connection starts it with the new config
 - name: Stop cockpit
   ansible.builtin.systemd: { name: cockpit.service, state: stopped }

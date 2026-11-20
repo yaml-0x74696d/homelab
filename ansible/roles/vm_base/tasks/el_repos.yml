@@ -1,0 +1,17 @@
+---
+# rebuilds enable crb through dnf, the subscription handles it on rhel
+- name: Enable the CRB repo on a rebuild
+  community.general.dnf_config_manager:
+    name: crb
+    state: enabled
+  when: ansible_facts['distribution'] != 'RedHat'
+
+- name: Import the EPEL key
+  ansible.builtin.rpm_key:
+    key: "{{ vm_base_epel_key_url }}"
+    state: present
+
+- name: Install EPEL
+  ansible.builtin.dnf:
+    name: "{{ vm_base_epel_release_url }}"
+    state: present

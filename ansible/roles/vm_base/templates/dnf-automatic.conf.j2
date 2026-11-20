@@ -1,0 +1,8 @@
+# managed by ansible (roles/vm_base). security errata only, no automatic reboot
+[commands]
+upgrade_type = {{ vm_base_dnf_upgrade_type }}
+apply_updates = yes
+reboot = never
+
+[emitters]
+emit_via = stdio

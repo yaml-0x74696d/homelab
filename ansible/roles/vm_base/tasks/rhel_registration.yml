@@ -1,0 +1,35 @@
+---
+# the only distribution check: rebuilds (alma, rocky) have no subscription
+- name: Check the subscription settings
+  ansible.builtin.assert:
+    that:
+      - vm_base_rhsm_org_id | length > 0
+      - vm_base_rhsm_activation_key | length > 0
+    fail_msg: rhsm_org_id and rhsm_activation_key are empty in the vault
+    quiet: true
+
+- name: Read the registration
+  ansible.builtin.command: subscription-manager identity
+  register: vm_base_rhsm_identity
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# rhc also enables insights, yggdrasil is the transport
+- name: Register with rhc
+  ansible.builtin.command:
+    argv:
+      - rhc
+      - connect
+      - --activation-key
+      - "{{ vm_base_rhsm_activation_key }}"
+      - --organization
+      - "{{ vm_base_rhsm_org_id }}"
+  when: vm_base_rhsm_identity.rc != 0
+  changed_when: true
+  no_log: true
+
+- name: Enable the CRB repo
+  community.general.rhsm_repository:
+    name: "{{ vm_base_crb_repo }}"
+    state: enabled
