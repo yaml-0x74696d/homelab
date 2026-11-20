@@ -8,7 +8,7 @@
 
 # a repo without errata data installs nothing, without any error
 - name: Read the errata summary
-  ansible.builtin.command: dnf updateinfo --summary all   # tim checks: output has a "Security notice(s)" line
+  ansible.builtin.command: dnf updateinfo --summary all   # prints "Security notice(s)" when the repos have errata
   register: vm_base_updateinfo
   changed_when: false
   check_mode: false
