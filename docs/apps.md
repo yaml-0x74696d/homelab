@@ -59,8 +59,8 @@ The role only builds apps, it has no remove path (`state: absent` is refused). B
 
 Jellyfin has no memory cap, so pod-3's page cache holds the films it reads from the CIFS pool.
 
-- Transcodes: `/cache/transcodes` (Jellyfin's default) is a tmpfs of `jellyfin_transcode_size` (`app_settings.yml`, 6G). It counts against pod-3's RAM, nothing reaches the disk. No Jellyfin setting to change
-- Read-ahead: the media mount has `rsize` and `rasize` in its `opts` in `apps.yml`. The kernel accepts `rasize` from 1M to 32M (`fs/smb/client/fs_context.c`), `rsize` is capped by what Samba negotiates. The pool disks' own read-ahead (`blockdev --setra`) belongs to the pool role on pve-3
+- Transcodes: `/cache/transcodes` (Jellyfin's default) is a tmpfs of `jellyfin_transcode_size` (`app_settings.yml`, 6G). It counts against pod-3's RAM, nothing reaches the disk. Check in Jellyfin: Dashboard > Playback > Transcoding, the transcode path must be empty or `/cache/transcodes`, otherwise the tmpfs is not used
+- Read-ahead: the media mount has `readahead: true` in `apps.yml`, which adds `rsize` and `rasize` from `jellyfin_cifs_rsize` and `jellyfin_cifs_rasize` (`app_settings.yml`). The kernel accepts `rasize` from 1M to 32M (`fs/smb/client/fs_context.c`), `rsize` is capped by what Samba negotiates. The pool disks' own read-ahead (`blockdev --setra`) belongs to the pool role on pve-3
 - Not built: a pre-read on playback start. Jellyfin's webhook plugin sends the item id, not the file path, so a listener would need a Jellyfin API key to look the path up. A later option if films still buffer
 
 Test it:
