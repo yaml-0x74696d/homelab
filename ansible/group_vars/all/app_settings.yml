@@ -33,6 +33,8 @@ paperless_ocr_language: eng+deu   # apps/paperless, tesseract codes joined by +
 nextcloud_php_memory_limit: 1G     # apps/nextcloud
 nextcloud_php_upload_limit: 10G
 
+jellyfin_transcode_size: 6G        # apps/jellyfin, tmpfs for transcodes, counts against pod-3's ram
+
 mqtt_user: iot                    # shared by sensors, ha and the exporter; password: mqtt_password (vault)
 
 # lan callers of the iot gateway, one list for both firewall layers (ufw in deploy-iot.yml, iot.fw)

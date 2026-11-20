@@ -12,4 +12,3 @@ pbs_jobs:
 
 pbs_exclude:
   - jellyfin/cache
-  - jellyfin/config/transcodes
