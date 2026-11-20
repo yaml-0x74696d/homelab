@@ -1,0 +1,4 @@
+---
+- name: Apply spin-down
+  ansible.builtin.shell: udevadm control --reload && udevadm trigger --subsystem-match=block --action=change
+  changed_when: true

@@ -1,0 +1,90 @@
+---
+- name: Check the spin-down value
+  ansible.builtin.assert:
+    that: pool_spindown_minutes | int >= 0 and pool_spindown_minutes | int <= 20
+    fail_msg: "pool_spindown_minutes is 0 (off) to 20, hdparm -S counts 5 s steps up to 20 min"
+    quiet: true
+
+- name: Check the pool mountpoint
+  ansible.builtin.command: "mountpoint -q {{ storage_pool_host }}"
+  register: pool_mounted
+  changed_when: false
+  failed_when: false
+
+# unmounted, the folder stays root-only: the CT's root can't write to the bare mountpoint
+- name: Root-owned pool mountpoint
+  ansible.builtin.file:
+    path: "{{ storage_pool_host }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: pool_mounted.rc != 0
+
+- name: Mount the pool disk
+  ansible.posix.mount:
+    path: "{{ storage_pool_host }}"
+    src: "UUID={{ storage_pool_uuid }}"
+    fstype: ext4
+    opts: "{{ pool_disk_opts }}"
+    state: mounted
+
+- name: Hand the pool root to the container's mapped root
+  ansible.builtin.file:
+    path: "{{ storage_pool_host }}"
+    owner: "{{ pool_ct_root_uid }}"
+    group: "{{ pool_ct_root_uid }}"
+    mode: '0755'
+
+- name: Check the bay mount
+  ansible.builtin.command: "mountpoint -q {{ storage_bay_host }}"
+  changed_when: false
+  when: samba_shares | selectattr('on', 'defined') | selectattr('on', 'eq', 'bay') | list | length > 0
+
+# the bay is a zfs dataset mounted by zfs, not by this role (docs/bootstrap.md)
+- name: Hand the bay root to the container's mapped root
+  ansible.builtin.file:
+    path: "{{ storage_bay_host }}"
+    owner: "{{ pool_ct_root_uid }}"
+    group: "{{ pool_ct_root_uid }}"
+    mode: '0755'
+  when: samba_shares | selectattr('on', 'defined') | selectattr('on', 'eq', 'bay') | list | length > 0
+
+- name: Create share directories
+  # real root here; the unprivileged container can't chgrp on the mount
+  ansible.builtin.file:
+    path: "{{ (storage_bay_host if item.on | default(storage_share_on_default) == 'bay' else storage_pool_host) }}/{{ item.name }}"
+    state: directory
+    owner: "{{ pool_ct_root_uid }}"
+    group: "{{ pool_ct_root_uid + samba_gid_base + idx }}"
+    mode: '2770'
+  loop: "{{ samba_shares }}"
+  loop_control:
+    index_var: idx
+    label: "{{ item.name }}"
+
+- name: Install hdparm
+  ansible.builtin.apt:
+    name: hdparm
+    state: present
+    update_cache: true
+  when: pool_spindown_minutes | int > 0
+
+- name: Spin-down udev rule
+  ansible.builtin.copy:
+    dest: "{{ pool_spindown_file }}"
+    content: |
+      # managed by ansible (roles/pool)
+      ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", RUN+="/usr/sbin/hdparm -S {{ pool_spindown_minutes | int * 12 }} /dev/%k"
+    owner: root
+    group: root
+    mode: '0644'
+  when: pool_spindown_minutes | int > 0
+  notify: Apply spin-down
+
+- name: No spin-down rule
+  ansible.builtin.file:
+    path: "{{ pool_spindown_file }}"
+    state: absent
+  when: pool_spindown_minutes | int == 0
+  notify: Apply spin-down

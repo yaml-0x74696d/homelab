@@ -1,0 +1,44 @@
+# pool
+
+- Mounts the pool disk on the pve-3 host, checks the bay mirror, makes the share folders and spins the hard disks down when idle
+- One 3 TB ext4 disk holds the pool (media, nextcloud, documents, homelab, photos). The bay mirror (two disks, ZFS on LUKS) holds timemachine, iso, backups and media-archive
+
+## Runs on
+
+- pve-3, in the first play of `deploy-storage.yml`. The second play runs `samba` in the storage CT
+- The pool disk may be missing at boot: the node still comes up and the shares stay down
+
+## How it works
+
+1. Checks `pool_spindown_minutes` is 0 to 20
+2. While the pool is not mounted, the mountpoint `storage_pool_host` (`/mnt/storage/pool`) belongs to root, so the CT's root can't write to the bare folder
+3. Mounts the disk by UUID (`storage_pool_uuid` in `private/private.yml`) with `pool_disk_opts` (`nofail` and a device timeout, so a missing disk doesn't stop the boot)
+4. Hands the pool root to the CT's mapped root user (`pool_ct_root_uid`, `100000`)
+5. If a share has `on: bay`, checks that `storage_bay_host` is a mount point and hands its root to the same user. The ZFS datasets are created and mounted by hand ([bootstrap](../../../docs/bootstrap.md))
+6. Creates one folder per Samba share on its disk (`on` in `samba_shares`, default `storage_share_on_default`), setgid `2770`. The group is the mapped root + `samba_gid_base` + the share's position in the list
+7. Spin-down: installs `hdparm` and writes a udev rule that runs `hdparm -S` on every rotational `sd` disk. Rotational means the hard disks, the SSD and the NVMe are left alone
+
+## Settings
+
+| Variable | Default | What |
+|---|---|---|
+| `pool_device_timeout` | `30s` | How long the boot waits for the pool disk |
+| `pool_disk_opts` | `defaults,noatime,nofail,x-systemd.device-timeout=<timeout>` | Mount options |
+| `pool_ct_root_uid` | `100000` | The unprivileged CT's root user, as seen from the host |
+| `pool_spindown_minutes` | `10` | Idle minutes before a disk spins down, `0` = off, at most 20 |
+| `pool_spindown_file` | `/etc/udev/rules.d/60-pool-spindown.rules` | The udev rule |
+| `storage_pool_uuid`, `storage_pool_host`, `storage_bay_host`, `storage_share_on_default`, `samba_shares`, `samba_gid_base` | group_vars | Shared with the other storage roles |
+
+## Notes
+
+- No parity and no mirror on the pool disk. The shares except `media` go into PBS from the storage CT ([ADR 0042](../../../docs/adr/0042-pool-on-one-disk-pbs-on-the-pool-disk.md))
+- The share folders are created here, as the real root user, because the unprivileged CT can't chgrp on the host mounts
+- A disk that never reaches idle (a scan, a share in use) stays spinning. A USB bridge without ATA pass-through ignores the rule
+- Order on the first run: `--limit pve-3`, then `tofu apply` (CT 300), then `--limit storage`
+- The disk UUID lives in `private/private.yml`, the example only has a placeholder (`CHANGE_ME-…`)
+
+## Related
+
+- [ADR 0042: pool on one disk, PBS on the pool disk](../../../docs/adr/0042-pool-on-one-disk-pbs-on-the-pool-disk.md)
+- [ADR 0043: second backup copy on a mirrored USB bay](../../../docs/adr/0043-second-backup-copy-on-a-mirrored-usb-bay.md)
+- `samba` role (shares the folders), `podman_app` (CIFS mounts on the pod VMs), `pbs` (the pool backup from the storage CT)

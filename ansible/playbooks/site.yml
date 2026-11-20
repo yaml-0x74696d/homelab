@@ -58,8 +58,7 @@
     app: semaphore
 - name: Deploy iot gateway (lxc)
   import_playbook: deploy-iot.yml
-# needs pve-3 powered on
-- name: Deploy storage (mergerfs + samba)
+- name: Deploy storage (pool + samba)
   import_playbook: deploy-storage.yml
 # needs pve-3 powered on
 - name: Deploy loki and alloy (log lxc)
