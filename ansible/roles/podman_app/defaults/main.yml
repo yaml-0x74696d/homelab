@@ -39,6 +39,7 @@ podman_app_restart_max_delay: 10min   # retry forever with backoff: longest dela
 
 # pool shares (cifs:): fstab mounts under cifs_mount_root, bind-mounted by the unit templates
 podman_app_cifs_vers: "3.1.1"          # smb dialect of the pool mounts
+podman_app_cifs_seal: true             # encrypt the mount (smb3 seal), pairs with smb encrypt on the server
 podman_app_cifs_creds_dir: /etc/cifs   # <share>.creds, root-only
 
 # more than one container = one pod: apps/<name>/<name>.pod.j2, <name>-pod.service
