@@ -15,7 +15,7 @@
 
 {% for share in samba_shares %}
 [{{ share.name }}]
-   path = {{ storage_bay_root if share.on | default(storage_share_on_default) == 'bay' else storage_root }}/{{ share.name }}
+   path = {{ storage_bay_root if share.disk | default(storage_share_disk_default) == 'bay' else storage_root }}/{{ share.name }}
    valid users = @{{ share.name }}
    write list = @{{ share.name }}
    force group = {{ share.name }}

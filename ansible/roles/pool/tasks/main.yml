@@ -39,7 +39,7 @@
 - name: Check the bay mount
   ansible.builtin.command: "mountpoint -q {{ storage_bay_host }}"
   changed_when: false
-  when: samba_shares | selectattr('on', 'defined') | selectattr('on', 'eq', 'bay') | list | length > 0
+  when: samba_shares | selectattr('disk', 'defined') | selectattr('disk', 'eq', 'bay') | list | length > 0
 
 # the bay is a zfs dataset mounted by zfs, not by this role (docs/bootstrap.md)
 - name: Hand the bay root to the container's mapped root
@@ -48,12 +48,12 @@
     owner: "{{ pool_ct_root_uid }}"
     group: "{{ pool_ct_root_uid }}"
     mode: '0755'
-  when: samba_shares | selectattr('on', 'defined') | selectattr('on', 'eq', 'bay') | list | length > 0
+  when: samba_shares | selectattr('disk', 'defined') | selectattr('disk', 'eq', 'bay') | list | length > 0
 
 - name: Create share directories
   # real root here; the unprivileged container can't chgrp on the mount
   ansible.builtin.file:
-    path: "{{ (storage_bay_host if item.on | default(storage_share_on_default) == 'bay' else storage_pool_host) }}/{{ item.name }}"
+    path: "{{ (storage_bay_host if item.disk | default(storage_share_disk_default) == 'bay' else storage_pool_host) }}/{{ item.name }}"
     state: directory
     owner: "{{ pool_ct_root_uid }}"
     group: "{{ pool_ct_root_uid + samba_gid_base + idx }}"

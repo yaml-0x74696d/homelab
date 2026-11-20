@@ -21,7 +21,7 @@ Status: Accepted
 The setup:
 - `roles/pool` mounts the disk by UUID (`storage_pool_uuid` in `private.yml`) at `storage_pool_host` with `pool_disk_opts`: `nofail` and a device timeout (`pool_device_timeout`), so a missing disk doesn't stop the node booting
 - The mountpoint belongs to root while nothing is mounted, so the storage CT can't write into the bare folder. The mounted root belongs to the CT's mapped root (`pool_ct_root_uid`)
-- The disk holds the shares `media`, `nextcloud`, `documents`, `homelab` and `photos` (`samba_shares` in `storage.yml`, no `on:`), and PBS datastore 1 (`homelab`) at `pbs_datastore_path`. The datastore starts fresh, no history moves
+- The disk holds the shares `media`, `nextcloud`, `documents`, `homelab` and `photos` (`samba_shares` in `storage.yml`, no `disk:`), and PBS datastore 1 (`homelab`) at `pbs_datastore_path`. The datastore starts fresh, no history moves
 - `roles/pool` also makes the share folders, so `roles/samba` in the storage CT only shares them
 - The storage CT backs the shares up with `roles/pbs` (`host_vars/storage.yml`): `nextcloud`, `documents`, `homelab` and `photos` as `pbs_archives`, the shared token `backup@pbs!client`, `pbs_change_detection_mode: metadata`, nightly at `pbs_pool_backup_time`, after the pod VMs
 - `media` is not backed up, it can be ripped or synced again

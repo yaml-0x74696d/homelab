@@ -14,8 +14,8 @@
 2. While the pool is not mounted, the mountpoint `storage_pool_host` (`/mnt/storage/pool`) belongs to root, so the CT's root can't write to the bare folder
 3. Mounts the disk by UUID (`storage_pool_uuid` in `private/private.yml`) with `pool_disk_opts` (`nofail` and a device timeout, so a missing disk doesn't stop the boot)
 4. Hands the pool root to the CT's mapped root user (`pool_ct_root_uid`, `100000`)
-5. If a share has `on: bay`, checks that `storage_bay_host` is a mount point and hands its root to the same user. The ZFS datasets are created and mounted by hand ([bootstrap](../../../docs/bootstrap.md))
-6. Creates one folder per Samba share on its disk (`on` in `samba_shares`, default `storage_share_on_default`), setgid `2770`. The group is the mapped root + `samba_gid_base` + the share's position in the list
+5. If a share has `disk: bay`, checks that `storage_bay_host` is a mount point and hands its root to the same user. The ZFS datasets are created and mounted by hand ([bootstrap](../../../docs/bootstrap.md))
+6. Creates one folder per Samba share on its disk (`disk` in `samba_shares`, default `storage_share_disk_default`), setgid `2770`. The group is the mapped root + `samba_gid_base` + the share's position in the list
 7. Spin-down: installs `hdparm` and writes a udev rule that runs `hdparm -S` on every rotational `sd` disk. Rotational means the hard disks, the SSD and the NVMe are left alone
 
 ## Settings
@@ -27,7 +27,7 @@
 | `pool_ct_root_uid` | `100000` | The unprivileged CT's root user, as seen from the host |
 | `pool_spindown_minutes` | `10` | Idle minutes before a disk spins down, `0` = off, at most 20 |
 | `pool_spindown_file` | `/etc/udev/rules.d/60-pool-spindown.rules` | The udev rule |
-| `storage_pool_uuid`, `storage_pool_host`, `storage_bay_host`, `storage_share_on_default`, `samba_shares`, `samba_gid_base` | group_vars | Shared with the other storage roles |
+| `storage_pool_uuid`, `storage_pool_host`, `storage_bay_host`, `storage_share_disk_default`, `samba_shares`, `samba_gid_base` | group_vars | Shared with the other storage roles |
 
 ## Notes
 
