@@ -82,6 +82,7 @@ Each node runs one pod VM, grouped by what the apps need. Ingress and LAN DNS ru
 - Every app runs as a rootless Podman quadlet, no Docker. All three run the PBS client and AIDE
 - Home Assistant runs as HAOS, an appliance VM on pve-3 (VM 210, `haos_ip`): it updates and configures itself inside, Ansible never logs in. It's off whenever pve-3 is
 - pod-3 runs the heavy services, pve-3 has the most RAM
+- Jellyfin on pod-3 has no memory cap and transcodes on a tmpfs, the page cache holds what it reads from the pool ([apps.md](apps.md#jellyfin-and-pod-3s-ram))
 - The full per-node picture is in the deployment views under [Nodes](#nodes)
 
 How a VM is built:
