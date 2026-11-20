@@ -37,11 +37,16 @@ AddDevice={{ dev }}
 {# svc user's own groups (the device's) into the container, needs crun #}
 GroupAdd=keep-groups
 {% endif %}
-{% if item.after | default([]) | length > 0 %}
+{% if item.after | default([]) | length > 0 or item.binds_to | default([]) | length > 0 %}
 
 [Unit]
-{% for dep in item.after %}
+{% for dep in item.after | default([]) %}
 Requires={{ dep }}.service
+After={{ dep }}.service
+{% endfor %}
+{% for dep in item.binds_to | default([]) %}
+{# also stops this one when dep stops or crashes, Requires= only follows an explicit stop #}
+BindsTo={{ dep }}.service
 After={{ dep }}.service
 {% endfor %}
 {% endif %}

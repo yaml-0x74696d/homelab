@@ -87,6 +87,7 @@ argument_specs:
               drop_caps: {type: list, elements: str, default: []}
               add_caps: {type: list, elements: str, default: []}
               after: {type: list, elements: str, default: [], description: "Containers of this app that must be healthy first (Requires= + After=)"}
+              binds_to: {type: list, elements: str, default: [], description: "Containers of this app this one can't run without (BindsTo= + After=): it stops whenever they stop or crash, and waits for their health"}
               cifs: {type: list, elements: str, default: [], description: "cifs paths this container mounts, it waits for them (start gate)"}
               devices: {type: list, elements: str, default: [], description: "Host devices (/dev/dri/renderD128). svc-<name> joins the device's group, except root"}
           dirs:

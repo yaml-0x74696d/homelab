@@ -40,9 +40,11 @@
       - item.name == podman_app_name or item.name is match(podman_app_name ~ '-')
       - item.after | default([]) | difference(podman_app_entry.containers | map(attribute='name')) | length == 0
       - item.name not in item.after | default([])
+      - item.binds_to | default([]) | difference(podman_app_entry.containers | map(attribute='name')) | length == 0
+      - item.name not in item.binds_to | default([])
       - item.cifs | default([]) | difference(podman_app_entry.cifs | default([]) | map(attribute='path')) | length == 0
       - podman_app_entry.container_uid | default(0) == 0 or item.user is defined
-    fail_msg: "{{ podman_app_name }}/{{ item.name }}: duplicate name, no container named like the app, not <app>-<role>, after/cifs naming
+    fail_msg: "{{ podman_app_name }}/{{ item.name }}: duplicate name, no container named like the app, not <app>-<role>, after/binds_to/cifs naming
       something the entry doesn't have, or keep-id without user"
     quiet: true
   loop: "{{ podman_app_entry.containers }}"
