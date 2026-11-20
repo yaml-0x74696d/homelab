@@ -88,3 +88,4 @@ smb_passwords:
   nextcloud: "CHANGE_ME"
   paperless: "CHANGE_ME"
   immich: "CHANGE_ME"
+  archive: "CHANGE_ME"

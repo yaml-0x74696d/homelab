@@ -1,16 +1,17 @@
 ---
-- name: Check the storage pool is mounted
-  ansible.builtin.command: "mountpoint -q {{ storage_root }}"
+- name: Check the storage mounts
+  ansible.builtin.command: "mountpoint -q {{ item }}"
   register: samba_pool_mounted
   changed_when: false
   failed_when: false
+  loop: "{{ [storage_root, storage_bay_root] }}"
 
-- name: Fail if the pool bind mount is missing
+- name: Fail if a bind mount is missing
   ansible.builtin.assert:
-    that: samba_pool_mounted.rc == 0
+    that: samba_pool_mounted.results | map(attribute='rc') | select('ne', 0) | list | length == 0
     fail_msg: >-
-      {{ storage_root }} is not a mount point. Build the host pool first
-      (--limit pve-3) and apply the tofu CT mount change before deploying samba.
+      {{ storage_root }} or {{ storage_bay_root }} is not a mount point. Build the host
+      disks first (--limit pve-3) and apply the tofu CT mount change before deploying samba.
     quiet: true
 
 - name: Install samba
