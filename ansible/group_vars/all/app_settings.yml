@@ -73,6 +73,7 @@ gatus_push_group: heartbeats
 gatus_push_path: /api/v1/endpoints/{key}/external?success=true   # {key} = <group>_<name>
 gatus_push_timeout: 10            # seconds per push
 gatus_sync_heartbeat: sync-bay    # endpoint name, pbs' webhook pushes it after the datastore 1 -> 2 sync (docs/bootstrap.md)
+gatus_verify_heartbeat: verify-pbs   # same for the weekly verify job of datastore 1, a failed verify pushes success=false
 gatus_backup_hosts: "{{ groups['pbs_clients'] }}"   # hosts with a backup heartbeat
 gatus_heartbeat_threshold: 1      # missed windows before ntfy, pushes before it resolves
 

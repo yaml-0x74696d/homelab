@@ -195,6 +195,17 @@ external-endpoints:
         failure-threshold: {{ gatus_heartbeat_threshold }}
         success-threshold: {{ gatus_heartbeat_threshold }}
 {% endif %}
+  - name: "{{ gatus_verify_heartbeat }}"
+    group: {{ gatus_push_group }}
+    token: "{{ gatus_push_token }}"
+    heartbeat:
+      interval: {{ heartbeat_weekly }}
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+        failure-threshold: {{ gatus_heartbeat_threshold }}
+        success-threshold: {{ gatus_heartbeat_threshold }}
+{% endif %}
 {% for t in gatus_semaphore_templates %}
   - name: "semaphore-{{ t.name }}"
     group: {{ gatus_push_group }}

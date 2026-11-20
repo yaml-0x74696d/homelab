@@ -83,30 +83,41 @@ PBS on pve-3 as a host package ([ADR 0013](adr/0013-pbs-file-level-backups.md)),
 ```bash
 apt install proxmox-backup-server
 install -d -o backup -g backup <pbs_datastore_path> <pbs_bay_datastore_path>   # the mount roots belong to root or the CT
-proxmox-backup-manager datastore create homelab <pbs_datastore_path>
-proxmox-backup-manager datastore create homelab-bay <pbs_bay_datastore_path> --gc-schedule daily
+# verify-new: a snapshot is verified right after its upload, so the copy to datastore 2 doesn't wait for the weekly job
+proxmox-backup-manager datastore create homelab <pbs_datastore_path> --verify-new true --notification-mode notification-system
+proxmox-backup-manager datastore create homelab-bay <pbs_bay_datastore_path> --gc-schedule daily --notification-mode notification-system
 proxmox-backup-manager user create backup@pbs
 proxmox-backup-manager user generate-token backup@pbs client   # secret into the vault as pbs_token_secret
 proxmox-backup-manager cert info | grep -i fingerprint     # into the vault as pbs_fingerprint
 # user and token both: a token only gets what its user has too
 proxmox-backup-manager acl update /datastore/homelab DatastoreBackup --auth-id backup@pbs
 proxmox-backup-manager acl update /datastore/homelab DatastoreBackup --auth-id 'backup@pbs!client'
-# weekly verify of datastore 1, then the copy to datastore 2 (verified snapshots only, vanished ones removed)
-proxmox-backup-manager verify-job create homelab-verify --store homelab --schedule 'sat 03:00' --ignore-verified true
+# weekly verify of datastore 1 (new snapshots are verified on upload, this re-checks old ones), then the copy to datastore 2
+proxmox-backup-manager verify-job create homelab-verify --store homelab --schedule 'sat 03:00' --ignore-verified true --outdated-after 30
 proxmox-backup-manager sync-job create homelab-to-bay --store homelab-bay --remote-store homelab \
-  --schedule '23:30' --verified-only true --remove-vanished true --notification-mode notification-system
+  --schedule '23:30' --verified-only true --remove-vanished true
 ```
 
+- The token `backup@pbs!client` is the one every pod VM and the storage CT use, so any host with `/etc/pbs.env` can restore any group, the pool shares too ([ADR 0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md))
 - **(hand)** In the PBS UI: retention of datastore 1 (keep 7 daily / 4 weekly / 3 monthly) and daily garbage collection
-- **(hand)** The sync heartbeat to Gatus: a webhook target that pushes `gatus_sync_heartbeat` after a good sync. A missing push alerts, like the backup heartbeats. Run `--help` on each command first, the flags differ between PBS versions, and the webhook header value is base64 in the API:
+- **(hand)** The heartbeats to Gatus from PBS' notifications: a webhook target per message, and a matcher that picks the message. A good sync pushes `gatus_sync_heartbeat`, a good verify pushes `gatus_verify_heartbeat`, a failed verify pushes the same endpoint with `success=false`. A missing push alerts too, like the backup heartbeats. Run `--help` on each command first, the flags differ between PBS versions. The webhook header and secret values are base64 in the API. The token is read without echo, so it isn't in the history. It is on the command line of the webhook commands for a moment, `ps` on that box shows it:
 
 ```bash
-proxmox-backup-manager notification endpoint webhook create gatus-sync --method post \
-  --url '<gatus_push_url>/api/v1/endpoints/<gatus_push_group>_<gatus_sync_heartbeat>/external?success=true' \
-  --header "name=Authorization,value=$(printf 'Bearer {{ secrets.token }}' | base64 -w0)" \
-  --secret name=token,value=<gatus_push_token>
+read -rsp 'gatus push token: ' T; echo
+B=$(printf %s "$T" | base64 -w0); H=$(printf 'Bearer {{ secrets.token }}' | base64 -w0)
+G='<gatus_push_url>/api/v1/endpoints/<gatus_push_group>'
+hook() { proxmox-backup-manager notification endpoint webhook create "$1" --method post --url "$2" \
+  --header "name=Authorization,value=$H" --secret "name=token,value=$B"; }
+hook gatus-sync        "${G}_<gatus_sync_heartbeat>/external?success=true"
+hook gatus-verify      "${G}_<gatus_verify_heartbeat>/external?success=true"
+hook gatus-verify-fail "${G}_<gatus_verify_heartbeat>/external?success=false"
 proxmox-backup-manager notification matcher create sync-ok --mode all \
   --match-severity info --match-field exact:type=sync --target gatus-sync
+proxmox-backup-manager notification matcher create verify-ok --mode all \
+  --match-severity info --match-field exact:type=verify --target gatus-verify
+proxmox-backup-manager notification matcher create verify-failed --mode all \
+  --match-severity error --match-field exact:type=verify --target gatus-verify-fail
+unset T B H
 ```
 
 - **(hand)** In the PVE UI: storage `pbs` pointing at datastore 1, used by the HAOS vzdump job

@@ -263,8 +263,12 @@ Commands run on the host being backed up.
 - Fix: `hdparm -C /dev/sdX`, `fuser -vm /mnt/storage/bay`. The rule is in `/etc/udev/rules.d/60-pool-disks.rules` (`pool_spindown_minutes`)
 
 **Gatus `sync-bay` heartbeat is red**
-- Cause: the sync job from datastore 1 to 2 didn't finish or didn't run (bay down, verify not done: only verified snapshots are copied)
+- Cause: the sync job from datastore 1 to 2 didn't finish or didn't run (bay down, or a snapshot failed its verification: only verified snapshots are copied)
 - Fix: PBS UI, Administration, Sync Jobs, run it and read the task log. The webhook target and matcher are listed under Notifications
+
+**Gatus `verify-pbs` heartbeat is red**
+- Cause: the weekly verify job of datastore 1 failed (it pushed a failure) or didn't run
+- Fix: PBS UI, datastore 1, the failed snapshots are marked. Run the verify job again and read the task log
 
 ## Known open
 
