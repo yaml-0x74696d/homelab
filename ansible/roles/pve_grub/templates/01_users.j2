@@ -1,0 +1,6 @@
+#!/bin/sh
+# managed by ansible (roles/pve_grub)
+cat <<'GRUB'
+set superusers="{{ pve_grub_user }}"
+password_pbkdf2 {{ pve_grub_user }} {{ pve_grub_password_hash }}
+GRUB

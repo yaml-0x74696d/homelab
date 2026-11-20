@@ -1,0 +1,8 @@
+---
+# grub's superuser, the password's pbkdf2 hash comes from the vault (grub_password_hash).
+# entries stay bootable without it (--unrestricted), it only guards editing a boot line and the grub shell
+pve_grub_user: root
+pve_grub_password_hash: "{{ grub_password_hash | default('') }}"
+pve_grub_users_file: /etc/grub.d/01_users
+# dpkg's menu script, its CLASS line gets --unrestricted
+pve_grub_linux_script: /etc/grub.d/10_linux

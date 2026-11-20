@@ -1,0 +1,18 @@
+---
+argument_specs:
+  main:
+    short_description: GRUB superuser password on the pve nodes, boot entries stay unrestricted
+    options:
+      pve_grub_user:
+        type: str
+        description: GRUB superuser name
+      pve_grub_password_hash:
+        type: str
+        no_log: true
+        description: PBKDF2 hash from grub-mkpasswd-pbkdf2 (grub_password_hash in the vault), never the plain password
+      pve_grub_users_file:
+        type: str
+        description: The grub.d script that sets the superuser
+      pve_grub_linux_script:
+        type: str
+        description: The grub.d script that writes the Linux entries
