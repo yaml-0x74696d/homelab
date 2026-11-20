@@ -1,0 +1,27 @@
+---
+argument_specs:
+  main:
+    short_description: Rootless podman host base, auto-update with ntfy
+    options:
+      podman_base_packages:
+        type: list
+        elements: str
+        description: Packages installed on a pod host (vars/<os_family>.yml)
+      podman_base_ntfy_env:
+        type: path
+        description: Env file with the ntfy settings for the auto-update wrapper
+      podman_base_wrapper:
+        type: path
+        description: Wrapper around podman auto-update that pushes to ntfy
+      podman_base_apps_helper:
+        type: path
+        description: The `apps` helper, lists every svc user's containers
+      podman_base_new_tags:
+        type: path
+        description: Script that looks for newer tags of pinned images
+      podman_base_auto_update_time:
+        type: str
+        description: OnCalendar of every svc user's podman-auto-update.timer
+      podman_base_new_tags_time:
+        type: str
+        description: OnCalendar of the new-tags check
