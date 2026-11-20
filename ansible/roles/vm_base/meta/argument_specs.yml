@@ -47,6 +47,9 @@ argument_specs:
         type: str
         no_log: true
         description: Red Hat activation key (vault), el only
+      vm_base_insights_marker:
+        type: path
+        description: File insights-client writes once registered, rhc connect is skipped when it exists
       vm_base_crb_repo:
         type: str
         description: CRB repo id on a registered RHEL
