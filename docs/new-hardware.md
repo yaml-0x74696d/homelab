@@ -352,6 +352,7 @@ ansible-playbook playbooks/aide-accept.yml -l pve-3,storage,log    # after deplo
 3. `/root/swap` copies on any machine other than secure storage: `shred -u -r`. The LUKS header backups were deleted from `/run` at the bootstrap steps, they only exist in secure storage
 4. `sde`: `wipefs -a /dev/disk/by-id/<sde id>`, then `shred -v -n1` on it if it still reads (it held shards of the pool), and it goes in the bin
 5. The old SSD stays on the shelf until pod-3 is rebuilt and has made its first backup. Then it and the old box's system disk (if that is another disk) are erased before they are shelved or binned, from a live USB: `blkdiscard -f /dev/disk/by-id/<id>` for a SATA SSD, `nvme format -s 1 /dev/nvme0n1` for an NVMe (or `hdparm --security-erase` when the drive supports it). Check with `lsblk -f`: nothing left
+
 ## Encrypt pve-1 / pve-2 (one at a time)
 
 After pve-3 runs encrypted, pve-1 and then pve-2 are rebuilt the same way ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)): Debian 13 with LUKS on the disk, TPM2 unlock bound to Secure Boot, a BIOS password, Proxmox on top, same name and IP, back into the cluster. Their guests run on pve-3 meanwhile (CT 302 on pve-2). A VM moves by offline migration (shut down, copy the local disk, start; no live migration because `cpu = host`), so it is down while it moves, twice. One node at a time, pve-2 only after pve-1 is done and checked.
