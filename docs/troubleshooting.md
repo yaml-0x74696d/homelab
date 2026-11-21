@@ -241,14 +241,14 @@ Commands run on the host being backed up.
 - pve-3 holds the datastore. With pve-3 down, every run fails and pushes to ntfy
 
 **The pool backup in the storage CT fails or is slow**
-- Cause: pve-3 down, the pool disk not mounted (the archive folders are missing, the run skips them and the snapshot is small), or the first run reading everything
+- Cause: pve-3 down, the pool disk not mounted (the CT's bind source `<pool>/shares` is missing, so the CT doesn't start and no run happens, the Gatus heartbeat goes red), or the first run reading everything (hours, `pbs_timeout` is 12h for the CT)
 - Fix: `ansible storage -b -a 'journalctl -u pbs-backup -n 20 --no-pager'`. The first run is a full read, later ones use `metadata` mode and only read changed files
 
 ## Storage (pool disk and bay)
 
 **The shares are down after a boot, `/mnt/storage/pool` is empty**
 - Cause: the pool disk didn't unlock or appear in time (`nofail` let the node boot without it), so the mountpoint is the bare root-owned folder
-- Fix: `systemctl status cryptsetup@pool`, `lsblk`. Unlock by hand if the TPM refused (`cryptsetup open <partition> pool`), `mount /mnt/storage/pool`, `pct reboot 300`. Don't `mkdir` or copy into the bare folder
+- Fix: `systemctl status cryptsetup@pool`, `lsblk`. Unlock by hand if the TPM refused (`cryptsetup open <partition> pool`), `mount /mnt/storage/pool`. The CT also binds the bay shares: `zpool status bay` has to show ONLINE and `mountpoint /mnt/storage/bay` has to answer before `pct reboot 300`, or the CT comes up without them. Don't `mkdir` or copy into the bare folder
 
 **A bay disk dropped, `zpool status bay` says DEGRADED or SUSPENDED**
 - Cause: the USB bridge reset or the disk went to sleep and didn't come back. One disk gone = DEGRADED and the shares keep working. Both gone, or the bridge down = SUSPENDED and every access hangs
