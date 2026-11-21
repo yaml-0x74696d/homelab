@@ -26,7 +26,7 @@ MEM=3072                    # MB
 DISK=32G                    # pod-3's apps.pxar is restored whole
 ```
 
-- pve-3 has 64 GB, so the throwaway VM fits next to pod-3. pod-3 still goes off, so the restore can't lean on the source, see [Make room](#make-room)
+- pve-3 has 64 GB, so the throwaway VM fits next to pod-3 and nothing has to go off for RAM. pod-3 goes off anyway, so the restore can't lean on the source, see [Make room](#make-room)
 - Commands marked "controller" run from `ansible/` on ctl-0 (fish), the rest on the node or the throwaway (bash)
 
 ## 1. Fresh backup
