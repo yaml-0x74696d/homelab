@@ -1,8 +1,8 @@
 # tofu
 
 - OpenTofu builds the pod VMs, the NetBird VM, the edge VM, the Home Assistant OS VM, the storage, log and IoT gateway LXCs with the `bpg/proxmox` provider
-- The Debian guests are created from a Debian cloud image, HAOS from its own image (step 3b), pod-3 from the Rocky Linux 10 cloud image (step 3c)
-- cloud-init sets the IP, the admin user and the SSH key on the Debian and Rocky guests
+- The Debian guests are created from a Debian cloud image, HAOS from its own image (step 3b), pod-3 from the Rocky Linux 10 cloud image (step 3c), the NetBird VM from the Rocky Linux 9 cloud image (step 3d)
+- cloud-init sets the IP, the admin user and the SSH key on the Debian and Rocky guests, edge is bootstrapped by NixOS
 - IPs, VMIDs, the admin user, the SSH key path and the pool paths come from `../ansible/group_vars/all/` (read in `locals.tf`), so OpenTofu and Ansible can't drift apart
 - Guest sizes are in the `vms` / `lxcs` maps in `locals.tf`, nodes come from `guest_nodes` in `network.yml`, MACs from `macs` in `private.yml`
 
@@ -51,6 +51,14 @@ pod-3 runs Rocky Linux 10 ([ADR 0046](../docs/adr/0046-pod-3-on-rocky-linux-10.m
 - Only read when the disk is created. The VM keeps its disk after that (`ignore_changes` on `import_from` and `url`), so a newer image never touches it
 - The vms whose `guest_os` is `rocky` (`network.yml`, read into `image` in `locals.tf`) use it, the others take the Debian cloud image
 
+## 3d. Rocky image (pve-2, by tofu)
+
+The NetBird VM runs Rocky Linux 9 ([ADR 0050](../docs/adr/0050-netbird-vm-on-rocky-linux-9.md)). Tofu downloads the image itself, to pve-2 only (`proxmox_download_file.rocky9`).
+
+- `rocky9_image_url` is a versioned file of the Rocky 9 GenericCloud-Base images, `rocky9_image_sha256` is its checksum from the `CHECKSUM` file next to it. Both go up together, the checksum has no default
+- Only read when the disk is created. The VM keeps its disk (`ignore_changes` on `import_from`), so a newer image never touches it
+- The VM is a plain `proxmox_virtual_environment_vm.netbird`, built like a pod VM. The cutover from the NixOS VM: [roles/netbird_server/README.md](../ansible/roles/netbird_server/README.md#cutover)
+
 ## 4. Apply
 
 The storage CT bind-mounts the pool disk's shares folder and the bay's shares dataset, so both have to exist first (the pool role makes the folder, the bay is a ZFS dataset made by hand, [bootstrap](../docs/bootstrap.md#pve-3-debian-with-luks-proxmox-on-top)):
@@ -68,7 +76,7 @@ tofu apply
 ## 5. Guest agent on a fresh build
 
 - `vms.tf` has `agent { enabled = true }`, but a fresh Debian guest has no agent yet, so the first apply can hang waiting for it
-- for the first apply set it to `false`, then back to `true` after `vm-preparation.yml` (pod VMs) or nixos-anywhere (NetBird, edge) and apply again
+- for the first apply set it to `false`, then back to `true` after `vm-preparation.yml` (pod VMs, NetBird) or nixos-anywhere (edge) and apply again
 
 ## 6. NetBird
 

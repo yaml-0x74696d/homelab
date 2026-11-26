@@ -107,8 +107,25 @@ resource "proxmox_virtual_environment_vm" "pod" {
   }
 }
 
-# netbird control plane, wan-facing. only the vm shell on the debian cloud image for bootstrap,
-# nixos-anywhere then wipes it and installs the flake in ../nixos.
+# rocky 9 cloud image, pve-2 only: the netbird vm is the one guest on it
+resource "proxmox_download_file" "rocky9" {
+  content_type       = "import"
+  datastore_id       = var.image_datastore
+  node_name          = local.net.guest_nodes["netbird"]
+  url                = var.rocky9_image_url
+  file_name          = basename(var.rocky9_image_url)
+  checksum           = var.rocky9_image_sha256
+  checksum_algorithm = "sha256"
+  overwrite          = false
+
+  # pve doesn't keep the source url, so an imported file has none. the url only counts at the download
+  lifecycle {
+    ignore_changes = [url]
+  }
+}
+
+# netbird control plane: the wan-facing vm on rocky linux 9 (ADR 0050). cloud-init like the pod vms,
+# vm-preparation.yml + deploy-netbird.yml configure it
 resource "proxmox_virtual_environment_vm" "netbird" {
   name      = "netbird"
   node_name = local.vms.netbird.node
@@ -119,14 +136,14 @@ resource "proxmox_virtual_environment_vm" "netbird" {
   # changes that need a restart stay pending until a planned reboot, tofu never reboots on its own
   reboot_after_update = false
 
-  # stateful once nixos lands: the mgmt sqlite db lives on this disk
+  # stateful: the netbird store (sqlite) lives on this disk
   lifecycle {
     prevent_destroy = true
-    # image and cloud-init only count for the debian bootstrap, nixos owns disk and network after that
-    ignore_changes = [disk[0].import_from, initialization]
+    # the image only counts when the disk is created
+    ignore_changes = [disk[0].import_from]
   }
 
-  # nixos/base enables the agent
+  # agent package comes from vm_base
   agent { enabled = true }
 
   # serial0 socket: `qm terminal <vmid>` from the pve host when ssh/network is down
@@ -150,7 +167,7 @@ resource "proxmox_virtual_environment_vm" "netbird" {
 
   disk {
     datastore_id = local.datastore[local.vms.netbird.node]
-    import_from  = proxmox_download_file.debian[local.vms.netbird.node].id
+    import_from  = proxmox_download_file.rocky9.id
     interface    = "scsi0"
     size         = local.vms.netbird.disk
     iothread     = true
@@ -158,8 +175,6 @@ resource "proxmox_virtual_environment_vm" "netbird" {
     ssd          = true
   }
 
-  # bootstrap only: cloud-init gets us a reachable login for nixos-anywhere.
-  # nixos then sets the static ip itself (see nixos/netbird/configuration.nix).
   initialization {
     datastore_id = local.datastore[local.vms.netbird.node]
     ip_config {
@@ -169,8 +184,7 @@ resource "proxmox_virtual_environment_vm" "netbird" {
       }
     }
     dns {
-      # lan dns first so it resolves the git host for the flake, gateway as fallback
-      servers = [local.net.dns_ip, local.net.gateway_ip]
+      servers = [local.net.gateway_ip]
     }
     user_account {
       username = local.priv.admin_user

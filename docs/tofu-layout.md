@@ -8,13 +8,13 @@ Where things are kept in `tofu/`, where its values come from, and how a change i
 |---|---|
 | a guest's cores, RAM, disk | `vms` / `lxcs` map in `locals.tf` |
 | an IP, a VMID, a guest's node (`guest_nodes`), a pod VM's OS (`guest_os`) | `ansible/group_vars/all/network.yml` |
-| a MAC, the admin user | `ansible/group_vars/all/private/private.yml` |
+| a MAC (the NetBird VM: `netbird_rocky` while the old VM still runs, [cutover](../ansible/roles/netbird_server/README.md#cutover)), the admin user | `ansible/group_vars/all/private/private.yml` |
 | the SSH key path | `ansible/group_vars/all/hosts.yml` |
 | a pool path, a bind mount | `ansible/group_vars/all/storage.yml` |
 | a VM's hardware, cloud-init, lifecycle | `vms.tf` |
 | an LXC's mounts, features, NICs | `lxc.tf` |
 | the API token, the cloud-init password | `terraform.tfvars` (not in git) |
-| the image URL, the LXC template, datastores | `variables.tf` defaults |
+| the image URLs (Debian, Rocky 9 + its sha256), the LXC template, datastores | `variables.tf` defaults |
 | the provider version, login | `providers.tf` |
 | a NetBird group, policy, route, nameserver group, setup key | `netbird.tf` |
 | the NetBird PAT | `terraform.tfvars` (not in git) |
@@ -29,7 +29,7 @@ tofu/
 ├── variables.tf               inputs: credentials, image, template, datastores
 ├── locals.tf                  group_vars read in, the guest maps
 ├── netbird.tf                 NetBird groups, network, policies, DNS, setup keys
-├── vms.tf                     cloud images, pod-1/2/3, netbird, edge, haos
+├── vms.tf                     cloud images (Debian, Rocky 9), pod-1/2/3, netbird, edge, haos
 ├── lxc.tf                     storage, log, iot
 ├── terraform.tfvars.example   the keys for terraform.tfvars
 └── README.md                  first setup, step by step
@@ -65,7 +65,7 @@ Weak to strong:
 | `prevent_destroy = true` | pod VMs, netbird, edge, haos | the databases are on the VM disk (edge: a recreate takes LAN DNS and every route down) ([ADR 0005](adr/0005-prevent-destroy-on-stateful-vms.md)) |
 | `ignore_changes = [url]` | cloud images | Proxmox doesn't keep the source URL, imported files have none |
 | `ignore_changes = [disk[0].import_from]` | VMs | the image only counts when the disk is created |
-| `ignore_changes = [initialization]` | netbird, edge | NixOS owns disk and network after the bootstrap |
+| `ignore_changes = [initialization]` | edge | NixOS owns disk and network after the bootstrap |
 | `ignore_changes = [template_file_id, user_account]` | LXCs | only counted at creation |
 | `reboot_after_update = false` | VMs | a change that needs a reboot waits for a planned one |
 
