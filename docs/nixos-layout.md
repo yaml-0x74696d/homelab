@@ -1,6 +1,6 @@
 # NixOS layout
 
-Where things are kept in `nixos/`, where the values come from, and how the two NixOS VMs (netbird, edge) are changed.
+Where things are kept in `nixos/`, where the values come from, and how the NixOS VM (edge) is changed.
 
 ## Where does it go
 
@@ -10,7 +10,6 @@ Where things are kept in `nixos/`, where the values come from, and how the two N
 | time, logging (same as the Debian guests) | `ansible/group_vars/all/base.yml`, used in `base/` |
 | hostname, boot, network, upgrade time + reboot window | `<host>/configuration.nix` |
 | disk layout | `base/disko.nix` |
-| the NetBird server, nginx, OIDC | `netbird/netbird.nix` |
 | a Traefik route | `ansible/group_vars/all/apps.yml` (`routes:` of the app, or `infra_routes:`), then rebuild edge |
 | Traefik middlewares, entrypoints, the wildcard cert | `edge/traefik.nix` |
 | AdGuard Home: upstreams, blocklist, query log | `edge/adguard.nix` |
@@ -23,11 +22,10 @@ Where things are kept in `nixos/`, where the values come from, and how the two N
 
 ```
 nixos/
-├── flake.nix         inputs (nixpkgs, disko, private), one nixosConfiguration per host folder
+├── flake.nix         inputs (nixpkgs, disko, private), one nixosConfiguration per host folder (edge)
 ├── flake.lock        pinned input versions
 ├── facts.nix         group_vars YAML → one attrset (facts), plus host_ips from the inventory
 ├── base/             modules every NixOS host shares: time, logging, hardening, AIDE, node_exporter, disk layout, fastfetch
-├── netbird/          NetBird control plane: configuration.nix imports the rest
 ├── edge/             Traefik + AdGuard Home: configuration.nix imports the rest
 ├── update.sh         bump, build, switch, check (one host per run)
 └── aide-accept.sh    review and accept AIDE changes (one host per run)
@@ -39,7 +37,7 @@ nixos/
 ## Where the values come from
 
 - `facts.nix` turns `network`, `ports`, `hosts`, `app_settings`, `apps`, `base`, `schedules` and `private.yml` into JSON with yq-go at build time
-- Modules get them as `facts` (through `specialArgs`): `facts.netbird_ip`, `facts.domain`
+- Modules get them as `facts` (through `specialArgs`): `facts.edge_ip`, `facts.domain`
 - `private` is a flake input. It defaults to the repo's `private/` folder, the example is used when `private.yml` is missing (CI). Real builds point it at the real folder: `--override-input private path:<dir>`, `update.sh` does this
 - `facts.host_ips` maps every inventory host to its IP: `ansible_host` is `{{ <var> }}`, the var is looked up in the facts. edge uses it to turn an app's `host:` into a backend address
 - Same files as Ansible and OpenTofu ([ADR 0007](adr/0007-group-vars-single-source-of-truth.md))
@@ -70,18 +68,18 @@ When two modules set the same option:
 ## Deploy
 
 ```
-nixos/update.sh <netbird|edge>        # bump inputs, build, switch, check failed units
-nixos/aide-accept.sh <netbird|edge>   # after an intended change
+nixos/update.sh <edge>               # bump inputs, build, switch, check failed units
+nixos/aide-accept.sh <edge>          # after an intended change
 cd nixos && nix flake check           # what pre-commit and CI run
 ```
 
 - `update.sh` builds first, so a renamed option fails before anything is switched
 - Rollback: `ssh root@<host> nixos-rebuild switch --rollback`
-- Each VM is installed once with nixos-anywhere, OpenTofu only makes the empty VM ([ADR 0035](adr/0035-nixos-for-netbird-and-edge.md), [ADR 0032](adr/0032-edge-vm-traefik-adguard-on-nixos.md))
+- edge is installed once with nixos-anywhere, OpenTofu only makes the empty VM ([ADR 0049](adr/0049-nixos-for-edge.md), [ADR 0032](adr/0032-edge-vm-traefik-adguard-on-nixos.md))
 - Secrets come from the vault: `ansible/playbooks/nixos-secrets.yml` writes the tree nixos-anywhere copies on the install ([bootstrap step 4](bootstrap.md#4-nixos-vms-netbird-edge)). A changed secret: run it again and copy that one file onto the box (root, `0600`)
-- The files, all root `0600`: `/var/lib/secrets/netbird/` (`datastore-key`, `idp-svc-password`, `turn-secret`, `turn-password`, `cloudflare.env`), `/var/lib/secrets/edge/cloudflare.env`, `/var/lib/secrets/aide/ntfy.env`
+- The files, all root `0600`: `/var/lib/secrets/edge/cloudflare.env`, `/var/lib/secrets/aide/ntfy.env`
 - autoUpgrade (`base/hardening.nix`) builds `main` of the public repo with the copy of `private.yml` in `/etc/homelab-private`. A change on `testing` only sticks after the merge, a `private.yml` change needs an `update.sh` run
-- autoUpgrade: netbird 03:00 to 04:00, edge 04:00 to 04:45, never both at once (`group_vars/all/schedules.yml`)
+- autoUpgrade: edge 04:00 to 04:45 (`group_vars/all/schedules.yml`)
 
 ## Conventions
 

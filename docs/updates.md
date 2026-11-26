@@ -7,9 +7,10 @@ What updates itself, what waits for a run, and how the pinned parts move. Times 
 | What | When | How | Reports |
 |---|---|---|---|
 | App images on a floating tag (`latest`, `stable`, ...) and the databases and caches on the tag of their major (`16-alpine`, `8-alpine`) | Sun 13:00 | `podman auto-update` per svc user, rolls back when the new container fails its health check ([ADR 0021](adr/0021-podman-quadlets.md)) | ntfy: updated, rolled back, failed |
-| Security updates, pod VMs, ctl-1 and LXCs | daily | unattended-upgrades (`dnf-automatic` on pod-3), security origins only, no reboot ([ADR 0024](adr/0024-ansible-run-os-updates.md)) | |
+| Security updates, pod VMs, the NetBird VM, ctl-1 and LXCs | daily | unattended-upgrades (`dnf-automatic` on pod-3 and the NetBird VM), security origins only, no reboot ([ADR 0024](adr/0024-ansible-run-os-updates.md)) | |
 | AIDE changes that packages explain | daily 17:00, Semaphore | `aide-auto-accept.yml` accepts a host only if every changed path belongs to a package upgraded since the last accept and verifies clean ([ADR 0042](adr/0042-aide-auto-accept-after-package-upgrades.md)) | ntfy: counts. A host that waits is listed in the run output |
-| NixOS VMs | netbird 03:00, edge 04:00 | `system.autoUpgrade`, reboots only inside their window, one after the other | |
+| edge (NixOS) | 04:00 | `system.autoUpgrade`, reboots only inside its window | |
+| NetBird VM reboot | 03:00 to 04:00 | `netbird-reboot.timer` reboots when `needs-restarting -r` asks for it, only inside the window | |
 | Home Assistant OS | in HA | HA's own updates, Ansible never logs in | HA |
 
 ## Debian and Rocky hosts: `update.yml`
@@ -66,14 +67,14 @@ Images that need more than a tag change:
 - **Immich's Postgres** (vectorchord build): follow the Immich release notes, never plain Postgres
 - **Gotenberg** `8`, **Redis** `8-alpine`, **Valkey** `8-alpine` / `9`: a major bump is a tag change, check the release notes first
 
-## NixOS VMs by hand
+## edge by hand
 
 ```bash
-nixos/update.sh <netbird|edge>
+nixos/update.sh edge
 ```
 
 - Bumps the flake inputs, builds locally (catches option renames before anything is live), switches, lists failed units
-- If the switch over SSH hangs: [troubleshooting](troubleshooting.md#nixos-vms-netbird-edge)
+- If the switch over SSH hangs: [troubleshooting](troubleshooting.md#nixos-vm-edge)
 - After a switch: `nixos/aide-accept.sh <host>`, Syncthing carries the hash to ctl-1 ([troubleshooting, AIDE](troubleshooting.md#aide))
 - Rollback: boot the previous generation, or `switch-to-configuration` of an older system profile
 
@@ -92,5 +93,5 @@ nixos/update.sh <netbird|edge>
 
 ## After any update
 
-- AIDE: `update.yml` accepts by itself, `aide-auto-accept.yml` what unattended-upgrades changed. Anything else (a NixOS switch, a manual package) needs `aide-accept.yml -l <host>` or `nixos/aide-accept.sh <host>`
+- AIDE: `update.yml` accepts by itself, `aide-auto-accept.yml` what unattended-upgrades changed. Anything else (an edge switch, a manual package, the NetBird VM) needs `aide-accept.yml -l <host>` or `nixos/aide-accept.sh <host>`
 - Look at Gatus (every route and host) and Homepage once
