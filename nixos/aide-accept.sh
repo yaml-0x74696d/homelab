@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # review + accept aide changes on a nixos vm and record the db hash. run from ctl-0.
-# usage: aide-accept.sh <netbird|edge> [ssh target]
+# usage: aide-accept.sh <edge> [ssh target]
 # first run builds the baseline. ansible/aide is a symlink into ~/homelab-sync (syncthing), the <host>.sha256 files stay out of git.
 set -euo pipefail
 
-NAME=${1:?usage: $0 <netbird|edge> [ssh target]}
+NAME=${1:?usage: $0 <edge> [ssh target]}
 [ -f "$(dirname "$0")/$NAME/configuration.nix" ] || { echo "!! no host nixos/$NAME"; exit 1; }
 
 # host ip from the shared facts (ansible/group_vars), no copy here
