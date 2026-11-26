@@ -21,7 +21,9 @@ aide_extra_groups: "{{ (_aide_os | default({})).aide_extra_groups | default([]) 
 aide_os_excludes: "{{ (_aide_os | default({})).aide_os_excludes | default([]) }}"
 aide_os_var_files: "{{ (_aide_os | default({})).aide_os_var_files | default([]) }}"
 
-# el: aide 0.17 and newer (el 10) read a whole dir, 0.16 (el 9) only one file
+# el: aide 0.17 and newer (el 10) read a whole dir, 0.16 (el 9) only one file, and also lacks `database_in=` and
+# the f/d type on a rule. debian's aide is newer
+aide_pre_017: "{{ ansible_facts['os_family'] == 'RedHat' and ansible_facts['distribution_major_version'] | int < 10 }}"
 aide_include_line: >-
   {{ ('@@x_include ' ~ aide_conf_d ~ ' ^[a-zA-Z0-9_-]+$')
      if ansible_facts['distribution_major_version'] | int >= 10
