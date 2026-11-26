@@ -65,26 +65,32 @@ From the NixOS VM (VMID 250, `.250`) to the Rocky VM. The old VM is restored as 
 - `private.yml`: `macs.netbird_rocky` (a new MAC). `network.yml`: `netbird_build_ip` is `.251` (it is the default). `terraform.tfvars`: `rocky9_image_sha256`
 - Version: the new server must be the same version as the live one or newer, the store only migrates forward. On the old VM `netbird-mgmt --version`, then `tag` of `apps/netbird` in `apps.yml` (`0.83.2-ubi`) is the same or newer. Raise the tag, never lower it
 - Authentik: a new provider and application `netbird` (confidential client, signing key set, the scopes `openid profile email groups`). Redirect URIs, both strict: `https://nb.<domain>/oauth2/callback` and `https://nb.<domain>/oauth2/logout/callback`. The id goes to `netbird_oidc_client_id`, the secret into the vault. Identity provider setup: NetBird's docs, "Authentik with NetBird Self-Hosted"
-- `ansible/aide/netbird.sha256` (the NixOS VM's AIDE hash, gitignored) is deleted before the first `aide.yml` run on the new VM, or the run stops on a hash mismatch
+- `ansible/aide/netbird.sha256` (the NixOS VM's AIDE hash, gitignored) is deleted before the first `vm-preparation.yml` run on the new VM (it is the first to use the hash), or the run stops on a hash mismatch
 - Router: nothing changes yet. Phone and a laptop with the NetBird client on mobile data ready for the checks
+- Remote fallback for the two weeks: the router's WireGuard (independent of the cluster), set up on the phone and a laptop before anything starts. Turn the NetBird client off first when it is used, both route the LAN CIDR and collide ([netbird_agent](../netbird_agent/README.md))
+- Authentik: note the provider's subject mode (Advanced protocol settings). The new provider must use the same one as the old login, or the `sub` values differ and the migrated user ids match nobody
 - Be on the LAN, with the client on ctl-0 stopped (`netbird down`): VPN and LAN DNS drop while this runs
 
 ### 1. Dump the old VM
 
 ```
+qm shutdown 250 --timeout 180
 vzdump 250 --mode stop --storage pbs && pvesm list pbs --vmid 250
 ```
 
-- The dump has to be listed. It is the rollback of last resort and the source of VM 259. `--mode stop` gives a clean sqlite file, the VM comes back up by itself
+- 250 goes down first and is not started again: no write after the dump is lost, and the same MAC and IP never run twice. NetBird is out from here until 259 is up in step 2, established tunnels keep running
+- The dump has to be listed. It is the rollback of last resort and the source of VM 259
 
 ### 2. Keep the old VM as VM 259
 
 ```
 qmrestore pbs:backup/vm/250/<time from pvesm list> 259 --storage local-lvm
-qm shutdown 250 --timeout 180 && qm start 259
+qm set 259 --onboot 0
+qm start 259
 ```
 
-- 259 has the same MAC and `.250` as 250, so 250 goes down first. A short NetBird outage here, established tunnels keep running
+- `--onboot 0` right after the restore: 259 has the same MAC and `.250` as the new 250, and two VMs with one MAC and IP must never boot together (a pve-2 reboot would start both). While 259 is the live VM, start it by hand after a node reboot
+- 259 runs the NixOS config's nightly `autoUpgrade` from `main`. Once this change is merged `main` has no `netbird` host, the run fails every night. That is harmless, 259 is powered off after the cutover
 - Check that NetBird works on 259: the dashboard (`https://nb.<domain>`), `netbird status` on pod-2 shows the management and signal connected
 - Then remove 250 from the host and from tofu. 259 is not in tofu:
 
@@ -102,44 +108,58 @@ cd tofu && tofu apply -target=proxmox_download_file.rocky9 -target=proxmox_virtu
 ```
 
 - It becomes VM 250 on `netbird_build_ip` (`.251`) with `macs.netbird_rocky`. The agent wait of a fresh VM: [tofu README step 5](../../../tofu/README.md#5-guest-agent-on-a-fresh-build)
-- `deploy-pve-firewall.yml` renders `netbird.fw` for both VMIDs (250 and 259), so the new VM has the same rules as the old one
+- `deploy-pve-firewall.yml` renders `netbird.fw` for both VMIDs (250 and 259). 259 also keeps coturn's ports (TCP 3478, 5349, the relay range, `pve_firewall_netbird_coturn_vmids`), the new 250 does not. It also lets the log LXC take RELP from both `.250` and the build address
+- For the first login through the dashboard set `netbird_owner_email` (`app_settings.yml`) and `vault_netbird_owner_hash` before the first deploy, step 6 needs that owner
 - Then, from `ansible/`:
 
 ```
+ssh-keygen -R <netbird_build_ip>                        # on ctl-0 and in Semaphore's known_hosts on ctl-1, a rebuilt VM
 ansible-playbook playbooks/push-keys.yml -l netbird     # first login
+ansible-playbook playbooks/deploy-pve-firewall.yml      # the log lxc takes RELP from the build address
 ansible-playbook playbooks/vm-preparation.yml -l netbird
 ansible-playbook playbooks/base.yml -l netbird
 ansible-playbook playbooks/deploy-netbird.yml
 ```
 
 - The first `deploy-netbird.yml` starts the containers on an empty store, a fresh account. That is only for the dry run
+- On the new VM: `aide --version` (0.16 on EL 9) and `sudo aide --config=/etc/aide.conf --config-check` must both succeed. 0.16 reads `database=` and takes no `f`/`d` type on a rule, the role writes it that way (`aide_pre_017`)
 
 ### 4. Dry run with a copy of the store
 
-On the LAN only, nothing on the WAN or in DNS changes. The copy is made on the old VM (259) with sqlite's online backup, through ctl-0:
+On the LAN only, nothing on the WAN or in DNS changes. The copy is made on the old VM (259) with sqlite's online backup, through ctl-0. root logs in by key on the NixOS VM, `admin` has no sudo password (immutable users). The VM has no `sqlite3`, `nix shell` brings it:
 
 ```
-# ctl-0: copy the live store off 259 (database files only)
-ssh <admin>@<netbird_ip> 'sudo mkdir -p /root/store-copy && for f in store events; do [ -f /var/lib/netbird-mgmt/$f.db ] && sudo sqlite3 /var/lib/netbird-mgmt/$f.db ".backup /root/store-copy/$f.db"; done; sudo chmod -R a+rX /root/store-copy'
-mkdir -p ~/netbird-store && scp -r <admin>@<netbird_ip>:/root/store-copy/. ~/netbird-store/
+# ctl-0: where the store really is, then copy the database files off 259
+ssh root@<netbird_ip> 'ls -d /var/lib/netbird*; ls -l /var/lib/netbird-mgmt/data'
+ssh root@<netbird_ip> 'set -e; D=/var/lib/netbird-mgmt/data; rm -rf /root/store-copy; mkdir /root/store-copy; n=0
+  for f in store events; do [ -f "$D/$f.db" ] || continue; nix shell nixpkgs#sqlite -c sqlite3 "$D/$f.db" ".backup /root/store-copy/$f.db"; n=$((n+1)); done
+  [ "$n" -gt 0 ] || { echo "no store db in $D" >&2; exit 1; }'
+mkdir -p ~/netbird-store && rm -f ~/netbird-store/*.db && scp root@<netbird_ip>:/root/store-copy/*.db ~/netbird-store/ && ls -l ~/netbird-store
 ```
 
-- check: where the NixOS module keeps the files. `/var/lib/netbird-mgmt/` is assumed (nixpkgs' default for the management state), `ls /var/lib/netbird*` on the old VM first. An old store has `store.db` and `events.db`, the embedded IdP's `idp.db` is created by the new server
-- Run the IdP migration on the copy, on ctl-0 (the tool is a CGO binary, a current distro runs it, the EL 9 glibc may not). Details below in step 6, run it with `--dry-run` first
-- Copy the migrated files to the new VM, owned by the container's user. The data dir is `/srv/apps/netbird/data`, uid 1000 inside the container:
+- check: the data dir. `/var/lib/netbird-mgmt/data/` is the likely one (nixpkgs' state dir of the management service plus `data`), the first `ls` shows it. Change `D` if it differs. The script stops when it finds no `store.db` or `events.db`, an empty copy is never used
+- check: `nix shell` needs the flakes feature on the VM. If it says no: stop the services (step 5.1) and `cp` the `*.db` files with their `-wal` and `-shm`, then open the copy once with the new tool. That is only for the final copy, the dry run runs against the live VM
+- Run the IdP migration on the copy, on ctl-0 (the tool is a CGO binary, a current distro runs it, the EL 9 glibc may not). Details in step 6, run it with `--dry-run` first
+- Copy the migrated `store.db` and `events.db` to the new VM, owned by the container's user. The data dir is `/srv/apps/netbird/data`, uid 1000 inside the container. `idp.db` (the embedded IdP, with the connector) is not part of the copy and stays as it is:
 
 ```
 ssh <admin>@<netbird_build_ip> 'sudo systemctl --user -M svc-netbird@.host stop netbird-pod.service'
-scp ~/netbird-store/*.db <admin>@<netbird_build_ip>:/tmp/
-ssh <admin>@<netbird_build_ip> 'sudo install -d /srv/apps/netbird/data && sudo cp /tmp/*.db /srv/apps/netbird/data/ && sudo rm /tmp/*.db && sudo -u svc-netbird podman unshare chown -R 1000:0 /srv/apps/netbird/data'
+scp ~/netbird-store/store.db ~/netbird-store/events.db <admin>@<netbird_build_ip>:/tmp/
+ssh <admin>@<netbird_build_ip> 'set -e; D=/srv/apps/netbird/data
+  sudo install -d -o svc-netbird -g svc-netbird $D
+  sudo rm -f $D/store.db $D/store.db-wal $D/store.db-shm $D/events.db $D/events.db-wal $D/events.db-shm
+  sudo install -o svc-netbird -g svc-netbird -m 0660 /tmp/store.db /tmp/events.db $D/
+  sudo rm /tmp/store.db /tmp/events.db
+  sudo -u svc-netbird podman unshare chown -R 1000:0 $D'
 ```
 
+- The old `-wal` and `-shm` files of the dry run's empty store go first: a stale `-wal` next to a copied `store.db` corrupts it. `install -o svc-netbird` comes before `podman unshare chown`, the unshare only maps the files its own user owns
 - Start it again (`systemctl --user -M svc-netbird@.host start netbird-pod.service` as root), then test from a LAN machine with a hosts entry (`<netbird_build_ip> nb.<domain>`): `curl -sk -o /dev/null -w '%{http_code}\n' https://nb.<domain>/api/accounts` gives `401`, the dashboard loads
 - The login through Authentik needs the connector, step 6. Peers are not switched in the dry run: the old VM still serves the real ones. Remove the hosts entry afterwards and stop the pod again
 
 ### 5. Cutover
 
-1. Stop NetBird on the old VM (259): `ssh <admin>@<netbird_ip> sudo systemctl stop netbird-management netbird-signal nginx coturn`. The peers keep their tunnels, new connections and logins fail from here. Take the final copy at once, step 4 again with `~/netbird-store` emptied
+1. Stop NetBird on the old VM (259): `ssh root@<netbird_ip> systemctl stop netbird-management netbird-signal nginx coturn`. The peers keep their tunnels, new connections and logins fail from here. Take the final copy at once, step 4 again (with the services stopped the `.backup` still works, or `cp` the files)
 2. The IdP migration, step 6, on the final copy. Copy the result to the new VM like in step 4
 3. Power off 259: `qm shutdown 259`
 4. The new VM takes over `.250` and the old MAC: delete `netbird_build_ip` from `network.yml` and `macs.netbird_rocky` from `private.yml`. Then
@@ -152,19 +172,21 @@ qm shutdown 250 && qm start 250                                       # a new MA
 
    Never apply a plan that replaces the VM ([ADR 0005](../../../docs/adr/0005-prevent-destroy-on-stateful-vms.md)). If cloud-init keeps the old address, set it on the VM by hand (`nmcli`) and fix the cloud-init drive afterwards
 5. Router: delete the forwards for 5349 (tcp + udp) and the relay range (udp). Keep 443/tcp and 3478/udp. If the router binds a forward to the device's MAC, nothing to do, the MAC is the old one
-6. `ansible-playbook playbooks/deploy-netbird.yml` once more (the host is on `netbird_ip` now), `deploy-pve-firewall.yml`, `deploy-app.yml -e app=prometheus`, `-e app=gatus`, `-e app=homepage`, `deploy-pbs.yml -l netbird`, `aide.yml -l netbird`
+6. `ssh-keygen -R <netbird_ip>` on ctl-0 and in Semaphore's `known_hosts` on ctl-1 (`.250` was the NixOS VM's key). Then `ansible-playbook playbooks/deploy-netbird.yml` once more (the host is on `netbird_ip` now), `deploy-pve-firewall.yml`, `deploy-app.yml -e app=prometheus`, `-e app=gatus`, `-e app=homepage`, `deploy-pbs.yml -l netbird`, `aide.yml -l netbird`
 
 ### 6. The IdP migration (embedded IdP)
 
-NetBird's embedded IdP (Dex) takes over login, Authentik becomes a connector in it. The migration re-encodes the user ids in the store so they belong to that connector. Per NetBird's docs ("External IdP to Embedded IdP"), tool `netbird-idp-migrate` from the release of the tag in `apps.yml`, run on the stopped store (a copy):
+NetBird's embedded IdP (Dex) takes over login, Authentik becomes a connector in it. The migration re-encodes the user ids in the store so they belong to that connector. Per NetBird's docs ("External IdP to Embedded IdP"), tool `netbird-idp-migrate` from the release of the tag in `apps.yml`. In v0.83.2 a connector made through the dashboard or API gets a generated id (`authentik-<xid>`), and `config.yaml` cannot hold static connectors. So the connector is made on the new server first and its id goes into the migration:
 
-1. A `connector.json` with the Authentik provider (the client secret from the vault, nothing in shell history: write it with `ansible-vault`-fed `printf` or an editor):
+1. On the new VM with its fresh store (step 3, break-glass owner set): log in as that owner and create the connector. Dashboard, Settings, Identity Providers, type OIDC, name `Authentik`, issuer `https://auth.<domain>/application/o/netbird/`, the client id and secret of the Authentik provider (subject mode as noted in step 0, the same as the old login). Or `POST /api/identity-providers` with a PAT
+2. Read the id the server gave it: `curl -s -H "Authorization: Token <pat>" https://nb.<domain>/api/identity-providers` (hosts entry on the LAN during the dry run), the `id` of the Authentik entry. The connector lives in `idp.db` of the new server. The store copy of step 4 only replaces `store.db` and `events.db`, so the connector stays. It is made once, the final run of step 5 reuses the same id
+3. A `connector.json` with that id (the client secret from the vault, nothing in shell history: write it with an editor):
 
 ```json
 {
   "type": "oidc",
   "name": "Authentik",
-  "id": "authentik",
+  "id": "authentik-<xid from step 2>",
   "config": {
     "issuer": "https://auth.<domain>/application/o/netbird/",
     "clientID": "<netbird_oidc_client_id>",
@@ -173,8 +195,8 @@ NetBird's embedded IdP (Dex) takes over login, Authentik becomes a connector in 
 }
 ```
 
-2. A minimal `management.json` next to it, for the tool to read the store with: `{"DataStoreEncryptionKey": "<vault_netbird_datastore_key>", "StoreConfig": {"Engine": "sqlite"}}`
-3. Dry run, then the real one. The live VM has no IdP manager (`ManagerType none`), so there is no user info to fetch from Authentik: `--skip-populate-user-info`. `--skip-config`, the combined server has no `management.json`:
+4. A minimal `management.json` next to it, for the tool to read the store with: `{"DataStoreEncryptionKey": "<vault_netbird_datastore_key>", "StoreConfig": {"Engine": "sqlite"}}`
+5. Dry run, then the real one, on the copy in `~/netbird-store`. The live VM has no IdP manager (`ManagerType none`), so there is no user info to fetch from Authentik: `--skip-populate-user-info`. `--skip-config`, the combined server has no `management.json`:
 
 ```
 export NETBIRD_IDP_SEED_INFO=$(base64 < connector.json | tr -d '\n')
@@ -182,10 +204,10 @@ netbird-idp-migrate --config management.json --datadir ~/netbird-store --domain 
 netbird-idp-migrate --config management.json --datadir ~/netbird-store --domain nb.<domain> --skip-populate-user-info --skip-config
 ```
 
-4. Check the output: connector `id=authentik`, the user count is what the dashboard shows, no errors. The tool is idempotent, a second run skips migrated users
-5. Start the new server on the migrated store. The connector then has to exist in the server with the same id: in the dashboard (Settings, Identity Providers) or `POST /api/identity-providers`, with the issuer and credentials of `connector.json`. check: the id the server gives the connector has to be `authentik`, else the migrated user ids don't match. Log in once as the owner. If nobody can log in yet, set `netbird_owner_email` + `vault_netbird_owner_hash` for a local break-glass admin, deploy, add the connector, then remove both again
-6. Log out of the dashboard before the cutover and use a private window for the first login: old tokens fail against the new issuer
-7. check: the PAT of the tofu service user (`netbird_token`) belongs to a user id that was rewritten. If `tofu plan` answers 401, make a new token (dashboard, Team, Service Users, `tofu`)
+6. Check the output: the connector id is the one from step 2, the user count is what the dashboard shows, no errors. The tool is idempotent, a second run skips migrated users
+7. Copy `store.db` and `events.db` to the new VM and start it (step 4). Log in once through Authentik. If it fails, the subject mode differs from the old provider: compare the two, redo from the old copy. Then remove `netbird_owner_email` and `vault_netbird_owner_hash` again and deploy
+8. Log out of the dashboard before the cutover and use a private window for the first login: old tokens fail against the new issuer
+9. check: the PAT of the tofu service user (`netbird_token`) belongs to a user id that was rewritten. If `tofu plan` answers 401, make a new token (dashboard, Team, Service Users, `tofu`)
 
 ### 7. Checks
 
@@ -201,12 +223,20 @@ netbird-idp-migrate --config management.json --datadir ~/netbird-store --domain 
 ### 8. Rollback
 
 - Before step 5.4: nothing to roll back, 259 is still the live VM. Start it (`qm start 259`) if it was stopped, remove the new VM's forwards, nothing else
-- After it: power off the new VM (`qm shutdown 250`), start 259 (`qm start 259`). It has `.250` and the old MAC, so the router needs nothing. Re-add the router forwards for 5349 and the relay range (coturn). The store on 259 is the one from before step 5.1: peers enrolled since are lost. Put `netbird_build_ip` and `macs.netbird_rocky` back in `network.yml` and `private.yml` before the next `tofu plan`, else it shows a change
-- Last resort: the PBS dump of step 1, `qmrestore` as above
+- After it: power off the new VM (`qm shutdown 250`), then
+  ```
+  qm set 250 --onboot 0     # same MAC and IP as 259, never both at boot (or on_boot = false in tofu)
+  qm set 259 --onboot 1
+  qm start 259
+  ```
+  259 has `.250` and the old MAC, so the router needs nothing except the forwards for 5349 and the relay range (coturn) that step 5.5 deleted. Its PVE firewall file already allows them (`pve_firewall_netbird_coturn_vmids`, nothing to do). The store on 259 is the one from before step 5.1: peers enrolled since are lost
+- The vars stay as they are, the new VM in tofu still matches them (`.250`, the old MAC), `tofu plan` shows no change. For another try: put `netbird_build_ip` and `macs.netbird_rocky` back, `tofu apply -target=proxmox_virtual_environment_vm.netbird`, start it on the build address, 259 stays the live VM
+- Last resort: the PBS dump of step 1, `qmrestore` as above (with `qm set <id> --onboot 0` right after)
 
 ### 9. Afterwards
 
-- Keep 259 powered off for two weeks. Then `qm destroy 259 --purge`, delete the PBS dump if no longer wanted, and remove `259` from `pve_firewall_netbird_vmids` (`roles/pve_firewall/defaults/main.yml`)
+- Keep 259 powered off for two weeks, `onboot` 0 again (`qm set 259 --onboot 0`, it was 1 only for a rollback). The router's WireGuard is the remote way in if something goes wrong in that time: turn the NetBird client off first, both route the LAN CIDR
+- Then `qm destroy 259 --purge`, delete the PBS dump if no longer wanted, and remove `259` from `pve_firewall_netbird_vmids` and `pve_firewall_netbird_coturn_vmids` (`roles/pve_firewall/defaults/main.yml`)
 - Delete the old `vault_nixos_netbird_*` entries on `testing`, `cf_token` stays (certbot uses it)
 - `nixos/netbird/` is gone from the repo with this change. Rollback to NixOS is the stopped VM 259 only
 
