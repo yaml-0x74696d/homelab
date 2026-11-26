@@ -2,6 +2,8 @@
 # full deploy. run a single deploy-<service>.yml to touch just one service.
 - name: Base tools (time, cron, logs)
   import_playbook: base.yml
+- name: Deploy squid (egress proxy) and its clients
+  import_playbook: deploy-squid.yml
 - name: Deploy homepage
   import_playbook: deploy-app.yml
   vars:

@@ -1,0 +1,11 @@
+---
+argument_specs:
+  main:
+    short_description: apt through the egress proxy, drop-in removed for hosts that aren't clients
+    options:
+      squid_proxy_url:
+        type: str
+        description: Proxy URL, empty for a host that isn't a client (group_vars/all/squid.yml)
+      squid_client_apt_conf:
+        type: path
+        description: apt drop-in written (client) or removed (not a client)

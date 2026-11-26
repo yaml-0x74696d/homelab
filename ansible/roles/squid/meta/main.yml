@@ -1,0 +1,11 @@
+galaxy_info:
+  role_name: squid
+  author: tim
+  description: egress proxy with per-client domain allowlists
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

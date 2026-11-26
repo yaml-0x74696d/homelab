@@ -1,0 +1,47 @@
+---
+argument_specs:
+  main:
+    short_description: Egress proxy, per-client domain allowlists, SNI splice without decryption
+    options:
+      squid_ip:
+        type: str
+        description: Address squid listens on (network.yml)
+      squid_port:
+        type: int
+        description: Port squid listens on (ports.yml)
+      squid_sets:
+        type: dict
+        description: Named domain lists, set name to list of host names
+      squid_clients:
+        type: dict
+        description: Inventory host to its allowed sets (allow) and the lock flag (lock, read by pve_firewall)
+      squid_probe_host:
+        type: str
+        description: Inventory host of the Gatus probe, allowed the probe set only
+      squid_denied_metric:
+        type: str
+        description: Metric name of the denied count per client
+      squid_denied_file:
+        type: str
+        description: File in the textfile dir
+      squid_access_log:
+        type: path
+        description: Local access log, the deny counter reads it
+      squid_log_rotate:
+        type: int
+        description: Days of access log kept
+      squid_cache_mem:
+        type: int
+        description: Memory cache in MB, the only cache there is
+      squid_ssl_dir:
+        type: path
+        description: Dir of the self-signed splice cert and key
+      squid_cert_days:
+        type: int
+        description: Validity of that cert in days
+      squid_textfile_dir:
+        type: path
+        description: node-exporter's textfile collector dir
+      squid_denied_interval:
+        type: str
+        description: How often the deny counter runs (systemd time span)
