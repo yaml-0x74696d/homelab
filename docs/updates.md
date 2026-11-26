@@ -22,6 +22,7 @@ ansible-playbook playbooks/update.yml
 
 - Debian: `dist-upgrade`, then `needrestart` restarts what runs on old libraries. pod-3: `dnf upgrade`, then `needs-restarting` lists the services on old libraries and says if a reboot is due, nothing is restarted. Nothing reboots
 - New package configs are `*.dpkg-dist`, `*.dpkg-new`, `*.ucf-dist` on Debian and `*.rpmnew`, `*.rpmsave` on pod-3
+- apt on the IoT gateway and the log LXC goes through the squid LXC (`/etc/apt/apt.conf.d/80squid`), which is first in the LXC order. With squid down their apt fails (the run stops and alerts); pod VMs, the other LXCs and the nodes aren't affected. The ntfy scripts retry for about two minutes, then drop the alert. Bring squid back first, then re-run
 - AIDE is checked before and re-baselined after, so an update needs no accept, unless the host was dirty before
 - The summary at the end (terminal + ntfy) is the to-do list. How to read it: [`roles/update/README.md`](../ansible/roles/update/README.md#reading-the-summary)
 

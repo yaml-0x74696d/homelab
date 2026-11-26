@@ -40,6 +40,7 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 | storage | CT 300 | pve-3 | 2 | 1 GB + 512 MB swap | 24 GB | .150 |
 | log | CT 301 | pve-3 | 1 | 1 GB + 256 MB swap | 32 GB + 16 GB for Loki | .151 |
 | iot | CT 302 | pve-1 | 1 | 512 MB + 256 MB swap | 8 GB | .152 + IoT `.50.10` on its WiFi card |
+| squid | CT 303 | pve-3 | 1 | 256 MB + 256 MB swap | 8 GB | .153 |
 
 - Specs in `tofu/locals.tf`, IDs + IPs in `ansible/group_vars/all/network.yml`
 

@@ -58,3 +58,4 @@ Format: status, context, decision, consequences.
 - [45. Full-disk encryption with TPM2 and Secure Boot](0045-full-disk-encryption-with-tpm2-and-secure-boot.md)
 - [46. pod-3 on Rocky Linux 10, the other guests stay Debian](0046-pod-3-on-rocky-linux-10.md)
 - [47. SearXNG egress through Mullvad](0047-searxng-egress-through-mullvad.md)
+- [48. Squid egress proxy for guests whose egress can be enforced from outside](0048-squid-egress-proxy.md)

@@ -181,6 +181,16 @@ Commands run in `tofu/` on the controller, `qm` on the Proxmox node.
 - Check: `cat /proc/sys/net/ipv4/conf/all/rp_filter` on pod-2, 0 or 2 is fine, 1 (strict) drops the tunnel's return traffic
 - Fix: `vm_base_rp_filter: 2` in `host_vars/pod-2.yml`, kept in `/etc/sysctl.d/90-vm-base.conf` across reboots
 
+## Egress proxy (squid)
+
+**apt or an ntfy push fails on the IoT gateway or the log LXC, Gatus `squid` is red**
+- Cause: squid is down, or the client's name isn't in its sets
+- Fix: `ssh squid systemctl status squid`. Test from the client: `curl -x http://<squid_ip>:3128 -I https://ntfy.sh`. A name that isn't allowed shows up as `TCP_DENIED` or `bump=terminate` in `/var/log/squid/access.log` on squid; add it to `squid_sets` and run `deploy-squid.yml`
+- Gatus `squid denied <client>` red: a client asked for a name outside its sets in the last hour. Same log, grep the client's IP
+
+**A locked client needs to get out and squid is down**
+- Roll the client back: `lock: false` for it in `group_vars/all/squid.yml` and `deploy-pve-firewall.yml` (DNS and 80/443 are back). If squid is going away for good, then remove the client from `squid_clients` and run `deploy-squid.yml` (the apt drop-in goes, the scripts stop using the proxy)
+
 ## Repo and checks
 
 Commands run in the repo root (`just`, `git`) or `ansible/` on the controller.

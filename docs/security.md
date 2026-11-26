@@ -46,6 +46,7 @@ The zones themselves are in [architecture.md](architecture.md#zones).
 | Storage LXC | ufw | SMB from the LAN ([ADR 0017](adr/0017-smb-shares-to-docker-vms.md)) |
 | Log LXC | PVE guest firewall | RELP from the known hosts (the PVE nodes too) only ([ADR 0043](adr/0043-central-logging-and-loki.md)), Loki (3100) from Grafana's and Gatus' host only ([ADR 0043](adr/0043-central-logging-and-loki.md)) |
 | IoT gateway LXC | PVE guest firewall and ufw, same inbound rules | MQTT from Home Assistant, exporters from Prometheus, SSH. WiFi side: MQTT, firmware HTTP, DHCP. No forwarding ([ADR 0028](adr/0028-iot-gateway-lxc.md)) |
+| Squid LXC | PVE guest firewall | The proxy port from the clients in `squid_clients` and the Gatus probe, 80/443 out. A locked IoT gateway or log LXC reaches squid only, no DNS ([ADR 0048](adr/0048-squid-egress-proxy.md)) |
 | HAOS VM | PVE guest firewall | HA from Traefik and Homepage, admins direct ([ADR 0030](adr/0030-haos-vm-on-pve-3.md)) |
 | PVE nodes | cluster firewall, policy drop for the filtered guests | Management lockdown is written but off (`pve_firewall_host_enabled: false`): SSH and the web UI answer the LAN |
 | ctl-1 | ufw | Semaphore's port from its `allow_from`, SSH from the LAN ([ADR 0031](adr/0031-semaphore-on-a-single-board-computer.md)) |
@@ -201,6 +202,7 @@ Collected from the ADRs, one line each. The ADR has the reasoning.
 | Loki has no login: anything on Grafana's or Gatus' host can read every log and push fake lines | [0043](adr/0043-central-logging-and-loki.md) |
 | The ntfy topic is stored in Grafana's database, the log alert rules only run while Grafana does | [0043](adr/0043-central-logging-and-loki.md) |
 | Anyone on the IoT WiFi can read and fake sensors and trigger a flash, MQTT is plain text | [0028](adr/0028-iot-gateway-lxc.md) |
+| Squid checks TLS by name and doesn't decrypt: domain fronting inside an allowed CDN gets through. Squid down means no apt and no pushes from the locked clients | [0048](adr/0048-squid-egress-proxy.md) |
 | Authentik is a single point of failure for logins | [0014](adr/0014-authentik-as-idp.md) |
 | `media` on the pool disk has no parity and no backup | [0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md), [0013](adr/0013-pbs-file-level-backups.md) |
 | The PBS token can't prune, retention is set by hand on the server | [0013](adr/0013-pbs-file-level-backups.md) |
