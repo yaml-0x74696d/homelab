@@ -2,6 +2,8 @@ all:
   children:
     lxc_containers:
       hosts:
+        squid:   # first, update.yml runs the lxcs in this order and the others fetch through it
+          ansible_host: "{{ squid_ip }}"
         storage:
           ansible_host: "{{ storage_ip }}"
         log:

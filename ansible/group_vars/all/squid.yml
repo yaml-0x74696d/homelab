@@ -1,0 +1,24 @@
+---
+# egress proxy policy (roles/squid, roles/squid_client, roles/pve_firewall, gatus). who may reach what, in one place.
+# the ports and the ip are in ports.yml / network.yml, the pve nodes are not clients (they stay direct, ADR 0048)
+
+# named domain lists, exact host names. a client gets sets, never single names
+squid_sets:
+  debian: [deb.debian.org, security.debian.org]
+  ntfy: [ntfy.sh]
+  probe: [deb.debian.org]   # what gatus' check fetches
+
+# key = inventory host. allow: the sets it may reach. lock: its pve guest firewall lets it out through squid only (no dns, no 80/443)
+squid_clients:
+  iot: {allow: [debian, ntfy], lock: false}
+  log: {allow: [debian, ntfy], lock: false}
+
+# gatus' host. allowed the probe set only, no proxy settings there (a down squid has to show up)
+squid_probe_host: pod-2
+
+# empty for everyone who isn't a client: roles/squid_client removes the apt drop-in, the scripts skip curl -x
+squid_proxy_url: "{{ 'http://' ~ squid_ip ~ ':' ~ squid_port if inventory_hostname in squid_clients else '' }}"
+
+# denied requests per client, a textfile metric from the local access log. gatus asks prometheus for it
+squid_denied_metric: squid_denied_total
+squid_denied_file: squid.prom

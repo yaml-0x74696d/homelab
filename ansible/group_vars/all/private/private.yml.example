@@ -27,6 +27,7 @@ macs:
   storage: { lan: "BC:24:11:00:03:00" }
   log: { lan: "BC:24:11:00:03:01" }
   iot: { lan: "BC:24:11:00:03:02" }
+  squid: { lan: "BC:24:11:00:03:03" }
 
 # ext4 uuid of the pool disk (blkid on pve-3)
 storage_pool_uuid: "CHANGE_ME-pool-uuid"

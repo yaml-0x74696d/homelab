@@ -10,4 +10,5 @@ mqtt_exporter_port: 9641   # on the iot lxc, prometheus scrapes it
 ota_port: 80   # firmware downloads on the iot lxc, iot leg only (roles/ota_server)
 log_relp_port: 20514   # rsyslog relp to the log lxc
 loki_port: 3100   # loki http on the log lxc, grafana and gatus reach it
+squid_port: 3128   # egress proxy on the squid lxc, from its clients only
 netbird_relay_ports: { min: 49160, max: 49200 }   # coturn relay range, narrow so the router forward stays small
