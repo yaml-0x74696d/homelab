@@ -16,10 +16,32 @@
     sslverify: true
     enabled: true
 
-- name: Install crowdsec and the bouncer
+- name: Install the engine
   ansible.builtin.dnf:
-    name: "{{ crowdsec_packages }}"
+    name: "{{ crowdsec_engine_package }}"
     state: present
+
+# the bouncer's package registers itself at the local api when it is installed, so the engine runs first
+- name: Start the engine
+  ansible.builtin.systemd:
+    name: crowdsec
+    state: started
+    enabled: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Install the bouncer
+  ansible.builtin.dnf:
+    name: "{{ crowdsec_bouncer_package }}"
+    state: present
+
+# check: the package registers a bouncer called like the package at install time
+- name: List the bouncers
+  ansible.builtin.command: cscli bouncers list -o json
+  register: crowdsec_bouncers
+  changed_when: false
+  check_mode: false
+  failed_when: crowdsec_bouncers.rc != 0 or 'firewall' not in crowdsec_bouncers.stdout
+  ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Install the collections
   ansible.builtin.command: "cscli collections install {{ crowdsec_collections | join(' ') }}"
