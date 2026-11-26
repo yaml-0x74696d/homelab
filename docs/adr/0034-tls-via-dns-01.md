@@ -27,9 +27,8 @@ Traefik (edge, `nixos/edge/traefik.nix`):
 - Before asking Let's Encrypt, Traefik checks that the record is visible on public resolvers (`acmeResolvers`). AdGuard Home answers the zone locally, so asking it would break the check
 - Traefik's `:80` only redirects to `:443`
 
-NetBird VM (`nixos/netbird/netbird.nix`):
-- `security.acme` with `dnsProvider = "cloudflare"`, used by nginx through `useACMEHost`
-- coturn reuses the same certificate for TURN over TLS (`turns:5349`)
+NetBird VM (`roles/netbird_server`):
+- certbot with the Cloudflare DNS-01 plugin (token in `/etc/letsencrypt/cloudflare.ini`), a deploy hook reloads nginx
 
 Public DNS:
 - cloudflare-ddns (Podman, one copy each on pod-1 and pod-2) keeps the public records pointed at the current WAN IP, with the same token
