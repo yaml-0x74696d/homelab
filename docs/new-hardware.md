@@ -391,7 +391,7 @@ The encryption steps are in [bootstrap](bootstrap.md#pve-3-debian-with-luks-prox
 
    Don't start phase 1 before one guest has gone both ways
 
-5. Fresh PBS backups: `ansible pod_vms -b -a 'systemctl start pbs-backup.service'`, then the PBS UI shows today's snapshot per pod. Edge and NetBird have no file backup, so take a dump into PBS first: `vzdump 200 --mode snapshot --storage pbs` (pve-1) or `vzdump 250 --mode snapshot --storage pbs` (pve-2). CT 302 is migrated, not restored: its dump is taken in phase 1 right before the move, only as insurance, and the gateway can also be rebuilt from [iot](iot.md#build-the-gateway)
+5. Fresh PBS backups: `ansible pod_vms:netbird_server -b -a 'systemctl start pbs-backup.service'`, then the PBS UI shows today's snapshot per pod and for NetBird. Edge has no file backup, so take a dump into PBS first: `vzdump 200 --mode snapshot --storage pbs` (pve-1). CT 302 is migrated, not restored: its dump is taken in phase 1 right before the move, only as insurance, and the gateway can also be rebuilt from [iot](iot.md#build-the-gateway)
 6. Back up what the rebuild loses, from the node itself, to another machine (not the node, never git). Take the facts the partitioning is decided from at the same time:
 
    ```bash
@@ -478,7 +478,7 @@ move 250 pve-3 "$Z" && ssh root@<pve3_ip> qm start 250
 - NetBird: VPN clients can't reach the LAN while pod-2 is off (it is the only routing peer). Whether already connected clients keep their tunnels while the NetBird VM is off: tim checks. Plan for a VPN outage from the pod-2 shutdown until the NetBird VM is up on pve-3, minutes, not hours. `dns-relay` on pod-2 is down too, so VPN clients have no DNS then. Gatus, Prometheus and Grafana run on pod-2, so there is no monitoring and no alert until pod-2 is back
 - Each moved guest: `qm config <vmid>` on pve-3 shows the same MAC (the DHCP pins hold), the guest answers on its IP, Gatus is green for it
 - The tofu `guest_nodes` entries stay as they are, `iot_node` follows them. Read-only plans work, applies don't: [tofu/README.md](../tofu/README.md#parked-guests). No `deploy-authentik.yml` while pod-1 is parked
-- **Checkpoint:** `qm list` and `pct list` on the node show nothing running, the moved guests run on their target node, the edge or NetBird dump is in PBS (`proxmox-backup-client snapshot list vm/<vmid> --repository backup@pbs@<pve3_ip>:homelab`, or the PBS UI)
+- **Checkpoint:** `qm list` and `pct list` on the node show nothing running, the moved guests run on their target node, the edge dump is in PBS (`proxmox-backup-client snapshot list vm/<vmid> --repository backup@pbs@<pve3_ip>:homelab`, or the PBS UI)
 - **Rollback:** a moved guest goes back with `qm migrate <vmid> <node> --targetstorage local-lvm` (CT: `pct migrate`) and a start. Nothing on the node is touched yet
 
 **Phase 2, rebuild (the node is empty, no way back from the delnode on)**
@@ -544,7 +544,7 @@ ansible-playbook playbooks/deploy-pve-thinpool.yml -l <node>
   ansible-playbook playbooks/aide.yml -l <node>
   ```
 
-- The pod VMs, edge and NetBird kept their AIDE baselines on their own disks. If the next `aide` run reports a diff for a moved guest, look at it, then `aide-accept.yml` (pod VMs) or `../nixos/aide-accept.sh <host>`
+- The pod VMs, edge and NetBird kept their AIDE baselines on their own disks. If the next `aide` run reports a diff for a moved guest, look at it, then `aide-accept.yml` (pod VMs, NetBird) or `../nixos/aide-accept.sh edge`
 - **Rollback:** a guest that doesn't come up on the rebuilt node migrates back to pve-3 (`--targetstorage vmdata`) and runs there. The rebuilt node can stay empty until it is fixed
 
 **Phase 4, checks and cleanup**
