@@ -61,7 +61,7 @@ deployment {
       dmz = zone "DMZ" {
         #dmz
         netbird = vm "netbird" {
-          description "NixOS, internet-facing"
+          description "Rocky Linux 9, internet-facing"
           instanceOf remote.netbird
           instanceOf observability.node-exporter
           instanceOf observability.rsyslog
