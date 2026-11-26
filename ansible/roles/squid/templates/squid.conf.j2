@@ -7,7 +7,7 @@ visible_hostname squid
 
 # names
 {% for name, domains in squid_sets | dictsort %}
-acl dst_{{ name }} dstdomain {{ domains | join(' ') }}
+acl dst_{{ name }} dstdomain -n {{ domains | join(' ') }}
 acl sni_{{ name }} ssl::server_name {{ domains | join(' ') }}
 {% endfor %}
 

@@ -120,6 +120,7 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`.
 | `hosts.yml` | SSH, journald size, the admin key, the login banner |
 | `schedules.yml` | every timer: NixOS upgrade + reboot windows, AIDE, PBS, Podman auto-update, the Gatus heartbeat windows, also read by nixos |
 | `base.yml` | time and logging, also read by nixos |
+| `squid.yml` | egress proxy policy: domain sets, clients and their lock flag, the probe host |
 | `storage.yml` | pool paths, shares |
 | `vault.yml` | secrets, encrypted, not in git. `vault.yml.example` has the keys |
 | `private/private.yml` | the domain, MACs, disks. Not secret, not public, not in git. `private.yml.example` |

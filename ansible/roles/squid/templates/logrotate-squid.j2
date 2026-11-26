@@ -8,6 +8,6 @@
     nocreate
     sharedscripts
     postrotate
-        test ! -e /run/squid.pid || /usr/sbin/squid --kill rotate
+        test ! -e /run/squid.pid || /usr/sbin/squid -k rotate
     endscript
 }

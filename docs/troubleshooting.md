@@ -189,7 +189,7 @@ Commands run in `tofu/` on the controller, `qm` on the Proxmox node.
 - Gatus `squid denied <client>` red: a client asked for a name outside its sets in the last hour. Same log, grep the client's IP
 
 **A locked client needs to get out and squid is down**
-- Roll the client back: `lock: false` for it in `group_vars/all/squid.yml` and `deploy-pve-firewall.yml` (DNS and 80/443 are back). If squid is going away for good, then remove the client from `squid_clients` and run `deploy-squid.yml` (the apt drop-in goes, the scripts stop using the proxy)
+- Roll the client back: `lock: false` for it in `group_vars/all/squid.yml` and `deploy-pve-firewall.yml` (DNS and 80/443 are back). If squid is going away for good, then remove the client from `squid_clients` and run `deploy-squid.yml` (the apt drop-in goes). The ntfy scripts keep the proxy until `aide.yml -l <client>` renders them again
 
 ## Repo and checks
 
