@@ -20,11 +20,11 @@ What the lab protects, from whom, and which file or ADR enforces each control. C
 
 | Threat | Main controls | What's left |
 |---|---|---|
-| Attacker on the internet | Only the NetBird VM is forwarded. Its dashboard and API answer the LAN only, probes get 444 and a fail2ban ban (`nixos/netbird/netbird.nix`). Certificates via DNS-01, no port 80 | The NetBird VM is the one exposed box |
+| Attacker on the internet | Only the NetBird VM is forwarded. Its dashboard and API answer the LAN only, probes get 444 and a fail2ban ban (`roles/netbird_server`), CrowdSec adds a blocklist (`roles/crowdsec`, [ADR 0051](adr/0051-crowdsec-on-the-netbird-vm.md)). Certificates via DNS-01, no port 80 | The NetBird VM is the one exposed box |
 | Compromised app container | Rootless, one svc user per app, `NoNewPrivileges` by default, no container socket, backends answer only `allow_from` | Root on some pod VMs can edit the DNS zone ([ADR 0034](adr/0034-tls-via-dns-01.md)) |
 | Household device on the VPN | `household` group reaches edge on 443 and the DNS relay only, with a client version check ([ADR 0040](adr/0040-netbird-policy-as-code.md)) | Every route on edge:443 is reachable, a login is the only barrier |
 | Stolen or lost device | Authentik with MFA for the apps, one-off short-lived setup keys, a peer leaves its group in code | Clients that are already logged in keep their offline data (Vaultwarden) |
-| Supply chain (images, providers, actions) | Pinned actions and hooks, provider lock file, image health checks with rollback | Images follow tags, not digests. NixOS follows nixos-unstable nightly |
+| Supply chain (images, providers, actions) | Pinned actions and hooks, provider lock file, image health checks with rollback | Images follow tags, not digests. edge (NixOS) follows nixos-unstable nightly |
 | A bad change, mine or a tool's | Same checks locally and in CI, PR to `main`, dry runs first | Whoever can merge to `main` runs code as root on the hosts within a day |
 
 Out of scope:
@@ -38,8 +38,8 @@ The zones themselves are in [architecture.md](architecture.md#zones).
 
 | Zone | Filtered by | Inbound |
 |---|---|---|
-| WAN → router | router port forwards | 443/tcp, 3478/udp and the narrow TURN relay range, to the NetBird VM only |
-| NetBird VM | nftables ([`nixos/base/hardening.nix`](../nixos/base/hardening.nix)) and the PVE guest firewall ([`roles/pve_firewall`](../ansible/roles/pve_firewall/README.md)) | 443, STUN/TURN, relay range. SSH from the LAN, node-exporter from Prometheus. Egress to the LAN limited to the routing peer, DNS/HTTPS on edge, RELP |
+| WAN → router | router port forwards | 443/tcp and 3478/udp, to the NetBird VM only |
+| NetBird VM | firewalld, default deny ([`vm-preparation.yml`](../ansible/playbooks/vm-preparation.yml)) and the PVE guest firewall ([`roles/pve_firewall`](../ansible/roles/pve_firewall/README.md)) | 443, STUN. SSH from the LAN, node-exporter and CrowdSec metrics from Prometheus. Egress to the LAN limited to the routing peer, DNS/HTTPS on edge, RELP, PBS |
 | VPN | NetBird policies in [`tofu/netbird.tf`](../tofu/netbird.tf) | `admin`: the LAN. `household`: edge 443 and the DNS relay. Built-in all-to-all policy disabled |
 | edge | nftables ([`nixos/edge/`](../nixos/edge/)) | 80/443 and 53 from the LAN (VPN arrives as pod-2), SSH from the LAN, node-exporter from Prometheus |
 | Pod VMs | ufw (firewalld on pod-3), default deny ([`vm-preparation.yml`](../ansible/playbooks/vm-preparation.yml), [ADR 0026](adr/0026-ufw-as-guest-firewall.md)) | SSH rate-limited from the LAN (Debian), Cockpit from edge only (`cockpit_allow_from`), node-exporter from Prometheus only, each app port from its `allow_from` in `apps.yml` |
@@ -69,7 +69,7 @@ Hosts:
 - edge allows local TCP forwarding, so it can serve as a jump host for admin keys ([ADR 0032](adr/0032-edge-vm-traefik-adguard-on-nixos.md))
 - The login group vars say how Ansible gets in: admin user plus sudo with `sudo_pass` from the vault on the pod VMs and ctl-1, root by key on the LXCs and the PVE nodes (`ansible/group_vars/<group>.yml`)
 - Host keys are trusted on first contact (`StrictHostKeyChecking=accept-new` in [`ansible.cfg`](../ansible/ansible.cfg)). A changed key fails the run. Semaphore keeps its own `known_hosts` on its data dir (`semaphore_known_hosts`)
-- NixOS VMs: `users.mutableUsers = false`, sudo for `wheel` only
+- edge (NixOS): `users.mutableUsers = false`, sudo for `wheel` only
 
 Automation:
 - Semaphore on ctl-1 holds the vault password and its SSH key in its encrypted key store, no tofu state ([ADR 0031](adr/0031-semaphore-on-a-single-board-computer.md))
@@ -85,7 +85,7 @@ Automation:
 - App secrets become Podman secrets of the app's svc user and reach the container as env or a read-only file (`Secret=`). The tasks that render and compare them run with `no_log: true` (`roles/podman_app`)
 - Files that hold tokens stay out of `--diff` (`diff: false`), for example `/etc/pbs.env` (mode `0600`)
 - Scripts pass tokens to curl on stdin (`curl -K -`), so they don't show in `ps`. Hand steps read tokens with `read -rs` ([netbird-by-hand.md](netbird-by-hand.md))
-- NixOS VMs: secrets are placed by hand under `/var/lib/secrets/`, outside the Nix store and git. AIDE watches that folder
+- edge: secrets are placed by hand under `/var/lib/secrets/`, outside the Nix store and git. AIDE watches that folder
 - gitleaks runs on every commit and over the full history in CI, `detect-private-key` on every commit ([`.pre-commit-config.yaml`](../.pre-commit-config.yaml))
 - CI runs with the example `private.yml` and a dummy vault password, it never sees a real secret
 
@@ -94,14 +94,16 @@ Automation:
 Debian VMs and ctl-1 ([`roles/vm_base`](../ansible/roles/vm_base/README.md)):
 - Kernel settings in `/etc/sysctl.d/90-vm-base.conf`, so they survive a reboot: SYN cookies, no ICMP redirects, `rp_filter`, ASLR, no suid core dumps, `kptr_restrict`, IPv6 off
 - `rp_filter` is a dial (`vm_base_rp_filter`). It is strict everywhere except pod-2, the routing peer, which needs loose mode for the tunnel's asymmetric paths (`host_vars/pod-2.yml`)
-- sshd hardened through `lineinfile` with `validate: sshd -t`
+- sshd hardened through the drop-in `/etc/ssh/sshd_config.d/00-homelab.conf` with `validate: sshd -t`
 - auditd rules for `shadow`, `passwd`, `sudoers` and `sshd_config`, AppArmor on Debian and SELinux enforcing on pod-3, fail2ban
 - unattended-upgrades for Debian-Security only (`dnf-automatic` with security errata on pod-3), no reboot. The role fails when no security source exists ([ADR 0024](adr/0024-ansible-run-os-updates.md))
 
 LXCs ([`roles/lxc_base`](../ansible/roles/lxc_base/README.md)):
 - Unprivileged, SSH key-only, fail2ban sshd jail on the journal, the same unattended-upgrades
 
-NixOS VMs ([`nixos/base/hardening.nix`](../nixos/base/hardening.nix), [ADR 0035](adr/0035-nixos-for-netbird-and-edge.md)):
+The NetBird VM (Rocky Linux 9, [ADR 0050](adr/0050-netbird-vm-on-rocky-linux-9.md)) gets `roles/vm_base` plus `roles/netbird_server` and `roles/crowdsec`: firewalld default deny, SELinux enforcing, fail2ban, extra sysctls and a stricter sshd (`group_vars/netbird_server.yml`), `dnf-automatic` security updates with a reboot window.
+
+edge ([`nixos/base/hardening.nix`](../nixos/base/hardening.nix), [ADR 0049](adr/0049-nixos-for-edge.md)):
 - nftables default deny, each host opens only its own ports
 - Kernel boot hardening (`slab_nomerge`, `init_on_alloc/free`, `debugfs=off`) and sysctls (ptrace scope, no unprivileged BPF, no kexec, no sysrq)
 - AppArmor, auditd, fail2ban with increasing ban times
@@ -115,7 +117,7 @@ Podman apps ([ADR 0021](adr/0021-podman-quadlets.md), [podman-layout.md](podman-
 
 ## Integrity and detection
 
-- AIDE on every Debian host and both NixOS VMs, daily, alerts with counts only ([ADR 0009](adr/0009-aide-with-manual-accept.md), [`roles/aide`](../ansible/roles/aide/README.md))
+- AIDE on every Debian and EL host and on edge, daily, alerts with counts only ([ADR 0009](adr/0009-aide-with-manual-accept.md), [`roles/aide`](../ansible/roles/aide/README.md))
 - Changes are accepted by hand after reading the diff. `update.yml` accepts on its own only if the check right before was clean
 - The SHA256 of each accepted database is kept off the host, on the controllers. A mismatch alerts and stops the run
 - The hashes sync between ctl-0 and ctl-1 with Syncthing, LAN only, with versions on ctl-0 ([ADR 0039](adr/0039-syncthing-between-ctl-0-and-ctl-1.md))
@@ -156,7 +158,7 @@ At rest:
 - GitHub Actions pinned to commit SHAs, each job with only the token permissions it needs (`contents: read` for the checks), `persist-credentials: false`, audited by zizmor ([`.github/workflows/`](../.github/workflows/))
 - pre-commit hooks pinned to commit SHAs
 - OpenTofu providers: `netbirdio/netbird` pinned exactly, `bpg/proxmox` at `~> 0.66` (any 0.x from 0.66 on), both checked against the hashes in `tofu/.terraform.lock.hcl`
-- NixOS: `nixos/flake.lock` in git, but the VMs move to the newest nixos-unstable every night ([ADR 0035](adr/0035-nixos-for-netbird-and-edge.md))
+- NixOS: `nixos/flake.lock` in git, but edge moves to the newest nixos-unstable every night ([ADR 0049](adr/0049-nixos-for-edge.md))
 - Images: fully qualified names (`scripts/check_wiring.py`), floating tags for apps, major tags for databases, Authentik one release series at a time ([updates.md](updates.md))
 - The same checks run locally (`just check`) and in CI: lint, `apps.yml` schema, wiring, ADR and C4 checks, gitleaks ([ADR 0020](adr/0020-same-checks-locally-and-in-ci.md))
 - `just render` keeps `rendered_config/` in git, so a unit change shows in the diff. `just quadlet` runs every unit through `quadlet -dryrun`
@@ -179,9 +181,8 @@ Collected from the ADRs, one line each. The ADR has the reasoning.
 | NetBird setup keys are plaintext in the local tofu state | [0040](adr/0040-netbird-policy-as-code.md) |
 | The NetBird provider has no registry signature, only lock file hashes | [0040](adr/0040-netbird-policy-as-code.md) |
 | A merge to `main` runs as root on the Debian hosts within a day | [0031](adr/0031-semaphore-on-a-single-board-computer.md) |
-| A merge to `main` is root on the NixOS VMs by the next night | [0035](adr/0035-nixos-for-netbird-and-edge.md) |
-| The NixOS VMs run a newer nixpkgs than `flake.lock` and CI tested | [0035](adr/0035-nixos-for-netbird-and-edge.md) |
-| NetBird management only has the module's own sandbox | [0035](adr/0035-nixos-for-netbird-and-edge.md) |
+| A merge to `main` is root on edge by the next night | [0049](adr/0049-nixos-for-edge.md) |
+| edge runs a newer nixpkgs than `flake.lock` and CI tested | [0049](adr/0049-nixos-for-edge.md) |
 | One password unlocks every secret | [0016](adr/0016-ansible-vault-for-secrets.md) |
 | Whoever gets into the secure storage has the vault and its password | [0016](adr/0016-ansible-vault-for-secrets.md) |
 | The PVE API token for OpenTofu has full control of the cluster | [0001](adr/0001-tofu-and-cloud-init-for-vms.md) |
