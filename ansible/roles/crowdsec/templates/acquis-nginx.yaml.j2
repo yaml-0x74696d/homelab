@@ -1,0 +1,7 @@
+# managed by ansible (roles/crowdsec)
+filenames:
+{% for f in crowdsec_nginx_logs %}
+  - {{ f }}
+{% endfor %}
+labels:
+  type: nginx

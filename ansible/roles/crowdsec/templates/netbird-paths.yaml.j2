@@ -1,0 +1,10 @@
+# managed by ansible (roles/crowdsec). netbird peers keep these wan paths open and retry them: no scenario counts them
+name: homelab/netbird-paths
+description: "whitelist the netbird grpc and relay paths"
+filter: "evt.Meta.log_type in ['http_access-log', 'http_error-log']"
+whitelist:
+  reason: "netbird peers"
+  expression:
+{% for p in crowdsec_whitelist_paths %}
+    - evt.Meta.http_path startsWith '{{ p }}'
+{% endfor %}

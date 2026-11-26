@@ -1,0 +1,112 @@
+---
+# check: the packagecloud key and whether the packages are signed (gpgcheck below), the repo file isn't fetched from here
+- name: Import the repo key
+  ansible.builtin.rpm_key:
+    key: "{{ crowdsec_repo_key_url }}"
+    state: present
+
+- name: CrowdSec repo
+  ansible.builtin.yum_repository:
+    name: crowdsec
+    description: crowdsec
+    baseurl: "{{ crowdsec_repo_baseurl }}"
+    gpgkey: "{{ crowdsec_repo_key_url }}"
+    gpgcheck: true
+    repo_gpgcheck: true
+    sslverify: true
+    enabled: true
+
+- name: Install crowdsec and the bouncer
+  ansible.builtin.dnf:
+    name: "{{ crowdsec_packages }}"
+    state: present
+
+- name: Install the collections
+  ansible.builtin.command: "cscli collections install {{ crowdsec_collections | join(' ') }}"
+  register: crowdsec_collections_out
+  changed_when: crowdsec_collections_out.stdout is search('Enabled') and crowdsec_collections_out.stdout is not search('already')
+  notify: Restart crowdsec
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Read nginx's logs
+  ansible.builtin.template:
+    src: acquis-nginx.yaml.j2
+    dest: /etc/crowdsec/acquis.d/nginx.yaml
+    mode: "0644"
+  notify: Restart crowdsec
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Whitelist the netbird paths
+  ansible.builtin.template:
+    src: netbird-paths.yaml.j2
+    dest: /etc/crowdsec/parsers/s02-enrich/netbird-paths.yaml
+    mode: "0644"
+  notify: Restart crowdsec
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Bans
+  ansible.builtin.template:
+    src: profiles.yaml.j2
+    dest: /etc/crowdsec/profiles.yaml
+    mode: "0644"
+  notify: Restart crowdsec
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Prometheus endpoint
+  ansible.builtin.template:
+    src: config.yaml.local.j2
+    dest: /etc/crowdsec/config.yaml.local
+    mode: "0644"
+  notify: Restart crowdsec
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# force: false, the file is made once. ending the simulation by hand sticks
+- name: Simulate the local scenarios
+  ansible.builtin.template:
+    src: simulation.yaml.j2
+    dest: /etc/crowdsec/simulation.yaml
+    mode: "0644"
+    force: false
+  notify: Restart crowdsec
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Bouncer hooks
+  ansible.builtin.template:
+    src: bouncer.yaml.local.j2
+    dest: /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml.local
+    mode: "0600"
+  notify: Restart crowdsec bouncer
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# no console: nothing is shared with it and nothing enrolled. the community blocklist (capi) needs no account
+- name: Console off
+  ansible.builtin.command: cscli console disable --all
+  changed_when: false
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# the allowlist: check: `cscli allowlists` needs crowdsec 1.6.8 or newer, the add of a value that is there is assumed to be a no-op
+- name: List the allowlists
+  ansible.builtin.command: cscli allowlists list -o json
+  register: crowdsec_allowlists
+  changed_when: false
+  check_mode: false
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Create the allowlist
+  ansible.builtin.command: "cscli allowlists create {{ crowdsec_allowlist_name }} -d 'lan, vpn peers, router'"
+  when: crowdsec_allowlists is succeeded and crowdsec_allowlist_name not in crowdsec_allowlists.stdout
+  changed_when: true
+
+- name: Fill the allowlist
+  ansible.builtin.command: "cscli allowlists add {{ crowdsec_allowlist_name }} {{ crowdsec_allowlist | join(' ') }}"
+  register: crowdsec_allowlist_out
+  changed_when: crowdsec_allowlist_out.stdout is search('added')
+  when: crowdsec_allowlists is succeeded
+
+- name: Start crowdsec and the bouncer
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop: [crowdsec, crowdsec-firewall-bouncer]
+  ignore_errors: "{{ ansible_check_mode }}"

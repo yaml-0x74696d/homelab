@@ -1,0 +1,154 @@
+---
+- name: Install the packages
+  ansible.builtin.dnf:
+    name:
+      - certbot                         # epel
+      - python3-certbot-dns-cloudflare  # epel
+      - policycoreutils-python-utils    # semanage
+      - python3-policycoreutils         # community.general.seport
+      - grubby
+    state: present
+
+# the newest stream appstream has. a host that already runs another stream needs dnf module reset nginx first
+- name: Install nginx from the appstream stream
+  ansible.builtin.dnf:
+    name: "@nginx:{{ netbird_server_nginx_stream }}/common"
+    state: present
+
+# the backend ports are not http ports by default (8081 is another type). a labelled port is all httpd_t needs,
+# no httpd_can_network_connect
+- name: Label the backend ports http_port_t
+  community.general.seport:
+    ports: ["{{ netbird_server_backend_port }}", "{{ netbird_server_dashboard_port }}"]
+    proto: tcp
+    setype: http_port_t
+    state: present
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# certs. dns-01, so it works before the name points here and without port 80
+- name: Cloudflare credentials
+  ansible.builtin.template:
+    src: cloudflare.ini.j2
+    dest: "{{ netbird_server_cf_ini }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  ignore_errors: "{{ ansible_check_mode }}"   # --check doesn't install certbot, no /etc/letsencrypt
+
+- name: Issue the certificate
+  ansible.builtin.command:
+    argv:
+      - certbot
+      - certonly
+      - --non-interactive
+      - --agree-tos
+      - --email
+      - "{{ netbird_server_acme_email }}"
+      - --dns-cloudflare
+      - --dns-cloudflare-credentials
+      - "{{ netbird_server_cf_ini }}"
+      - --dns-cloudflare-propagation-seconds
+      - "{{ netbird_server_acme_propagation }}"
+      - --domain
+      - "{{ netbird_server_fqdn }}"
+    creates: "/etc/letsencrypt/live/{{ netbird_server_fqdn }}/fullchain.pem"
+
+- name: Reload nginx after a renewal
+  ansible.builtin.copy:
+    src: reload-nginx.sh
+    dest: /etc/letsencrypt/renewal-hooks/deploy/reload-nginx
+    owner: root
+    group: root
+    mode: "0755"
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Enable the renewal timer
+  ansible.builtin.systemd:
+    name: certbot-renew.timer
+    state: started
+    enabled: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: nginx config
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/nginx.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/nginx -t -c %s
+  notify: Reload nginx
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Enable and start nginx
+  ansible.builtin.systemd:
+    name: nginx
+    state: started
+    enabled: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# fail2ban is installed by vm_base (sshd jail there). the probe jail bans wan ips that keep hitting the 444 paths
+- name: fail2ban defaults
+  ansible.builtin.template:
+    src: fail2ban-defaults.local.j2
+    dest: /etc/fail2ban/jail.d/20-homelab-defaults.local
+    mode: "0644"
+  notify: Restart fail2ban
+
+- name: fail2ban filter for the lan-only paths
+  ansible.builtin.copy:
+    src: nginx-lan-only.conf
+    dest: /etc/fail2ban/filter.d/nginx-lan-only.conf
+    mode: "0644"
+  notify: Restart fail2ban
+
+- name: fail2ban jail for the lan-only paths
+  ansible.builtin.template:
+    src: fail2ban-nginx-lan-only.local.j2
+    dest: /etc/fail2ban/jail.d/30-nginx-lan-only.local
+    mode: "0644"
+  notify: Restart fail2ban
+
+# boot args, they apply at the next boot (the reboot timer takes care of one, or the first reboot after this)
+- name: Read the boot entries
+  ansible.builtin.command: grubby --info=ALL
+  register: netbird_server_grubby
+  changed_when: false
+  check_mode: false
+
+- name: Add the kernel args
+  ansible.builtin.command: "grubby --update-kernel=ALL --args={{ item }}"
+  loop: "{{ netbird_server_kernel_args }}"
+  when: netbird_server_grubby.stdout is not search('args=".*[ \"]' ~ (item | regex_escape) ~ '([ \"]|$)')
+  changed_when: true
+
+# nightly reboot inside the window, needs-restarting comes with dnf-utils (vm_base)
+- name: Reboot settings
+  ansible.builtin.template:
+    src: netbird-reboot.default.j2
+    dest: /etc/default/netbird-reboot
+    mode: "0644"
+
+- name: Reboot script
+  ansible.builtin.copy:
+    src: netbird-reboot.sh
+    dest: /usr/local/sbin/netbird-reboot
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Reboot units
+  ansible.builtin.template:
+    src: "netbird-reboot.{{ item }}.j2"
+    dest: "/etc/systemd/system/netbird-reboot.{{ item }}"
+    mode: "0644"
+  loop: [service, timer]
+  notify: Reload systemd
+
+- name: Enable the reboot timer
+  ansible.builtin.systemd:
+    name: netbird-reboot.timer
+    state: started
+    enabled: true
+    daemon_reload: true

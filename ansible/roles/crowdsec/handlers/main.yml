@@ -1,0 +1,7 @@
+---
+- name: Restart crowdsec
+  ansible.builtin.systemd: { name: crowdsec, state: restarted }
+  ignore_errors: "{{ ansible_check_mode }}"
+- name: Restart crowdsec bouncer
+  ansible.builtin.systemd: { name: crowdsec-firewall-bouncer, state: restarted }
+  ignore_errors: "{{ ansible_check_mode }}"
