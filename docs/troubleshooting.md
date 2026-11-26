@@ -126,7 +126,30 @@ Commands run on the client, `ansible/` for the role changes.
 - Cause: the browser's ffmpeg lacks H.264
 - Fix: on the client, not the server (install a full ffmpeg, or use another browser)
 
-## NixOS VMs (netbird, edge)
+## NetBird VM, Rocky Linux
+
+**A peer or address is banned and shouldn't be**
+- Cause: CrowdSec (blocklist or a local ban) or the fail2ban jail `nginx-lan-only`
+- Fix: `ssh netbird 'sudo cscli decisions list'`, then `sudo cscli decisions delete --ip <address>`. A blocklist ban returns with the next pull, so allow the address for good: `sudo cscli allowlists add homelab <address>`
+- fail2ban: `sudo fail2ban-client status nginx-lan-only`, then `sudo fail2ban-client set nginx-lan-only unbanip <address>`
+- More in [roles/crowdsec](../ansible/roles/crowdsec/README.md#unban)
+
+**Gatus says `crowdsec up` or `crowdsec parsing` is failing**
+- Cause: the engine stopped, the metrics port is closed, or nginx logs stopped reaching it, so parsed lines no longer rise
+- Fix: `sudo systemctl status crowdsec crowdsec-firewall-bouncer`, `sudo cscli metrics`, `sudo cscli machines list`. Restart the engine, then the bouncer
+- While the engine is down the bans stay as loaded and no new list arrives, nothing is blocked extra and nothing is cut off (fails open)
+
+**Peers don't connect or the relay is used for everything**
+- Check: the router still forwards 443/tcp and 3478/udp to `.250`, `ssh netbird 'apps ps'` shows `netbird` and `netbird-dashboard` up
+- Check: `ssh netbird 'sudo ss -ulnp | grep 3478'` (STUN) and `curl -sk -o /dev/null -w '%{http_code}\n' https://nb.<domain>/api/accounts` from the LAN gives 401
+- The relay runs inside the server container and goes over 443 (`/relay`), there is no relay port range anymore
+- Logs: `ssh netbird 'apps logs netbird --tail 50'`
+
+**SELinux blocks something after a change**
+- Check: `sudo ausearch -m AVC -ts recent`
+- A new backend port needs `http_port_t`: `semanage port -l | grep http_port_t`, the role sets it (`community.general.seport`)
+
+## NixOS VM, edge
 
 Commands run in `nixos/` on the controller, `ssh` for the VM.
 

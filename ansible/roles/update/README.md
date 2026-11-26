@@ -9,7 +9,7 @@
 
 - `playbooks/update.yml`: lxc_containers, then pod_vms and podman_hosts, then proxmox
 - Only the hosts `roles/reach` found up in the first play (`<group>:&reachable`)
-- Not the NixOS VMs, netbird and edge (`system.autoUpgrade` + `nixos/update.sh <host>`)
+- Not edge (`system.autoUpgrade` + `nixos/update.sh edge`) and not the NetBird VM (`dnf-automatic`, security only, and a reboot timer)
 
 ## How it works
 
