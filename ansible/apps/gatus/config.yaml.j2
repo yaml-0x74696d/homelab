@@ -193,6 +193,33 @@ endpoints:
 {% endif %}
 {% endif %}
 {% endfor %}
+{# the egress proxy (roles/squid): a fetch through it, so gatus has to stay off the proxy itself. then the deny counter per client,
+   prometheus labels the node instance="<ip>:<port>". the alert names the client, never a domain. an empty result = the counter is gone #}
+  - name: squid
+    group: squid
+    url: "http://{{ squid_sets.probe[0] }}/debian/"
+    interval: {{ gatus_squid_interval }}
+    client:
+      proxy-url: "http://{{ squid_ip }}:{{ squid_port }}"
+    conditions: ["[STATUS] == 200"]
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+{% endif %}
+{% for c in squid_clients | sort %}
+  - name: "squid denied {{ c }}"
+    group: squid
+    url: "http://{{ prom }}/api/v1/query?query={{ ('increase(' ~ squid_denied_metric ~ '{client="' ~ c ~ '",instance="' ~ squid_ip ~ ':' ~ node_exporter_port ~ '"}[1h])') | urlencode }}"
+    interval: {{ gatus_squid_interval }}
+    conditions:
+      - "[STATUS] == 200"
+      - "len([BODY].data.result) > 0"
+      - "[BODY].data.result[0].value[1] == 0"
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+{% endif %}
+{% endfor %}
 
 {# pushed from outside: no push within the heartbeat = failed. one miss alerts (the default needs a run of them), one push resolves.
    gatus won't start with an empty token, so no token = no block #}

@@ -98,6 +98,9 @@ gatus_zpool_max_pct: 80           # percent, per node. zfs slows down when it fi
 gatus_zpool_stale_max: "{{ 3 * zpool_interval_min * 60 }}"   # seconds, three missed runs
 gatus_zpool_interval: "{{ zpool_interval_min }}m"
 
+# egress proxy: a fetch through it, and the deny counter per client (group_vars/all/squid.yml)
+gatus_squid_interval: 5m
+
 # semaphore on ctl-1 (apps/semaphore, roles/ctl_base): a git clone, playbooks/repo-pull.yml updates it
 semaphore_repo_dir: "/home/{{ admin_user }}/homelab"
 semaphore_repo_url: https://github.com/yaml-0x74696d/homelab.git
