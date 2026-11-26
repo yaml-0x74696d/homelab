@@ -62,6 +62,15 @@ vault_nixos_netbird_datastore_key: "CHANGE_ME"
 vault_nixos_netbird_idp_password: "CHANGE_ME"   # unused while IdpManagerConfig is off, the file has to exist
 vault_nixos_netbird_turn_secret: "CHANGE_ME"
 vault_nixos_netbird_turn_password: "CHANGE_ME"   # coturn's long-term credential
+# netbird server on the rocky vm (apps/netbird). the datastore key must be the value the live vm has today:
+# it encrypts fields in store.db, a different key makes the copied store unreadable
+vault_netbird_datastore_key: "CHANGE_ME"
+# shared secret of the built-in relay, openssl rand -hex 32. peers get credentials from it, a change reconnects them
+vault_netbird_relay_secret: "CHANGE_ME"
+# secret of the authentik provider the embedded idp logs in with (the client id is netbird_oidc_client_id in private.yml)
+vault_netbird_oidc_client_secret: "CHANGE_ME"
+# aes key for the embedded idp's session cookies, 16/24/32 bytes: openssl rand -hex 16
+vault_netbird_session_cookie_key: "CHANGE_ME"
 
 # semaphore on ctl-1 (apps/semaphore). key: head -c32 /dev/urandom | base64, losing it locks the key store
 semaphore_admin_pass: "CHANGE_ME"

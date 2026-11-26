@@ -3,7 +3,7 @@
 # order: tofu apply (log lxc) → deploy-pve-firewall.yml → this.
 
 - name: Base tools on the guests
-  hosts: pod_vms:podman_hosts:lxc_containers
+  hosts: pod_vms:podman_hosts:netbird_server:lxc_containers
   roles:
     - cronie
     - journald
@@ -16,7 +16,7 @@
     - rsyslog
 
 - name: Time sync on the vms and ctl-1
-  hosts: pod_vms:podman_hosts
+  hosts: pod_vms:podman_hosts:netbird_server
   roles:
     - chrony
 
