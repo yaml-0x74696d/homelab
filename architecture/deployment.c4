@@ -107,6 +107,11 @@ deployment {
         instanceOf observability.loki
         instanceOf observability.node-exporter
       }
+      squid = lxc "squid" {
+        instanceOf egress.squid
+        instanceOf observability.node-exporter
+        instanceOf observability.rsyslog
+      }
       pbs = host "PBS" {
         instanceOf storage.pbs
         instanceOf storage.pbs-copy
