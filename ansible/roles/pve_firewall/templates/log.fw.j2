@@ -7,7 +7,7 @@ policy_out: {{ 'DROP' if pve_firewall_log_locked else 'ACCEPT' }}
 
 [RULES]
 
-{% for ip in pve_firewall_log_sources %}
+{% for ip in pve_firewall_log_sources | unique %}
 IN ACCEPT -source {{ ip }} -p tcp -dport {{ pve_firewall_log_port }} -log nolog
 {% endfor %}
 IN ACCEPT -source {{ pve_firewall_prometheus_ip }} -p tcp -dport {{ node_exporter_port }} -log nolog
