@@ -5,7 +5,7 @@ Status: Accepted
 ## Context
 
 - The app databases (Postgres, SQLite, Redis) live on the VM disks
-- NetBird's management database (SQLite) lives on its VM disk once NixOS is installed
+- NetBird's management database (SQLite) lives on its VM disk on the Rocky Linux 9 VM
 - Some attribute changes make the provider replace a VM instead of updating it
 
 - Alternatives:

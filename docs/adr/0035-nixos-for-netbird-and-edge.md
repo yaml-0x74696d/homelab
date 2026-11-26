@@ -1,6 +1,6 @@
 # 35. NixOS for the NetBird VM and edge
 
-Status: Accepted
+Status: Superseded by [0049](0049-nixos-for-edge.md)
 
 ## Context
 
