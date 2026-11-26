@@ -26,7 +26,7 @@ The network is split into four zones.
 | LAN | `192.168.178.0/24`, bridge `vmbr0` on every node | All nodes and guests, router as gateway (`.1`) |
 | IoT | `192.168.50.0/24`, pve-1's onboard WiFi card, moved into the IoT gateway LXC | ESP32 sensors with static IPs and the gateway (`.10`), which runs the WiFi (hostapd) and DHCP (dnsmasq). Static .2 to .49, DHCP .50 to .200. No Proxmox bridge, no node in the zone |
 | DMZ | Inside the LAN, fenced by the PVE firewall | The NetBird VM (`.250`) with its own guest rules |
-| WAN | Internet | The router forwards only to `.250`: 443/tcp, 3478/udp, 49160–49200/udp |
+| WAN | Internet | The router forwards only to `.250`: 443/tcp, 3478/udp |
 
 - Only the IoT gateway LXC is in the IoT zone, no VM and no node ([ADR 0029](adr/0029-wifi-card-in-the-gateway.md))
 - Egress: the squid LXC is the way out to the internet for the IoT gateway and the log LXC, per client name list, locked by their guest firewalls. The nodes and the other guests go out directly ([ADR 0048](adr/0048-squid-egress-proxy.md))
