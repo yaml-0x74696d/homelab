@@ -15,7 +15,7 @@ What updates itself, what waits for a run, and how the pinned parts move. Times 
 
 ## Debian and Rocky hosts: `update.yml`
 
-All apt hosts and pod-3 (dnf) in one run: the LXCs, then the pod VMs and ctl-1, then the PVE nodes, one host at a time. Semaphore runs it on its schedule, by hand:
+All apt hosts, pod-3 and the NetBird VM (dnf) in one run: the LXCs, then the pod VMs, ctl-1 and the NetBird VM, then the PVE nodes, one host at a time. Semaphore runs it on its schedule, by hand:
 
 ```bash
 ansible-playbook playbooks/update.yml
