@@ -1,0 +1,5 @@
+# managed by ansible (roles/netbird_server). defaults for every jail, repeat offenders get longer bans
+[DEFAULT]
+maxretry = {{ netbird_server_f2b_maxretry }}
+bantime = {{ netbird_server_f2b_bantime }}
+bantime.increment = true

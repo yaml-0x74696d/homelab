@@ -1,0 +1,7 @@
+# managed by ansible (roles/netbird_server)
+[Unit]
+Description=reboot when an update needs it, inside the window
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/netbird-reboot

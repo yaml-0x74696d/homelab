@@ -1,0 +1,9 @@
+# managed by ansible (roles/netbird_server). ban wan ips that keep poking the lan-only paths
+[nginx-lan-only]
+enabled = true
+filter = nginx-lan-only
+logpath = /var/log/nginx/access.log
+backend = auto
+port = https
+maxretry = {{ netbird_server_probe_maxretry }}
+findtime = {{ netbird_server_probe_findtime }}

@@ -1,0 +1,5 @@
+# managed by ansible (roles/crowdsec). merged over the package's config, the api key stays where the package put it
+nftables_hooks:
+{% for h in crowdsec_bouncer_hooks %}
+  - {{ h }}
+{% endfor %}

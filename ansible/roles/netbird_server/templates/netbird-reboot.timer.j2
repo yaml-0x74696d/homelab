@@ -1,0 +1,11 @@
+# managed by ansible (roles/netbird_server). a missed night is not caught up at boot
+[Unit]
+Description=nightly reboot check
+
+[Timer]
+OnCalendar=*-*-* {{ netbird_server_reboot_window.lower }}:00
+RandomizedDelaySec={{ netbird_server_reboot_delay }}
+Persistent=false
+
+[Install]
+WantedBy=timers.target
