@@ -34,6 +34,7 @@ locals {
     "storage" = { vmid = local.net.vmids.storage, node = local.net.guest_nodes["storage"], cores = 2, memory = 1024, swap = 512, disk = 24, ip = local.net.storage_ip, mac = local.macs.storage.lan }
     "log"     = { vmid = local.net.vmids.log, node = local.net.guest_nodes["log"], cores = 1, memory = 512, swap = 256, disk = 32, ip = local.net.log_ip, mac = local.macs.log.lan }
     "iot"     = { vmid = local.net.vmids.iot, node = local.net.guest_nodes["iot"], cores = 1, memory = 512, swap = 256, disk = 8, ip = local.net.iot_lan_ip, mac = local.macs.iot.lan }
+    "squid"   = { vmid = local.net.vmids.squid, node = local.net.guest_nodes["squid"], cores = 1, memory = 256, swap = 256, disk = 8, ip = local.net.squid_ip, mac = local.macs.squid.lan }
   }
 
   vm_nodes = toset([for v in local.vms : v.node])

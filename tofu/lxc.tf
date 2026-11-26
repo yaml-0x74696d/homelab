@@ -196,3 +196,66 @@ resource "proxmox_virtual_environment_container" "iot" {
     ignore_changes = [operating_system[0].template_file_id, initialization[0].user_account]
   }
 }
+
+# egress proxy (ADR 0048), the guests' only way out once locked
+resource "proxmox_virtual_environment_container" "squid" {
+  node_name     = local.lxcs.squid.node
+  vm_id         = local.lxcs.squid.vmid
+  unprivileged  = true
+  start_on_boot = true
+
+  cpu {
+    cores = local.lxcs.squid.cores
+  }
+
+  memory {
+    dedicated = local.lxcs.squid.memory
+    swap      = local.lxcs.squid.swap
+  }
+
+  # systemd 257 (debian 13) needs it for its sandboxing
+  features {
+    nesting = true
+  }
+
+  operating_system {
+    type             = "debian"
+    template_file_id = var.lxc_template
+  }
+
+  disk {
+    datastore_id = var.vm_datastore
+    size         = local.lxcs.squid.disk
+  }
+
+  # firewall bit on: roles/pve_firewall filters it (squid.fw)
+  network_interface {
+    name        = "eth0"
+    bridge      = local.net.lan_bridge
+    mac_address = local.lxcs.squid.mac
+    firewall    = true
+  }
+
+  initialization {
+    hostname = "squid"
+    ip_config {
+      ipv4 {
+        address = "${local.lxcs.squid.ip}/${local.lan_prefix}"
+        gateway = local.net.gateway_ip
+      }
+    }
+    dns {
+      servers = [local.net.gateway_ip]
+    }
+    user_account {
+      keys     = local.ssh_keys
+      password = var.vm_password
+    }
+  }
+
+  # template and first user only count at creation: a new template is for new cts, existing ones update
+  # through apt; the api never returns keys/password, so an imported ct would otherwise always be replaced
+  lifecycle {
+    ignore_changes = [operating_system[0].template_file_id, initialization[0].user_account]
+  }
+}
