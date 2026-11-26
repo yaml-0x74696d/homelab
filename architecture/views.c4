@@ -4,7 +4,7 @@ views {
     include household, admin, phone
     group "Homelab" {
       color slate
-      include edge, identity, remote, apps, media, automation, observability, storage
+      include edge, identity, remote, apps, media, automation, observability, storage, egress
     }
     include cloudflare, letsencrypt, mullvad, ntfy, router, github
     // one edge per idea, the rest is in landscape and the flows
@@ -49,7 +49,7 @@ views "Deployment" {
   }
   deployment view pve3 {
     title "pve-3: what runs where"
-    include home.pve3, home.pve3.*, home.pve3.pod3.*, home.pve3.haos.*, home.pve3.storage.*, home.pve3.log.*, home.pve3.pbs.*
+    include home.pve3, home.pve3.*, home.pve3.pod3.*, home.pve3.haos.*, home.pve3.storage.*, home.pve3.log.*, home.pve3.squid.*, home.pve3.pbs.*
   }
 }
 
@@ -94,6 +94,12 @@ views "Containers" {
     title "Observability: containers"
     include *, observability.**
     include -> observability.**
+    exclude * where tag is #ops
+  }
+  view egress of egress {
+    title "Egress: containers"
+    include *, egress.**
+    include -> egress.**
     exclude * where tag is #ops
   }
   view storage of storage {

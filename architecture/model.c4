@@ -53,6 +53,15 @@ model {
     }
   }
 
+  egress = system "Egress" {
+    technology "Squid"
+    description "The way out for guests whose egress the PVE firewall can enforce, one domain allowlist per client"
+    squid = container "Squid" {
+      technology "forward proxy, SNI splice"
+      description "No cache, no decryption, access log stays local for 7 days"
+    }
+  }
+
   identity = system "Identity" {
     technology "Authentik"
     description "Single sign-on for the apps and the VPN"
@@ -338,6 +347,12 @@ model {
   observability.gatus -[http]-> observability.prometheus "thin pool and zpool fill"
   ops.semaphore -[http]-> observability.gatus "heartbeat after a good run"
   observability.rsyslog -[relp]-> observability.log-server "forwards every log line"
+
+  // egress
+  automation -[http]-> egress.squid "iot gateway: apt, ntfy"
+  observability.log-server -[http]-> egress.squid "apt, ntfy"
+  observability.gatus -[http]-> egress.squid "probe fetch"
+  egress.squid -[https]-> ntfy "allowed names only"
 
   // operations
   ops.podman-updates -> ntfy "update alerts"
