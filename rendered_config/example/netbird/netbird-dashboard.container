@@ -1,0 +1,19 @@
+# image, pod, house rules: drop-ins from roles/podman_app
+[Unit]
+Description=netbird dashboard
+
+[Container]
+Environment=NETBIRD_MGMT_API_ENDPOINT=https://nb.example.org
+Environment=NETBIRD_MGMT_GRPC_API_ENDPOINT=https://nb.example.org
+Environment=AUTH_AUDIENCE=netbird-dashboard
+Environment=AUTH_CLIENT_ID=netbird-dashboard
+Environment=AUTH_CLIENT_SECRET=
+Environment=AUTH_AUTHORITY=https://nb.example.org/oauth2
+Environment=USE_AUTH0=false
+Environment="AUTH_SUPPORTED_SCOPES=openid profile email groups"
+Environment=AUTH_REDIRECT_URI=/nb-auth
+Environment=AUTH_SILENT_REDIRECT_URI=/nb-silent-auth
+Environment=NGINX_SSL_PORT=443
+Environment=LETSENCRYPT_DOMAIN=none
+HealthCmd=curl -fsS -o /dev/null http://127.0.0.1:80/
+HealthStartPeriod=30s

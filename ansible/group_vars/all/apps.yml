@@ -135,6 +135,32 @@ apps:
         read_only: true
         drop_caps: [ALL]
 
+  # the netbird server (management, signal, relay, stun, embedded idp in one container) + dashboard, on the rocky vm.
+  # hosts: because nothing reaches it through the app firewall: nginx on the vm talks to the loopback ports
+  # (netbird_server_port, netbird_dashboard_port), stun is opened by firewalld in vm-preparation.yml. deploy-netbird.yml
+  netbird:
+    hosts: [netbird]
+    uid: 2220
+    allow_from: []
+    secrets:
+      - name: netbird-config
+        template: config.yaml.j2
+    dirs:
+      - path: data   # store.db, events.db, idp.db
+        owner: 1000   # the ubi image runs as 1000:0
+        mode: "0770"
+    # tags by hand: a store only migrates forward, raise it after a look at the release notes. never below the version the store was last run with
+    containers:
+      - name: netbird
+        image: docker.io/netbirdio/netbird-server
+        tag: 0.83.2-ubi
+        auto_update: false
+        healthcheck: false   # ubi-minimal, nothing known to run a check with. gatus watches /api
+      - name: netbird-dashboard
+        image: docker.io/netbirdio/dashboard
+        tag: v2.99.0
+        auto_update: false
+
   # runs the playbooks on a schedule, from a git clone (roles/ctl_base)
   semaphore:
     host: ctl-1

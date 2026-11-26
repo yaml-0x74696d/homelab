@@ -1,0 +1,39 @@
+# managed by ansible (apps/netbird). the podman secret netbird-config, mounted at /etc/netbird/config.yaml
+# keys: combined/config.yaml.example of the netbird release in apps.yml
+server:
+  # the ubi image runs as 1000 and can't bind below 1024. the pod publishes it on 127.0.0.1 for nginx
+  listenAddress: ":{{ netbird_server_port }}"
+  exposedAddress: "https://{{ netbird_fqdn }}:443"
+  stunPorts:
+    - {{ netbird_stun_port }}
+  healthcheckAddress: ":9000"
+  logLevel: "info"
+  logFile: "console"
+
+  authSecret: "{{ vault_netbird_relay_secret }}"
+  dataDir: "/var/lib/netbird"
+  disableAnonymousMetrics: true
+
+  auth:
+    issuer: "https://{{ netbird_fqdn }}/oauth2"
+    signKeyRefreshEnabled: true
+    sessionCookieEncryptionKey: "{{ vault_netbird_session_cookie_key }}"
+    dashboardRedirectURIs:
+      - "https://{{ netbird_fqdn }}/nb-auth"
+      - "https://{{ netbird_fqdn }}/nb-silent-auth"
+    cliRedirectURIs:
+      - "http://localhost:53000/"
+{% if netbird_owner_email %}
+    owner:
+      email: "{{ netbird_owner_email }}"
+      password: "{{ vault_netbird_owner_hash }}"
+{% endif %}
+
+  # nginx on the vm is the only proxy. no trusted peers: nothing here gets to skip the policies
+  reverseProxy:
+    trustedHTTPProxies:
+      - "127.0.0.1/32"
+
+  store:
+    engine: "sqlite"
+    encryptionKey: "{{ vault_netbird_datastore_key }}"

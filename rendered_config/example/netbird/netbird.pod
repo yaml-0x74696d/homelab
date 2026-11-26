@@ -1,0 +1,6 @@
+# name: drop-in from roles/podman_app. one netns: the dashboard listens on 80, the server on netbird_server_port.
+# http only on loopback (nginx on the vm is the way in), stun to the world. pasta keeps the source ip
+[Pod]
+PublishPort=127.0.0.1:8081:8081
+PublishPort=127.0.0.1:8082:80
+PublishPort=3478:3478/udp
