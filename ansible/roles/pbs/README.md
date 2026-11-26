@@ -6,7 +6,7 @@
 
 ## Runs on
 
-- the `pbs_clients` group: pod_vms and the storage CT (`playbooks/deploy-pbs.yml`). The storage CT pushes the pool shares, see [ADR 0043](../../../docs/adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md)
+- the `pbs_clients` group: pod_vms, the NetBird VM and the storage CT (`playbooks/deploy-pbs.yml`, Gatus expects a heartbeat from each). The storage CT pushes the pool shares, see [ADR 0044](../../../docs/adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md)
 - Target: PBS as a host package on pve-3, datastore `homelab` on the pool disk (`pbs_datastore_path`)
 
 ## How it works
@@ -44,6 +44,7 @@
 | pod-1 | Authentik (Postgres), Gitea, Vaultwarden (SQLite) | nothing |
 | pod-2 | Grafana, Gatus, Actual Budget (SQLite) | Prometheus TSDB (bulky, old metrics aren't worth keeping) |
 | pod-3 | Nextcloud, Immich, Paperless (Postgres), Jellyfin, Linkding, Memos (SQLite) | Jellyfin cache and transcodes |
+| netbird (VM 250, Rocky) | the store: `store.db`, `events.db`, `idp.db` (SQLite) | – |
 | storage (CT 300) | none, pushes `nextcloud`, `documents`, `homelab` and `photos` from the pool disk as `pool` | `media`, and the bay shares |
 
 - The pod hosts don't back up the CIFS shares. The storage CT does that for the pool disk
