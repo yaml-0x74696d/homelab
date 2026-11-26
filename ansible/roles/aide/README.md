@@ -6,13 +6,13 @@
 
 ## Runs on
 
-- pod_vms, podman_hosts, proxmox, lxc_containers (`playbooks/aide.yml`)
+- pod_vms, podman_hosts, netbird_server, proxmox, lxc_containers (`playbooks/aide.yml`)
 - Only the hosts `roles/reach` found up in its first play. A host that's down fails the run
-- The NixOS VMs (netbird, edge) do the same as a Nix module: `nixos/base/aide.nix` + `nixos/aide-accept.sh <host>`
+- The NixOS VM (edge) does the same as a Nix module: `nixos/base/aide.nix` + `nixos/aide-accept.sh edge`
 
 ## How it works
 
-1. Installs `aide`, adds `98_homelab_excludes` to `aide_conf_d` (`/etc/aide/aide.conf.d`, before Debian's `99_aide_root` catch-all, the first matching rule wins) and runs `--config-check`. EL's `/etc/aide.conf` has no conf.d: the role sets `database_in`/`database_out` to the plain `aide_db_path` / `aide_db_new_path` (no gzip), and an `@@x_include` of `/etc/aide.conf.d` goes ahead of EL's own rules. The rule groups Debian defines (`OwnerMode`, `Checksums`, `VarDir`, `VarFile`) are defined in the excludes file on EL
+1. Installs `aide`, adds `98_homelab_excludes` to `aide_conf_d` (`/etc/aide/aide.conf.d`, before Debian's `99_aide_root` catch-all, the first matching rule wins) and runs `--config-check`. EL's `/etc/aide.conf` has no conf.d: the role sets `database_in`/`database_out` to the plain `aide_db_path` / `aide_db_new_path` (no gzip), and an `@@x_include` of `/etc/aide.conf.d` goes ahead of EL's own rules. EL 9 has aide 0.16, which has no `@@x_include` and no directory include (both came with 0.17): there the line is an `@@include` of the one file `98_homelab_excludes` (`aide_include_line`). The rule groups Debian defines (`OwnerMode`, `Checksums`, `VarDir`, `VarFile`) are defined in the excludes file on EL
 2. Checks the local database against the recorded hash (`tasks/verify.yml`) before anything else
 3. Installs `/usr/local/sbin/aide-check` with `aide-check.service` and `.timer`
 4. Debian: masks `dailyaidecheck.timer`. Ours runs at midday and pushes to ntfy instead of sending a mail at night
@@ -67,6 +67,7 @@
 ## Excluded paths
 
 - All hosts: `/run` (tmpfs), ansible's temp dirs and payloads, `.cache` in the admin's and root's home, `aide.db.new`, `/var/log` (every line is on the log LXC already, see [ADR 0043](../../../docs/adr/0043-central-logging-and-loki.md)), `/var/lib/rsyslog`, apt's caches and lists, PackageKit's db, node-exporter's textfiles
+- netbird_server: like pod_vms, plus `/var/lib/crowdsec`, `/etc/crowdsec/hub`, the certbot `live`/`archive`/`renewal` dirs, fail2ban's db and nginx's temp dir
 - pod_vms: root and rootless podman storage, `/dev/shm`, the svc users' ansible payloads, `podman_apps_root` (`/srv/apps`, app data), the CIFS mount root, the PBS staging folder, cloud-init state (`/var/lib/cloud`, `/var/tmp/cloud-init`), `/dev/disk/by-uuid` (the cloud-init ISO gets a dated UUID)
 - podman_hosts: root and rootless podman storage, `/dev/shm`, the svc users' ansible payloads, `podman_apps_root`, and on ctl-1 the Semaphore checkout (`semaphore_repo_dir`, kept current by `playbooks/repo-pull.yml`) and its `private_dir` copy (`semaphore_private_dir`, synced by `roles/ctl_base`), Syncthing's index db
 - proxmox: `/etc/pve` (pmxcfs), `/var/lib/pve-cluster`, rrdcached, `/var/lib/vz`, state pve rebuilds itself (`/var/lib/lxc`, `/var/cache/lxc`, lxcfs, corosync, `/var/lib/proxmox-backup`, `/var/lib/pve-firewall`, replication state, smartmontools, `/etc/zfs/zpool.cache`, `/etc/issue`, `76pveproxy` from `datacenter.cfg`), all of `/dev`, and on pve-3 the pool disk (it holds datastore 1), the bay mirror and datastore 2
@@ -86,6 +87,7 @@
 | `aide_checksum_dir` | see `defaults/main.yml` | Controller dir with the accepted db hashes, one \<host>.sha256 each. Default `$AIDE_CHECKSUM_DIR`, else `ansible/aide`. Semaphore sets the env var to its rw volume on ctl-1, the reference copy. On ctl-0 `ansible/aide` is a gitignored symlink into the offsite-synced private folder, pulled from ctl-1 (roles/ctl_base) |
 | `aide_db_path` | `/var/lib/aide/aide.db` | The baseline |
 | `aide_db_new_path` | `/var/lib/aide/aide.db.new` | What --update writes, moved over the baseline on accept |
+| `aide_include_line` | see `defaults/main.yml` | el: the line that pulls in the excludes, @@x_include of the dir from aide 0.17, @@include of the file on 0.16 (el 9) |
 | `aide_conf` | `{{ (_aide_os \| default({})).aide_conf \| default('') }}` | aide.conf (vars/\<os_family>.yml) |
 | `aide_conf_d` | `{{ (_aide_os \| default({})).aide_conf_d \| default('') }}` | Dir with our excludes file, included by aide.conf (vars/\<os_family>.yml) |
 | `aide_check_unit_deps` | see `defaults/main.yml` | Unit the check service requires and follows, empty = none (vars/\<os_family>.yml) |

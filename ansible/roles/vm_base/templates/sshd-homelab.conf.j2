@@ -5,3 +5,6 @@ PasswordAuthentication no
 MaxAuthTries {{ ssh_max_auth_tries }}
 ClientAliveInterval {{ ssh_client_alive_interval }}
 ClientAliveCountMax {{ ssh_client_alive_count_max }}
+{% for line in vm_base_sshd_extra %}
+{{ line }}
+{% endfor %}

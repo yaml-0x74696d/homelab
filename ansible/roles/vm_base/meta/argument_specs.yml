@@ -17,6 +17,13 @@ argument_specs:
       vm_base_sysctl:
         type: dict
         description: Sysctl keys and values applied on every host
+      vm_base_sysctl_extra:
+        type: dict
+        description: More sysctl keys for one group, merged over vm_base_sysctl
+      vm_base_sshd_extra:
+        type: list
+        elements: str
+        description: More lines for the sshd drop-in (Ciphers, KexAlgorithms, MACs), checked with sshd -t
       vm_base_services:
         type: list
         elements: str

@@ -59,7 +59,7 @@
     state: present
     sysctl_file: "{{ vm_base_sysctl_file }}"
     reload: true
-  loop: "{{ vm_base_sysctl | dict2items }}"
+  loop: "{{ (vm_base_sysctl | combine(vm_base_sysctl_extra)) | dict2items }}"
 
 # the old copies, so a manual `sysctl --system` can't put them back
 - name: Drop the keys from /etc/sysctl.conf

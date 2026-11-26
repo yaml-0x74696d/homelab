@@ -29,14 +29,19 @@ vm_base_cockpit_protocol_header: X-Forwarded-Proto
 # first match wins, so 00- beats the distro's own drop-ins and sshd_config
 vm_base_sshd_dropin: /etc/ssh/sshd_config.d/00-homelab.conf
 
-# el only: crb + epel. registration is off, pod-3 is rocky. on = a rhel guest with rhsm_org_id and rhsm_activation_key in the vault
+# more sshd lines and sysctls for one group, set in group_vars/<group>.yml (netbird_server). sshd lines are validated with sshd -t
+vm_base_sshd_extra: []
+vm_base_sysctl_extra: {}
+
+# el only: crb + epel. registration is off, pod-3 and the netbird vm are rocky. on = a rhel guest with rhsm_org_id and rhsm_activation_key in the vault
 vm_base_rhel_registration: false
 vm_base_rhsm_org_id: "{{ rhsm_org_id | default('') }}"                    # vault
 vm_base_rhsm_activation_key: "{{ rhsm_activation_key | default('') }}"    # vault
 vm_base_insights_marker: /etc/insights-client/.registered   # set once rhc connect has registered insights
-vm_base_crb_repo: "codeready-builder-for-rhel-10-{{ ansible_facts['architecture'] }}-rpms"
-vm_base_epel_release_url: https://dl.fedoraproject.org/pub/epel/epel-release-latest-10.noarch.rpm
-vm_base_epel_key_url: https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-10
+vm_base_crb_repo: "codeready-builder-for-rhel-{{ ansible_facts['distribution_major_version'] }}-{{ ansible_facts['architecture'] }}-rpms"
+# el 9 and 10, by the major version of the host
+vm_base_epel_release_url: "https://dl.fedoraproject.org/pub/epel/epel-release-latest-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
+vm_base_epel_key_url: "https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-{{ ansible_facts['distribution_major_version'] }}"
 
 # el only: dnf-automatic
 vm_base_dnf_upgrade_type: security

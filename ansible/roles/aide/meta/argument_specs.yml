@@ -34,6 +34,9 @@ argument_specs:
       aide_db_new_path:
         type: path
         description: What --update writes, moved over the baseline on accept
+      aide_include_line:
+        type: str
+        description: "el: the line that pulls in the excludes, @@x_include of the dir from aide 0.17, @@include of the file on 0.16 (el 9)"
       aide_conf:
         type: path
         description: aide.conf (vars/<os_family>.yml)

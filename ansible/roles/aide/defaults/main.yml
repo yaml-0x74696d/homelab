@@ -21,6 +21,12 @@ aide_extra_groups: "{{ (_aide_os | default({})).aide_extra_groups | default([]) 
 aide_os_excludes: "{{ (_aide_os | default({})).aide_os_excludes | default([]) }}"
 aide_os_var_files: "{{ (_aide_os | default({})).aide_os_var_files | default([]) }}"
 
+# el: aide 0.17 and newer (el 10) read a whole dir, 0.16 (el 9) only one file
+aide_include_line: >-
+  {{ ('@@x_include ' ~ aide_conf_d ~ ' ^[a-zA-Z0-9_-]+$')
+     if ansible_facts['distribution_major_version'] | int >= 10
+     else ('@@include ' ~ aide_conf_d ~ '/98_homelab_excludes') }}
+
 # accepted db hashes, one <host>.sha256 each. semaphore sets AIDE_CHECKSUM_DIR (its rw volume),
 # on ctl-0 ansible/aide is a symlink into ~/homelab-sync, which syncthing keeps the same as that volume
 aide_checksum_dir: "{{ lookup('ansible.builtin.env', 'AIDE_CHECKSUM_DIR', default=playbook_dir ~ '/../aide') }}"
@@ -70,6 +76,22 @@ aide_var_dirs:
 
 # churn on top of debian's rules, picked by inventory group
 aide_excludes_by_group:
+  netbird_server:
+    - /var/lib/containers
+    - /dev/shm
+    - "/home/{{ podman_svc_prefix }}[^/]+/\\.local/share/containers"
+    - "/home/{{ podman_svc_prefix }}[^/]+/\\.ansible"
+    - "{{ podman_apps_root }}"   # the netbird store, pbs backs it up
+    - "{{ pbs_staging_dir }}"
+    - /var/lib/cloud
+    - /var/tmp/cloud-init
+    - /dev/disk/by-uuid
+    - /var/lib/crowdsec         # decisions db, hub state
+    - /etc/crowdsec/hub         # hub files, updated by cscli
+    - /etc/letsencrypt/(live|archive|renewal)   # renewed every 60 days
+    - /var/lib/letsencrypt
+    - /var/lib/fail2ban
+    - /var/lib/nginx
   pod_vms:
     - /var/lib/containers       # root podman storage
     - /dev/shm                  # podman lock files, tmpfs
