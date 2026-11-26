@@ -44,6 +44,10 @@ searxng_port: 8080                    # apps/searxng, what searxng listens on in
 
 mqtt_user: iot                    # shared by sensors, ha and the exporter; password: mqtt_password (vault)
 
+# the netbird server (apps/netbird, roles/netbird_server, roles/crowdsec)
+netbird_fqdn: "nb.{{ domain }}"
+netbird_owner_email: ""   # a local break-glass admin in the embedded idp (config.yaml owner:), empty = none. needs vault_netbird_owner_hash
+
 # lan callers of the iot gateway, one list for both firewall layers (ufw in deploy-iot.yml, iot.fw)
 # and the node-exporter rules (lxc_base, log.fw)
 prometheus_ip: "{{ hostvars[apps['prometheus'].host].ansible_host }}"

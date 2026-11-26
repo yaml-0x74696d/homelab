@@ -1,0 +1,7 @@
+# image, pod, house rules: drop-ins from roles/podman_app
+[Unit]
+Description=netbird server (management, signal, relay, stun, idp)
+
+[Container]
+Volume=/srv/apps/netbird/data:/var/lib/netbird:Z
+Secret=netbird-config,type=mount,target=/etc/netbird/config.yaml,uid=1000,gid=0,mode=0400
