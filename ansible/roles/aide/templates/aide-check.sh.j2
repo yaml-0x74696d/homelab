@@ -4,13 +4,16 @@ set -uo pipefail
 
 URL="{{ ntfy_url | default('') }}"
 TOKEN="{{ ntfy_token | default('') }}"
+PROXY="{{ squid_proxy_url | default('') }}"
 HOST="$(hostname -s)"
 
 notify() {
   [ -n "$URL" ] || return 0
   local hdr=(-H "Title: $1" -H "Priority: high" -H "Tags: rotating_light")
   [ -n "$TOKEN" ] && hdr+=(-H "Authorization: Bearer $TOKEN")
-  curl -fsS -m {{ ntfy_timeout }} "${hdr[@]}" -d "$2" "$URL" >/dev/null 2>&1 || true
+  [ -n "$PROXY" ] && hdr+=(-x "$PROXY")
+  # the proxy can be down for a moment, a lost alert is worse than a slow one
+  curl -fsS -m {{ ntfy_timeout }} --retry 5 --retry-delay 20 --retry-all-errors "${hdr[@]}" -d "$2" "$URL" >/dev/null 2>&1 || true
 }
 
 out=$(aide --config={{ aide_conf }} --check 2>&1)
