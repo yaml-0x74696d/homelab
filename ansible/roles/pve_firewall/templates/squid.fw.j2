@@ -1,0 +1,25 @@
+# managed by ansible (roles/pve_firewall), squid lxc: the proxy port only from its clients, out to the internet on 80/443 only
+[OPTIONS]
+
+enable: 1
+policy_in: DROP
+policy_out: DROP
+
+[RULES]
+
+{% for h in pve_firewall_squid_clients %}
+IN ACCEPT -source {{ hostvars[h].ansible_host }} -p tcp -dport {{ pve_firewall_squid_port }} -log nolog # {{ h }}
+{% endfor %}
+IN ACCEPT -source {{ hostvars[pve_firewall_squid_probe_host].ansible_host }} -p tcp -dport {{ pve_firewall_squid_port }} -log nolog # probe
+IN ACCEPT -source {{ pve_firewall_prometheus_ip }} -p tcp -dport {{ node_exporter_port }} -log nolog
+IN ACCEPT -source {{ pve_firewall_lan_cidr }} -p tcp -dport {{ ssh_port }} -log nolog
+IN ACCEPT -source {{ pve_firewall_lan_cidr }} -p icmp -log nolog
+
+# egress: dns to the router, relp to the log lxc (the proxy's own syslog, not the access log), then the internet
+# on 80/443. the lan stays shut, squid denies it too
+OUT ACCEPT -dest {{ pve_firewall_gateway_ip }} -p udp -dport 53 -log nolog
+OUT ACCEPT -dest {{ pve_firewall_gateway_ip }} -p tcp -dport 53 -log nolog
+OUT ACCEPT -dest {{ pve_firewall_log_ip }} -p tcp -dport {{ pve_firewall_log_port }} -log nolog
+OUT DROP -dest {{ pve_firewall_lan_cidr }} -log nolog
+OUT ACCEPT -p tcp -dport 80 -log nolog
+OUT ACCEPT -p tcp -dport 443 -log nolog

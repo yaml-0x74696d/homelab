@@ -39,6 +39,7 @@ pve_firewall_log_sources:
   - "{{ pod3_ip }}"
   - "{{ storage_ip }}"
   - "{{ iot_lan_ip }}"
+  - "{{ squid_ip }}"
   - "{{ netbird_ip }}"
   - "{{ edge_ip }}"
   - "{{ ctl1_ip }}"
@@ -50,13 +51,24 @@ pve_firewall_log_sources:
 pve_firewall_loki_port: "{{ loki_port }}"
 pve_firewall_loki_sources: "{{ [grafana_ip, gatus_ip] | unique }}"
 
-# who scrapes node-exporter (log + iot lxc) and the mqtt exporter (iot lxc)
+# who scrapes node-exporter (log, iot, squid lxc) and the mqtt exporter (iot lxc)
 pve_firewall_prometheus_ip: "{{ prometheus_ip }}"
 
 # the iot gateway lxc, its lan leg: inbound = its ufw (playbooks/deploy-iot.yml), both from app_settings.yml.
 # the iot leg is its wifi card, no veth, so this firewall never sees it
 pve_firewall_iot_vmid: "{{ vmids.iot }}"
 pve_firewall_iot_mqtt_clients: "{{ mqtt_lan_clients }}"
+
+# the squid lxc: its port only from the clients (group_vars/all/squid.yml) and gatus' probe host.
+# a locked client (lock: true) gets out through squid only, no dns: squid resolves the names. a client
+# that isn't in the map is unlocked
+pve_firewall_squid_vmid: "{{ vmids.squid }}"
+pve_firewall_squid_ip: "{{ squid_ip }}"
+pve_firewall_squid_port: "{{ squid_port }}"
+pve_firewall_squid_clients: "{{ squid_clients.keys() | list }}"
+pve_firewall_squid_probe_host: "{{ squid_probe_host }}"
+pve_firewall_iot_locked: "{{ (squid_clients.iot | default({})).lock | default(false) }}"
+pve_firewall_log_locked: "{{ (squid_clients.log | default({})).lock | default(false) }}"
 
 # the haos vm: ha's port only from its callers (traefik follows app_sources.edge to the edge vm), admins also direct + the observer
 pve_firewall_haos_vmid: "{{ vmids.haos }}"

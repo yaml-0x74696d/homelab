@@ -1,7 +1,7 @@
 # pve_firewall
 
 - Writes the cluster, host and guest firewall rules from the shared variables
-- Scope: the NetBird VM, the log LXC, the IoT gateway LXC, the HAOS VM and the management access to the PVE hosts. The pod VMs and the storage LXC stay unfiltered
+- Scope: the NetBird VM, the log LXC, the IoT gateway LXC, the squid LXC, the HAOS VM and the management access to the PVE hosts. The pod VMs and the storage LXC stay unfiltered
 - Done with Ansible, not OpenTofu, because bpg/proxmox can't manage the host-level firewall options
 
 ## Runs on
@@ -26,6 +26,7 @@
 | `/etc/pve/firewall/<netbird vmid>.fw` | The NetBird VM's allow list and egress rules |
 | `/etc/pve/firewall/<log vmid>.fw` | The log LXC: RELP only from known hosts, Loki only from Grafana's and Gatus' host |
 | `/etc/pve/firewall/<iot vmid>.fw` | The IoT gateway LXC: inbound as its ufw, egress limited |
+| `/etc/pve/firewall/<squid vmid>.fw` | The squid LXC: the proxy port from its clients, 80/443 out |
 | `/etc/pve/firewall/<haos vmid>.fw` | The HAOS VM: HA's port from Traefik and Homepage, admins direct |
 | `/etc/pve/firewall/<vmid>.fw` | `enable: 0` for each guest that stays open |
 | `/etc/pve/nodes/<node>/host.fw` | Host lockdown, uses `GROUP pve-mgmt` |
@@ -49,7 +50,7 @@
 ## Log LXC
 
 - In: RELP (`log_relp_port`) from `pve_firewall_log_sources` only, Loki (`loki_port`) from Grafana's and Gatus' host only, node-exporter from Prometheus' host, SSH + ICMP from the LAN
-- Out: open
+- Out: open. With `squid_clients.log.lock` (`group_vars/all/squid.yml`): `policy_out: DROP` and the proxy port on the squid LXC only, no DNS
 
 ## IoT gateway LXC
 
@@ -59,6 +60,13 @@
 - In from the LAN: `mqtt_port` from Home Assistant's host, `mqtt_exporter_port` and node-exporter from Prometheus' host, SSH + ICMP
 - Out (`policy_out: DROP`): DNS to the router (the CT's resolver), RELP to the log LXC, HTTP/HTTPS to the internet (apt, ntfy). The rest of the LAN is dropped. No NTP, the CT uses the host's clock
 - ufw inside only filters inbound, its outbound stays allow; the egress limit is this file
+- With `squid_clients.iot.lock`: out is RELP to the log LXC and the proxy port on the squid LXC only, no DNS, no 80/443. Squid resolves the names
+
+## Squid LXC
+
+- In: the proxy port (`squid_port`) from every host in `squid_clients` and from the Gatus probe host, node-exporter from Prometheus' host, SSH + ICMP from the LAN
+- Out (`policy_out: DROP`): DNS to the router, RELP to the log LXC (the CT's own syslog, the access log stays local), the LAN dropped, then TCP 80 + 443 to anywhere
+- Locked clients get no DNS on purpose: apt and `curl -x` hand squid the host name
 
 ## HAOS VM
 
@@ -71,9 +79,9 @@
 
 Every guest's network card has `firewall=1`, so turning on the master switch drops traffic to all of them at once. That's why it goes in stages:
 
-1. Pre-flight: list the guests with the firewall bit (`qm config` / `pct config` piped to `grep firewall=1`). Every one except NetBird, the log LXC, the IoT LXC and HAOS goes into `pve_firewall_open_guests`
+1. Pre-flight: list the guests with the firewall bit (`qm config` / `pct config` piped to `grep firewall=1`). Every one except NetBird, the log, IoT and squid LXCs and HAOS goes into `pve_firewall_open_guests`
 2. Stage 0: both switches off, files written, check the compiled ruleset
-3. Stage 1: master switch on, so only NetBird, the log + IoT LXCs and HAOS are filtered
+3. Stage 1: master switch on, so only NetBird, the log, IoT and squid LXCs and HAOS are filtered
 4. Stage 2: host lockdown on one node, test SSH and `:8006` from an admin device, then the other nodes
 5. Stage 3: set both defaults to true, or a plain re-run turns them off again
 
@@ -84,7 +92,7 @@ Every guest's network card has `firewall=1`, so turning on the master switch dro
 <!-- settings:start -->
 | Variable | Default | What |
 |---|---|---|
-| `pve_firewall_cluster_enabled` | `true` | Master switch. On means the NetBird VM, the log + IoT LXCs and the HAOS VM are filtered |
+| `pve_firewall_cluster_enabled` | `true` | Master switch. On means the NetBird VM, the log, IoT and squid LXCs and the HAOS VM are filtered |
 | `pve_firewall_host_enabled` | `false` | Host management lockdown, the layer that can lock you out |
 | `pve_firewall_lan_cidr` | `lan_cidr` | The LAN |
 | `pve_firewall_gateway_ip` | `gateway_ip` | The router, DNS fallback for the NetBird VM |

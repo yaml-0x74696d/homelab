@@ -3,7 +3,7 @@
 
 enable: 1
 policy_in: DROP
-policy_out: ACCEPT
+policy_out: {{ 'DROP' if pve_firewall_log_locked else 'ACCEPT' }}
 
 [RULES]
 
@@ -16,3 +16,8 @@ IN ACCEPT -source {{ ip }} -p tcp -dport {{ pve_firewall_loki_port }} -log nolog
 IN ACCEPT -source {{ pve_firewall_prometheus_ip }} -p tcp -dport {{ node_exporter_port }} -log nolog
 IN ACCEPT -source {{ pve_firewall_lan_cidr }} -p tcp -dport {{ ssh_port }} -log nolog
 IN ACCEPT -source {{ pve_firewall_lan_cidr }} -p icmp -log nolog
+{% if pve_firewall_log_locked %}
+
+# egress, locked: the proxy only, no dns, squid resolves the names
+OUT ACCEPT -dest {{ pve_firewall_squid_ip }} -p tcp -dport {{ pve_firewall_squid_port }} -log nolog
+{% endif %}
