@@ -70,6 +70,16 @@
     enabled: true
   ignore_errors: "{{ ansible_check_mode }}"
 
+- name: nginx forwarded headers
+  ansible.builtin.copy:
+    src: netbird-forwarded.conf
+    dest: /etc/nginx/netbird-forwarded.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload nginx
+  ignore_errors: "{{ ansible_check_mode }}"
+
 - name: nginx config
   ansible.builtin.template:
     src: nginx.conf.j2
