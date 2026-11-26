@@ -7,9 +7,9 @@
 
 ## Runs on
 
-- `playbooks/update.yml`: lxc_containers, then pod_vms and podman_hosts, then proxmox
+- `playbooks/update.yml`: lxc_containers, then pod_vms, podman_hosts and netbird_server, then proxmox
 - Only the hosts `roles/reach` found up in the first play (`<group>:&reachable`)
-- Not edge (`system.autoUpgrade` + `nixos/update.sh edge`) and not the NetBird VM (`dnf-automatic`, security only, and a reboot timer)
+- Not edge (`system.autoUpgrade` + `nixos/update.sh edge`). The NetBird VM is in it, so the CrowdSec packages from its own repo get updated too, on top of `dnf-automatic` (security only) and its reboot timer
 
 ## How it works
 

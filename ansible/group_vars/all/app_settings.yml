@@ -142,5 +142,6 @@ app_sources:
   pod-3: "{{ pod3_ip }}"
   storage: "{{ storage_ip }}"   # pool backup heartbeat
   pve-3: "{{ pve3_ip }}"        # pbs webhook, the sync heartbeat
+  netbird-vm: "{{ netbird_host_ip }}"   # the NetBird VM (pod-2 is `netbird` above): its backup heartbeat
 # more ingress ips while two traefiks run side by side (firewall only), empty otherwise
 ingress_extra_sources: []
