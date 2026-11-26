@@ -71,19 +71,14 @@ http {
         client_header_timeout 1d;
         client_body_timeout 1d;
 
-        # the server trusts 127.0.0.1 for these: set them, never pass on what a client sent
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Scheme $scheme;
-        proxy_set_header X-Forwarded-Proto https;
-        proxy_set_header X-Forwarded-Host $host;
-        grpc_set_header X-Forwarded-For $remote_addr;
-
         # wan: grpc, signal and management
         location ~ ^/(signalexchange\.SignalExchange|management\.ManagementService)/ {
 {% if netbird_server_limit_conn %}
             limit_conn wan_per_ip {{ netbird_server_limit_conn_max }};
 {% endif %}
+            # the server trusts 127.0.0.1 for these: overwrite, never append what a client sent
+            grpc_set_header X-Real-IP $remote_addr;
+            grpc_set_header X-Forwarded-For $remote_addr;
             grpc_pass grpc://netbird_server;
             grpc_read_timeout 1d;
             grpc_send_timeout 1d;
@@ -99,7 +94,7 @@ http {
             proxy_http_version 1.1;
             proxy_set_header Upgrade $http_upgrade;
             proxy_set_header Connection "Upgrade";
-            proxy_set_header Host $host;
+            include /etc/nginx/netbird-forwarded.conf;
             proxy_read_timeout 1d;
             proxy_send_timeout 1d;
         }
@@ -108,13 +103,13 @@ http {
         location /api {
             if ($from_lan = 0) { return 444; }
             proxy_pass http://netbird_server;
-            proxy_set_header Host $host;
+            include /etc/nginx/netbird-forwarded.conf;
         }
 
         location /oauth2 {
             if ($from_lan = 0) { return 444; }
             proxy_pass http://netbird_server;
-            proxy_set_header Host $host;
+            include /etc/nginx/netbird-forwarded.conf;
         }
 
         location /ws-proxy/ {
@@ -123,14 +118,14 @@ http {
             proxy_http_version 1.1;
             proxy_set_header Upgrade $http_upgrade;
             proxy_set_header Connection "Upgrade";
-            proxy_set_header Host $host;
+            include /etc/nginx/netbird-forwarded.conf;
             proxy_read_timeout 1d;
         }
 
         location / {
             if ($from_lan = 0) { return 444; }
             proxy_pass http://netbird_dashboard;
-            proxy_set_header Host $host;
+            include /etc/nginx/netbird-forwarded.conf;
         }
     }
 }

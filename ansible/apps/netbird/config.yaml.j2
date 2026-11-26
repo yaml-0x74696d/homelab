@@ -29,8 +29,11 @@ server:
       password: "{{ vault_netbird_owner_hash }}"
 {% endif %}
 
-  # nginx on the vm is the only proxy. no trusted peers: nothing here gets to skip the policies
+  # nginx on the vm is the only proxy. an empty trustedPeers means 0.0.0.0/0 (boot.go), so name it
+  # check: trustedPeers is the key of 0.83, trustedHTTPProxies the older name, both are set
   reverseProxy:
+    trustedPeers:
+      - "127.0.0.1/32"
     trustedHTTPProxies:
       - "127.0.0.1/32"
 
