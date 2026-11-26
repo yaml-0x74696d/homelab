@@ -1,0 +1,9 @@
+---
+# the policy (squid_sets, squid_clients, squid_probe_host) is in group_vars/all/squid.yml, squid_ip / squid_port in network.yml / ports.yml
+squid_access_log: /var/log/squid/access.log
+squid_log_rotate: 7                 # days of local log, nothing goes to the log lxc
+squid_cache_mem: 8                  # MB, there is no disk cache
+squid_ssl_dir: /etc/squid/ssl       # self-signed cert for the splice listener, never used to decrypt
+squid_cert_days: 3650
+squid_textfile_dir: /var/lib/prometheus/node-exporter   # aide leaves it out
+squid_denied_interval: 5min

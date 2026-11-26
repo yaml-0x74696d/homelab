@@ -1,0 +1,3 @@
+---
+# squid_proxy_url comes from group_vars/all/squid.yml: set for the squid_clients, empty for everyone else
+squid_client_apt_conf: /etc/apt/apt.conf.d/80squid

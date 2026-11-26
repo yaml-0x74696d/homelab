@@ -1,0 +1,6 @@
+[Unit]
+Description=squid denied requests for node-exporter
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/squid-denied-metrics {{ squid_access_log }} {{ squid_textfile_dir }}/{{ squid_denied_file }} {{ squid_denied_metric }}{% for k in squid_clients %} {{ hostvars[k].ansible_host }}={{ k }}{% endfor %}

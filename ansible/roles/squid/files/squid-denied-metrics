@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# denied requests per client from squid's local access log, as a node-exporter textfile counter
+# usage: squid-denied-metrics <log> <textfile> <metric> <ip=name>...
+# the log is rotated daily, the count falls back to 0 then, prometheus reads that as a counter reset
+set -euo pipefail
+log=$1 out=$2 metric=$3
+shift 3
+tmp=$(mktemp "$out.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+
+{
+  printf '# TYPE %s counter\n' "$metric"
+  for pair in "$@"; do
+    ip=${pair%%=*} name=${pair#*=}
+    n=0
+    # denied at the acl stage, or ended by ssl_bump terminate (name not in the client's sets)
+    [ -r "$log" ] && n=$(grep -cE "client=${ip//./\\.} .*(TCP_DENIED|bump=terminate)" "$log" || true)
+    printf '%s{client="%s"} %s\n' "$metric" "$name" "$n"
+  done
+} > "$tmp"
+
+chmod 0644 "$tmp"
+mv "$tmp" "$out"   # same dir, so the collector never reads a half file
+trap - EXIT

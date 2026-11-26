@@ -1,0 +1,139 @@
+---
+# the textfile drop-in extends debian's node-exporter unit ($ARGS from /etc/default, set by lxc_base), so base.yml runs first
+- name: Look for debian's node-exporter defaults
+  ansible.builtin.stat:
+    path: /etc/default/prometheus-node-exporter
+  register: squid_ne_defaults
+
+- name: Check base.yml ran
+  ansible.builtin.assert:
+    that: squid_ne_defaults.stat.exists
+    fail_msg: "no /etc/default/prometheus-node-exporter on {{ inventory_hostname }}: run base.yml -l {{ inventory_hostname }} first"
+    quiet: true
+
+# python3-cryptography is for the community.crypto modules below
+- name: Install squid
+  ansible.builtin.apt:
+    name: [squid-openssl, python3-cryptography]
+    state: present
+    update_cache: true
+
+- name: Ssl dir
+  ansible.builtin.file:
+    path: "{{ squid_ssl_dir }}"
+    state: directory
+    owner: root
+    group: proxy
+    mode: "0750"
+  ignore_errors: "{{ ansible_check_mode }}"   # --check doesn't install the package, no /etc/squid
+
+- name: Splice key
+  community.crypto.openssl_privatekey:
+    path: "{{ squid_ssl_dir }}/splice.key"
+    size: 2048
+    owner: proxy
+    group: proxy
+    mode: "0600"
+  notify: Restart squid
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Splice csr
+  community.crypto.openssl_csr_pipe:
+    privatekey_path: "{{ squid_ssl_dir }}/splice.key"
+    common_name: squid
+  register: squid_csr
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Splice cert
+  community.crypto.x509_certificate:
+    path: "{{ squid_ssl_dir }}/splice.crt"
+    csr_content: "{{ squid_csr.csr }}"
+    privatekey_path: "{{ squid_ssl_dir }}/splice.key"
+    provider: selfsigned
+    selfsigned_not_after: "+{{ squid_cert_days }}d"
+    owner: proxy
+    group: proxy
+    mode: "0644"
+  notify: Restart squid
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Squid config
+  ansible.builtin.template:
+    src: squid.conf.j2
+    dest: /etc/squid/squid.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/squid -k parse -f %s
+  notify: Restart squid
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Log rotation
+  ansible.builtin.template:
+    src: logrotate-squid.j2
+    dest: /etc/logrotate.d/squid
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable squid
+  ansible.builtin.systemd:
+    name: squid
+    state: started
+    enabled: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Textfile dir
+  ansible.builtin.file:
+    path: "{{ squid_textfile_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Node-exporter drop-in dir
+  ansible.builtin.file:
+    path: /etc/systemd/system/prometheus-node-exporter.service.d
+    state: directory
+    mode: "0755"
+
+- name: Node-exporter reads the textfile dir
+  ansible.builtin.template:
+    src: node-exporter-textfile.conf.j2
+    dest: /etc/systemd/system/prometheus-node-exporter.service.d/20-textfile.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart node-exporter
+
+- name: Deny counter script
+  ansible.builtin.copy:
+    src: squid-denied-metrics
+    dest: /usr/local/sbin/squid-denied-metrics
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deny counter units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - squid-denied-metrics.service
+    - squid-denied-metrics.timer
+  register: squid_units
+
+- name: Enable deny counter timer
+  ansible.builtin.systemd:
+    name: squid-denied-metrics.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ squid_units is changed }}"
+
+# the first file, before the next scrape
+- name: First run
+  ansible.builtin.systemd:
+    name: squid-denied-metrics.service
+    state: started
+  when: squid_units is changed

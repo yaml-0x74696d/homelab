@@ -1,0 +1,19 @@
+---
+# apt reaches the proxy for http and https. the drop-in is the whole setup, curl in the scripts reads squid_proxy_url itself
+- name: Apt through squid
+  ansible.builtin.copy:
+    dest: "{{ squid_client_apt_conf }}"
+    content: |
+      // managed by ansible (roles/squid_client)
+      Acquire::http::Proxy "{{ squid_proxy_url }}";
+      Acquire::https::Proxy "{{ squid_proxy_url }}";
+    owner: root
+    group: root
+    mode: "0644"
+  when: squid_proxy_url | length > 0
+
+- name: No apt proxy
+  ansible.builtin.file:
+    path: "{{ squid_client_apt_conf }}"
+    state: absent
+  when: squid_proxy_url | length == 0
