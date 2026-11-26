@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # update a nixos vm: bump flake, build, switch, sanity check. run from ctl-0 (needs nix).
-# usage: update.sh <netbird|edge> [ssh target]
+# usage: update.sh <edge> [ssh target]
 set -euo pipefail
 
-NAME=${1:?usage: $0 <netbird|edge> [ssh target]}
+NAME=${1:?usage: $0 <edge> [ssh target]}
 [ -f "$(dirname "$0")/$NAME/configuration.nix" ] || { echo "!! no host nixos/$NAME"; exit 1; }
 
 # host ip from the shared facts (ansible/group_vars), no copy here

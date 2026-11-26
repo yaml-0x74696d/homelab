@@ -1,9 +1,8 @@
 {
-  description = "nixos vms: netbird (dmz, pve-2), edge (traefik + adguard home, pve-1)";
+  description = "nixos vm: edge (traefik + adguard home, pve-1)";
 
   inputs = {
-    # unstable: the services.netbird.server module lives here.
-    # pin to a release once it carries the server module if you want calmer upgrades.
+    # unstable, edge follows it. pin to a release for calmer upgrades.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     disko = {
       url = "github:nix-community/disko";
@@ -33,7 +32,6 @@
       };
     in
     {
-      nixosConfigurations.netbird = host "netbird";
       nixosConfigurations.edge = host "edge";
     };
 }
