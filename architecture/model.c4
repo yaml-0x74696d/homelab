@@ -83,11 +83,12 @@ model {
     description "Self-hosted WireGuard mesh, the way in from outside"
     netbird = app "NetBird" {
       #dmz
-      description "Control plane, NixOS VM in the DMZ"
+      description "Control plane, Rocky Linux 9 VM in the DMZ"
       mgmt = container "NetBird management" { technology "API + state" }
       signal = container "NetBird signal" { technology "peer handshakes" }
-      turn = container "coturn" { technology "STUN/TURN" }
+      relay = container "NetBird relay + STUN" { technology "relay on 443, STUN on 3478/udp" }
       dash = ui "NetBird dashboard"
+      crowdsec = container "CrowdSec" { technology "engine + nftables bouncer" }
     }
     router-peer = container "Routing peer" {
       technology "netbird agent"
@@ -343,6 +344,7 @@ model {
 
   // observability
   observability.prometheus -[scrape]-> observability.node-exporter "host metrics"
+  observability.prometheus -[scrape]-> remote.netbird.crowdsec "crowdsec metrics"
   observability.prometheus -[scrape]-> automation.mqtt-exporter "sensor metrics"
   observability.prometheus -[scrape]-> observability.gatus "check results"
   observability.grafana -> observability.prometheus "queries"
