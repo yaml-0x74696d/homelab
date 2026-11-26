@@ -71,12 +71,13 @@ Ansible also sets up a couple of services on the hosts themselves:
 
 ## Compute
 
-Each node runs one pod VM, grouped by what the apps need. Ingress and LAN DNS run on their own NixOS VM, edge.
+Each node runs one pod VM, grouped by what the apps need. Ingress and LAN DNS run on their own NixOS VM, edge. The NetBird VM runs Rocky Linux 9 on pve-2.
 
 - pod-1 (VM 201, pve-1): core, Authentik, Vaultwarden and the small everyday apps
 - pod-2 (VM 202, pve-2): monitoring, the VPN's dns-relay and routing peer, Actual Budget, the website
 - pod-3 (VM 203, pve-3): the home cloud (Nextcloud, Immich, Jellyfin, Paperless) on the storage pool, plus linkding, Memos, Excalidraw
 - edge (VM 200, pve-1): ingress and DNS on NixOS, Traefik and AdGuard Home
+- netbird (VM 250, pve-2): the remote access control plane on Rocky Linux 9, NetBird server and dashboard, nginx, CrowdSec
 - Full app list: [README](../README.md#what-runs)
 
 ![](img/apps.png)
@@ -101,7 +102,7 @@ How a VM is built:
 Memory:
 - Guests start with their full RAM
 - The host can take memory back through ballooning, but never below a floor that covers real usage
-- The VMs have no disk swap (the NixOS VMs have zram), the LXCs get a small swap
+- The VMs have no disk swap, the LXCs get a small swap
 
 How an LXC is built:
 - OpenTofu creates it unprivileged from the Debian 13 template, Proxmox writes the IP, root's SSH key and the hostname (no cloud-init)
@@ -177,7 +178,7 @@ All certificates come from Let's Encrypt, proven through DNS instead of an open 
 
 - Let's Encrypt checks a DNS record at Cloudflare (DNS-01), so port 80 doesn't need to be reachable
 - Traefik on edge holds one wildcard certificate (`*.<domain>`) for every LAN app
-- The NetBird VM gets its own certificate the same way (nginx + ACME)
+- The NetBird VM gets its own certificate the same way (nginx + certbot)
 - cloudflare-ddns keeps the public DNS record pointed at the current WAN IP
 
 ## Identity
@@ -201,12 +202,12 @@ NetBird gives remote access to the LAN without opening any app to the internet.
 ![](img/remote-access.png)
 
 The control plane:
-- Runs on its own NixOS VM, no Docker
-- Parts: management, signal, dashboard, coturn (STUN/TURN) and nginx in front
+- Runs on its own Rocky Linux 9 VM, rootless Podman
+- Parts: one combined server container (management, signal, relay, STUN), the dashboard container and nginx in front
 - From the WAN, only the gRPC paths the clients need answer
 - The dashboard and API only answer from the LAN or VPN
-- Requests from outside get the connection closed (444), repeated probes get banned by fail2ban
-- Logging in to NetBird goes through Authentik (OIDC)
+- Requests from outside get the connection closed (444), repeated probes get banned by fail2ban, known attackers are dropped by CrowdSec's blocklist
+- Logging in to NetBird goes through Authentik, held by the embedded identity provider
 
 The routing:
 - pod-2 is the routing peer (`netbird_agent` role) and forwards traffic into the LAN
@@ -276,7 +277,7 @@ Every guest keeps its logs locally and sends them to the log LXC.
 - rsyslog forwards everything over RELP to the log LXC (CT 301 on pve-3), which writes `/var/log/remote/<host>/<program>.log` and keeps 90 days
 - A disk queue on each guest holds the messages while the log LXC is down
 - The log LXC only takes RELP from the known hosts (PVE firewall), the directory name comes from the sender's ip ([ADR 0043](adr/0043-central-logging-and-loki.md))
-- The NixOS VMs (NetBird, edge) do the same from `nixos/base/logging.nix`, but journald pushes to rsyslog over the syslog socket, and there's no `cron` or `maillog`
+- edge does the same from `nixos/base/logging.nix`, but journald pushes to rsyslog over the syslog socket, and there's no `cron` or `maillog`
 - The PVE nodes forward too (`rsyslog` only, in `base.yml`) and keep their persistent, capped journal
 - fail2ban logs to the journal, so its bans are forwarded as well
 - The remote files are RFC 3339 (year, time zone, microseconds)
@@ -314,7 +315,7 @@ How a change gets from git to the machines.
 Deploying, from the controller:
 - `tofu apply` for the VMs and the LXCs
 - `ansible-playbook` for the hosts and the apps
-- `nixos/update.sh <netbird|edge>` for the NixOS VMs
+- `nixos/update.sh edge` for the NixOS VM
 - Semaphore on ctl-1 (a single-board computer outside the cluster) runs scheduled playbooks from a git clone of `main`, kept current by `repo-pull.yml`. Only `vault.yml` and `private.yml` are copied from the controller
 
 Checking:
