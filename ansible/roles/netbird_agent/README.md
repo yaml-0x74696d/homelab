@@ -45,4 +45,4 @@
 
 - [ADR 0003: NetBird instead of port forwards](../../../docs/adr/0003-netbird-instead-of-port-forwards.md)
 - [ADR 0010: LAN DNS behind a service IP](../../../docs/adr/0010-lan-dns-on-a-service-ip.md)
-- Control plane: `nixos/netbird/` (separate NixOS VM), firewall: `pve_firewall` role
+- Control plane: `roles/netbird_server` (separate Rocky Linux 9 VM), firewall: `pve_firewall` role
