@@ -25,7 +25,7 @@ ansible/
 ├── requirements.yml     the collections, one major each, installed into collections/ (gitignored)
 ├── .ansible-lint        lint rules
 ├── ansible-navigator.yml.example  settings for the navigator container, the real file is gitignored
-├── inventory.yml        hosts and groups only: proxmox, pod_vms, podman_hosts (ctl-1), lxc_containers, netbird_agent, appliances (never logged in to)
+├── inventory.yml        hosts and groups only: proxmox, pod_vms, podman_hosts (ctl-1), lxc_containers, netbird_agent, netbird_server, appliances (never logged in to)
 ├── group_vars/all/      every shared variable, one topic per file
 ├── group_vars/<group>.yml  how a group is logged in to (user, become)
 ├── host_vars/<host>.yml what only one host has
@@ -118,7 +118,7 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`.
 | `apps.yml` | the apps map. Pure data without Jinja, read by edge and CI with yq. Gatus checks and Homepage tiles are generated from it |
 | `app_settings.yml` | around the apps: `podman_apps_root`, `app_sources`, ntfy, Gatus, Homepage, Semaphore, MQTT, the PBS staging dir |
 | `hosts.yml` | SSH, journald size, the admin key, the login banner |
-| `schedules.yml` | every timer: NixOS upgrade + reboot windows, AIDE, PBS, Podman auto-update, the Gatus heartbeat windows, also read by nixos |
+| `schedules.yml` | every timer: edge upgrade + reboot windows, the NetBird VM reboot window, AIDE, PBS, Podman auto-update, the Gatus heartbeat windows, also read by nixos |
 | `base.yml` | time and logging, also read by nixos |
 | `squid.yml` | egress proxy policy: domain sets, clients and their lock flag, the probe host |
 | `storage.yml` | pool paths, shares |

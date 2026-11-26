@@ -43,7 +43,7 @@ ssh-add <admin key>
 ```
 
 - `private.yml` sets `private_dir: ~/homelab-sync`, `podman_app` reads the overlays from `<private_dir>/apps`
-- `ansible/aide` stays a symlink: `aide-accept.yml` and `nixos/aide-accept.sh` write the new hashes there, Syncthing carries them to ctl-1
+- `ansible/aide` stays a symlink: `aide-accept.yml` and `nixos/aide-accept.sh edge` write the new hashes there, Syncthing carries them to ctl-1
 - Check the links: `ls -la ansible/aide ansible/.vault_pass ansible/group_vars/all/vault.yml ansible/group_vars/all/private/private.yml tofu/terraform.tf*`, each one points into one of the two folders
 - If ctl-1 still runs, Syncthing fills `~/homelab-sync` from there too, the offsite copy is for when both are gone
 
@@ -281,7 +281,8 @@ smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd
 ## 2. Guests (OpenTofu)
 
 - LXC template and HAOS image: [tofu/README.md](../tofu/README.md), steps 3 and 3b
-- A fresh guest has no guest agent yet: `agent { enabled = false }` for the first apply, back to `true` after step 3 (pod VMs) and step 4 (netbird, edge), see step 5 there
+- Rocky 9 image for the NetBird VM: [tofu/README.md](../tofu/README.md#3d-rocky-image-pve-2-by-tofu), tofu downloads it on pve-2
+- A fresh guest has no guest agent yet: `agent { enabled = false }` for the first apply, back to `true` after step 3 (pod VMs, the NetBird VM) and step 4 (edge), see step 5 there
 - The storage CT needs `pve_password` with 2FA off for its run (bind mounts), see step 1 there
 - Applied guest by guest, the log LXC first, since every other host ships its logs there:
 
@@ -303,7 +304,7 @@ done
 
 - `tofu apply` asks nothing with a saved plan, so read each plan as it goes by, or run the targets one at a time
 - The plan file sits inside `tofu/` (`*.plan` is gitignored) and is removed after each target, because plans hold secrets in clear
-- **(hand)** Router: a DHCP reservation for HAOS on `macs.haos` (HAOS has no cloud-init), and port forwards to the NetBird VM only: 443/tcp, 3478/udp, the TURN relay range
+- **(hand)** Router: a DHCP reservation for HAOS on `macs.haos` (HAOS has no cloud-init), and port forwards to the NetBird VM only: 443/tcp, 3478/udp
 
 ## 3. Firewall and base
 
@@ -315,20 +316,34 @@ ansible-playbook playbooks/deploy-login-notify.yml
 ansible-playbook playbooks/deploy-pve-thinpool.yml
 ansible-playbook playbooks/deploy-pve-fail2ban.yml
 ansible-playbook playbooks/deploy-pve-zfs.yml     # pve-3 only: arc cap and zpool metrics
-ansible-playbook playbooks/vm-preparation.yml    # pod-N: vm_base, podman_base, ufw (firewalld on pod-3), aide
+ansible-playbook playbooks/vm-preparation.yml    # pod-N + netbird: vm_base, podman_base, ufw (firewalld on pod-3 and netbird), aide
 ansible-playbook playbooks/base.yml -l '!ctl-1'  # cron, journald, rsyslog, chrony, lxc hardening
 ansible-playbook playbooks/deploy-storage.yml -l storage
 ```
 
 The first run to each host learns its SSH host key (`StrictHostKeyChecking=accept-new` in `ansible.cfg`), a later change fails the run. Semaphore keeps its own `known_hosts` on ctl-1 and learns the hosts again on its first runs. A rebuilt host needs the old key removed on both ([troubleshooting](troubleshooting.md#proxmox-opentofu-vms), "A renamed VM keeps its old hostname").
 
-## 4. NixOS VMs (netbird, edge)
+## 4. The NetBird VM and edge (NixOS)
 
-Each is installed once with nixos-anywhere, OpenTofu only made the empty Debian VM ([docs/nixos-layout.md](nixos-layout.md), [ADR 0035](adr/0035-nixos-for-netbird-and-edge.md), [ADR 0032](adr/0032-edge-vm-traefik-adguard-on-nixos.md)). `private.yml` is a symlink and nix copies links without their targets, so the system is built locally with `--override-input` first, then installed from the store paths. Otherwise it gets the example values, the example SSH keys included.
+The NetBird VM runs Rocky Linux 9 on pve-2 ([ADR 0050](adr/0050-netbird-vm-on-rocky-linux-9.md)). OpenTofu builds it from the Rocky 9 cloud image ([tofu/README.md](../tofu/README.md#3d-rocky-image-pve-2-by-tofu)), then Ansible does the rest. On a fresh lab there is no old VM: delete `netbird_build_ip` in `network.yml` and `macs.netbird_rocky` in `private.yml` first, the VM then comes up on `netbird_ip` with `macs.netbird`. The migration from the NixOS VM is the cutover in [roles/netbird_server](../ansible/roles/netbird_server/README.md#cutover).
+
+```bash
+cd ~/homelab/ansible
+ansible-playbook playbooks/vm-preparation.yml -l netbird   # vm_base, firewalld (443/tcp, 3478/udp), aide
+ansible-playbook playbooks/base.yml -l netbird
+ansible-playbook playbooks/deploy-netbird.yml              # podman, the netbird pod, nginx + certbot, crowdsec
+ansible-playbook playbooks/deploy-pbs.yml -l netbird       # sqlite jobs for the store
+```
+
+- **(hand)** Vault: `vault_netbird_datastore_key`, `vault_netbird_relay_secret`, `vault_netbird_oidc_client_secret`, `vault_netbird_session_cookie_key` (placeholders in `vault.yml.example`)
+- **(hand)** Authentik: the `netbird` provider and application, redirect URIs in the role README
+- **(hand)** Router: forward 443/tcp and 3478/udp to `.250`, nothing else
+
+edge is installed once with nixos-anywhere, OpenTofu only made the empty Debian VM ([docs/nixos-layout.md](nixos-layout.md), [ADR 0049](adr/0049-nixos-for-edge.md), [ADR 0032](adr/0032-edge-vm-traefik-adguard-on-nixos.md)). `private.yml` is a symlink and nix copies links without their targets, so the system is built locally with `--override-input` first, then installed from the store paths. Otherwise it gets the example values, the example SSH keys included.
 
 ```bash
 cd ~/homelab/nixos
-H=edge   # or netbird
+H=edge
 P=$(dirname "$(realpath ../ansible/group_vars/all/private/private.yml)")
 SYS=$(nix build --no-link --print-out-paths --override-input private path:$P .#nixosConfigurations.$H.config.system.build.toplevel)
 DISKO=$(nix build --no-link --print-out-paths --override-input private path:$P .#nixosConfigurations.$H.config.system.build.diskoScript)
@@ -340,8 +355,7 @@ nix run github:nix-community/nixos-anywhere -- --store-paths $DISKO $SYS --extra
 rm -rf $S; ssh-keygen -R <host ip>
 ```
 
-- `nixos-secrets.yml` takes the values from the vault (`vault_nixos_*`, `cf_token`, `ntfy_url`, `ntfy_token`), the paths are the ones in [docs/nixos-layout.md](nixos-layout.md#deploy)
-- Once, while the old VMs still run: copy their live files into the vault with `ansible-vault edit group_vars/all/vault.yml`, through the clipboard, never onto the screen: `ssh root@<host ip> cat /var/lib/secrets/netbird/datastore-key | wl-copy`. The datastore key has to be the live one, the NetBird store is encrypted with it
+- `nixos-secrets.yml` takes the values from the vault (`cf_token`, `ntfy_url`, `ntfy_token`), the paths are the ones in [docs/nixos-layout.md](nixos-layout.md#deploy)
 - NetBird itself is set up in step 7b, once Authentik is back
 - Edge only holds `dns_ip` while `dns_ip_host` in `network.yml` says `edge`. On a fresh lab it does from the start
 
@@ -417,7 +431,7 @@ sudo systemctl --user -M svc-<app>@ start <app>-pod
 
 Once Authentik is back and before pod-2's agent is enrolled. Commands in `tofu/`, the agent from `ansible/` ([tofu/README.md](../tofu/README.md#6-netbird), [ADR 0040](adr/0040-netbird-policy-as-code.md)):
 
-1. **(hand)** Open `https://nb.<domain>` and log in as the owner (first login through Authentik)
+1. **(hand)** Open `https://nb.<domain>` and log in as the owner: through the Authentik connector once it exists in the server ([role README](../ansible/roles/netbird_server/README.md#6-the-idp-migration-embedded-idp)), or with the break-glass owner (`netbird_owner_email`)
 2. **(hand)** The service user `tofu` and its PAT in `netbird_token` in `terraform.tfvars` ([netbird.md, the tofu token](netbird.md#administration))
 3. **(hand)** Import the built-in policy: `tofu import netbird_policy.default <id>` (the id is in the dashboard URL of the `Default` policy). Target the import narrowly; if `data.netbird_peer.pod2` blocks it, use an `import {}` block in the stage 1 apply
 4. Stage 1, targeted apply of the groups, policies, router, resources and setup keys (the `-target=` list is in `tofu/README.md`)
@@ -427,13 +441,12 @@ Once Authentik is back and before pod-2's agent is enrolled. Commands in `tofu/`
 
 ## 8. AIDE baselines
 
-The pod VMs and ctl-1 got their baseline in steps 3 and 5, before the apps. The PVE nodes, the LXCs and the NixOS VMs have none yet. Once the apps are in place:
+The pod VMs, the NetBird VM and ctl-1 got their baseline in steps 3 and 5, before the apps. The PVE nodes, the LXCs and edge have none yet. Once the apps are in place:
 
 ```bash
 cd ~/homelab/ansible
 ansible-playbook playbooks/aide.yml          # builds the missing baselines (pve nodes, lxcs)
-ansible-playbook playbooks/aide-accept.yml   # pod vms + ctl-1: accept what the apps changed
-../nixos/aide-accept.sh netbird
+ansible-playbook playbooks/aide-accept.yml   # pod vms + ctl-1: accept what the apps changed (netbird too)
 ../nixos/aide-accept.sh edge
 ```
 
@@ -443,7 +456,7 @@ ansible-playbook playbooks/aide-accept.yml   # pod vms + ctl-1: accept what the 
 
 ```bash
 cd ~/homelab/ansible
-ansible pod_vms -a 'apps ps'                    # every container healthy
+ansible pod_vms:netbird_server -a 'apps ps'    # every container healthy
 ansible pod_vms -b -a 'systemctl start pbs-backup.service'   # one backup now, then check the PBS UI
 ```
 
