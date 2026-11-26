@@ -2,7 +2,7 @@
 
 ![System landscape](img/landscape.png)
 
-- The diagrams are generated from a LikeC4 model in `architecture/*.c4`, 24 views in total
+- The diagrams are generated from a LikeC4 model in `architecture/*.c4`, 25 views in total
 - `just c4` exports them as PNGs into `docs/img/`
 - Views: the landscape above with every edge, a short version of it for the README (`index`), a deployment view (overview + one per node), one container view per system and 10 flows
 
@@ -29,6 +29,7 @@ The network is split into four zones.
 | WAN | Internet | The router forwards only to `.250`: 443/tcp, 3478/udp, 49160–49200/udp |
 
 - Only the IoT gateway LXC is in the IoT zone, no VM and no node ([ADR 0029](adr/0029-wifi-card-in-the-gateway.md))
+- Egress: the squid LXC is the way out to the internet for the IoT gateway and the log LXC, per client name list, locked by their guest firewalls. The nodes and the other guests go out directly ([ADR 0048](adr/0048-squid-egress-proxy.md))
 
 ## Nodes
 
@@ -47,7 +48,7 @@ Three Proxmox nodes, each with one pod VM.
 
 **pve-3**: small form factor PC, 64 GB RAM, always on
 - Disks: NVMe (the Proxmox host only), SATA SSD (VM and CT disks, a ZFS pool on LUKS), one HDD inside (the pool disk), two HDDs in a USB bay (the mirror)
-- Runs pod-3, the HAOS VM, the storage LXC and the log LXC
+- Runs pod-3, the HAOS VM, the storage LXC, the log LXC and the squid LXC
 - Has the pool disk and the bay mirror
 - PBS is installed directly on the host
 - Every disk is LUKS, unlocked by the TPM while Secure Boot is on ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md))
@@ -84,6 +85,7 @@ Each node runs one pod VM, grouped by what the apps need. Ingress and LAN DNS ru
 
 - Every app runs as a rootless Podman quadlet, no Docker. The three pod VMs run the PBS client and AIDE, the storage LXC runs the PBS client for the pool shares
 - SearXNG runs with a gluetun container in its pod, so every search leaves through a Mullvad tunnel and the pod has no other way out to the internet ([ADR 0047](adr/0047-searxng-egress-through-mullvad.md))
+- The squid LXC (CT 303 on pve-3) is the egress proxy for the IoT gateway and the log LXC: apt and ntfy by name, TLS spliced and never decrypted, no cache, an access log that stays local for 7 days ([ADR 0048](adr/0048-squid-egress-proxy.md))
 - Home Assistant runs as HAOS, an appliance VM on pve-3 (VM 210, `haos_ip`): it updates and configures itself inside, Ansible never logs in. It's down whenever pve-3 is
 - pod-3 runs the heavy services (24 GB, balloon floor 16 GB), pve-3 has the most RAM (64 GB, next to HAOS, the claude VM and two LXCs)
 - Jellyfin on pod-3 has no memory cap and transcodes on a tmpfs, the page cache holds what it reads from the pool ([apps.md](apps.md#jellyfin-and-pod-3s-ram))
@@ -104,7 +106,7 @@ Memory:
 How an LXC is built:
 - OpenTofu creates it unprivileged from the Debian 13 template, Proxmox writes the IP, root's SSH key and the hostname (no cloud-init)
 - `base.yml` adds `roles/lxc_base`: SSH key-only, fail2ban, unattended security updates, node_exporter
-- The firewall depends on the LXC: ufw in storage, the PVE firewall in front of log, both in front of iot's LAN leg, ufw alone on its WiFi
+- The firewall depends on the LXC: ufw in storage, the PVE firewall in front of log and squid, both in front of iot's LAN leg, ufw alone on its WiFi
 
 How an app is deployed:
 - Each app is an entry in `apps.yml` plus a folder `ansible/apps/<name>/` with its quadlet units
