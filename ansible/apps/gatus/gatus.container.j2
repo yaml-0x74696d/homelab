@@ -17,3 +17,5 @@ PublishPort={{ podman_app_entry.port }}:8080
 {% for h in hosts | unique | sort %}
 AddHost={{ h }}.{{ domain }}:{{ app_sources.edge }}
 {% endfor %}
+# the netbird vm is no route, straight to it as well
+AddHost={{ netbird_fqdn }}:{{ netbird_ip }}

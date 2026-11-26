@@ -134,7 +134,7 @@ scp ~/netbird-store/*.db <admin>@<netbird_build_ip>:/tmp/
 ssh <admin>@<netbird_build_ip> 'sudo install -d /srv/apps/netbird/data && sudo cp /tmp/*.db /srv/apps/netbird/data/ && sudo rm /tmp/*.db && sudo -u svc-netbird podman unshare chown -R 1000:0 /srv/apps/netbird/data'
 ```
 
-- Start it again (`systemctl --user -M svc-netbird@.host start netbird-pod.service` as root), then test from a LAN machine with a hosts entry (`<netbird_build_ip> nb.<domain>`): `curl -sk -o /dev/null -w '%{http_code}\n' https://nb.<domain>/api/users` gives `401`, the dashboard loads
+- Start it again (`systemctl --user -M svc-netbird@.host start netbird-pod.service` as root), then test from a LAN machine with a hosts entry (`<netbird_build_ip> nb.<domain>`): `curl -sk -o /dev/null -w '%{http_code}\n' https://nb.<domain>/api/accounts` gives `401`, the dashboard loads
 - The login through Authentik needs the connector, step 6. Peers are not switched in the dry run: the old VM still serves the real ones. Remove the hosts entry afterwards and stop the pod again
 
 ### 5. Cutover
@@ -192,7 +192,7 @@ netbird-idp-migrate --config management.json --datadir ~/netbird-store --domain 
 - `netbird status` on pod-2 (the routing peer): management and signal connected, relayed or direct peers listed. Peers reconnect by themselves, a stubborn one: `netbird down && netbird up`
 - The phone on mobile data (not the Wi-Fi): the NetBird app connects, reaches `edge` on 443 and DNS. The mobile address may sit behind carrier NAT: it needs the relay (`/relay` over 443), not 3478
 - Dashboard login through Authentik from the LAN, peers and policies are the old ones
-- `curl -s -o /dev/null -w '%{http_code}\n' https://nb.<domain>/api/users` from the WAN (phone hotspot, no VPN): no answer (444). From the LAN: `401`
+- `curl -s -o /dev/null -w '%{http_code}\n' https://nb.<domain>/api/accounts` from the WAN (phone hotspot, no VPN): no answer (444). From the LAN: `401`
 - `tofu plan` (full): no changes. `netbird.tf` objects are all in the store, peer ids are the same
 - `sudo ausearch -m AVC -ts today` on the new VM: nothing from nginx, podman or crowdsec
 - `systemctl --failed`, `fail2ban-client status nginx-lan-only`, `cscli metrics`, `sudo nft list tables` (`crowdsec` next to firewalld's)

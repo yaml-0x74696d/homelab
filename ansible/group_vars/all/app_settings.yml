@@ -46,6 +46,8 @@ mqtt_user: iot                    # shared by sensors, ha and the exporter; pass
 
 # the netbird server (apps/netbird, roles/netbird_server, roles/crowdsec)
 netbird_fqdn: "nb.{{ domain }}"
+crowdsec_parsed_metric: cs_parser_hits_total   # gatus: nginx lines parsed, has to keep rising. check: the metric name
+crowdsec_parsed_window: 1h
 netbird_owner_email: ""   # a local break-glass admin in the embedded idp (config.yaml owner:), empty = none. needs vault_netbird_owner_hash
 
 # lan callers of the iot gateway, one list for both firewall layers (ufw in deploy-iot.yml, iot.fw)

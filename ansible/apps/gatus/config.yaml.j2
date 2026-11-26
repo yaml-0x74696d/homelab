@@ -203,6 +203,43 @@ endpoints:
 {% endif %}
 {% endif %}
 {% endfor %}
+{# the netbird vm from the lan, straight to it (AddHost in gatus.container.j2): an answer without a login is a 401, so the proxy, the container and the cert are up.
+   crowdsec: the exporter answers, and nginx lines keep being parsed (the lan checks alone write a line a minute, so a quiet wan is no excuse). an empty result = the target is gone #}
+  - name: netbird api
+    group: netbird
+    url: "https://{{ netbird_fqdn }}/api/accounts"
+    interval: {{ gatus_interval }}
+    conditions:
+      - "[STATUS] == 401"
+      - "[CERTIFICATE_EXPIRATION] > {{ gatus_cert_min_validity }}"
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+{% endif %}
+  - name: crowdsec up
+    group: netbird
+    url: "http://{{ prom }}/api/v1/query?query={{ 'up{job="crowdsec"}' | urlencode }}"
+    interval: {{ gatus_interval }}
+    conditions:
+      - "[STATUS] == 200"
+      - "len([BODY].data.result) > 0"
+      - "[BODY].data.result[0].value[1] == 1"
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+{% endif %}
+  - name: crowdsec parsing
+    group: netbird
+    url: "http://{{ prom }}/api/v1/query?query={{ ('sum(increase(' ~ crowdsec_parsed_metric ~ '{job="crowdsec"}[' ~ crowdsec_parsed_window ~ ']))') | urlencode }}"
+    interval: {{ gatus_interval }}
+    conditions:
+      - "[STATUS] == 200"
+      - "len([BODY].data.result) > 0"
+      - "[BODY].data.result[0].value[1] > 0"
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+{% endif %}
 {# the egress proxy (roles/squid): a fetch through it, so gatus has to stay off the proxy itself. then the deny counter per client,
    prometheus labels the node instance="<ip>:<port>". the alert names the client, never a domain. an empty result = the counter is gone #}
   - name: squid
