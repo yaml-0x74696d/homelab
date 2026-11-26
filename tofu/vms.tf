@@ -184,7 +184,8 @@ resource "proxmox_virtual_environment_vm" "netbird" {
       }
     }
     dns {
-      servers = [local.net.gateway_ip]
+      # lan dns first: the server reaches auth.<domain> (the idp connector) on edge, gateway as fallback
+      servers = [local.net.dns_ip, local.net.gateway_ip]
     }
     user_account {
       username = local.priv.admin_user

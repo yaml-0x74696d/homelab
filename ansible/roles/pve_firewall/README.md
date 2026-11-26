@@ -23,7 +23,7 @@
 | File | What |
 |---|---|
 | `/etc/pve/firewall/cluster.fw` | Master switch, default policy, ipsets, the `pve-mgmt` group |
-| `/etc/pve/firewall/<netbird vmid>.fw` | The NetBird VM's allow list and egress rules |
+| `/etc/pve/firewall/<netbird vmid>.fw` | The NetBird VM's allow list and egress rules (one file per VMID in `pve_firewall_netbird_vmids`) |
 | `/etc/pve/firewall/<log vmid>.fw` | The log LXC: RELP only from known hosts |
 | `/etc/pve/firewall/<iot vmid>.fw` | The IoT gateway LXC: inbound as its ufw, egress limited |
 | `/etc/pve/firewall/<squid vmid>.fw` | The squid LXC: the proxy port from its clients, 80/443 out |
@@ -42,9 +42,10 @@
 
 ## NetBird VM
 
-- In: 443, STUN/TURN on 3478 + 5349 (TCP+UDP), the narrowed TURN relay range (UDP), node-exporter from Prometheus' host, and SSH + ICMP from the LAN only
-- Out: everything to the routing peers, because the TURN relay uses arbitrary ports
-- Out: DNS + HTTPS to `pve_firewall_netbird_dns_https`, DNS to the gateway, RELP to the log LXC
+- In: 443 (the gRPC paths and the relay websocket), STUN on 3478/UDP, SSH + ICMP from the LAN only, node-exporter and the CrowdSec metrics from Prometheus' host only
+- Out: everything to the routing peers
+- Out: DNS + HTTPS to `pve_firewall_netbird_dns_https`, DNS to the gateway, RELP to the log LXC, the PBS port on pve-3 (the backup client)
+- The same file is written for every VMID in `pve_firewall_netbird_vmids`, two while the cutover from the NixOS VM runs ([cutover](../netbird_server/README.md#cutover))
 - Out: the rest of the LAN is dropped, the internet is open
 
 ## Log LXC
@@ -135,4 +136,4 @@ Every guest's network card has `firewall=1`, so turning on the master switch dro
 ## Related
 
 - [ADR 0003: NetBird instead of port forwards](../../../docs/adr/0003-netbird-instead-of-port-forwards.md)
-- `netbird_agent` role (defines the routing peers), `nixos/netbird/` (the VM itself)
+- `netbird_agent` role (defines the routing peers), `roles/netbird_server` and `apps/netbird` (the VM itself)

@@ -6,8 +6,8 @@ pve_firewall_host_enabled: false      # pve host mgmt lockdown (the lockout-risk
 pve_firewall_lan_cidr: "{{ lan_cidr }}"
 pve_firewall_gateway_ip: "{{ gateway_ip }}"
 
-# the netbird routing peers, the netbird vm reaches these in full (turn relay uses
-# arbitrary ports). rest of the lan stays dropped
+# the netbird routing peers, the netbird vm reaches these fully (a rule from the coturn days, the built-in relay
+# needs no arbitrary ports). rest of the lan stays dropped.
 pve_firewall_routing_peers: "{{ groups['netbird_agent'] | map('extract', hostvars, 'ansible_host') | list }}"
 
 # lan hosts the netbird vm only needs dns + https on: the ingress (authentik, gitea), edge in the parallel run, the dns service ip
@@ -24,10 +24,13 @@ pve_firewall_ui_hosts: >-
 # cluster mesh (corosync / migration between nodes)
 pve_firewall_node_ips: ["{{ pve1_ip }}", "{{ pve2_ip }}", "{{ pve3_ip }}"]
 
-# the wan-exposed netbird vm
-pve_firewall_netbird_vmid: "{{ vmids.netbird }}"
-pve_firewall_netbird_relay_range: "{{ netbird_relay_ports.min }}:{{ netbird_relay_ports.max }}"
-pve_firewall_netbird_turn_ports: [3478, 5349]          # stun/turn + turns, tcp+udp
+# the wan-exposed netbird vm. both get the same rules while the cutover runs: 259 is the restored nixos vm
+# (roles/netbird_server/README.md), drop it from the list when it is deleted
+pve_firewall_netbird_vmids: ["{{ vmids.netbird }}", 259]
+pve_firewall_netbird_stun_port: "{{ netbird_stun_port }}"   # udp, the server's built-in stun
+pve_firewall_netbird_crowdsec_port: "{{ crowdsec_metrics_port }}"   # prometheus only
+pve_firewall_netbird_pbs_port: "{{ pbs_port }}"   # backup client, to pve-3
+pve_firewall_netbird_pbs_ip: "{{ pve3_ip }}"
 
 # the log lxc: relp in only from these
 pve_firewall_log_vmid: "{{ vmids.log }}"
@@ -40,7 +43,7 @@ pve_firewall_log_sources:
   - "{{ storage_ip }}"
   - "{{ iot_lan_ip }}"
   - "{{ squid_ip }}"
-  - "{{ netbird_ip }}"
+  - "{{ netbird_host_ip }}"
   - "{{ edge_ip }}"
   - "{{ ctl1_ip }}"
 
