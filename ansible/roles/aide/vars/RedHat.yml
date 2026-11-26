@@ -4,9 +4,10 @@ aide_conf_d: /etc/aide.conf.d
 aide_check_unit_deps: ""
 aide_mask_debian_timer: false
 
+# aide 0.16 (el 9) calls the input db `database`, `database_in` came with 0.17
 # el's aide.conf has no conf.d: point the db at our paths (the include of our dir is its own task)
 aide_conf_lines:
-  - { regexp: '^database_in=', line: 'database_in=file:{{ aide_db_path }}' }
+  - { regexp: '^database(_in)?=', line: "{{ 'database' if aide_pre_017 else 'database_in' }}=file:{{ aide_db_path }}" }
   - { regexp: '^database_out=', line: 'database_out=file:{{ aide_db_new_path }}' }
   - { regexp: '^database_new=', line: 'database_new=file:{{ aide_db_new_path }}' }
   - { regexp: '^gzip_dbout=', line: 'gzip_dbout=no' }

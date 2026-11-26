@@ -1,20 +1,23 @@
 # managed by ansible (roles/aide). login-home + var-file rules, churn excludes on top of debian's rules.
+# aide 0.16 (el 9) has no f/d type restriction on a rule, the exact path with $ is enough there
+{% set _d = '' if aide_pre_017 else ' d' -%}
+{% set _f = '' if aide_pre_017 else ' f' -%}
 {% for l in aide_extra_groups %}
 {{ l }}
 {% endfor %}
 {% for h in aide_login_homes %}
-{{ h }}$ d VarDir
-{{ h }}/{{ aide_history_files }}$ f VarFile
+{{ h }}${{ _d }} VarDir
+{{ h }}/{{ aide_history_files }}${{ _f }} VarFile
 {% endfor %}
 ContentFile = OwnerMode+n+Checksums
 {% for p in aide_content_files %}
-{{ p }}$ f ContentFile
+{{ p }}${{ _f }} ContentFile
 {% endfor %}
 {% for p in aide_var_dirs %}
-{{ p }}$ d VarDir
+{{ p }}${{ _d }} VarDir
 {% endfor %}
 {% for p in aide_var_files + aide_os_var_files %}
-{{ p }}$ f VarFile
+{{ p }}${{ _f }} VarFile
 {% endfor %}
 {% for p in aide_excludes_common + aide_os_excludes %}
 !{{ p }}(/|$)
