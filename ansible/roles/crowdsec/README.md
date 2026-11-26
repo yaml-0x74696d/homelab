@@ -9,7 +9,7 @@
 
 ## How it works
 
-1. The packagecloud rpm repo (`yum_repository` + `rpm_key`), then `crowdsec` and `crowdsec-firewall-bouncer-nftables`. The package registers the engine with the community API (CAPI) and the bouncer with the local API
+1. The packagecloud rpm repo (`yum_repository` + `rpm_key`), then the engine (`crowdsec`, started), then `crowdsec-firewall-bouncer-nftables`. The packages register the engine with the community API (CAPI) and the bouncer with the local API
 2. Hub collections `crowdsecurity/nginx` and `crowdsecurity/linux`
 3. `/etc/crowdsec/acquis.d/nginx.yaml`: nginx's access and error log as type `nginx`
 4. A parser whitelist in stage `s02-enrich` for the WAN paths peers keep open (`/signalexchange.SignalExchange/`, `/management.ManagementService/`, `/relay`): no scenario counts them. The `limit_conn` in nginx covers floods there
@@ -46,13 +46,13 @@ sudo cscli decisions delete --ip <address>
 | Variable | Default | What |
 |---|---|---|
 | `crowdsec_repo_baseurl`, `crowdsec_repo_key_url` | packagecloud, el major version of the host | The rpm repo and its key |
-| `crowdsec_packages`, `crowdsec_collections` | engine + bouncer, nginx + linux | What gets installed |
+| `crowdsec_engine_package`, `crowdsec_bouncer_package`, `crowdsec_collections` | engine, nftables bouncer, nginx + linux | What gets installed. The engine is installed and started first, the bouncer's package registers itself at the running local API |
 | `crowdsec_nginx_logs` | nginx's access and error log | Read as type `nginx` |
 | `crowdsec_allowlist_name`, `crowdsec_allowlist` | `homelab`, lan + overlay + router | The LAPI allowlist |
 | `crowdsec_whitelist_paths` | the gRPC paths and `/relay` | The parser whitelist |
 | `crowdsec_ban_duration` | `4h` | Ban length |
 | `crowdsec_simulation` | `true` | Written to `simulation.yaml` when the file is missing |
-| `crowdsec_metrics_listen` | `ansible_host` | Address of the Prometheus endpoint |
+| `crowdsec_metrics_listen` | `netbird_host_ip` | Address of the Prometheus endpoint |
 | `crowdsec_metrics_port` | `ports.yml` | Port of it |
 | `crowdsec_lapi` | `127.0.0.1:8080` | The package default, local only |
 | `crowdsec_bouncer_hooks` | `[input]` | nftables hooks |
