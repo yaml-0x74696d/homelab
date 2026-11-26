@@ -20,7 +20,7 @@
    - `cache deny all`, `cache_mem` small, no `cache_dir`. `forwarded_for delete`, `via off`, `pinger_enable off`
 4. The access log is a local file with a `logformat` of time, client, status, method, URL, SNI and bump mode. `/etc/logrotate.d/squid` rotates it daily and keeps `squid_log_rotate` days. Nothing of it goes to the log LXC: the lines show when each client calls out
 5. The deny counter: `squid-denied-metrics.timer` runs `/usr/local/sbin/squid-denied-metrics` every `squid_denied_interval`. It counts `TCP_DENIED` and `bump=terminate` lines per client in the current log and writes `squid_denied_total{client="<host>"}` to the node-exporter textfile dir. Rotation resets the count, Prometheus reads that as a counter reset
-6. A drop-in on `prometheus-node-exporter.service` adds `--collector.textfile.directory` on top of the `ARGS` that `lxc_base` set (the LXCs' node-exporter had no textfile dir before). The role stops if `base.yml` hasn't run
+6. A drop-in on `prometheus-node-exporter.service` adds `--collector.textfile.directory` on top of the `ARGS` that `lxc_base` set (the drop-in sets the dir explicitly, harmless if Debian already defaults to it). The role stops if `base.yml` hasn't run
 
 ## Gatus
 
@@ -49,13 +49,17 @@
 
 After the pve-3 swap, from ctl-0:
 
-1. `tofu apply -target=proxmox_virtual_environment_container.squid`
-2. `deploy-pve-firewall.yml` (squid.fw, and squid in the log sources)
-3. `base.yml -l squid`
-4. `deploy-squid.yml`
-5. `aide.yml -l squid`
-6. Clients start with `lock: false`: apt and the scripts use the proxy, the firewall doesn't force it. Watch `/var/log/squid/access.log` and the Gatus checks for a few days
-7. Per client: `lock: true`, then `deploy-pve-firewall.yml`
+1. `macs.squid` into the real `private.yml` first: `locals.tf` reads it on every plan, even with `-target`
+2. `tofu apply -target=proxmox_virtual_environment_container.squid`
+3. `deploy-pve-firewall.yml` (squid.fw, and squid in the log sources)
+4. `base.yml -l squid`
+5. `deploy-squid.yml`
+6. `aide.yml -l squid`, and `aide.yml -l iot,log` (the proxy URL is baked into `aide-check` when it is rendered)
+7. `deploy-app.yml -e app=prometheus` and `-e app=gatus`, so squid is scraped and the checks exist
+8. `base.yml -l log`, so the log LXC maps squid's syslog to its name
+9. Clients start with `lock: false`: apt and the scripts use the proxy, the firewall doesn't force it. Watch `/var/log/squid/access.log` and the Gatus checks for a few days
+10. Before locking any client, check on the CT how a terminated connection is logged (the `bump=` value) and adjust the regex in `files/squid-denied-metrics` if it isn't `terminate`
+11. Per client: `lock: true`, then `deploy-pve-firewall.yml`
 
 ## Notes
 

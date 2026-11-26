@@ -15,6 +15,7 @@ trap 'rm -f "$tmp"' EXIT
     n=0
     # denied at the acl stage, or ended by ssl_bump terminate (name not in the client's sets)
     [ -r "$log" ] && n=$(grep -cE "client=${ip//./\\.} .*(TCP_DENIED|bump=terminate)" "$log" || true)
+    [[ $n =~ ^[0-9]+$ ]] || n=0   # a grep error (exit 2) must not leave an empty value
     printf '%s{client="%s"} %s\n' "$metric" "$name" "$n"
   done
 } > "$tmp"

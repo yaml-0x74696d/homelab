@@ -31,7 +31,7 @@ Status: Accepted
 - The access log is a local file with the client, status, URL, server name and bump mode, rotated daily, 7 days. It doesn't go to the log LXC: the camera's push times would sit there for 90 days
 - Gatus fetches a Debian URL through the proxy and stays direct itself. A timer counts denied requests per client from the log into a node-exporter textfile metric, Gatus asks Prometheus for any increase in the last hour
 - The curl calls of AIDE and login-notify use the proxy when the host is a client, and retry on every error
-- Rollout: after the pve-3 swap. Targeted `tofu apply` of the squid CT, `deploy-pve-firewall.yml`, `base.yml -l squid`, `deploy-squid.yml`, `aide.yml -l squid`. Clients start unlocked, the log is watched for a few days, then `lock: true` and `deploy-pve-firewall.yml`
+- Rollout: after the pve-3 swap. `macs.squid` into the real `private.yml` (tofu reads it on every plan), targeted `tofu apply` of the squid CT, `deploy-pve-firewall.yml`, `base.yml -l squid`, `deploy-squid.yml`, `aide.yml -l squid,iot,log` (the proxy URL is baked into `aide-check`), `deploy-app.yml` for prometheus and gatus, `base.yml -l log`. Clients start unlocked, the log is watched for a few days and the deny counter's regex is checked on the CT, then `lock: true` and `deploy-pve-firewall.yml`
 
 - Enforced by: the PVE guest firewall (`iot.fw`, `log.fw`, `squid.fw` in `roles/pve_firewall`), `squid -k parse` before the config lands, the Gatus checks `squid` and `squid denied <client>`
 
@@ -43,10 +43,11 @@ Status: Accepted
 
 - Harder: a new name for a client is a change in `squid.yml` plus `deploy-squid.yml`
 - Harder: one more guest to patch and watch, it is first in `update.yml`
-- Harder: the LXCs' node-exporter gets a textfile dir
+- Harder: the squid LXC's node-exporter gets a textfile dir
 
 - Accepted: domain fronting, a name on an allowed CDN can serve more than the lab wants
 - Accepted: squid down means no apt and no ntfy pushes from the clients, and on locked hosts lost pushes. The curl retries and the Gatus probe soften it
+- Accepted: squid's access log isn't forwarded, so nothing off the box guards it against tampering (follows from keeping the camera's push times local)
 - Accepted: the PVE nodes, pod VMs and the other guests still reach the internet directly
 - Later: the camera as a client with its own set, and the same for any other guest that gets a locked firewall
 
