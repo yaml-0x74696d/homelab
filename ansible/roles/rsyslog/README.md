@@ -7,7 +7,7 @@
 ## Runs on
 
 - All guests and ctl-1 (`pod_vms`, `podman_hosts`, `lxc_containers`), in `playbooks/base.yml`. Not the pve nodes
-- The NixOS VMs (netbird, edge) get the same from `nixos/base/logging.nix`
+- The NetBird VM (`netbird_server` group) runs this role through `base.yml`, edge gets the same from `nixos/base/logging.nix`
 
 ## How it works
 

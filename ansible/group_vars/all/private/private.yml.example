@@ -7,7 +7,7 @@ admin_user: admin              # login user on every host + app admin accounts
 # outside the repo: apps/<name>/config/ in here lays over the public config (nginx site, own images). unset = none
 private_dir: ~/homelab-sync   # synced with ctl-1 by syncthing, docs/bootstrap.md step 0
 
-# admin key on the nixos boxes (ansible hosts + tofu use admin_ssh_pubkey_file instead)
+# admin key on the nixos box (ansible hosts + tofu use admin_ssh_pubkey_file instead)
 admin_ssh_pubkeys:
   - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA_CHANGE_ME admin@controller"
 
@@ -21,7 +21,8 @@ macs:
   pod-1: { lan: "BC:24:11:00:02:01" }
   pod-2: { lan: "BC:24:11:00:02:02" }
   pod-3: { lan: "BC:24:11:00:02:03" }
-  netbird: { lan: "BC:24:11:00:02:50" }   # nixos matches the nic by it
+  netbird: { lan: "BC:24:11:00:02:50" }   # the live netbird vm's nic, the rocky vm takes it over at the cutover
+  netbird_rocky: { lan: "BC:24:11:00:02:51" }   # the new vm's nic while both run, delete this line at the cutover
   edge: { lan: "BC:24:11:00:02:00" }      # same
   haos: { lan: "BC:24:11:00:02:10" }   # the router pins haos_ip to it
   storage: { lan: "BC:24:11:00:03:00" }
@@ -32,7 +33,7 @@ macs:
 # ext4 uuid of the pool disk (blkid on pve-3)
 storage_pool_uuid: "CHANGE_ME-pool-uuid"
 
-# authentik public client netbird logs in with (audience == client id), not a secret
+# authentik client id of the connector in netbird's embedded idp (the secret is vault_netbird_oidc_client_secret), not a secret
 netbird_oidc_client_id: "CHANGE_ME-authentik-client-id"
 
 # devices that may ssh to the pve nodes and open the pve ui

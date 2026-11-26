@@ -10,4 +10,7 @@ mqtt_exporter_port: 9641   # on the iot lxc, prometheus scrapes it
 ota_port: 80   # firmware downloads on the iot lxc, iot leg only (roles/ota_server)
 log_relp_port: 20514   # rsyslog relp to the log lxc
 squid_port: 3128   # egress proxy on the squid lxc, from its clients only
-netbird_relay_ports: { min: 49160, max: 49200 }   # coturn relay range, narrow so the router forward stays small
+netbird_stun_port: 3478        # udp, the netbird server's built-in stun, published to the world
+netbird_server_port: 8081      # netbird server (api, grpc, relay websocket), 127.0.0.1 only, nginx in front
+netbird_dashboard_port: 8082   # netbird dashboard, 127.0.0.1 only
+crowdsec_metrics_port: 6060    # prometheus endpoint of crowdsec on the netbird vm, prometheus only

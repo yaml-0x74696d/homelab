@@ -31,6 +31,7 @@ all:
         pod_vms:
       hosts:
         storage:
+        netbird:
     pod_vms:
       # the app vms, rootless podman only
       hosts:
@@ -40,6 +41,12 @@ all:
           ansible_host: "{{ pod2_ip }}"
         pod-3:
           ansible_host: "{{ pod3_ip }}"
+    netbird_server:
+      # the wan-facing vm (rocky linux 9): rootless podman for the netbird server, nginx, crowdsec.
+      # the build ip while the old vm still has .250, then netbird_ip (netbird_host_ip in network.yml)
+      hosts:
+        netbird:
+          ansible_host: "{{ netbird_host_ip }}"
     podman_hosts:
       # podman on bare metal, outside tofu
       hosts:
