@@ -26,12 +26,13 @@
   loop_control:
     label: "{{ item.line }}"
 
-# el only: our excludes before its rules. not in aide_conf_lines, which sits in the os dict and can't name aide_conf_d
+# el only: our excludes before its rules. not in aide_conf_lines, which sits in the os dict and can't name aide_conf_d.
+# aide 0.16 (el 9) has no @@x_include and no directory include, only @@include of one file: the excludes file itself
 - name: Include our excludes
   ansible.builtin.lineinfile:
     path: "{{ aide_conf }}"
-    regexp: '^@@x_include {{ aide_conf_d }} '
-    line: '@@x_include {{ aide_conf_d }} ^[a-zA-Z0-9_-]+$'
+    regexp: '^@@(x_)?include {{ aide_conf_d }}'
+    line: "{{ aide_include_line }}"
     insertafter: '^gzip_dbout='
   when: ansible_facts['os_family'] == 'RedHat'
 
