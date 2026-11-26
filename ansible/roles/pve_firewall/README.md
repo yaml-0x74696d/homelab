@@ -46,6 +46,7 @@
 - Out: everything to the routing peers
 - Out: DNS + HTTPS to `pve_firewall_netbird_dns_https`, DNS to the gateway, RELP to the log LXC, the PBS port on pve-3 (the backup client)
 - The same file is written for every VMID in `pve_firewall_netbird_vmids`, two while the cutover from the NixOS VM runs ([cutover](../netbird_server/README.md#cutover))
+- 259 (the old NixOS VM, live during the overlap and after a rollback) also gets coturn's ports: TCP 3478, 5349 (TCP + UDP) and the relay range (`pve_firewall_netbird_coturn_vmids`). The Rocky VM does not
 - Out: the rest of the LAN is dropped, the internet is open
 
 ## Log LXC

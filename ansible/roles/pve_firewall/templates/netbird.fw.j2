@@ -10,6 +10,13 @@ policy_out: ACCEPT
 # inbound: only what netbird serves. 443 carries the grpc paths and the relay websocket, stun is udp
 IN ACCEPT -p tcp -dport 443 -log nolog
 IN ACCEPT -p udp -dport {{ pve_firewall_netbird_stun_port }} -log nolog
+{% if item | string in pve_firewall_netbird_coturn_vmids | map("string") | list %}
+# coturn of the old nixos vm
+IN ACCEPT -p tcp -dport {{ pve_firewall_netbird_stun_port }} -log nolog
+IN ACCEPT -p tcp -dport {{ pve_firewall_netbird_coturn_tls_port }} -log nolog
+IN ACCEPT -p udp -dport {{ pve_firewall_netbird_coturn_tls_port }} -log nolog
+IN ACCEPT -p udp -dport {{ pve_firewall_netbird_coturn_relay_range }} -log nolog
+{% endif %}
 IN ACCEPT -source {{ pve_firewall_lan_cidr }} -p tcp -dport 22 -log nolog
 IN ACCEPT -source {{ pve_firewall_lan_cidr }} -p icmp -log nolog
 IN ACCEPT -source {{ pve_firewall_prometheus_ip }} -p tcp -dport {{ node_exporter_port }} -log nolog
