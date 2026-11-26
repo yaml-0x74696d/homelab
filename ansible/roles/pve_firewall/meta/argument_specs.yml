@@ -78,6 +78,28 @@ argument_specs:
         elements: dict
         description: May reach the broker from the LAN
         options: *hosts
+      pve_firewall_squid_vmid:
+        type: raw
+        description: The squid LXC
+      pve_firewall_squid_ip:
+        type: str
+        description: The squid LXC's address, the target of a locked client's egress rule
+      pve_firewall_squid_port:
+        type: raw
+        description: The proxy port
+      pve_firewall_squid_clients:
+        type: list
+        elements: str
+        description: Inventory hosts that may reach the proxy port (the keys of squid_clients)
+      pve_firewall_squid_probe_host:
+        type: str
+        description: Inventory host of the Gatus probe, may reach the proxy port too
+      pve_firewall_iot_locked:
+        type: bool
+        description: The IoT LXC gets out through squid only
+      pve_firewall_log_locked:
+        type: bool
+        description: The log LXC gets out through squid only
       pve_firewall_haos_vmid:
         type: raw
         description: The HAOS VM

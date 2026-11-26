@@ -18,6 +18,11 @@ IN ACCEPT -source {{ pve_firewall_prometheus_ip }} -p tcp -dport {{ node_exporte
 IN ACCEPT -source {{ pve_firewall_lan_cidr }} -p tcp -dport {{ ssh_port }} -log nolog
 IN ACCEPT -source {{ pve_firewall_lan_cidr }} -p icmp -log nolog
 
+{% if pve_firewall_iot_locked %}
+# egress, locked: relp to the log lxc and the proxy, nothing else. no dns, squid resolves the names
+OUT ACCEPT -dest {{ pve_firewall_log_ip }} -p tcp -dport {{ pve_firewall_log_port }} -log nolog
+OUT ACCEPT -dest {{ pve_firewall_squid_ip }} -p tcp -dport {{ pve_firewall_squid_port }} -log nolog
+{% else %}
 # egress: dns to the router (what tofu set as resolver), relp to the log lxc,
 # http/https to the internet (apt, ntfy). nothing else, the rest of the lan stays shut
 OUT ACCEPT -dest {{ pve_firewall_gateway_ip }} -p udp -dport 53 -log nolog
@@ -26,3 +31,4 @@ OUT ACCEPT -dest {{ pve_firewall_log_ip }} -p tcp -dport {{ pve_firewall_log_por
 OUT DROP -dest {{ pve_firewall_lan_cidr }} -log nolog
 OUT ACCEPT -p tcp -dport 80 -log nolog
 OUT ACCEPT -p tcp -dport 443 -log nolog
+{% endif %}
