@@ -1,0 +1,13 @@
+---
+# the module is loaded already, the modprobe file only counts at the next load
+- name: Apply arc cap
+  ansible.builtin.shell: echo {{ pve_zfs_arc_max_gib * 1024 * 1024 * 1024 }} > /sys/module/zfs/parameters/zfs_arc_max
+  changed_when: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# the first file, before the next scrape
+- name: Run metrics once
+  ansible.builtin.systemd:
+    name: pve-zpool-metrics.service
+    state: started
+  ignore_errors: "{{ ansible_check_mode }}"

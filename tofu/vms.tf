@@ -56,17 +56,17 @@ resource "proxmox_virtual_environment_vm" "pod" {
   scsi_hardware = "virtio-scsi-single"
 
   disk {
-    datastore_id = var.vm_datastore
+    datastore_id = local.datastore[each.value.node]
     import_from  = proxmox_download_file.debian[each.value.node].id
     interface    = "scsi0"
     size         = each.value.disk
     iothread     = true
-    discard      = "on" # guest trims return freed blocks to the thin pool
+    discard      = "on" # guest trims return freed blocks to the pool
     ssd          = true # non-rotational hint so trim actually fires
   }
 
   initialization {
-    datastore_id = var.vm_datastore
+    datastore_id = local.datastore[each.value.node]
     ip_config {
       ipv4 {
         address = "${each.value.ip}/${local.lan_prefix}"
@@ -132,7 +132,7 @@ resource "proxmox_virtual_environment_vm" "netbird" {
   scsi_hardware = "virtio-scsi-single"
 
   disk {
-    datastore_id = var.vm_datastore
+    datastore_id = local.datastore[local.vms.netbird.node]
     import_from  = proxmox_download_file.debian[local.vms.netbird.node].id
     interface    = "scsi0"
     size         = local.vms.netbird.disk
@@ -144,7 +144,7 @@ resource "proxmox_virtual_environment_vm" "netbird" {
   # bootstrap only: cloud-init gets us a reachable login for nixos-anywhere.
   # nixos then sets the static ip itself (see nixos/netbird/configuration.nix).
   initialization {
-    datastore_id = var.vm_datastore
+    datastore_id = local.datastore[local.vms.netbird.node]
     ip_config {
       ipv4 {
         address = "${local.vms.netbird.ip}/${local.lan_prefix}"
@@ -211,7 +211,7 @@ resource "proxmox_virtual_environment_vm" "edge" {
   scsi_hardware = "virtio-scsi-single"
 
   disk {
-    datastore_id = var.vm_datastore
+    datastore_id = local.datastore[local.vms.edge.node]
     import_from  = proxmox_download_file.debian[local.vms.edge.node].id
     interface    = "scsi0"
     size         = local.vms.edge.disk
@@ -222,7 +222,7 @@ resource "proxmox_virtual_environment_vm" "edge" {
 
   # bootstrap only, nixos sets the static ip itself (see nixos/edge/configuration.nix)
   initialization {
-    datastore_id = var.vm_datastore
+    datastore_id = local.datastore[local.vms.edge.node]
     ip_config {
       ipv4 {
         address = "${local.vms.edge.ip}/${local.lan_prefix}"
@@ -274,7 +274,7 @@ resource "proxmox_virtual_environment_vm" "haos" {
   bios    = "ovmf"
   machine = "q35"
   efi_disk {
-    datastore_id      = var.vm_datastore
+    datastore_id      = local.datastore[local.vms.haos.node]
     type              = "4m"
     pre_enrolled_keys = false
   }
@@ -296,7 +296,7 @@ resource "proxmox_virtual_environment_vm" "haos" {
   scsi_hardware = "virtio-scsi-single"
 
   disk {
-    datastore_id = var.vm_datastore
+    datastore_id = local.datastore[local.vms.haos.node]
     import_from  = var.haos_image
     interface    = "scsi0"
     size         = local.vms.haos.disk

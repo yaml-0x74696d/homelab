@@ -7,6 +7,12 @@ storage_root: /srv/storage             # storage_shares_host inside the storage 
 storage_bay_root: /srv/storage-bay     # bay bind-mounted into the storage CT
 storage_share_disk_default: pool         # where a share lives when it sets no `disk`
 cifs_mount_root: /srv                   # where the pod vms mount pool shares
+
+# guest disks: pve-1/2 keep lvm-thin (local-lvm), the nodes below use a zfs pool on their luks ssd. tofu reads these too
+vm_zfs_nodes: [pve-3]
+vm_zfs_pool: vmdata              # zpool name, the same on every zfs node (replication needs that)
+vm_zfs_storage_id: vmdata        # proxmox storage id of that pool, tofu's datastore on those nodes
+zfs_arc_max_gib: 8               # arc cap on a zfs node, pve-3 has 64 GB
 # storage_pool_uuid (the pool disk) lives in private/private.yml
 
 # per-share group gid = base + list index (shared by samba role + pool dirs)

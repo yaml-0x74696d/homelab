@@ -81,6 +81,7 @@ aide_excludes_by_group:
     - /var/lib/pve-firewall         # compiled rules, source is /etc/pve/firewall
     - /var/lib/pve-manager           # replication state + lock, appliance index
     - /var/lib/smartmontools
+    - /etc/zfs/zpool.cache          # zfs rewrites it on pool changes, pve-3
     - /etc/issue                    # pvebanner rewrites it at boot
     - /etc/apt/apt.conf.d/76pveproxy   # generated from datacenter.cfg, comes and goes
     - /dev                          # vm disks, isos, usb, corosync shm

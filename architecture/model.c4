@@ -336,7 +336,7 @@ model {
   observability.grafana -> ntfy "security alerts"
   observability.gatus -[https]-> edge.traefik "probes every route"
   observability.gatus -> ntfy "down alerts"
-  observability.gatus -[http]-> observability.prometheus "thin pool fill"
+  observability.gatus -[http]-> observability.prometheus "thin pool and zpool fill"
   observability.gatus -[http]-> observability.loki "ready check"
   ops.semaphore -[http]-> observability.gatus "heartbeat after a good run"
   observability.rsyslog -[relp]-> observability.log-server "forwards every log line"

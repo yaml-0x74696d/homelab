@@ -14,6 +14,6 @@ netbird_token = ""
 
 # optional overrides (defaults in variables.tf):
 # pve_endpoint     = "https://192.168.178.101:8006/"
-# vm_datastore     = "local-lvm"
+# vm_datastore     = "local-lvm"   # nodes without a zfs pool, pve-3 uses vm_zfs_storage_id
 # debian_image_url = "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2"
 # lxc_template     = "local:vztmpl/debian-13-standard_13.6-1_amd64.tar.zst"

@@ -97,6 +97,14 @@ gatus_thinpool_max_pct: 85        # percent, per node
 gatus_thinpool_stale_max: "{{ 3 * thinpool_interval_min * 60 }}"   # seconds, three missed runs
 gatus_thinpool_interval: "{{ thinpool_interval_min }}m"
 
+# zpool fill on the zfs nodes (vm_zfs_nodes), same way: roles/pve_zfs writes the metric, gatus queries prometheus
+zpool_capacity_metric: pve_zpool_capacity_percent
+zpool_file: zpool.prom            # in node-exporter's textfile dir
+zpool_interval_min: 5             # minutes between runs
+gatus_zpool_max_pct: 80           # percent, per node. zfs slows down when it fills up
+gatus_zpool_stale_max: "{{ 3 * zpool_interval_min * 60 }}"   # seconds, three missed runs
+gatus_zpool_interval: "{{ zpool_interval_min }}m"
+
 # semaphore on ctl-1 (apps/semaphore, roles/ctl_base): a git clone, playbooks/repo-pull.yml updates it
 semaphore_repo_dir: "/home/{{ admin_user }}/homelab"
 semaphore_repo_url: https://github.com/yaml-0x74696d/homelab.git
