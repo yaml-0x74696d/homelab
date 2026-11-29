@@ -17,7 +17,7 @@
   no_log: true
 
 # the system is registered already, so this only switches on insights and rhcd, the remote root channel
-# via the red hat account (accepted in adr 0046). insights-client drops the marker when it is registered
+# via the red hat account. only runs with vm_base_rhel_registration, adr 0046 keeps it off. insights-client drops the marker when it is registered
 - name: Connect insights and remote management
   ansible.builtin.command: rhc connect
   args:

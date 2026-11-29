@@ -1,8 +1,8 @@
 # tofu
 
 - OpenTofu builds the pod VMs, the NetBird VM, the edge VM, the Home Assistant OS VM, the storage, log and IoT gateway LXCs with the `bpg/proxmox` provider
-- The Debian guests are created from a Debian cloud image, HAOS from its own image (step 3b), pod-3 from the RHEL image (step 3c)
-- cloud-init sets the IP, the admin user and the SSH key on the Debian guests
+- The Debian guests are created from a Debian cloud image, HAOS from its own image (step 3b), pod-3 from the Rocky Linux 10 cloud image (step 3c)
+- cloud-init sets the IP, the admin user and the SSH key on the Debian and Rocky guests
 - IPs, VMIDs, the admin user, the SSH key path and the pool paths come from `../ansible/group_vars/all/` (read in `locals.tf`), so OpenTofu and Ansible can't drift apart
 - Guest sizes are in the `vms` / `lxcs` maps in `locals.tf`, nodes come from `guest_nodes` in `network.yml`, MACs from `macs` in `private.yml`
 
@@ -43,20 +43,13 @@ wget -qO- https://github.com/home-assistant/operating-system/releases/download/$
 - Only read when the disk is created, HAOS updates itself after that
 - The router pins `haos_ip` to `macs.haos` (DHCP reservation), HAOS has no cloud-init
 
-## 3c. RHEL image (once, on pve-3)
+## 3c. Rocky Linux 10 image (by tofu, on pve-3)
 
-pod-3 runs RHEL 10 ([ADR 0046](../docs/adr/0046-pod-3-on-rhel-10.md)), its disk is imported from `rhel_image`. AlmaLinux 10 GenericCloud works the same, name the file the same.
+pod-3 runs Rocky Linux 10 ([ADR 0046](../docs/adr/0046-pod-3-on-rocky-linux-10.md)). Tofu downloads the image itself, to pve-3 only (`proxmox_download_file.rocky10`).
 
-- Download the "KVM Guest Image" (qcow2) of RHEL 10 from the Red Hat customer portal (the developer subscription is enough) and check its sha256 against the portal
-- Upload it by hand into the import dir of pve-3:
-
-```bash
-scp rhel-10-x86_64-kvm.qcow2 root@<pve-3>:/var/lib/vz/import/rhel-10.qcow2
-```
-
-- If the file name differs, set `rhel_image` (`local:import/<name>`)
-- Only read when the disk is created. The VM keeps its disk after that (`ignore_changes` on `import_from`), so a newer image never touches it
-- The vms whose `guest_os` is `rhel` (`network.yml`, read into `image` in `locals.tf`) use it, the others take the Debian cloud image
+- `rocky10_image_url` is a versioned file of the Rocky 10 GenericCloud-Base images on dl.rockylinux.org, `rocky10_image_sha256` is its checksum from the `.CHECKSUM` file next to it. Both go up together, the checksum has no default and goes into `terraform.tfvars`
+- Only read when the disk is created. The VM keeps its disk after that (`ignore_changes` on `import_from` and `url`), so a newer image never touches it
+- The vms whose `guest_os` is `rocky` (`network.yml`, read into `image` in `locals.tf`) use it, the others take the Debian cloud image
 
 ## 4. Apply
 

@@ -48,10 +48,16 @@ variable "debian_image_url" {
   description = "debian cloud image (qcow2)"
 }
 
-variable "rhel_image" {
+# check: the file name and the sha256 are not verified, take both from https://dl.rockylinux.org/pub/rocky/10/images/x86_64/ (the .CHECKSUM file next to the image)
+variable "rocky10_image_url" {
   type        = string
-  default     = "local:import/rhel-10.qcow2"
-  description = "rhel 10 kvm guest image (qcow2) on pve-3 for the vms with image = \"rhel\", uploaded by hand, see README. only read when the disk is created"
+  default     = "https://dl.rockylinux.org/pub/rocky/10/images/x86_64/Rocky-10-GenericCloud-Base-10.1-20251117.0.x86_64.qcow2"
+  description = "rocky linux 10 generic cloud image (qcow2) for the vms with image = \"rocky\", versioned url so the checksum stays valid. downloaded to pod-3's node only"
+}
+
+variable "rocky10_image_sha256" {
+  type        = string
+  description = "sha256 of rocky10_image_url, from the .CHECKSUM file next to it on dl.rockylinux.org"
 }
 
 variable "lxc_template" {

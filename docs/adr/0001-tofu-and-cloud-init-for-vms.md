@@ -17,7 +17,7 @@ Status: Accepted
 
 Tools:
 - OpenTofu `>= 1.6` with the `bpg/proxmox ~> 0.66` provider (`tofu/providers.tf`)
-- cloud-init in create mode: each node imports the Debian 13 genericcloud image itself (`proxmox_download_file`, needs the `import` content type on `local`). pod-3 imports a RHEL 10 image uploaded by hand (`rhel_image`, [0046](0046-pod-3-on-rhel-10.md))
+- cloud-init in create mode: each node imports the Debian 13 genericcloud image itself (`proxmox_download_file`, needs the `import` content type on `local`). pod-3 imports a Rocky Linux 10 cloud image that tofu downloads too (`rocky10_image_url`, [0046](0046-pod-3-on-rocky-linux-10.md))
 - cloud-init sets the static IP, gateway, DNS, admin user and SSH key
 - Ansible takes over from there
 
@@ -62,4 +62,4 @@ Guest details:
 - Accepted: settings changed by hand get reverted unless they are declared (e.g. discard/ssd, without them the thin pool fills up)
 - Accepted: a `--privsep 0` token has full control of the cluster. It only lives in the git-ignored `terraform.tfvars` and can be revoked
 
-- Related: [0005](0005-prevent-destroy-on-stateful-vms.md) (prevent_destroy), [0007](0007-group-vars-single-source-of-truth.md) (shared vars), [0011](0011-proxmox-as-hypervisor.md) (Proxmox), [0025](0025-debian-guests-until-x86-64-v3.md) (superseded), [0026](0026-ufw-as-guest-firewall.md) (cloud-init vs firewalld), [0035](0035-nixos-for-netbird-and-edge.md) (NixOS on the NetBird VM), [0043](0043-pool-on-one-disk-pbs-on-the-pool-disk.md) (pool disk), [0046](0046-pod-3-on-rhel-10.md) (pod-3 on RHEL)
+- Related: [0005](0005-prevent-destroy-on-stateful-vms.md) (prevent_destroy), [0007](0007-group-vars-single-source-of-truth.md) (shared vars), [0011](0011-proxmox-as-hypervisor.md) (Proxmox), [0025](0025-debian-guests-until-x86-64-v3.md) (superseded), [0026](0026-ufw-as-guest-firewall.md) (cloud-init vs firewalld), [0035](0035-nixos-for-netbird-and-edge.md) (NixOS on the NetBird VM), [0043](0043-pool-on-one-disk-pbs-on-the-pool-disk.md) (pool disk), [0046](0046-pod-3-on-rocky-linux-10.md) (pod-3 on Rocky Linux)

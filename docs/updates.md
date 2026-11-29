@@ -12,7 +12,7 @@ What updates itself, what waits for a run, and how the pinned parts move. Times 
 | NixOS VMs | netbird 03:00, edge 04:00 | `system.autoUpgrade`, reboots only inside their window, one after the other | |
 | Home Assistant OS | in HA | HA's own updates, Ansible never logs in | HA |
 
-## Debian and RHEL hosts: `update.yml`
+## Debian and Rocky hosts: `update.yml`
 
 All apt hosts and pod-3 (dnf) in one run: the LXCs, then the pod VMs and ctl-1, then the PVE nodes, one host at a time. Semaphore runs it on its schedule, by hand:
 
@@ -87,7 +87,7 @@ nixos/update.sh <netbird|edge>
 - The Debian pod VMs: in place (`dist-upgrade` to the new release, one VM at a time), or rebuilt from OpenTofu with a new image and the data restored. A rebuild needs a restore rehearsal first ([restore-rehearsal.md](restore-rehearsal.md))
 - The LXCs: a new template (`lxc_template` in `tofu/variables.tf`), rebuilt, `base.yml` again
 - The PVE nodes follow Proxmox's release, not Debian's
-- pod-3 runs RHEL 10: a minor release comes with `dnf-automatic` and `update.yml`, the PBS client image is rebuilt by hand (`-e pbs_client_rebuild=true`) ([bootstrap.md](bootstrap.md#10-pod-3-on-rhel-10)). The developer subscription needs a yearly renewal
+- pod-3 runs Rocky Linux 10: a minor release comes with `dnf-automatic` and `update.yml`, the PBS client image is rebuilt by hand (`-e pbs_client_rebuild=true`) ([bootstrap.md](bootstrap.md#10-pod-3-on-rocky-linux-10))
 
 ## After any update
 

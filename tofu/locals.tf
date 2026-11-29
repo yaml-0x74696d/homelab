@@ -15,7 +15,7 @@ locals {
   ssh_keys     = [trimspace(file(pathexpand(local.hosts.admin_ssh_pubkey_file)))]
 
   # vm specs. macs come from private.yml: they pin dhcp leases, nixos matches netbird's nic by it.
-  # image: guest_os in network.yml. debian = the downloaded cloud image, rhel = var.rhel_image (uploaded by hand, see README).
+  # image: guest_os in network.yml. debian = the downloaded debian cloud image, rocky = the rocky 10 cloud image downloaded to pod-3's node.
   # balloon = min floor; guest runs at `memory`, host reclaims toward `balloon` only under pressure.
   # floors sit >= real usage: guests have no swap, so squeezing below working set OOMs a container.
   vms = {

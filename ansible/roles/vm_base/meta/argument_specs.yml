@@ -40,6 +40,9 @@ argument_specs:
       vm_base_sshd_dropin:
         type: path
         description: sshd drop-in with the hardening, first match wins
+      vm_base_rhel_registration:
+        type: bool
+        description: Register a RHEL guest with the activation key and rhc connect, off by default (pod-3 runs Rocky Linux)
       vm_base_rhsm_org_id:
         type: str
         description: Red Hat organization id (vault), el only

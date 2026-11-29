@@ -29,7 +29,8 @@ vm_base_cockpit_protocol_header: X-Forwarded-Proto
 # first match wins, so 00- beats the distro's own drop-ins and sshd_config
 vm_base_sshd_dropin: /etc/ssh/sshd_config.d/00-homelab.conf
 
-# el only: registration (distribution RedHat), then crb + epel
+# el only: crb + epel. registration is off, pod-3 is rocky. on = a rhel guest with rhsm_org_id and rhsm_activation_key in the vault
+vm_base_rhel_registration: false
 vm_base_rhsm_org_id: "{{ rhsm_org_id | default('') }}"                    # vault
 vm_base_rhsm_activation_key: "{{ rhsm_activation_key | default('') }}"    # vault
 vm_base_insights_marker: /etc/insights-client/.registered   # set once rhc connect has registered insights

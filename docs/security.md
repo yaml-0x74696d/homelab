@@ -200,7 +200,7 @@ Collected from the ADRs, one line each. The ADR has the reasoning.
 | The PBS token can't prune, retention is set by hand on the server | [0013](adr/0013-pbs-file-level-backups.md) |
 | edge, the LXCs and ctl-1 have no PBS backup, they are rebuilt from code | [0013](adr/0013-pbs-file-level-backups.md), [0031](adr/0031-semaphore-on-a-single-board-computer.md) |
 | An image update can break a service between two weekly runs | [0021](adr/0021-podman-quadlets.md) |
-| pod-1 and pod-2 run Podman under AppArmor, not SELinux | [0046](adr/0046-pod-3-on-rhel-10.md) |
+| pod-1 and pod-2 run Podman under AppArmor, not SELinux | [0046](adr/0046-pod-3-on-rocky-linux-10.md) |
 
 ## Reporting
 
