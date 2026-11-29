@@ -224,7 +224,7 @@ resource "proxmox_virtual_environment_container" "squid" {
   }
 
   disk {
-    datastore_id = var.vm_datastore
+    datastore_id = local.datastore[local.lxcs.squid.node]
     size         = local.lxcs.squid.disk
   }
 
