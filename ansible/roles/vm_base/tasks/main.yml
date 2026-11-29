@@ -6,7 +6,7 @@
 
 - name: Register with Red Hat
   ansible.builtin.include_tasks: rhel_registration.yml
-  when: ansible_facts['distribution'] == 'RedHat'
+  when: vm_base_rhel_registration and ansible_facts['distribution'] == 'RedHat'
 
 - name: Enable CRB and EPEL
   ansible.builtin.include_tasks: el_repos.yml

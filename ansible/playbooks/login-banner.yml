@@ -1,5 +1,5 @@
 ---
-# swap debian's default motd for fastfetch, fleet-wide. on el the motd.d snippets (cockpit, insights) stay.
+# swap debian's default motd for fastfetch, fleet-wide. on el the motd.d snippets (cockpit) stay.
 # become/user come from inventory per group (pod vms=sudo, pve/storage=root).
 - name: Fastfetch login banner
   hosts: all:!appliances

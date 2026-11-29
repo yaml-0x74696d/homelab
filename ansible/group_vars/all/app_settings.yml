@@ -16,7 +16,7 @@ homepage_layout: tabs      # tabs or rows (one page). try the other: ansible-pla
 homepage_header_style: boxedWidgets   # boxedWidgets, boxed, underlined or clean
 homepage_metrics_refresh_ms: 30000   # prometheus widgets on the pod tiles
 # the pod tiles' icon follows the vm's os (guest_os in network.yml), names from selfh.st/icons
-homepage_os_icons: {debian: sh-debian, rhel: sh-red-hat}
+homepage_os_icons: {debian: sh-debian, rocky: sh-rocky-linux}
 # ha system monitor sensors for the haos tile, check the ids in ha (settings, entities)
 homepage_haos_disk_entity: sensor.system_monitor_disk_usage
 homepage_haos_boot_entity: sensor.system_monitor_uptime   # system monitor: when the vm booted

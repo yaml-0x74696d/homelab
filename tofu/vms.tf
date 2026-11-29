@@ -14,6 +14,23 @@ resource "proxmox_download_file" "debian" {
   }
 }
 
+# rocky 10 cloud image, on pod-3's node only
+resource "proxmox_download_file" "rocky10" {
+  content_type       = "import"
+  datastore_id       = var.image_datastore
+  node_name          = local.net.guest_nodes["pod-3"]
+  url                = var.rocky10_image_url
+  file_name          = basename(var.rocky10_image_url)
+  checksum           = var.rocky10_image_sha256
+  checksum_algorithm = "sha256"
+  overwrite          = false
+
+  # pve doesn't keep the source url, so an imported file has none. the url only counts at the download
+  lifecycle {
+    ignore_changes = [url]
+  }
+}
+
 resource "proxmox_virtual_environment_vm" "pod" {
   for_each = local.pod_vms
 
@@ -57,7 +74,7 @@ resource "proxmox_virtual_environment_vm" "pod" {
 
   disk {
     datastore_id = local.datastore[each.value.node]
-    import_from  = each.value.image == "rhel" ? var.rhel_image : proxmox_download_file.debian[each.value.node].id
+    import_from  = each.value.image == "rocky" ? proxmox_download_file.rocky10.id : proxmox_download_file.debian[each.value.node].id
     interface    = "scsi0"
     size         = each.value.disk
     iothread     = true

@@ -56,4 +56,4 @@ Format: status, context, decision, consequences.
 - [43. Pool on one disk, PBS on the pool disk](0043-pool-on-one-disk-pbs-on-the-pool-disk.md)
 - [44. Second backup copy on a mirrored USB bay](0044-second-backup-copy-on-a-mirrored-usb-bay.md)
 - [45. Full-disk encryption with TPM2 and Secure Boot](0045-full-disk-encryption-with-tpm2-and-secure-boot.md)
-- [46. pod-3 on RHEL 10, the other guests stay Debian](0046-pod-3-on-rhel-10.md)
+- [46. pod-3 on Rocky Linux 10, the other guests stay Debian](0046-pod-3-on-rocky-linux-10.md)

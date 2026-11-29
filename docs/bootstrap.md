@@ -450,22 +450,21 @@ ansible pod_vms -b -a 'systemctl start pbs-backup.service'   # one backup now, t
 - Gatus: every check green
 - One SSO login per app
 
-## 10. pod-3 on RHEL 10
+## 10. pod-3 on Rocky Linux 10
 
-pod-3 runs RHEL 10 ([ADR 0046](adr/0046-pod-3-on-rhel-10.md)), pod-1 and pod-2 stay Debian. The steps in 2 to 9 apply to it too, with these differences. AlmaLinux 10 is plan B: same roles, same steps, no registration (`rhsm_*` stay unused).
+pod-3 runs Rocky Linux 10 ([ADR 0046](adr/0046-pod-3-on-rocky-linux-10.md)), pod-1 and pod-2 stay Debian. The steps in 2 to 9 apply to it too, with these differences. There is no registration and no vendor account, so nothing in the vault is new.
 
-On a pve-3 swap the RHEL rebuild is the same weekend as the swap: pod-3 is down from the cutover until step 7 is done, so everything under "Before" is ready first.
+On a pve-3 swap the Rocky rebuild is the same weekend as the swap: pod-3 is down from the cutover until step 7 is done, so everything under "Before" is ready first.
 
 Before (hand steps and checks, all ready before the swap starts):
-- **(hand)** Vault: `rhsm_org_id` and `rhsm_activation_key`. Make the activation key in console.redhat.com, on the developer subscription (renew it every year, without it dnf stops getting updates)
-- **(hand)** The RHEL 10 KVM image on pve-3 (on a swap: on the new box), [tofu/README.md](../tofu/README.md#3c-rhel-image-once-on-pve-3)
+- **(hand)** `rocky10_image_sha256` in `terraform.tfvars`, from the `.CHECKSUM` file next to the image on dl.rockylinux.org ([tofu/README.md](../tofu/README.md#3c-rocky-linux-10-image-by-tofu-on-pve-3)). Tofu downloads the image to pve-3 itself (on a swap, after the move: the new box has to exist)
 - The PBS client needs nothing on the controller. There is no rpm, so `roles/pbs` builds a small Debian container with Proxmox's package on pod-3 itself (step 5). pod-3 needs to reach docker.io and download.proxmox.com for that
 - Check the EPEL names: `dnf --enablerepo=epel info node-exporter` (`vm_base_packages` in `roles/vm_base/vars/RedHat.yml`: package `node-exporter`, unit `node_exporter`) and `dnf info catatonit`
 
 Steps:
-1. `tofu plan -target='proxmox_virtual_environment_vm.pod["pod-3"]'`, then apply the plan: one VM to add. The image only counts when the disk is created. If the image has no guest agent, set `agent { enabled = false }` for this apply (see the guest agent note in [tofu/README.md](../tofu/README.md))
+1. `tofu plan -target='proxmox_virtual_environment_vm.pod["pod-3"]'`, then apply the plan: one VM to add. The image is downloaded on the first apply and only counts when the disk is created. If the image has no guest agent, set `agent { enabled = false }` for this apply (see the guest agent note in [tofu/README.md](../tofu/README.md))
 2. `ssh-keygen -R <pod3_ip>` on ctl-0 (and in Semaphore's `known_hosts`)
-3. `ansible-playbook playbooks/vm-preparation.yml -l pod-3`, twice. The second run must show `changed=0`. It registers with `redhat_subscription` and `rhc connect`, enables CRB and EPEL, sets up firewalld, and fails if `getenforce` is not `Enforcing`
+3. `ansible-playbook playbooks/vm-preparation.yml -l pod-3`, twice. The second run must show `changed=0`. It enables CRB and EPEL (no registration), sets up firewalld, and fails if `getenforce` is not `Enforcing`
 4. `base.yml`, `login-banner.yml` and `push-keys.yml` with `-l pod-3`
 5. `deploy-pbs.yml -l pod-3`: installs podman, builds the client image and installs the wrapper `/usr/local/bin/proxmox-backup-client`. Then `systemctl stop pbs-backup.timer` on pod-3, so no empty snapshot is pushed before the restore
 6. The apps as in 6 and 7: deploy, stop, restore from `host/pod-3` with the `pbc` helper (it runs the container, the restore target is mounted read-write), start. The svc uids come from `apps.yml`, so the numeric owners in the archive fit. Restored files land as `var_t`, the first start relabels them (`:Z`)
@@ -476,7 +475,7 @@ Checks:
 - `getenforce` says Enforcing and `sudo ausearch -m AVC -ts boot` is empty. Run it after every step
 - `sudo sshd -T | grep -E 'x11|permitroot|passwordauth'`: no, no, no
 - `sudo firewall-cmd --list-rich-rules`: one rule per port and source, and `firewall-cmd --list-services` no `ssh`/`cockpit`
-- `sudo rhc status` is connected, `systemctl list-timers 'dnf-automatic*'`
+- `systemctl list-timers 'dnf-automatic*'`
 - Nextcloud opens a file in each external storage (CIFS with `context=`), Immich takes an upload, Paperless picks up a file from the consume folder, Jellyfin scans a library
 - `sudo reboot`: every app is back without help (linger, quadlets, CIFS automount)
 - `update.yml -l pod-3 --check` first, then for real

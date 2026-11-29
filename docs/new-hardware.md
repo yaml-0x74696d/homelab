@@ -68,7 +68,7 @@ The new box takes over the old node's name, IP and guests.
 pve-3 holds the pool, PBS, HAOS, the storage and log LXCs, pod-3 and the claude VM (VM 400, [ADR 0036](adr/0036-ai-assistant-in-a-sandbox.md), not in tofu). The new box is built next to it and takes over its name and IP at a cutover ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). Commands use the IPs from `network.yml`, `<temp ip>` is a free LAN address for the new box. "(no way back)" marks a step that can't be undone.
 
 The rules of the day:
-- The swap and the pod-3 rebuild (RHEL, the `pod3-rhel` branch) happen on the same weekend. pod-3 is down from the cutover until it is rebuilt from `host/pod-3`, its prerequisites (the branch, the PBS client for it) are ready before the day. Gatus shows red for pod-3 until then, the ntfy topic is muted
+- The swap and the pod-3 rebuild (Rocky Linux, the `pod3-rhel` branch) happen on the same weekend. pod-3 is down from the cutover until it is rebuilt from `host/pod-3`, its prerequisites (the branch, the PBS client for it) are ready before the day. Gatus shows red for pod-3 until then, the ntfy topic is muted
 - Everything runs from the branch `pve3-swap` on ctl-0. It describes the hardware after the swap, so it merges to `main` only after the cutover. Semaphore follows `main` and would deploy the new layout onto the old box
 - Every disk is named by `/dev/disk/by-id/...`, never `sdX` (the names move, the USB bay shuffles them), and its serial is checked before anything is wiped or formatted
 
@@ -84,7 +84,7 @@ The disks:
 3. The LUKS passphrase is chosen and in secure storage. The GRUB password is in Vaultwarden and its hash (`grub-mkpasswd-pbkdf2`) is `grub_password_hash` in the vault
 4. Sizes, old box: `du -sh /mnt/storage/pool/*`, the disk sizes of the VMs that get a vzdump (`qm config 210; qm config 400`) and the pod-3 data (`ansible pod-3 -b -a 'du -sh /srv/apps'`). The temporary volume is the sum of the three, plus 10 percent. **Checkpoint:** the new SSD has that much free next to the VM area, and the pool without the dumps fits on `sdb`
 5. Old box: `pvesm status`. A PVE `cifs` storage on `iso` or `backups` that nothing uses is removed (`pvesm remove <id>`, the storage config is cluster-wide), one that is used keeps its server address and the share names
-6. Pod-3 rebuild ready (its branch, the PBS client, the subscription), and the household told
+6. Pod-3 rebuild ready (its branch, the PBS client), and the household told
 
 **Phase A, new box next to the old one (old box keeps running)**
 

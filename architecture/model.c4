@@ -221,8 +221,8 @@ model {
     }
     hosts = container "Container hosts" {
       #ops
-      technology "Debian 13 / RHEL 10, rootless podman"
-      description "pod-1/2 and ctl-1 on Debian, pod-3 on RHEL 10, apps deployed by ansible"
+      technology "Debian 13 / Rocky Linux 10, rootless podman"
+      description "pod-1/2 and ctl-1 on Debian, pod-3 on Rocky Linux 10, apps deployed by ansible"
     }
     semaphore = ui "Semaphore" {
       #ops

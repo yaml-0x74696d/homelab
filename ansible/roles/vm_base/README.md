@@ -1,6 +1,6 @@
 # vm_base
 
-- Hardening and base packages every VM gets, whatever runs on it. Debian, and RHEL 10 (AlmaLinux 10 as plan B) on pod-3
+- Hardening and base packages every VM gets, whatever runs on it. Debian, and Rocky Linux 10 on pod-3
 - The firewall and the container runtime are not part of it: `vm-preparation.yml` adds ufw (firewalld on EL), `roles/podman_base` adds Podman
 
 ## Runs on
@@ -13,7 +13,7 @@
 
 Package and unit names come from `vars/Debian.yml` or `vars/RedHat.yml` (`include_vars` on `os_family`). Tasks only branch where the behaviour differs.
 
-1. EL only: registers with `redhat_subscription` (activation key + org id from the vault, over D-Bus so the key stays out of argv) when the distribution is RHEL, then `rhc connect` for Insights and remote management (skipped once `vm_base_insights_marker` exists), then enables CRB and EPEL 10
+1. EL only: enables CRB (`dnf config-manager`) and EPEL 10. Registration (`vm_base_rhel_registration`, off) is for a RHEL guest only: `redhat_subscription` with the activation key + org id from the vault, over D-Bus so the key stays out of argv, then `rhc connect` for Insights and remote management (skipped once `vm_base_insights_marker` exists)
 2. Installs `vm_base_packages` (guest agent, cockpit, auditd, fail2ban, update tooling, ...). Debian adds AppArmor, needrestart and python3-systemd (fail2ban's journal backend), EL adds the SELinux tools. node_exporter comes without its recommends on Debian (they pull ipmitool + openipmi), from EPEL on EL
 3. Debian: unattended-upgrades, security origins only, no automatic reboot. EL: `dnf-automatic` with `upgrade_type = security`, no reboot, and a check that the repos carry security errata
 4. EL: `getenforce` must say Enforcing
@@ -41,6 +41,7 @@ Package and unit names come from `vars/Debian.yml` or `vars/RedHat.yml` (`includ
 | `vm_base_cockpit_origins` | `['https://{{ inventory_hostname }}.{{ domain }}']` | Websocket origins cockpit accepts behind the edge proxy (`Origins`) |
 | `vm_base_cockpit_protocol_header` | `X-Forwarded-Proto` | Header telling cockpit the proxy spoke TLS (`ProtocolHeader`) |
 | `vm_base_sshd_dropin` | `/etc/ssh/sshd_config.d/00-homelab.conf` | sshd drop-in with the hardening, first match wins |
+| `vm_base_rhel_registration` | `false` | Register a RHEL guest with the activation key and rhc connect, off by default (pod-3 runs Rocky Linux) |
 | `vm_base_rhsm_org_id` | `rhsm_org_id \| default('')` | Red Hat organization id (vault), el only |
 | `vm_base_rhsm_activation_key` | `rhsm_activation_key \| default('')` | Red Hat activation key (vault), el only |
 | `vm_base_insights_marker` | `/etc/insights-client/.registered` | File insights-client writes once registered, rhc connect is skipped when it exists |
