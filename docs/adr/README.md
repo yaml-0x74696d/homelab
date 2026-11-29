@@ -63,3 +63,4 @@ Format: status, context, decision, consequences.
 - [50. NetBird VM on Rocky Linux 9](0050-netbird-vm-on-rocky-linux-9.md)
 - [51. CrowdSec on the NetBird VM](0051-crowdsec-on-the-netbird-vm.md)
 - [52. virtiofs for pod-3's data instead of CIFS](0052-virtiofs-for-pod-3-data.md)
+- [53. OpenCloud as the drive](0053-opencloud-as-the-drive.md)

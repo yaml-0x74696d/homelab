@@ -198,7 +198,32 @@ umount /srv/t-ext4/data/projects/inner
 
 **Pass:** the rename inside one share works, and the one across the bind ends in `Invalid cross-device link` (EXDEV). That confirms the rule for the layout: the `archive` and `iso` space roots live on `bay/data` as whole folders, `opencloud/spaces/archive` bound over the pool's `spaces/archive`, never a sub-folder of a pool space.
 
-The OpenCloud half (create a space in the UI, stop OpenCloud, `mv` the data in, start; a bay space by nested bind: upload, move, trash, versions) runs with the OpenCloud branch on dummy data first. Fallback if the bay space misbehaves: the bay stays out of OpenCloud, Samba and Jellyfin only.
+### 6b. The OpenCloud half: spaces, the move-in, a bay space
+
+The same flow as [Phase C2 step 6](new-hardware.md#phase-c2-pod-3s-data-virtiofs), on the throwaway VM with dummy data and the test shares in place of the pool and the bay. Deploy OpenCloud there with `-e opencloud_bay_binds=false` (the VM is built from the same `apps.yml`, `container_uid` mapped onto the test `ocdata`, the Authentik login of test 14 or a local admin from `opencloud init` with `OC_EXCLUDE_RUN_SERVICES` left empty for the test).
+
+```bash
+# VM, T=/srv/t-ext4/data/opencloud (storage root), B=/srv/t-zfs/data/opencloud/spaces (bay), as svc-opencloud for podman
+# 1. UI: create the spaces Media and Archive. The folders must be there, with attributes
+ls -ln $T/spaces                                              # media, archive, owner 102900
+getfattr -d -m user.oc $T/spaces/archive | head               # user.oc.space.* present
+# 2. stop, move dummy data in
+systemctl --user stop opencloud
+mkdir -p /srv/t-ext4/data/import/media && dd if=/dev/urandom of=/srv/t-ext4/data/import/media/a.bin bs=1M count=20
+find /srv/t-ext4/data/import/media -mindepth 1 -maxdepth 1 -exec mv -t $T/spaces/media {} +
+# 3. bay space: root onto the bay folder, attributes kept, bind over the pool folder
+mkdir -p $B/archive && rsync -aHAX --numeric-ids $T/spaces/archive/ $B/archive/
+diff <(getfattr -d -m user.oc -e hex $T/spaces/archive | grep -v '^# file') <(getfattr -d -m user.oc -e hex $B/archive | grep -v '^# file') && echo same
+rm -rf $T/spaces/archive && install -d -o 102900 -g 102900 -m 0700 $T/spaces/archive
+# 4. start with the bind on (opencloud_bay_binds true), then in the UI: upload a file into Archive, move it into a folder,
+#    delete it, restore it from the trash, upload a new version and restore the old one
+systemctl --user start opencloud
+podman exec opencloud findmnt /storage/spaces/archive
+podman logs opencloud 2>&1 | grep -i -E "invalid cross-device|exdev|error" | head
+```
+
+**Pass:** the create-over-an-existing-folder case fails as expected (make `spaces/x` by hand, then create a space `X`: the UI shows an error), the moved Media file is listed after the start (a.bin, 20 MB, with a checksum), the Archive space shows up under its old id after the root move and takes an upload, move, trash and restore and a version without any `Invalid cross-device link` in the log, and the file of each of those lands on the bay (`ls $B/archive`). **Fail:** the Archive space is gone or empty after the start: try `opencloud posixfs scan` or `posixfs index -r` for it (check: both subcommands in 9.2.0), and if that doesn't bring it back the bay spaces stay out of OpenCloud: Samba and Jellyfin only, drop the two binds and the two folders.
+
 
 ## 7. Ballooning with virtiofs
 
@@ -320,7 +345,20 @@ du -sh /srv/data/opencloud/spaces/media
 
 ## 14. Login, role mapping, sharing (OpenCloud branch)
 
-Needs the app. **Pass:** an Authentik user logs in and is created on the first login, the `roles` claim gives admin or user as mapped, a second user sees a space only after it was shared with them, and a user without the role gets no access. Written up in the OpenCloud branch's runbook.
+Needs the app and the Authentik provider ([apps.md](apps.md#opencloud)). Two test users, `t-admin` in the Authentik group `opencloud-admins` and `t-user` in `opencloud-users`, and one `t-none` in neither.
+
+```bash
+# 1. log in as t-admin in a private window: the account is created, the role is Admin (Settings, account)
+# 2. t-user: log in, role User, no Admin menu. t-none: login is refused (the log says no role mapping matched)
+podman logs opencloud 2>&1 | grep -i -E "role|claim" | tail
+# 3. t-admin shares the Scans space with t-user as Can View: only then is it in t-user's list. t-user can't upload there
+# 4. the claim itself, to see what authentik sends (token from the browser's network tab, userinfo request):
+curl -s -H "Authorization: Bearer <token>" https://auth.<domain>/application/o/userinfo/ | grep -o '"roles":[^]]*]'
+# 5. an app token (account menu, Manage account, App tokens) and a WebDAV listing with it
+curl -s -u t-admin:<app token> -X PROPFIND -H 'Depth: 1' https://drive.<domain>/remote.php/dav/spaces/<space id>/ | head
+```
+
+**Pass:** `t-admin` is created on the first login with the Admin role, `t-user` has User and sees a space only after it was shared, `t-none` gets no access, the userinfo carries `"roles"` with the mapped value, and the PROPFIND with the app token lists the space (a wrong token gives 401). Fail: no `roles` claim: the scope mapping isn't on the provider or `roles` is missing from `opencloud_oidc_scopes`. Login loops or a blank page: the CSP (`apps/opencloud/config/csp.yaml.j2`) doesn't name the Authentik host, see the browser console.
 
 ## 15. Spin-down with everything running
 

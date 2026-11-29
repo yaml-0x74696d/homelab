@@ -22,7 +22,7 @@ Every app is an entry in `ansible/group_vars/all/apps.yml` plus a folder `ansibl
 7. **Check, render, commit**: `just check`. It validates the entry against the schema, the wiring (ports, uids, tiles, pbs jobs, units) and renders the example into `rendered_config/example/<name>/` for review
 8. **Deploy**: `just deploy-app <name>`
 9. **Edge**: the new route and its DNS rewrite come from `apps.yml`. Edge builds from the default branch every night, or now: `nixos/update.sh edge`
-10. **Afterwards**: Gatus and Homepage pick the app up from `apps.yml` on their next deploy (`just deploy-app gatus`, `just deploy-app homepage`). OIDC: a provider and application in Authentik, the client ID and secret into the vault. AIDE accept on the host: `ansible-playbook playbooks/aide-accept.yml -l <host>`
+10. **Afterwards**: Gatus and Homepage pick the app up from `apps.yml` on their next deploy (`just deploy-app gatus`, `just deploy-app homepage`). OIDC: a provider and application in Authentik, the client ID and secret into the vault (a public client like OpenCloud's has no secret, see [OpenCloud](#opencloud)). AIDE accept on the host: `ansible-playbook playbooks/aide-accept.yml -l <host>`
 
 What `just deploy-app` does (step 8):
 
@@ -62,6 +62,78 @@ The role only builds apps, it has no remove path (`state: absent` is refused). B
 An app that is removed from `apps.yml` is only in git history, there is no switch for it (an optional-apps mechanism may come later). To bring one back, restore its entry and its `apps/<name>/` folder from the commit before the removal.
 
 - **Nextcloud** went with the move to virtiofs ([ADR 0052](adr/0052-virtiofs-for-pod-3-data.md)): its entry, units, `cloud.` route, Gatus check, Homepage tile, vault keys and Samba share are gone. Its few files are exported before the swap and put into OpenCloud's personal space by hand ([new-hardware](new-hardware.md#phase-c2-pod-3s-data-virtiofs))
+- **`cloud.`** is gone with it, nothing points at that name any more. The drive is `drive.` ([OpenCloud](#opencloud))
+
+## OpenCloud
+
+The drive, at `drive.<domain>` ([ADR 0053](adr/0053-opencloud-as-the-drive.md)). One container on pod-3, image `docker.io/opencloudeu/opencloud-rolling` pinned in `apps.yml`.
+
+- **Data**: its own state (idm with the users, NATS, the search index, the thumbnail cache, `opencloud.yaml` with the secrets from `opencloud init`) is on pod-3's disk under `/srv/apps/opencloud` (`data/`, `etc/`). The files are plain folders on virtiofs: the pool's `data/opencloud` is the storage root (`/storage`), the Archive and ISO space roots are bound over `spaces/archive` and `spaces/iso` from the bay (`opencloud_bay_spaces`, `opencloud_bay_binds`). Space folders are `spaces/<lowercase name>`, made by OpenCloud in the UI ([Phase C2 step 6](new-hardware.md#phase-c2-pod-3s-data-virtiofs))
+- **Users**: Authentik only, web client. A user is created on the first login. The role comes from the `roles` claim, no claim value, no login. Nobody is shared with before their first login
+- **Image**: rolling track (every three weeks), pinned, bumped by hand, `auto_update: false`: every restart rescans the tree (hours with the disks spinning). Read the [release notes](https://docs.opencloud.eu/opencloud_release_notes.html), change `tag` in `apps.yml`, `just deploy-app opencloud`. The compose project keeps its thumbnails in a second container, here they run in the main one
+- **Previews** are on, cached under `data/thumbnails` on the SSD. Browsing a folder of photos reads them once and wakes the disk
+- **No vault keys**: the public client has no secret and `opencloud init` makes the rest on the first start
+
+### Authentik provider (by hand, like every provider here)
+
+Per the [official guide](https://integrations.goauthentik.io/chat-communication-collaboration/opencloud/), web only (no desktop or mobile clients):
+
+1. Groups `opencloud-admins`, `opencloud-space-admins` and `opencloud-users`, members as wanted. A user in none of them can't log in
+2. Customization, Property mappings, a scope mapping: name `opencloud roles`, scope name `roles`, expression:
+
+   ```python
+   names = [g.name for g in request.user.ak_groups.all()]
+   roles = []
+   if "opencloud-admins" in names:
+       roles.append("opencloudAdmin")
+   if "opencloud-space-admins" in names:
+       roles.append("opencloudSpaceAdmin")
+   if "opencloud-users" in names:
+       roles.append("opencloudUser")
+   return {"roles": roles}
+   ```
+
+   OpenCloud takes the first match in its own order (admin, space admin, user), so a user in several groups gets the highest
+3. Applications, New: name OpenCloud, slug `opencloud` (`opencloud_oidc_slug`), provider type OAuth2/OpenID
+   - Client type **Public**, client ID `web`
+   - Redirect URIs, all `Strict`: `https://drive.<domain>/oidc-callback.html`, `https://drive.<domain>/oidc-silent-redirect.html`, `https://drive.<domain>/`
+   - Scopes: `openid`, `profile`, `email` and the mapping `opencloud roles` (`opencloud_oidc_scopes` names the same four)
+   - Advanced protocol settings: Logout URI `https://drive.<domain>/backchannel_logout`, method Back-channel
+4. Check: `curl -s https://auth.<domain>/application/o/opencloud/.well-known/openid-configuration | grep -c issuer` is not 0. Then the tests: [virtiofs-tests 14](virtiofs-tests.md#14-login-role-mapping-sharing-opencloud-branch)
+
+### WebDAV mounts on ctl-0
+
+ctl-0 mounts the spaces over WebDAV with an app token, not Samba. Nothing in this repo manages ctl-0's mounts (it is the controller, `ctl_base` is for ctl-1), so it is by hand. rclone over davfs2: it runs as the user (no root, no `/etc/davfs2/secrets`), keeps its token obscured in `~/.config/rclone/rclone.conf` outside git, and its write cache copes with large files.
+
+1. In the web UI: account menu, Manage account, App tokens, create one (shown once). Preferences, View options, "Show WebDAV information", then each space's info panel has the WebDAV URL with the space id
+2. One remote per space, the token not in the shell history or a file in git:
+
+   ```bash
+   read -rs OC_TOKEN
+   rclone config create oc-media webdav url='https://drive.<domain>/remote.php/dav/spaces/<space id>/' vendor=other user=<your opencloud username> pass="$OC_TOKEN" --obscure   # check: vendor=other, the flag
+   unset OC_TOKEN
+   ```
+
+3. `~/.config/systemd/user/oc-media.service` (the same per space, name and path changed), then `systemctl --user enable --now oc-media`:
+
+   ```ini
+   [Unit]
+   Description=OpenCloud space Media
+   After=network-online.target
+
+   [Service]
+   Type=notify
+   ExecStartPre=/usr/bin/mkdir -p %h/opencloud/media
+   ExecStart=/usr/bin/rclone mount oc-media: %h/opencloud/media --vfs-cache-mode writes --dir-cache-time 30s
+   ExecStop=/usr/bin/fusermount3 -u %h/opencloud/media
+   Restart=on-failure
+
+   [Install]
+   WantedBy=default.target
+   ```
+
+- Writes go through OpenCloud, so its watcher and the scan see them, unlike a write to the disk behind its back. Don't write to `/mnt/storage` on pve-3 by hand while it runs
+- A revoked or expired token shows as 401 in `journalctl --user -u oc-media`: make a new one and `rclone config update oc-media pass=...`
 
 ## Jellyfin and pod-3's RAM
 

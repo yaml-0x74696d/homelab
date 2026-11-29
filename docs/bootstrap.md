@@ -426,6 +426,7 @@ sudo systemctl --user -M svc-<app>@ start <app>-pod
 
 - A single-container app (no db) only needs the stop, the `rsync` and a start of `<app>`
 - Pool data: stop the apps that use it, then on the storage CT (it has `data/` read-only, so restore on the pve-3 host or mount it writable by hand for the restore) `pbc restore host/pool/<time> photos.pxar <data dir>/photos`, then `chown -R 2080:2080` and the modes of [Phase C2](new-hardware.md#phase-c2-pod-3s-data-virtiofs) (same `pbc` helper, `/etc/pbs.env` is there too)
+- OpenCloud: its local state (idm with the users, `etc` with the secrets) is in pod-3's `podman-apps` snapshot, restored like any app. The space data is `opencloud.pxar` of `host/pool` (Media's content isn't in it, only the folder). Restore it onto `data/opencloud` on the pve-3 host like the photos (`chown -R 102900:102900`), and the bay's Archive and ISO spaces come from nowhere (the bay is the second copy, not backed up). NATS, search and thumbnails aren't backed up: start OpenCloud once, the scan rebuilds them (test 11 in [virtiofs-tests](virtiofs-tests.md))
 - **(hand)** HAOS: restore VM 210 from its vzdump in the PVE UI, then add the vzdump job again (Datacenter, Backup, first Saturday 15:00, [ADR 0030](adr/0030-haos-vm-on-pve-3.md)). HA's trusted proxies come back with it
 - When every app is back, the backup timer: `ansible-playbook playbooks/deploy-pbs.yml --tags pbs_timer`
 

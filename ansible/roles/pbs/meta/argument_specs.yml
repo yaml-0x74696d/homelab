@@ -118,4 +118,4 @@ argument_specs:
       pbs_exclude:
         type: list
         elements: str
-        description: Extra excludes for `podman-apps.pxar`, set in host_vars
+        description: Extra excludes for every archive, anchored at its root, set in host_vars

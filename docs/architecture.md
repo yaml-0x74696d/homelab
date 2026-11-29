@@ -75,7 +75,7 @@ Each node runs one pod VM, grouped by what the apps need. Ingress and LAN DNS ru
 
 - pod-1 (VM 201, pve-1): core, Authentik, Vaultwarden and the small everyday apps
 - pod-2 (VM 202, pve-2): monitoring, the VPN's dns-relay and routing peer, Actual Budget, the website
-- pod-3 (VM 203, pve-3): the home cloud (Immich, Jellyfin, Paperless) on pve-3's disks over virtiofs, plus linkding, Memos, Excalidraw
+- pod-3 (VM 203, pve-3): the home cloud (OpenCloud, Immich, Jellyfin, Paperless) on pve-3's disks over virtiofs, plus linkding, Memos, Excalidraw
 - edge (VM 200, pve-1): ingress and DNS on NixOS, Traefik and AdGuard Home
 - netbird (VM 250, pve-2): the remote access control plane on Rocky Linux 9, NetBird server and dashboard, nginx, CrowdSec
 - Full app list: [README](../README.md#what-runs)
@@ -129,7 +129,7 @@ The disks:
 The sharing, two ways:
 - Samba, for the LAN: the storage LXC (CT 300, unprivileged) gets the pool disk's `samba` folder as a bind mount at `/srv/storage` and each bay dataset (`timemachine`, `backups`) below `/srv/storage-bay`. PBS datastore 1 and the `data` export sit next to `samba` on the pool disk, outside the mount (`data` only comes in read-only at `/srv/storage-data`, for the backup). Samba (SMB3, `smb encrypt = desired`) shares out `homelab` (admin only), `timemachine` (admin only, capped at 1 TB) and `backups` (its own service user). `disk: bay` in `samba_shares` puts a share on the mirror, each share has a pinned `index` that sets its group ID and its service user's UID
 - virtiofs, for pod-3 ([ADR 0052](adr/0052-virtiofs-for-pod-3-data.md)): two directory mappings on pve-3, `data` (the pool disk's `data/`) and `archive` (the bay's `bay/data`), mounted in pod-3 at `/srv/data` and `/srv/archive` with an SELinux `context=`. The apps pick folders of them with `pool:` in `apps.yml`. Everything on them is owned by one shared data user, `ocdata` (host uid 102900, the storage CT sees it as 2900), which OpenCloud, Jellyfin and Paperless map one container uid onto. Immich keeps its own uid (2080) on `photos/`
-- No app mounts a Samba share any more (`cifs` stays in `podman_app` as a fallback), and ctl-0 no longer mounts the media, photo, document, nextcloud, iso and media-archive shares: it reaches the files over WebDAV once OpenCloud runs
+- No app mounts a Samba share any more (`cifs` stays in `podman_app` as a fallback), and ctl-0 no longer mounts the media, photo, document, nextcloud, iso and media-archive shares: it reaches the files over WebDAV (rclone mounts with an app token, [apps.md](apps.md#webdav-mounts-on-ctl-0))
 - Databases never go on a share, they stay on the VM disk
 - With a disk missing at boot pod-3 still starts: a root-owned stub folder stands in for the export, the marker file `.pool-ok` is missing there and the apps wait (`pve_virtiofs`, `podman_app`). After the disk is back pod-3 needs a `qm stop` and `qm start`
 - The storage and log LXCs hold no data worth restoring: they are rebuilt with OpenTofu and Ansible
@@ -188,7 +188,7 @@ Authentik is the single login for the apps.
 
 - Authentik runs on pod-1 as one pod (server, worker and Postgres)
 - Its version is pinned and updated one release at a time (the tag in `apps.yml`, `authentik_series` in `app_settings.yml`, checked in `deploy-authentik.yml`)
-- Apps that support OIDC log in through Authentik: Gitea, Immich, Paperless, Vaultwarden, Grafana, Jellyfin, Actual Budget, linkding, Memos, NetBird, Semaphore
+- Apps that support OIDC log in through Authentik: Gitea, OpenCloud (web client only, roles from a claim), Immich, Paperless, Vaultwarden, Grafana, Jellyfin, Actual Budget, linkding, Memos, NetBird, Semaphore
 - Each of those apps keeps a local admin as a break-glass account, except Vaultwarden, Actual Budget and linkding (SSO only)
 - UIs without their own login sit behind Traefik's forward-auth (`authentik@file`): Traefik dashboard, AdGuard Home, Prometheus, the Gatus status page, the Vaultwarden admin page, Excalidraw and Cockpit. Which route gets it is `middlewares:` in `apps.yml`
 - Containers can't resolve internal names, so each app that logs in through Authentik pins `auth.<domain>` to edge with `AddHost=` (`app_sources.edge`)
@@ -241,8 +241,9 @@ How a backup runs:
 
 What's in and out:
 - Which databases each host dumps is set in `pbs_jobs` in `host_vars/`
-- Left out: Jellyfin's cache and transcodes, the Prometheus TSDB (`pbs_exclude`). edge, the log and IoT LXCs and ctl-1 run no PBS client
-- the media (a folder of the `data` export) and the bay (`timemachine`, `backups`, the `archive` and `iso` folders) aren't in PBS; irreplaceable files are kept outside the lab
+- Left out: Jellyfin's cache and transcodes, OpenCloud's NATS, search index and thumbnails, the Prometheus TSDB (`pbs_exclude`). edge, the log and IoT LXCs and ctl-1 run no PBS client
+- OpenCloud's space data is the storage CT's `opencloud` archive of the pool backup (xattrs included), its own state (idm, secrets) is in pod-3's snapshot
+- the media (its content, the Media space keeps its folder) and the bay (`timemachine`, `backups`, the `archive` and `iso` folders) aren't in PBS; irreplaceable files are kept outside the lab
 - VM images only for HAOS (a vzdump job); the pod VMs and the storage and log LXCs are rebuilt with OpenTofu + Ansible and the data restored ([ADR 0013](adr/0013-pbs-file-level-backups.md))
 
 ## Monitoring

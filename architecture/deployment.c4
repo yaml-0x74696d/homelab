@@ -78,6 +78,7 @@ deployment {
       pod3 = vm "pod-3" {
         description "Rocky Linux 10, SELinux + firewalld"
         instanceOf media.immich
+        instanceOf media.opencloud
         instanceOf media.jellyfin
         instanceOf media.paperless
         instanceOf apps.linkding
