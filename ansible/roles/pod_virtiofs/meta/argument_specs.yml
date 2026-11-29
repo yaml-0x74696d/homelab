@@ -3,7 +3,7 @@ argument_specs:
   main:
     short_description: Mount pve-3's virtiofs shares in pod-3, make the shared data user, raise the inotify watches
     options:
-      pod_virtiofs:
+      pod_virtiofs_mounts:
         type: list
         elements: dict
         description: The shares to mount, set in host_vars. empty = the role does nothing

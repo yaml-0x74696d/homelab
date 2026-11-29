@@ -1,6 +1,6 @@
 ---
 # the shares this vm mounts, set in host_vars/<host>.yml. tag = the pve dir mapping name, path = the mount point
-pod_virtiofs: []
+pod_virtiofs_mounts: []
 
 # every container's selinux label may use s0, and a context= mount stops the guest from writing labels onto the host's files
 pod_virtiofs_context: "system_u:object_r:container_file_t:s0"

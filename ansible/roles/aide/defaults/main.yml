@@ -101,7 +101,7 @@ aide_excludes_by_group:
     - "/home/{{ podman_svc_prefix }}[^/]+/\\.local/share/containers"   # rootless podman images + containers, per app user
     - "/home/{{ podman_svc_prefix }}[^/]+/\\.ansible"   # module payloads when ansible runs as the svc user
     - "{{ cifs_mount_root }}"   # pool shares (cifs), also the parent of the virtiofs mounts
-    - "{{ pod_virtiofs | default([]) | map(attribute='path') | list }}"   # virtiofs shares, pve-3's disks: no churn, no hashing of terabytes
+    - "{{ pod_virtiofs_mounts | default([]) | map(attribute='path') | list }}"   # virtiofs shares, pve-3's disks: no churn, no hashing of terabytes
     - "{{ pbs_staging_dir }}"
     - /var/lib/cloud            # cloud-init state, rewritten every boot
     - /var/tmp/cloud-init
