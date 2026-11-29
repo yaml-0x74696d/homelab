@@ -11,6 +11,7 @@ PublishPort=3001:8080
 AddHost=actual.example.org:192.168.178.200
 AddHost=auth.example.org:192.168.178.200
 AddHost=draw.example.org:192.168.178.200
+AddHost=drive.example.org:192.168.178.200
 AddHost=git.example.org:192.168.178.200
 AddHost=grafana.example.org:192.168.178.200
 AddHost=ha.example.org:192.168.178.200
@@ -27,3 +28,5 @@ AddHost=semaphore.example.org:192.168.178.200
 AddHost=status.example.org:192.168.178.200
 AddHost=vault.example.org:192.168.178.200
 AddHost=web.example.org:192.168.178.200
+# the netbird vm is no route, straight to it as well
+AddHost=nb.example.org:192.168.178.250
