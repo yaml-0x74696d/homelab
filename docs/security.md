@@ -6,14 +6,14 @@ What the lab protects, from whom, and which file or ADR enforces each control. C
 
 | Data | Where it lives | Backed up by PBS |
 |---|---|---|
-| Photos | Immich, `photos` share on the pool disk | Yes, files from the storage CT, database from pod-3 ([ADR 0013](adr/0013-pbs-file-level-backups.md)) |
-| Documents and files | Paperless, Nextcloud, shares on the pool disk | Yes, files from the storage CT, databases from pod-3 |
+| Photos | Immich, `photos/` of the pool disk's `data` export | Yes, files from the storage CT, database from pod-3 ([ADR 0013](adr/0013-pbs-file-level-backups.md)) |
+| Documents and files | Paperless (`paperless/`) and OpenCloud once it runs, folders of the `data` export, and the `homelab` share on the pool disk | Yes, files from the storage CT, databases from pod-3 |
 | Passwords | Vaultwarden on pod-1 (SQLite) | Yes |
 | Logins | Authentik on pod-1 (Postgres) | Yes |
 | Backups | PBS datastore on the pool disk of pve-3, a second copy on the bay mirror | It is the backup ([ADR 0044](adr/0044-second-backup-copy-on-a-mirrored-usb-bay.md)) |
 | Config and secrets | this repo (public), the vault, `private.yml`, tfvars and tofu state on the controller | git, an off-site copy of the private folder ([ADR 0016](adr/0016-ansible-vault-for-secrets.md)) |
 
-- Irreplaceable files are also kept outside the lab. The pool disk has no parity, its shares except `media` go into PBS and from there onto the bay mirror. `media` has no backup (accepted, [ADR 0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md))
+- Irreplaceable files are also kept outside the lab. The pool disk has no parity, its data except the media goes into PBS and from there onto the bay mirror. The media has no backup (accepted, [ADR 0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md))
 - Sensor readings and metrics are low value and not covered here
 
 ## Threat model
@@ -163,6 +163,14 @@ At rest:
 - The same checks run locally (`just check`) and in CI: lint, `apps.yml` schema, wiring, ADR and C4 checks, gitleaks ([ADR 0020](adr/0020-same-checks-locally-and-in-ci.md))
 - `just render` keeps `rendered_config/` in git, so a unit change shows in the diff. `just quadlet` runs every unit through `quadlet -dryrun`
 - Small fixes go to `testing`, `main` only through a PR with the `checks` job green. Commits are not signed
+Data shared with pod-3 (virtiofs, [ADR 0052](adr/0052-virtiofs-for-pod-3-data.md), `roles/pve_virtiofs`, `roles/pod_virtiofs`, `roles/podman_app`):
+- uid model: the guest sees the host's numeric ids 1:1. One shared data user, `ocdata` (host uid 102900, in the storage CT 2900), owns what OpenCloud, Jellyfin and Paperless touch. Each of the three maps one container uid onto it (`UIDMap=+<uid>:@102900:1`, plus one extra `/etc/subuid` and `/etc/subgid` line for that app's svc user, from `data_uid` in `apps.yml`). Their own files outside the shares stay with their svc user. Immich keeps its own uid (2080) on `photos/`, which `ocdata` doesn't own
+- SELinux: the shares are mounted with `context="system_u:object_r:container_file_t:s0"`, so every container's label may use them, nothing needs `:z` or `:Z`, and the guest can't write labels onto the host's files. Expect a clean `ausearch -m AVC` after a deploy
+- Isolation between the three apps on the data is which folders each gets mounted, not the uid. Jellyfin gets its libraries read-only, Paperless the originals and the scans inbox, OpenCloud its own root. A compromised one can touch what it has mounted, and as ocdata anything the others wrote in it
+- The export only holds app data: PBS datastores, Time Machine, `homelab` and the Samba shares are never exported. Marker file and stub folder keep an app from starting on an empty folder when a disk is missing
+- The guest mounts the shares `nofail` and AIDE leaves them out (`aide_excludes_by_group`), the pod VM's own PBS job never reads them (`pod_virtiofs` fails the run if `pbs_archives` names a path on one)
+- virtiofsd runs as root on pve-3 and exposes `xattr`, not ACLs. A hung virtiofsd needs a VM stop and start
+
 - Deploys start dry: `--check --diff`, `tofu plan` with targeted applies, `update.sh` builds before it switches. Stateful VMs have `prevent_destroy` ([ADR 0005](adr/0005-prevent-destroy-on-stateful-vms.md))
 
 ## Accepted risks
@@ -199,9 +207,11 @@ Collected from the ADRs, one line each. The ADR has the reasoning.
 | Anyone on the IoT WiFi can read and fake sensors and trigger a flash, MQTT is plain text | [0028](adr/0028-iot-gateway-lxc.md) |
 | Squid checks TLS by name and doesn't decrypt: domain fronting inside an allowed CDN gets through. Squid down means no apt and no pushes from the locked clients | [0048](adr/0048-squid-egress-proxy.md) |
 | Authentik is a single point of failure for logins | [0014](adr/0014-authentik-as-idp.md) |
-| `media` on the pool disk has no parity and no backup | [0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md), [0013](adr/0013-pbs-file-level-backups.md) |
+| The media on the pool disk has no parity and no backup | [0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md), [0013](adr/0013-pbs-file-level-backups.md) |
 | The PBS token can't prune, retention is set by hand on the server | [0013](adr/0013-pbs-file-level-backups.md) |
 | edge, the LXCs and ctl-1 have no PBS backup, they are rebuilt from code | [0013](adr/0013-pbs-file-level-backups.md), [0031](adr/0031-semaphore-on-a-single-board-computer.md) |
+| One shared data uid (`ocdata`) for OpenCloud, Jellyfin and Paperless on pod-3: any of the three can read and change what the others keep on the shares | [0052](adr/0052-virtiofs-for-pod-3-data.md) |
+| The media has no parity and no backup, and the pod-3 VM has no live migration or snapshot with virtiofs attached | [0052](adr/0052-virtiofs-for-pod-3-data.md) |
 | An image update can break a service between two weekly runs | [0021](adr/0021-podman-quadlets.md) |
 | pod-1 and pod-2 run Podman under AppArmor, not SELinux | [0046](adr/0046-pod-3-on-rocky-linux-10.md) |
 

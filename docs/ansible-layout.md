@@ -79,13 +79,13 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`.
 | File | Hosts | What | How it's run |
 |---|---|---|---|
 | `site.yml` | what the imported ones pick | `base.yml`, every app, authentik, iot, storage, `deploy-pbs.yml`, in order | by hand |
-| `vm-preparation.yml` | `pod_vms` | `vm_base`, `podman_base`, ufw, AIDE | by hand, once per VM |
+| `vm-preparation.yml` | `pod_vms` | `vm_base`, `podman_base`, `pod_virtiofs` (pod-3), ufw, AIDE | by hand, once per VM |
 | `ctl-preparation.yml` | `podman_hosts` | `vm_base`, `podman_base`, `ctl_base`, AIDE for ctl-1 | by hand, once |
 | `base.yml` | guests, VMs, ctl-1 | cron, journald, rsyslog, chrony, LXC hardening | by hand, from `site.yml` |
 | `deploy-app.yml` | the app's hosts | one Podman app, `-e app=<name>` | by hand, `just deploy-app` |
 | `deploy-authentik.yml` | `pod-1` | Authentik with guards: no skipped release series, no downgrade | by hand, from `site.yml` |
 | `deploy-iot.yml` | `proxmox`, `iot` | Wi-Fi card into the IoT LXC, broker, exporter, firmware server | by hand, from `site.yml` |
-| `deploy-storage.yml` | `pve-3`, `storage` | mergerfs pool, Samba shares | by hand, from `site.yml` |
+| `deploy-storage.yml` | `pve-3`, `storage` | pool disk and bay, the virtiofs exports for pod-3, Samba shares | by hand, from `site.yml` |
 | `deploy-pbs.yml` | `pod_vms` | PBS backup client and timer | by hand, from `site.yml` |
 | `deploy-pve-firewall.yml` | `proxmox` | Proxmox firewall files | by hand |
 | `deploy-pve-thinpool.yml` | `proxmox` | thin pool metrics for node-exporter | by hand |
@@ -119,7 +119,7 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`.
 | `schedules.yml` | every timer: edge upgrade + reboot windows, the NetBird VM reboot window, AIDE, PBS, Podman auto-update, the Gatus heartbeat windows, also read by nixos |
 | `base.yml` | time and logging, also read by nixos |
 | `squid.yml` | egress proxy policy: domain sets, clients and their lock flag, the probe host |
-| `storage.yml` | pool paths, shares |
+| `storage.yml` | pool paths, Samba shares, the virtiofs exports and the shared data uid |
 | `vault.yml` | secrets, encrypted, not in git. `vault.yml.example` has the keys |
 | `private/private.yml` | the domain, MACs, disks. Not secret, not public, not in git. `private.yml.example` |
 

@@ -54,7 +54,6 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 | Identity | Authentik | pod-1 | SSO, OIDC + forward-auth |
 | Home cloud | Immich | pod-3 | Photos |
 | Home cloud | Jellyfin | pod-3 | Video |
-| Home cloud | Nextcloud | pod-3 | Files |
 | Home cloud | Paperless | pod-3 | Documents |
 | Home cloud | Actual Budget | pod-2 | Budget, login through Authentik only |
 | Home automation | Home Assistant | haos (VM on pve-3) | Home automation, HAOS appliance |

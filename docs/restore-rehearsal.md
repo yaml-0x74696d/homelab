@@ -13,7 +13,7 @@ How a backup is proven to restore: take a fresh PBS snapshot, restore one Podman
 
 - Grafana: its data dir belongs to a uid inside the container (`472:0`), so a wrong owner shows right away
 - Immich: the Postgres app with the most rows and the hardest import (vector extension). Paperless has no documents, so it would prove little
-- The pool shares (`host/pool`, pushed from the storage CT: `nextcloud.pxar`, `documents.pxar`, `homelab.pxar`, `photos.pxar`) restore the same way into a scratch folder, `proxmox-backup-client restore host/pool/<time> photos.pxar <dir>`. `media` and the bay shares aren't in PBS
+- The pool shares (`host/pool`, pushed from the storage CT: `paperless.pxar`, `homelab.pxar`, `photos.pxar`) restore the same way into a scratch folder, `proxmox-backup-client restore host/pool/<time> photos.pxar <dir>`. The media and the bay aren't in PBS
 - Other apps work the same way. The table under [Results](#results) says which ones were rehearsed
 
 ## Values
@@ -51,7 +51,7 @@ Built by hand with `qm` from the cloud image tofu already downloaded to every VM
 
 ### Make room
 
-pod-3 goes off, so the restore can't lean on the source. pod-3's apps (Nextcloud, Immich, Jellyfin, Paperless, linkding, Memos, Excalidraw) are down until step 7, Gatus alerts on them are expected.
+pod-3 goes off, so the restore can't lean on the source. pod-3's apps (Immich, Jellyfin, Paperless, linkding, Memos, Excalidraw) are down until step 7, Gatus alerts on them are expected.
 
 ```bash
 qm shutdown 203 --timeout 180    # clean guest shutdown, the apps' user units stop
@@ -108,7 +108,7 @@ OUT ACCEPT -p tcp -dport 443 -log nolog
 pve-firewall compile >/dev/null && qm start $VMID
 ```
 
-- The LAN is shut except PBS (pve-3:8007) and DNS on the router: OIDC token exchange with Traefik, Prometheus, RELP and the CIFS pool are all dropped
+- The LAN is shut except PBS (pve-3:8007) and DNS on the router: OIDC token exchange with Traefik, Prometheus, RELP and the pool are all dropped
 - Out to the internet only 80/443 (apt, image registries), so IMAP and SMTP are dropped too
 - `ipfilter` lets only the addresses in `ipfilter-net0` out. PVE fills that set itself for containers, not for VMs: without the IPSET block every new outgoing packet is dropped, DNS included
 - The VM gets global IPv6 addresses from the router advertisement, which aren't in the set. IPv6 goes off after boot (below), or apt tries them first and times out
@@ -126,7 +126,7 @@ Same ports, uids and paths as prod are fine on a separate VM. What still has to 
 | NetBird | `deploy-netbird-agent.yml` | not run |
 | OIDC | Authentik callbacks point at the prod names | log in with the local admin (break-glass) |
 | Grafana alerts | contact points in the restored `grafana.db`, public ntfy over 443 | alert execution off, see step 4 |
-| CIFS (Immich library) | `docker_app_cifs` in `deploy-immich.yml` | compose starts from the restored folder, the playbook isn't run, the paths stay empty local dirs |
+| virtiofs (Immich library) | `pod_virtiofs` and the `pool` entries | the restored folder starts without the shares, the playbook isn't run, the paths stay empty local dirs |
 
 ### Base provisioning
 
@@ -287,10 +287,10 @@ sudo sed "s/SELECT pg_catalog.set_config('search_path', '', false);/SELECT pg_ca
 sudo docker compose up -d --wait
 ```
 
-- The library is on the CIFS pool and not in this backup. Immich refuses to start when its storage folders lack their `.immich` marker, so they're created empty
+- The library is on the virtiofs share and not in this backup. Immich refuses to start when its storage folders lack their `.immich` marker, so they're created empty
 - The `sed` is from Immich's restore docs: `pg_dump` sets an empty `search_path`, and the vector indexes don't find their functions without it
 - The dump has no `CREATE DATABASE`, the db container creates the empty db on its first start. `--clean --if-exists` only drops what exists
-- Same pattern for Nextcloud, Paperless and Authentik (container `<app>-db`, no `sed`)
+- Same pattern for Paperless and Authentik (container `<app>-db`, no `sed`)
 
 ## 6. Verify
 

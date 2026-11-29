@@ -26,7 +26,7 @@ Format: status, context, decision, consequences.
 - [14. Authentik as the identity provider](0014-authentik-as-idp.md)
 - [15. TLS only via DNS-01, no port 80 from the WAN](0015-tls-via-dns-01.md) (superseded by 34)
 - [16. ansible-vault for secrets](0016-ansible-vault-for-secrets.md)
-- [17. SMB from the storage LXC to the pod VMs](0017-smb-shares-to-docker-vms.md)
+- [17. SMB from the storage LXC to the pod VMs](0017-smb-shares-to-docker-vms.md) (superseded by 52)
 - [18. Filter published container ports in DOCKER-USER](0018-docker-user-port-filtering.md) (superseded by 26)
 - [19. ntfy.sh as the single alert channel](0019-ntfy-single-alert-channel.md)
 - [20. Same checks locally and in CI](0020-same-checks-locally-and-in-ci.md)
@@ -61,3 +61,4 @@ Format: status, context, decision, consequences.
 - [49. NixOS for edge](0049-nixos-for-edge.md)
 - [50. NetBird VM on Rocky Linux 9](0050-netbird-vm-on-rocky-linux-9.md)
 - [51. CrowdSec on the NetBird VM](0051-crowdsec-on-the-netbird-vm.md)
+- [52. virtiofs for pod-3's data instead of CIFS](0052-virtiofs-for-pod-3-data.md)
