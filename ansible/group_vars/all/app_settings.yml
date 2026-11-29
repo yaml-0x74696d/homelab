@@ -47,6 +47,13 @@ mqtt_lan_clients:
 # what the iot net may open on the gateway, only on its wifi card (ufw on wlan0): the broker + firmware downloads
 iot_net_ports: ["{{ mqtt_port }}", "{{ ota_port }}"]
 
+# security alerts (apps/grafana, ADR 0043): grafana runs the rules on loki, ntfy gets the host and a count
+alert_eval_interval: 5m   # how often grafana runs the rules
+alert_ssh_failed_per_hour: 20   # failed ssh logins on one host within an hour before it alerts
+alert_event_window: 10m   # password logins, bans and unknown addresses look this far back: twice the interval, so none is missed
+# ssh logins from any other address alert. ctl-1, and the controller (ctl-0) as the admin_hosts entry (private.yml)
+alert_ssh_trusted_ips: "{{ [ctl1_ip] + admin_hosts | map(attribute='ip') | list }}"
+
 # gatus (apps/gatus): every check is generated from apps.yml + the inventory
 gatus_interval: 60s
 gatus_failure_threshold: 3        # failed checks in a row before ntfy

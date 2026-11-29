@@ -1,0 +1,163 @@
+# managed by ansible (apps/grafana). alert rules on loki, one instance per host
+# the summary annotations are all ntfy gets: host and count only. dials: alert_* in app_settings.yml
+# annotations aren't interpolated by provisioning, so $labels and $values stay as they are
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: security
+    folder: lab
+    interval: {{ alert_eval_interval }}
+    rules:
+      - uid: lab-ssh-failed
+        title: ssh failed logins
+        condition: C
+        for: 0s
+        noDataState: OK   # no log lines = no failed logins
+        execErrState: OK   # gatus watches loki itself, an error here would only repeat that
+        annotations:
+          summary: '{% raw %}{{ $labels.host }}: {{ printf "%.0f" $values.B.Value }}{% endraw %} failed ssh logins in the last hour'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                sum by (host) (count_over_time({program=~"sshd.*"}
+                |~ `Invalid user |Failed (password|publickey|keyboard-interactive/pam) for` != `for invalid user` [1h]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [{{ alert_ssh_failed_per_hour }}] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-ssh-password
+        title: ssh login with a password
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        annotations:
+          summary: '{% raw %}{{ $labels.host }}: {{ printf "%.0f" $values.B.Value }}{% endraw %} ssh login(s) with a password'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                sum by (host) (count_over_time({program=~"sshd.*"}
+                |~ `Accepted (password|keyboard-interactive/pam) for` [{{ alert_event_window }}]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-fail2ban-ban
+        title: fail2ban ban
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        annotations:
+          summary: '{% raw %}{{ $labels.host }}: {{ printf "%.0f" $values.B.Value }}{% endraw %} fail2ban ban(s)'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                sum by (host) (count_over_time({program=~"fail2ban.*"}
+                |~ ` Ban ` != `Restore Ban` [{{ alert_event_window }}]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-ssh-new-source
+        title: ssh login from an unknown address
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        annotations:
+          summary: '{% raw %}{{ $labels.host }}: {{ printf "%.0f" $values.B.Value }}{% endraw %} ssh login(s) from an address that is not ctl-0 or ctl-1'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                sum by (host) (count_over_time({program=~"sshd.*"}
+                |~ `Accepted (publickey|password|keyboard-interactive/pam) for`
+                | regexp `from (?P<src>\S+) port`
+                | src !~ `^({{ alert_ssh_trusted_ips | map('regex_escape') | join('|') }})$` [{{ alert_event_window }}]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }

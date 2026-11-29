@@ -1,0 +1,21 @@
+# managed by ansible (apps/grafana). where the alerts go: ntfy, through a webhook
+# $NTFY_URL is the vault's ntfy_url (topic included), a podman secret as env var, so it isn't in this file.
+# the url's query is ntfy's template: it prints each alert's summary annotation and nothing else.
+# the summaries hold the host and a count, no users or ips: ntfy.sh is public (ADR 0019)
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: ntfy
+    receivers:
+      - uid: lab-ntfy
+        type: webhook
+        disableResolveMessage: true   # an event that's over isn't news
+        settings:
+          httpMethod: POST
+          # tpl=1&t={{.title}}&m={{range .alerts}}{{.annotations.summary}}\n{{end}}, url-encoded as grafana needs it
+          url: $NTFY_URL?tpl=1&t=%7B%7B.title%7D%7D&m=%7B%7Brange%20.alerts%7D%7D%7B%7B.annotations.summary%7D%7D%5Cn%7B%7Bend%7D%7D
+
+# the whole tree is one resource: everything goes to ntfy
+policies:
+  - orgId: 1
+    receiver: ntfy

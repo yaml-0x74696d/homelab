@@ -1,0 +1,11 @@
+# managed by ansible (apps/grafana). the security dashboard and the alert rules point at this uid
+apiVersion: 1
+datasources:
+  - name: loki
+    uid: lab-loki
+    type: loki
+    access: proxy
+    url: "http://{{ log_ip }}:{{ loki_port }}"
+    editable: false
+    jsonData:
+      maxLines: 1000

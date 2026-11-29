@@ -5,9 +5,12 @@ Description=grafana
 Volume={{ podman_app_dir }}/data:/var/lib/grafana
 Volume={{ podman_app_dir }}/config/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
 Volume={{ podman_app_dir }}/config/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+Volume={{ podman_app_dir }}/config/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
 PublishPort={{ podman_app_entry.port }}:3000
 Secret=grafana-admin-pass,type=env,target=GF_SECURITY_ADMIN_PASSWORD
 Secret=grafana-oidc-secret,type=env,target=GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
+# the alert webhook (provisioning/alerting/notifications.yaml reads it): ntfy's topic url, the topic is the secret
+Secret=grafana-ntfy-url,type=env,target=NTFY_URL
 Environment=GF_SERVER_ROOT_URL=https://grafana.{{ domain }}
 Environment=GF_USERS_ALLOW_SIGN_UP=false
 # oidc via authentik; local login form stays as break-glass
