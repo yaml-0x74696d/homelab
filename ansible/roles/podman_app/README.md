@@ -137,6 +137,7 @@ Copying data into a rootless app: the files need the owner the container sees, i
 | `podman_app_cifs_vers` | `3.1.1` | SMB dialect of the pool mounts |
 | `podman_app_cifs_seal` | `true` | Add seal to the mount options (SMB3 encryption) |
 | `podman_app_cifs_creds_dir` | `/etc/cifs` | Folder of the root-only \<share>.creds files |
+| `podman_app_cifs_context` | `system_u:object_r:container_file_t:s0` | EL, SELinux context= of every pool mount, so containers can use it without a relabel |
 | `podman_app_user` | `{{ podman_svc_prefix }}{{ podman_app_name }}` | built from the name, not meant to be set |
 | `podman_app_home` | `/home/{{ podman_app_user }}` | built from the name, not meant to be set |
 | `podman_app_dir` | `{{ podman_apps_root }}/{{ podman_app_name }}` | built from the name, not meant to be set |

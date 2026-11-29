@@ -84,6 +84,16 @@
 | `aide_run_timeout` | `3600` | Seconds --init and --update may take |
 | `aide_run_poll` | `30` | Seconds between async polls of --init and --update |
 | `aide_checksum_dir` | see `defaults/main.yml` | Controller dir with the accepted db hashes, one \<host>.sha256 each. Default `$AIDE_CHECKSUM_DIR`, else `ansible/aide`. Semaphore sets the env var to its rw volume on ctl-1, the reference copy. On ctl-0 `ansible/aide` is a gitignored symlink into the offsite-synced private folder, pulled from ctl-1 (roles/ctl_base) |
+| `aide_db_path` | `/var/lib/aide/aide.db` | The baseline |
+| `aide_db_new_path` | `/var/lib/aide/aide.db.new` | What --update writes, moved over the baseline on accept |
+| `aide_conf` | `{{ (_aide_os \| default({})).aide_conf \| default('') }}` | aide.conf (vars/\<os_family>.yml) |
+| `aide_conf_d` | `{{ (_aide_os \| default({})).aide_conf_d \| default('') }}` | Dir with our excludes file, included by aide.conf (vars/\<os_family>.yml) |
+| `aide_check_unit_deps` | see `defaults/main.yml` | Unit the check service requires and follows, empty = none (vars/\<os_family>.yml) |
+| `aide_mask_debian_timer` | see `defaults/main.yml` | Mask debian's own daily check (vars/\<os_family>.yml) |
+| `aide_conf_lines` | `{{ (_aide_os \| default({})).aide_conf_lines \| default([]) }}` | Lines set in aide.conf, el only (vars/\<os_family>.yml) |
+| `aide_extra_groups` | see `defaults/main.yml` | Rule groups defined ahead of ours, el only (vars/\<os_family>.yml) |
+| `aide_os_excludes` | see `defaults/main.yml` | Package manager and subscription churn (vars/\<os_family>.yml) |
+| `aide_os_var_files` | see `defaults/main.yml` | Rewritten by design on this family, VarFile (vars/\<os_family>.yml) |
 | `aide_excludes_common` | see `defaults/main.yml` | Excludes on every host |
 | `aide_excludes_by_group` | see `defaults/main.yml` | Excludes per inventory group, group name -> list of paths, rendered as `!<path>(/\|$)` |
 | `aide_login_homes` | `['/home/{{ admin_user }}', /root]` | Homes with history files on the VarFile rule (see Notes), default the admin home and /root |

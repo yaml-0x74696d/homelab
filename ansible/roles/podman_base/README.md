@@ -38,11 +38,13 @@
 <!-- settings:start -->
 | Variable | Default | What |
 |---|---|---|
-| `podman_base_packages` | `vars/<os_family>.yml` | podman's recommends on trixie are listed explicitly: rootless needs pasta, newuidmap and a user dbus |
-| `podman_base_ntfy_env` | `/etc/podman-ntfy.env` | ntfy settings for the wrapper |
-| `podman_base_wrapper` | `/usr/local/bin/podman-auto-update-ntfy` | the auto-update wrapper |
-| `podman_base_apps_helper` | `/usr/local/bin/apps` | `apps ps` = every svc user's containers |
-| `podman_base_auto_update_time` | `podman_auto_update_time` | one time for every svc user's podman-auto-update.timer, upstream adds RandomizedDelaySec=900 |
+| `podman_base_packages` | see `defaults/main.yml` | Packages installed on a pod host (vars/\<os_family>.yml) |
+| `podman_base_ntfy_env` | `/etc/podman-ntfy.env` | Env file with the ntfy settings for the auto-update wrapper |
+| `podman_base_wrapper` | `/usr/local/bin/podman-auto-update-ntfy` | Wrapper around podman auto-update that pushes to ntfy |
+| `podman_base_apps_helper` | `/usr/local/bin/apps` | The `apps` helper, lists every svc user's containers |
+| `podman_base_new_tags` | - | Script that looks for newer tags of pinned images |
+| `podman_base_auto_update_time` | `podman_auto_update_time` | OnCalendar of every svc user's podman-auto-update.timer |
+| `podman_base_new_tags_time` | - | OnCalendar of the new-tags check |
 <!-- settings:end -->
 
 Also from group_vars: `podman_svc_group` (app_settings.yml, shared with `roles/podman_app`), `ntfy_url`, `ntfy_token`, `ntfy_timeout` (shared ntfy settings, with an empty URL nothing is pushed).

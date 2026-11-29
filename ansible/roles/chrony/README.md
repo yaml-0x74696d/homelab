@@ -25,6 +25,12 @@ Set in `group_vars/all/base.yml`, shared with `nixos/base`.
 | `chrony_servers` | - | NTS servers, set in group_vars/all/base.yml, default PTB x3 + Cloudflare (the Debian pool has no NTS) |
 | `chrony_makestep_threshold` | - | Seconds of offset that get stepped instead of slewed, set in group_vars/all/base.yml, default 1 |
 | `chrony_makestep_limit` | - | For how many updates after start stepping is allowed, set in group_vars/all/base.yml, default 3 |
+| `chrony_service` | see `defaults/main.yml` | Unit name (vars/\<os_family>.yml) |
+| `chrony_conf` | `{{ (_chrony_os \| default({})).chrony_conf \| default('') }}` | Config file (vars/\<os_family>.yml) |
+| `chrony_keyfile` | see `defaults/main.yml` | keyfile path (vars/\<os_family>.yml) |
+| `chrony_sourcedir` | see `defaults/main.yml` | sourcedir path (vars/\<os_family>.yml) |
+| `chrony_confdir` | see `defaults/main.yml` | confdir path (vars/\<os_family>.yml) |
+| `chrony_driftfile` | see `defaults/main.yml` | driftfile path (vars/\<os_family>.yml) |
 <!-- settings:end -->
 
 ## Notes
