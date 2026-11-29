@@ -18,7 +18,7 @@
 2. Writes `svc-<name>:<uid*65536>:65536` to `/etc/subuid` and `/etc/subgid` before creating the user, so useradd doesn't add a second range. With `data_uid` a second line `svc-<name>:<data uid>:1` goes in (the first line's regexp leaves it alone). Then checks there are exactly the expected lines, one or two each
 3. Creates group + user `svc-<name>` with the map's `uid`: locked password, `nologin`, member of `svc-apps` (may read the ntfy env file) and of each `devices` entry's group on the host (`render` for `/dev/dri/renderD128`, never `root`)
 4. Linger, then starts `user@<uid>.service`. A range change on an existing user runs `podman system migrate`
-5. Data dir `/srv/apps/<name>` (+ `dirs`), owned by `svc-<name>`. A dir with `owner: <uid>` belongs to that uid inside the container instead (host id `uid*65536 + owner - 1`, with keep-id see below), and the app dir becomes `0711` so the uid can pass through. With `data_uid` the dirs that belong to `container_uid` are owned by the data uid (numeric) and the app dir is `0711` too
+5. Data dir `/srv/apps/<name>` (+ `dirs`), owned by `svc-<name>`. A dir with `owner: <uid>` belongs to that uid inside the container instead (host id `uid*65536 + owner - 1`, with keep-id or `data_uid` see Owner mapping below), and the app dir becomes `0711` so the uid can pass through. With `data_uid` the dirs that belong to `container_uid` are owned by the data uid (numeric) and the app dir is `0711` too
 6. Pool shares over virtiofs (`pool`): nothing is mounted here, `pod_virtiofs` did that. Each `pool` entry a container lists becomes a `Volume=<mount of disk>/<path>:<target>[:ro]` in its drop-in and a start gate (below)
 7. Pool shares over CIFS (`cifs`, the fallback, no app uses it now): `cifs-utils`, `/etc/cifs/<share>.creds` (root, `0600`, password from `smb_passwords`), an fstab line at `cifs_mount_root/<path>` with `uid`/`gid` = `svc-<name>`, `seal`, `nofail` and `x-systemd.automount` (EL: plus `context=`, see below), then the automount unit started. A changed line unmounts the share so the next access mounts the new options, and restarts the app
 8. Unit files for each container:
@@ -103,7 +103,7 @@ An app with more than one container runs as one pod:
 - A pod shares one network: the containers reach each other on `127.0.0.1:<port>`, not by name. `PublishPort=` and `AddHost=` go in `apps/<name>/<name>.pod.j2`, podman refuses them on a pod's container (`scripts/check_wiring.py` checks that)
 - `after` waits for the other container's health (`Notify=healthy`), like compose's `service_healthy`. `Requires=` also stops and restarts it with that container
 - `binds_to` is `after` for a container that must not outlive the other one: `BindsTo=` also stops it when the other crashes or restarts on its own (searxng and its VPN container, so it never runs while the tunnel's firewall is down).
-- `container_uid` sets `UserNS=keep-id:uid=<n>,gid=<n>`, on the pod for a pod. That uid is then `svc-<name>` on the host, so it owns the data dirs without `owner` and the CIFS files. A `dirs` owner below it maps to `uid*65536 + owner`, above it to `uid*65536 + owner - 1`
+- `container_uid` sets `UserNS=keep-id:uid=<n>,gid=<n>`, on the pod for a pod. That uid is then `svc-<name>` on the host, so it owns the data dirs without `owner` and the CIFS files. A `dirs` owner below it maps to `uid*65536 + owner`, above it to `uid*65536 + owner - 1` (not so with `data_uid`, see Owner mapping)
 - `data_uid: ocdata` replaces keep-id: `container_uid` is the host's shared data user (`storage_data_uids`, 102900), `UIDMap=+<c>:@102900:1` and `GIDMap=` map it, the extra subuid/subgid line allows it, and podman fills the other container ids in around it. Files that container uid writes belong to ocdata on the disk, for every app that maps it. `svc-<name>` itself isn't in the container then
 - Keep-id makes `svc-<name>`'s uid the default user, so every container states its `user` (root for images that drop privileges themselves)
 - `cifs` mounts the share on the host, the unit template bind-mounts `cifs_mount_root/<path>`. A container listing the path in its own `cifs` waits for it: `ExecStartPre=` `ls` (triggers the automount), then `findmnt -t cifs`, with `Restart=` retrying
@@ -123,8 +123,10 @@ Copying data into a rootless app: the files need the owner the container sees, i
 - With `container_uid: c`: `c` is `svc-<app>`, `n < c` is `S + n`, `n > c` is `S + n - 1`
 - `S` is the svc user's subuid start: `uid × 65536` (`grep svc-<app> /etc/subuid`)
 - Check the real owners of the source first: `sudo find <dir> -printf "%u:%g\n" | sort | uniq -c`
-- With `data_uid`: `c` is the data user's host uid (102900), for the others the same rule is assumed (check: not verified on EL10's podman, `docs/new-hardware.md` test 3 shows the real ids)
-- Example, Authentik (uid 2170, `S` = 142213120): postgres 70 → 142213189, authentik 1000 → 142214119
+- With `data_uid` (`UIDMap=+c:@102900:1`): podman sorts the subuid ranges by host id, so the data line comes ahead of the svc range and the `+` fill starts at the svc user itself. `0` is `svc-<app>`, `0 < n < c` is `S + n - 1`, `n > c` is `S + n - 2`, `c` is the data user's host uid (102900). `podman_app_dir_owner` follows this
+- Check: the shift comes from reading podman's `fillIDMap` and containers/storage, not from a run. `docs/virtiofs-tests.md` test 3 shows the real ids, and Postgres (70) is the case that decides
+- Example, Authentik (keep-id, uid 2170, `S` = 142213120): postgres 70 → 142213189, authentik 1000 → 142214119
+- Example, Paperless (`data_uid`, uid 2100, `S` = 137625600): postgres 70 → 137625669, not 137625670
 
 ## Rendered for review
 

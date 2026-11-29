@@ -378,7 +378,7 @@ The layout after it, on the pool disk (`/mnt/storage/pool`) and the bay (`/mnt/s
 
    - 2080 is `apps.immich.uid` (`svc-immich`). Immich is root in its container, so its files are 2080 on the disk. The storage CT doesn't map 2080, its backup reads the photos through `other`, hence the modes
    - The old Samba modes (`0660`, setgid dirs) are fine for ocdata, OpenCloud makes its own files `0600` and dirs `0700`
-   - **Checkpoint:** `ls -ln $D $D/opencloud/spaces` shows the owners above, `find $D -xdev -printf '%u\n' | sort | uniq -c` shows only 102900 and 2080, `ls $S` shows `homelab`, the rest of the old folders (`documents` empty, `nextcloud` until the export is uploaded)
+   - **Checkpoint:** `ls -ln $D $D/opencloud/spaces` shows the owners above, `find $D -xdev -mindepth 1 -not -name .pool-ok -printf '%u\n' | sort | uniq -c` shows only 102900 and 2080 (`data/` itself and `.pool-ok` stay root-owned, a plain `find $D` also counts them as 0), `ls $S` shows `homelab`, the rest of the old folders (`documents` empty, `nextcloud` until the export is uploaded)
    - **Rollback:** `mv` the folders back, the old paths are the same filesystem
 3. **The bay:** `chown -R 102900:102900 /mnt/storage/bay-data/opencloud`, then `ls -ln /mnt/storage/bay-data/opencloud/spaces` (`iso` has the files, `archive` is empty). The bay data is a second dataset, so nothing is renamed between `bay/timemachine`, `bay/backups` and it, `iso` was copied in Phase B
 4. **Tofu and the guest**, after the folders are right. The CT mounts changed (samba, bay datasets, data read-only), the mappings and the pod-3 devices are new:
@@ -395,7 +395,15 @@ The layout after it, on the pool disk (`/mnt/storage/pool`) and the bay (`/mnt/s
    ansible pod-3 -b -a 'chown -R 102900:102900 /srv/apps/jellyfin /srv/apps/paperless/data'
    ```
 
-   Jellyfin's database and cache and Paperless' `data` were `svc-jellyfin` and `svc-paperless`, they are `ocdata` now (the container's uid 1000 is mapped onto it). Paperless' Postgres dir keeps its mapped owner. If the restore ran before the deploy, deploy first so the users and the `/etc/subuid` lines exist. Nextcloud's remains from the restore go: `ansible pod-3 -b -a 'userdel -r svc-nextcloud'` and `rm -rf /srv/apps/nextcloud`, then the `svc-nextcloud` lines out of `/etc/subuid` and `/etc/subgid`
+   Jellyfin's database and cache and Paperless' `data` were `svc-jellyfin` and `svc-paperless`, they are `ocdata` now (the container's uid 1000 is mapped onto it).
+
+   Paperless' Postgres dir does not keep its owner. Under `UIDMap=+1000:@102900:1` container uid `k` below 1000 is host `S + k - 1` (`S` = the start of `svc-paperless` in `/etc/subuid`, 137625600), so Postgres (70) is `S + 69`. The backup carries the keep-id era owner, `S + 70`, and Postgres refuses a data dir it doesn't own. Re-own it by numeric id, the same value `podman_app` gives the dir itself:
+
+   ```bash
+   ansible pod-3 -b -a 'chown -R 137625669:137625669 /srv/apps/paperless/database'    # S + 69, S from grep svc-paperless /etc/subuid
+   ```
+
+   `podman unshare chown -R 70:70` as `svc-paperless` would use the default map, which has the data user's line in it too and probably ends one lower (`S + 68`), so use the numbers. The same rule applies to any restored `owner:` dir of a `data_uid` app. check: not run, [virtiofs-tests](virtiofs-tests.md) test 3 shows the ids podman really uses. If the restore ran before the deploy, deploy first so the users and the `/etc/subuid` lines exist. Nextcloud's remains from the restore go: `ansible pod-3 -b -a 'userdel -r svc-nextcloud'` and `rm -rf /srv/apps/nextcloud`, then the `svc-nextcloud` lines out of `/etc/subuid` and `/etc/subgid`
 6. **ctl-0**: the Samba mounts of `media`, `documents`, `photos`, `nextcloud`, `iso` and `media-archive` are gone with their shares. Remove them on ctl-0 by hand (nothing in this repo manages them): the fstab or automount lines for `//<storage_ip>/<share>` and their credential files (`grep -rn '<storage_ip>' /etc/fstab /etc/systemd/system ~/.config 2>/dev/null`, `sudo umount` first). What stays: `homelab`, `timemachine`, `backups`. Files in OpenCloud are reached over WebDAV (`davs://drive.<domain>/remote.php/dav/spaces/<space id>/`, an app token), set up with the OpenCloud branch
 7. Samba: `ansible-playbook playbooks/deploy-storage.yml -l storage` (Phase C) already left `homelab`, `timemachine` and `backups`. Check from ctl-0: `smbclient -L //<storage_ip> -U <admin_user>` lists those three and nothing else
 

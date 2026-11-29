@@ -61,7 +61,7 @@ Also from group_vars and the vault: `samba_shares`, `samba_gid_base` (shared wit
 ## Notes
 
 - The UIDs are pinned, so a rebuilt CT keeps the same ownership
-- New shares only go at the end of the list. The position sets the GID, so reordering changes ownership
+- Every share has a fixed `index`, it sets the GID and the UID (`samba_gid_base` + index), so removing or reordering shares changes nothing. A new share takes an index nobody used
 - A password changed in the vault only reaches existing users with `-e samba_rotate_passwords=true` (for one run)
 - The `cifs` mounts of `podman_app` (kept as a fallback, no app uses them now) map the files to the container's UID, not to these UIDs
 

@@ -117,7 +117,18 @@ stat -c '%u:%g %n' /mnt/vfs-test/ext4/data/map-test
 
 **Pass:** `id` in the container says `uid=1000 gid=1000`, the file is `102900:102900` in the guest and on the host, and writing works. Read `/proc/self/uid_map` too:
 - container uid 1000 maps to host 102900, and container 0 to the user (`ta`'s uid) or its range
-- the ids in between show whether podman fills the gaps like keep-id. `podman_app` assumes it does when it works out the owner of a dir that belongs to another uid (Paperless' Postgres dir, container uid 70: below the mapped uid `S + n`, above it `S + n - 1`, `S` = the svc user's subuid start). If the table differs, fix the formula in `roles/podman_app/tasks/main.yml` (the `podman_app_dir_owner` var) before the first deploy. Check it directly: `su - ta -c 'podman run --rm --uidmap=+1000:@102900:1 --gidmap=+1000:@102900:1 -v /srv/t-ext4/data:/d docker.io/library/alpine chown 70:70 /d/map-test'` then `stat -c %u` on the host, it is the host id for container 70
+- the ids in between: `podman_app` expects the `+` fill to put the user on container 0, container `k` in 1..999 on `S + k - 1` and `k` above 1000 on `S + k - 2` (`S` = the user's subuid start). The data line sorts ahead of the user's range in podman's intermediate map, which is what shifts the ids by one and then two (this was worked out from podman's source, not run). Check the exact case, Paperless' Postgres dir (container uid 70) and one id above 1000, as `ta`:
+
+  ```bash
+  S=$(awk -F: '$1=="ta" && $3==65536{print $2}' /etc/subuid)
+  M='--uidmap=+1000:@102900:1 --gidmap=+1000:@102900:1'
+  su - ta -c "podman run --rm $M --user 1000:1000 -v /srv/t-ext4/data:/d docker.io/library/alpine touch /d/o0 /d/o70 /d/o1001"
+  su - ta -c "podman run --rm $M -v /srv/t-ext4/data:/d docker.io/library/alpine sh -c 'chown 0:0 /d/o0; chown 70:70 /d/o70; chown 1001:1001 /d/o1001'"
+  stat -c '%u %n' /srv/t-ext4/data/o0 /srv/t-ext4/data/o70 /srv/t-ext4/data/o1001
+  echo "expected: $(id -u ta) $((S+69)) $((S+999))"
+  ```
+
+  Expected: `o0` is `ta`'s own uid, `o70` is `S + 69` (Postgres' data dir in `paperless/database`, `podman_app_dir_owner` gives the same), `o1001` is `S + 999`. If `o70` is `S + 70` or `S + 68` the formula in `roles/podman_app/tasks/main.yml` (`podman_app_subid_shift`) and the Phase C2 step 5 chown in `new-hardware.md` are wrong, fix them before the first deploy. Then the same with `podman unshare` (`su - ta -c 'podman unshare chown 70:70 /srv/t-ext4/data/o70'`, then `stat`): that shows why the runbook uses numeric ids and not `unshare`
 - a `[Pod]` with `UIDMap=` gives the same table to a container in it
 
 If the quadlet keys `UIDMap=`/`GIDMap=` aren't accepted in `[Pod]` on this podman, that is a failure of this test (fallback: one container per app instead of a pod, or keep-id and a different uid plan).

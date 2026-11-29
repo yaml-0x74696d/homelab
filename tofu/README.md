@@ -95,6 +95,8 @@ Breaking changes between 0.111 and 0.124 and what they mean here:
 
 What to expect from the first `tofu plan` after the upgrade:
 
+- First: `tofu init -upgrade` on ctl-0, and commit the new `tofu/.terraform.lock.hcl` (it still pins 0.111.1 here, so `tofu validate` and the pre-commit hook fail until then, and `just check` too)
+
 - Existing guests: no changes. If one CT shows `disk[0].replicate` going from `true` to `false` it is an in-place update, no restart
 - Read the plan for any `replace` and stop there, the stateful VMs have `prevent_destroy`
 - New: two `proxmox_hardware_mapping_dir.virtiofs` (`data`, `archive`, node of pod-3, paths from `locals.tf`) and on `pod["pod-3"]` two `virtiofs` blocks. On an existing pod-3 that is an in-place change that stays pending until a `qm stop` and `qm start`, `reboot_after_update = false`. A new pod-3 gets them at the create
