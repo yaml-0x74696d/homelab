@@ -30,15 +30,24 @@ Package and unit names come from `vars/Debian.yml` or `vars/RedHat.yml` (`includ
 <!-- settings:start -->
 | Variable | Default | What |
 |---|---|---|
-| `vm_base_packages` | see `defaults/main.yml` | Packages installed on every host |
+| `vm_base_packages` | see `defaults/main.yml` | Packages installed on every host (vars/\<os_family>.yml) |
 | `vm_base_rp_filter` | `1` | net.ipv4.conf.all.rp_filter, 1 = strict. 2 (loose) on pod-2, the netbird routing peer |
 | `vm_base_sysctl_file` | `/etc/sysctl.d/90-vm-base.conf` | Where the sysctl keys persist, Debian 13 reads only /etc/sysctl.d at boot |
 | `vm_base_sysctl` | see `defaults/main.yml` | Sysctl keys and values applied on every host |
-| `vm_base_services` | `[auditd, fail2ban, apparmor, prometheus-node-exporter]` | Services enabled and started, plus `cockpit.socket` when `vm_base_cockpit` |
+| `vm_base_services` | see `defaults/main.yml` | Services enabled and started, plus `cockpit.socket` when `vm_base_cockpit` (vars/\<os_family>.yml) |
+| `vm_base_sshd_service` | see `defaults/main.yml` | Name of the ssh unit (vars/\<os_family>.yml) |
 | `vm_base_guest_agent` | `true` | Installs qemu-guest-agent. Off on bare metal (ctl-1) |
 | `vm_base_cockpit` | `true` | Installs cockpit and starts its socket. Off on ctl-1 |
 | `vm_base_cockpit_origins` | `['https://{{ inventory_hostname }}.{{ domain }}']` | Websocket origins cockpit accepts behind the edge proxy (`Origins`) |
 | `vm_base_cockpit_protocol_header` | `X-Forwarded-Proto` | Header telling cockpit the proxy spoke TLS (`ProtocolHeader`) |
+| `vm_base_sshd_dropin` | `/etc/ssh/sshd_config.d/00-homelab.conf` | sshd drop-in with the hardening, first match wins |
+| `vm_base_rhsm_org_id` | `rhsm_org_id \| default('')` | Red Hat organization id (vault), el only |
+| `vm_base_rhsm_activation_key` | `rhsm_activation_key \| default('')` | Red Hat activation key (vault), el only |
+| `vm_base_insights_marker` | `/etc/insights-client/.registered` | File insights-client writes once registered, rhc connect is skipped when it exists |
+| `vm_base_crb_repo` | see `defaults/main.yml` | CRB repo id on a registered RHEL |
+| `vm_base_epel_release_url` | see `defaults/main.yml` | The epel-release rpm |
+| `vm_base_epel_key_url` | `https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-10` | EPEL's signing key |
+| `vm_base_dnf_upgrade_type` | `security` | What dnf-automatic installs |
 <!-- settings:end -->
 
 Also from group_vars, shared with the other hosts: `login_banner_text`, `ssh_*`, `timezone`.

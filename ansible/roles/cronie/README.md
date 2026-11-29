@@ -12,6 +12,14 @@
 1. Installs `cronie`
 2. Enables `cronie_service` (`cronie`, `crond` on EL)
 
+## Settings
+
+<!-- settings:start -->
+| Variable | Default | What |
+|---|---|---|
+| `cronie_service` | see `defaults/main.yml` | Unit name (vars/\<os_family>.yml) |
+<!-- settings:end -->
+
 ## Notes
 
 - Jobs live in `/etc/crontab`, `/etc/cron.d/` and user crontabs

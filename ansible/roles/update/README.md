@@ -37,7 +37,7 @@
 |---|---|---|
 | `update_cache_valid_time` | `3600` | Seconds before the apt cache is refreshed |
 | `update_conffile_dirs` | `[/etc]` | Where to look for new package configs |
-| `update_conffile_patterns` | `['*.dpkg-dist', '*.dpkg-new', '*.ucf-dist']` | File patterns that count as one |
+| `update_conffile_patterns` | see `defaults/main.yml` | File patterns that count as one (vars/\<os_family>.yml) |
 | `update_check_kernel` | `true` | needrestart's kernel check. `false` on the LXCs, they run the node's kernel |
 | `update_check_quorum` | `false` | pvecm quorum check, `true` in the pve play |
 | `update_quorum_retries` | `6` | Quorum tries after the restarts |

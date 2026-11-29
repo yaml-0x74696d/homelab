@@ -89,6 +89,12 @@
 | `pbs_change_detection_mode` | `legacy` | How the client finds changed files |
 | `pbs_timeout` | `1h` | A wedged push is killed after this. The storage CT sets 12h, its first run reads the whole pool |
 | `pbs_jobs` | `[]` | Databases to dump before the push, set in host_vars: `{name, type: postgres\|sqlite, container?, path?, data_dir?, app?}`. sqlite `path` is under `podman_apps_root`, postgres needs `app` and runs `podman exec` as `svc-<app>` |
+| `pbs_client_packages` | see `defaults/main.yml` | Client package + sqlite (vars/\<os_family>.yml). On EL podman + sqlite, the client is in a container |
+| `pbs_client_image` | `localhost/pbs-client:latest` | EL only, name of the locally built client image |
+| `pbs_client_base_image` | `docker.io/library/debian:trixie-slim` | EL only, the Debian base the client image is built on |
+| `pbs_client_build_dir` | `/usr/local/share/pbs-client` | EL only, where the Containerfile is put and built |
+| `pbs_client_wrapper` | `/usr/local/bin/proxmox-backup-client` | EL only, the script with the client's name that runs the container |
+| `pbs_client_rebuild` | `false` | EL only, rebuild the image without the layer cache (a newer client package) |
 | `pbs_exclude` | `[]` | Extra excludes for `podman-apps.pxar`, set in host_vars |
 <!-- settings:end -->
 
