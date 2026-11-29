@@ -63,7 +63,7 @@ Also from `roles/aide`: `aide_run_timeout`, `aide_run_poll` (limits for the scan
 
 - Expect many hosts to wait at first: files a package script generates (initramfs, `modules.dep`, `.pyc`, ca-certificates links) have no owner, and a package whose conffile we changed never verifies clean. The reasons show which. Those hosts get `aide-accept.yml`. Don't ignore a generated path just to make the run green, it is also where something unwanted would hide
 - `update.yml` accepts after its own upgrades without this. This run is for what unattended-upgrades changed
-- No Gatus heartbeat: `gatus_semaphore_templates` needs the template's id, which only exists after the template is made by hand. Add `{ name: aide-auto-accept, id: <id>, heartbeat: "{{ heartbeat_daily }}" }` there and a `gatus_push` play to get one
+- Gatus heartbeat: the `Heartbeat` play pushes `semaphore-aide-auto-accept` (`gatus_semaphore_templates`, template id 35). A host that failed holds it back
 - Paths and reasons stay in the run log. ntfy only gets counts (ntfy.sh is a public relay)
 - A package installed by hand from a local `.deb` has no repo origin: it waits for `aide-accept.yml`
 - Don't schedule it while `update.yml` runs (Saturday 14:00, about two hours): both scan and swap the same database

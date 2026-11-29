@@ -10,7 +10,7 @@ argument_specs:
       gatus_push_job:
         type: str
         required: true
-        description: Semaphore template name (`repo-pull`, `aide` or `update`), the external endpoint is semaphore-<job> (gatus_semaphore_templates)
+        description: Semaphore template name (`repo-pull`, `aide`, `aide-auto-accept` or `update`), the external endpoint is semaphore-<job> (gatus_semaphore_templates)
       gatus_push_group:
         type: str
         required: true
