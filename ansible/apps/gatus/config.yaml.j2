@@ -121,6 +121,16 @@ endpoints:
     alerts:
       - type: ntfy
 {% endif %}
+{# loki on the log lxc: /ready answers 200 once it is up. grafana's datasource and the security alerts depend on it #}
+  - name: loki
+    group: lxc_containers
+    url: "http://{{ log_ip }}:{{ loki_port }}/ready"
+    interval: {{ gatus_interval }}
+    conditions: ["[STATUS] == 200"]
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+{% endif %}
 {# cloudflare-ddns has no port: check the record it keeps alive, from outside #}
   - name: cloudflare-ddns
     group: external
