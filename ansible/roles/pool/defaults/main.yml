@@ -3,7 +3,8 @@
 pool_device_timeout: 30s
 # mounted before these start, or they come up on the bare folder
 pool_mount_before: [pve-guests.service, proxmox-backup-proxy.service]
-pool_disk_opts: "defaults,noatime,nofail,x-systemd.device-timeout={{ pool_device_timeout }},{{ pool_mount_before | map('regex_replace', '^', 'x-systemd.before=') | join(',') }}"
+pool_disk_opts: "defaults,noatime,nofail,x-systemd.device-timeout={{ pool_device_timeout }},\
+  {{ pool_mount_before | map('regex_replace', '^', 'x-systemd.before=') | join(',') }}"
 
 # CT 300 maps root to host uid 100000
 pool_ct_root_uid: 100000
