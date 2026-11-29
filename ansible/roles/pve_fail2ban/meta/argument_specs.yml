@@ -1,0 +1,9 @@
+---
+argument_specs:
+  main:
+    short_description: fail2ban with the sshd jail on the pve nodes
+    options:
+      pve_fail2ban_packages:
+        type: list
+        elements: str
+        description: fail2ban and python3-systemd for its journal backend

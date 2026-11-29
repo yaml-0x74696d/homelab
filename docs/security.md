@@ -97,6 +97,9 @@ Debian VMs and ctl-1 ([`roles/vm_base`](../ansible/roles/vm_base/README.md)):
 - auditd rules for `shadow`, `passwd`, `sudoers` and `sshd_config`, AppArmor, fail2ban
 - unattended-upgrades for Debian-Security only, no reboot. The role fails when no security source exists ([ADR 0024](adr/0024-ansible-run-os-updates.md))
 
+PVE nodes ([`roles/pve_fail2ban`](../ansible/roles/pve_fail2ban/README.md)):
+- fail2ban sshd jail on the journal, like the LXCs. The web UI (8006) has none, it answers the LAN only
+
 LXCs ([`roles/lxc_base`](../ansible/roles/lxc_base/README.md)):
 - Unprivileged, SSH key-only, fail2ban sshd jail on the journal, the same unattended-upgrades
 

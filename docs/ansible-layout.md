@@ -89,6 +89,7 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`.
 | `deploy-pbs.yml` | `pod_vms` | PBS backup client and timer | by hand, from `site.yml` |
 | `deploy-pve-firewall.yml` | `proxmox` | Proxmox firewall files | by hand |
 | `deploy-pve-thinpool.yml` | `proxmox` | thin pool metrics for node-exporter | by hand |
+| `deploy-pve-fail2ban.yml` | `proxmox` | fail2ban sshd jail | by hand |
 | `deploy-login-notify.yml` | `proxmox` | ntfy alert on SSH and PVE web logins | by hand |
 | `deploy-netbird-agent.yml` | `netbird_agent` | NetBird peer on the LAN routing host | by hand |
 | `journald.yml` | `proxmox` | journal size cap | by hand |

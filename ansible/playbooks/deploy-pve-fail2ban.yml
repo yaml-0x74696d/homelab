@@ -1,0 +1,6 @@
+---
+# sshd jail on the pve nodes, like the lxcs
+- name: Fail2ban on the pve nodes
+  hosts: proxmox
+  roles:
+    - pve_fail2ban

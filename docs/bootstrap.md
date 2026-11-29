@@ -129,6 +129,7 @@ ansible-playbook playbooks/push-keys.yml -l '!ctl-1'   # ctl-1 comes in step 5
 ansible-playbook playbooks/deploy-pve-firewall.yml
 ansible-playbook playbooks/deploy-login-notify.yml
 ansible-playbook playbooks/deploy-pve-thinpool.yml
+ansible-playbook playbooks/deploy-pve-fail2ban.yml
 ansible-playbook playbooks/vm-preparation.yml    # pod-N: vm_base, podman_base, ufw, aide
 ansible-playbook playbooks/base.yml -l '!ctl-1'  # cron, journald, rsyslog, chrony, lxc hardening
 ansible-playbook playbooks/deploy-storage.yml -l storage
