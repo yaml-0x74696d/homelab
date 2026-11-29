@@ -1,6 +1,6 @@
 {
   "uid": "lab-security",
-  "title": "Security logs",
+  "title": "Security",
   "tags": [
     "lab"
   ],
@@ -46,9 +46,10 @@
   },
   "panels": [
     {
-      "id": 10,
+      "id": 1,
       "type": "stat",
       "title": "ssh logins",
+      "description": "accepted ssh logins in the time range, the line shows them per hour",
       "datasource": {
         "type": "loki",
         "uid": "lab-loki"
@@ -56,28 +57,30 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 6,
-        "h": 4
+        "w": 5,
+        "h": 5
       },
+      "interval": "1h",
       "targets": [
         {
           "datasource": {
             "type": "loki",
             "uid": "lab-loki"
           },
-          "expr": "sum(count_over_time({host=~\"$host\", program=~\"sshd.*\"} |~ `Accepted (publickey|password|keyboard-interactive/pam) for` [$__range]))",
+          "expr": "sum(count_over_time({host=~\"$host\", program=~\"sshd.*\"} |~ `Accepted (publickey|password|keyboard-interactive/pam) for` [$__interval]))",
           "refId": "A",
           "editorMode": "code",
-          "queryType": "instant"
+          "queryType": "range"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "noValue": "0",
           "unit": "short",
+          "decimals": 0,
           "color": {
             "mode": "fixed",
-            "fixedColor": "text"
+            "fixedColor": "blue"
           }
         },
         "overrides": []
@@ -85,46 +88,49 @@
       "options": {
         "reduceOptions": {
           "calcs": [
-            "lastNotNull"
+            "sum"
           ]
         },
-        "colorMode": "value",
-        "graphMode": "none",
+        "colorMode": "background",
+        "graphMode": "area",
         "textMode": "value",
-        "justifyMode": "center"
-      },
-      "description": "accepted ssh logins in the time range"
+        "justifyMode": "center",
+        "wideLayout": true
+      }
     },
     {
-      "id": 11,
+      "id": 2,
       "type": "stat",
-      "title": "ssh failed",
+      "title": "failed logins",
+      "description": "failed ssh logins, red from the first one",
       "datasource": {
         "type": "loki",
         "uid": "lab-loki"
       },
       "gridPos": {
-        "x": 6,
+        "x": 5,
         "y": 0,
-        "w": 6,
-        "h": 4
+        "w": 5,
+        "h": 5
       },
+      "interval": "1h",
       "targets": [
         {
           "datasource": {
             "type": "loki",
             "uid": "lab-loki"
           },
-          "expr": "sum(count_over_time({host=~\"$host\", program=~\"sshd.*\"} |~ `Invalid user |Failed (password|publickey|keyboard-interactive/pam) for` != `for invalid user` [$__range]))",
+          "expr": "sum(count_over_time({host=~\"$host\", program=~\"sshd.*\"} |~ `Invalid user |Failed (password|publickey|keyboard-interactive/pam) for` != `for invalid user` [$__interval]))",
           "refId": "A",
           "editorMode": "code",
-          "queryType": "instant"
+          "queryType": "range"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "noValue": "0",
           "unit": "short",
+          "decimals": 0,
           "color": {
             "mode": "thresholds"
           },
@@ -147,46 +153,49 @@
       "options": {
         "reduceOptions": {
           "calcs": [
-            "lastNotNull"
+            "sum"
           ]
         },
         "colorMode": "background",
-        "graphMode": "none",
+        "graphMode": "area",
         "textMode": "value",
-        "justifyMode": "center"
-      },
-      "description": "failed ssh logins in the time range, red from the first one"
+        "justifyMode": "center",
+        "wideLayout": true
+      }
     },
     {
-      "id": 12,
+      "id": 3,
       "type": "stat",
-      "title": "fail2ban bans",
+      "title": "bans",
+      "description": "new fail2ban bans, restored bans not counted",
       "datasource": {
         "type": "loki",
         "uid": "lab-loki"
       },
       "gridPos": {
-        "x": 12,
+        "x": 10,
         "y": 0,
-        "w": 6,
-        "h": 4
+        "w": 5,
+        "h": 5
       },
+      "interval": "1h",
       "targets": [
         {
           "datasource": {
             "type": "loki",
             "uid": "lab-loki"
           },
-          "expr": "sum(count_over_time({host=~\"$host\", program=~\"fail2ban.*\"} |~ ` Ban ` != `Restore Ban` [$__range]))",
+          "expr": "sum(count_over_time({host=~\"$host\", program=~\"fail2ban.*\"} |~ ` Ban ` != `Restore Ban` [$__interval]))",
           "refId": "A",
           "editorMode": "code",
-          "queryType": "instant"
+          "queryType": "range"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "noValue": "0",
           "unit": "short",
+          "decimals": 0,
           "color": {
             "mode": "thresholds"
           },
@@ -209,49 +218,117 @@
       "options": {
         "reduceOptions": {
           "calcs": [
-            "lastNotNull"
+            "sum"
           ]
         },
         "colorMode": "background",
-        "graphMode": "none",
+        "graphMode": "area",
         "textMode": "value",
-        "justifyMode": "center"
-      },
-      "description": "new bans in the time range, restored bans not counted"
+        "justifyMode": "center",
+        "wideLayout": true
+      }
     },
     {
-      "id": 13,
+      "id": 4,
+      "type": "stat",
+      "title": "netbird probes",
+      "description": "internet hits on the netbird vm lan-only paths",
+      "datasource": {
+        "type": "loki",
+        "uid": "lab-loki"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 0,
+        "w": 5,
+        "h": 5
+      },
+      "interval": "1h",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "expr": "sum(count_over_time({host=~\"$host\", program=~\"fail2ban.*\"} |~ `\\[nginx-lan-only\\] Found` [$__interval]))",
+          "refId": "A",
+          "editorMode": "code",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "#ee0000",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ]
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 5,
       "type": "stat",
       "title": "sudo commands",
+      "description": "sudo commands, ansible become lines left out",
       "datasource": {
         "type": "loki",
         "uid": "lab-loki"
       },
       "gridPos": {
-        "x": 18,
+        "x": 20,
         "y": 0,
-        "w": 6,
-        "h": 4
+        "w": 4,
+        "h": 5
       },
+      "interval": "1h",
       "targets": [
         {
           "datasource": {
             "type": "loki",
             "uid": "lab-loki"
           },
-          "expr": "sum(count_over_time({host=~\"$host\", program=\"sudo\"} |~ `COMMAND=` !~ `BECOME-SUCCESS` [$__range]))",
+          "expr": "sum(count_over_time({host=~\"$host\", program=\"sudo\"} |~ `COMMAND=` !~ `BECOME-SUCCESS` [$__interval]))",
           "refId": "A",
           "editorMode": "code",
-          "queryType": "instant"
+          "queryType": "range"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "noValue": "0",
           "unit": "short",
+          "decimals": 0,
           "color": {
             "mode": "fixed",
-            "fixedColor": "text"
+            "fixedColor": "blue"
           }
         },
         "overrides": []
@@ -259,166 +336,43 @@
       "options": {
         "reduceOptions": {
           "calcs": [
-            "lastNotNull"
+            "sum"
           ]
         },
-        "colorMode": "value",
-        "graphMode": "none",
+        "colorMode": "background",
+        "graphMode": "area",
         "textMode": "value",
-        "justifyMode": "center"
-      },
-      "description": "sudo commands in the time range, ansible become lines left out"
+        "justifyMode": "center",
+        "wideLayout": true
+      }
     },
     {
-      "id": 20,
+      "id": 10,
       "type": "row",
-      "title": "logins and sudo",
+      "title": "attacks",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 5,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 1,
-      "type": "timeseries",
-      "title": "ssh accepted per host",
-      "datasource": {
-        "type": "loki",
-        "uid": "lab-loki"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 5,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "lab-loki"
-          },
-          "expr": "sum by (host) (count_over_time({host=~\"$host\", program=~\"sshd.*\"} |~ `Accepted (publickey|password|keyboard-interactive/pam) for` [$__interval]))",
-          "refId": "A",
-          "editorMode": "code",
-          "legendFormat": "{% raw %}{{host}}{% endraw %}",
-          "queryType": "range"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 80,
-            "lineWidth": 0,
-            "barWidthFactor": 0.6,
-            "stacking": {
-              "mode": "normal"
-            }
-          },
-          "noValue": "no logins",
-          "min": 0,
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "description": "accepted logins, publickey or password"
-    },
-    {
-      "id": 2,
-      "type": "timeseries",
-      "title": "ssh failed per host, last hour",
-      "datasource": {
-        "type": "loki",
-        "uid": "lab-loki"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 5,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "lab-loki"
-          },
-          "expr": "sum by (host) (count_over_time({host=~\"$host\", program=~\"sshd.*\"} |~ `Invalid user |Failed (password|publickey|keyboard-interactive/pam) for` != `for invalid user` [1h]))",
-          "refId": "A",
-          "editorMode": "code",
-          "legendFormat": "{% raw %}{{host}}{% endraw %}",
-          "queryType": "range"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "no failed logins",
-          "min": 0,
-          "unit": "short",
-          "color": {
-            "mode": "shades",
-            "fixedColor": "#ee0000"
-          },
-          "custom": {
-            "fillOpacity": 15,
-            "thresholdsStyle": {
-              "mode": "dashed"
-            }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "#ee0000",
-                "value": {{ alert_ssh_failed_per_hour }}
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "description": "rolling hour per host. the dashed line is the alert level (alert_ssh_failed_per_hour)"
-    },
-    {
-      "id": 3,
+      "id": 11,
       "type": "table",
       "title": "failed logins by source ip",
+      "description": "parsed at query time, the ip is not a label",
       "datasource": {
         "type": "loki",
         "uid": "lab-loki"
       },
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 6,
         "w": 8,
-        "h": 9
+        "h": 8
       },
       "targets": [
         {
@@ -446,7 +400,8 @@
               {
                 "id": "custom.cellOptions",
                 "value": {
-                  "type": "color-text"
+                  "type": "gauge",
+                  "mode": "basic"
                 }
               },
               {
@@ -482,225 +437,21 @@
             }
           }
         }
-      ],
-      "description": "parsed at query time, the ip is not a label"
+      ]
     },
     {
-      "id": 4,
+      "id": 12,
       "type": "table",
-      "title": "sudo commands",
+      "title": "netbird probes by source ip",
+      "description": "fail2ban nginx-lan-only on the netbird vm",
       "datasource": {
         "type": "loki",
         "uid": "lab-loki"
       },
       "gridPos": {
         "x": 8,
-        "y": 13,
-        "w": 16,
-        "h": 9
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "lab-loki"
-          },
-          "expr": "{host=~\"$host\", program=\"sudo\"} |~ `COMMAND=` !~ `BECOME-SUCCESS` | regexp `(?P<who>\\S+) : .*USER=(?P<as>\\S+) ;.*COMMAND=(?P<cmd>.*)` | who != \"\"",
-          "refId": "A",
-          "editorMode": "code",
-          "queryType": "range"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Time"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 170
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "host"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 90
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "who"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 90
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "as"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 110
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "cmd"
-            },
-            "properties": [
-              {
-                "id": "custom.inspect",
-                "value": true
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "sortBy": [
-          {
-            "displayName": "Time",
-            "desc": true
-          }
-        ]
-      },
-      "transformations": [
-        {
-          "id": "extractFields",
-          "options": {
-            "source": "labels",
-            "format": "json"
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Line": true,
-              "labels": true,
-              "id": true,
-              "tsNs": true,
-              "program": true,
-              "src": true,
-              "labelTypes": true,
-              "detected_level": true
-            },
-            "indexByName": {
-              "Time": 0,
-              "host": 1,
-              "who": 2,
-              "as": 3,
-              "cmd": 4
-            }
-          }
-        }
-      ],
-      "description": "every sudo command, who ran it as whom. click a cmd cell to see it whole"
-    },
-    {
-      "id": 21,
-      "type": "row",
-      "title": "fail2ban",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 22,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 5,
-      "type": "timeseries",
-      "title": "fail2ban bans per host and jail",
-      "datasource": {
-        "type": "loki",
-        "uid": "lab-loki"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 23,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "lab-loki"
-          },
-          "expr": "sum by (host, jail) (count_over_time({host=~\"$host\", program=~\"fail2ban.*\"} |~ ` Ban ` != `Restore Ban` | regexp `\\[(?P<jail>[^\\]]+)\\] Ban` [$__interval]))",
-          "refId": "A",
-          "editorMode": "code",
-          "legendFormat": "{% raw %}{{host}}{% endraw %} {% raw %}{{jail}}{% endraw %}",
-          "queryType": "range"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 80,
-            "lineWidth": 0,
-            "barWidthFactor": 0.6,
-            "stacking": {
-              "mode": "normal"
-            }
-          },
-          "color": {
-            "mode": "shades",
-            "fixedColor": "#ee0000"
-          },
-          "noValue": "no bans",
-          "min": 0,
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "description": "new bans. a ban restored after a fail2ban restart is not counted"
-    },
-    {
-      "id": 7,
-      "type": "table",
-      "title": "netbird probes by source ip",
-      "datasource": {
-        "type": "loki",
-        "uid": "lab-loki"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 23,
-        "w": 12,
+        "y": 6,
+        "w": 8,
         "h": 8
       },
       "targets": [
@@ -766,32 +517,456 @@
             }
           }
         }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "table",
+      "title": "bans by jail",
+      "description": "new bans per fail2ban jail",
+      "datasource": {
+        "type": "loki",
+        "uid": "lab-loki"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 6,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "expr": "sum by (jail) (count_over_time({host=~\"$host\", program=~\"fail2ban.*\"} |~ ` Ban ` != `Restore Ban` | regexp `\\[(?P<jail>[^\\]]+)\\] Ban` [$__range]))",
+          "refId": "A",
+          "editorMode": "code",
+          "queryType": "instant"
+        }
       ],
-      "description": "internet hits on the netbird vm's lan-only paths (fail2ban nginx-lan-only), parsed at query time"
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "no bans"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bans"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#ee0000"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "sortBy": [
+          {
+            "displayName": "bans",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "jail": "jail",
+              "Value": "bans",
+              "Value #A": "bans"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "row",
+      "title": "activity",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 21,
+      "type": "table",
+      "title": "per host",
+      "description": "counts per host in the time range. failed and bans only show once there is one",
+      "datasource": {
+        "type": "loki",
+        "uid": "lab-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 9,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "expr": "sum by (host) (count_over_time({host=~\"$host\", program=~\"sshd.*\"} |~ `Accepted (publickey|password|keyboard-interactive/pam) for` [$__range]))",
+          "refId": "A",
+          "editorMode": "code",
+          "queryType": "instant"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "expr": "sum by (host) (count_over_time({host=~\"$host\", program=\"sudo\"} |~ `COMMAND=` !~ `BECOME-SUCCESS` [$__range]))",
+          "refId": "B",
+          "editorMode": "code",
+          "queryType": "instant"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "expr": "sum by (host) (count_over_time({host=~\"$host\", program=~\"sshd.*\"} |~ `Invalid user |Failed (password|publickey|keyboard-interactive/pam) for` != `for invalid user` [$__range]))",
+          "refId": "C",
+          "editorMode": "code",
+          "queryType": "instant"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "expr": "sum by (host) (count_over_time({host=~\"$host\", program=~\"fail2ban.*\"} |~ ` Ban ` != `Restore Ban` [$__range]))",
+          "refId": "D",
+          "editorMode": "code",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "failed|bans"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "#ee0000",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "sortBy": [
+          {
+            "displayName": "host",
+            "desc": false
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "host": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4
+            },
+            "renameByName": {
+              "Value #A": "logins",
+              "Value #B": "sudo",
+              "Value #C": "failed",
+              "Value #D": "bans"
+            }
+          }
+        }
+      ]
     },
     {
       "id": 22,
+      "type": "table",
+      "title": "who logged in",
+      "description": "every accepted ssh login: user, source ip and key or password",
+      "datasource": {
+        "type": "loki",
+        "uid": "lab-loki"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 15,
+        "w": 15,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "expr": "{host=~\"$host\", program=~\"sshd.*\"} |~ `Accepted (publickey|password|keyboard-interactive/pam) for` | regexp `Accepted (?P<method>\\S+) for (?P<user>\\S+) from (?P<src>\\S+) port`",
+          "refId": "A",
+          "editorMode": "code",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "sortBy": [
+          {
+            "displayName": "Time",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "json"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Line": true,
+              "labels": true,
+              "id": true,
+              "tsNs": true,
+              "program": true,
+              "labelTypes": true,
+              "detected_level": true
+            },
+            "indexByName": {
+              "Time": 0,
+              "host": 1,
+              "user": 2,
+              "src": 3,
+              "method": 4
+            },
+            "renameByName": {
+              "src": "from"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "table",
+      "title": "sudo commands",
+      "description": "every sudo command, who ran it as whom. click a cmd cell to see it whole",
+      "datasource": {
+        "type": "loki",
+        "uid": "lab-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "expr": "{host=~\"$host\", program=\"sudo\"} |~ `COMMAND=` !~ `BECOME-SUCCESS` | regexp `(?P<who>\\S+) : .*USER=(?P<as>\\S+) ;.*COMMAND=(?P<cmd>.*)` | who != \"\"",
+          "refId": "A",
+          "editorMode": "code",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "host|who|as"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cmd"
+            },
+            "properties": [
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "sortBy": [
+          {
+            "displayName": "Time",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "json"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Line": true,
+              "labels": true,
+              "id": true,
+              "tsNs": true,
+              "program": true,
+              "labelTypes": true,
+              "detected_level": true,
+              "src": true
+            },
+            "indexByName": {
+              "Time": 0,
+              "host": 1,
+              "who": 2,
+              "as": 3,
+              "cmd": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 30,
       "type": "row",
       "title": "raw auth log",
       "collapsed": true,
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 34,
         "w": 24,
         "h": 1
       },
       "panels": [
         {
-          "id": 6,
+          "id": 31,
           "type": "logs",
           "title": "auth log",
+          "description": "sshd, sudo, su, login and fail2ban, raw lines",
           "datasource": {
             "type": "loki",
             "uid": "lab-loki"
           },
           "gridPos": {
             "x": 0,
-            "y": 32,
+            "y": 35,
             "w": 24,
             "h": 14
           },
@@ -812,8 +987,7 @@
             "wrapLogMessage": true,
             "sortOrder": "Descending",
             "enableLogDetails": true
-          },
-          "description": "sshd, sudo, su, login and fail2ban, raw lines"
+          }
         }
       ]
     }
