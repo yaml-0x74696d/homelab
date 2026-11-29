@@ -12,14 +12,12 @@ pve_virtiofs_data_uid: "{{ storage_data_uids.ocdata }}"   # ocdata, shared by op
 pve_virtiofs_photos_uid: "{{ apps.immich.uid }}"          # svc-immich on pod-3: immich is root in its container
 
 # folders inside the exports. opencloud, jellyfin and paperless run as ocdata, immich as its own uid (0755, the storage CT
-# reads the photos through "other" for the backup). the two space dirs exist because jellyfin and paperless mount them before
-# opencloud does: the opencloud runbook sets them aside before it creates the space (docs/new-hardware.md)
+# reads the photos through "other" for the backup). of the spaces only the opencloud root exists on the pool: opencloud can't
+# create a space over a folder that is there, so media and scans are made in its ui and the data moved in (docs/new-hardware.md).
+# the bay's two folders are the exception, they are mountpoints for the space roots bound over the pool tree and jellyfin's
+# second library. they hold the iso files and the moved-in space roots
 pve_virtiofs_pool_dirs:
   - { path: opencloud, owner: "{{ pve_virtiofs_data_uid }}", mode: "0750" }
-  - { path: opencloud/users, owner: "{{ pve_virtiofs_data_uid }}", mode: "0750" }
-  - { path: opencloud/spaces, owner: "{{ pve_virtiofs_data_uid }}", mode: "0750" }
-  - { path: opencloud/spaces/media, owner: "{{ pve_virtiofs_data_uid }}", mode: "0750" }
-  - { path: opencloud/spaces/scans, owner: "{{ pve_virtiofs_data_uid }}", mode: "0750" }
   - { path: paperless, owner: "{{ pve_virtiofs_data_uid }}", mode: "0750" }
   - { path: photos, owner: "{{ pve_virtiofs_photos_uid }}", mode: "0755" }
 pve_virtiofs_bay_dirs:

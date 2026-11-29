@@ -21,14 +21,14 @@
 
 | Where | Folder | Owner | For |
 |---|---|---|---|
-| pool `data/` | `opencloud/` with `users/` and `spaces/` | ocdata (102900) | the OpenCloud storage root |
-| | `opencloud/spaces/media`, `opencloud/spaces/scans` | ocdata | Jellyfin's library, Paperless' inbox |
+| pool `data/` | `opencloud/` | ocdata (102900) | the OpenCloud storage root, empty: OpenCloud makes `users/` and the space folders itself |
 | | `paperless/` | ocdata | Paperless' originals |
 | | `photos/` | 2080 (svc-immich), `0755` | Immich's library |
-| bay `data/` | `opencloud/spaces/archive`, `opencloud/spaces/iso` | ocdata | Jellyfin's second library, the ISO space |
+| bay `data/` | `opencloud/spaces/archive`, `opencloud/spaces/iso` | ocdata | mountpoints for the Archive and ISO space roots, Jellyfin's second library |
 
 - The guest sees the host's numeric ids 1:1. Inside the storage CT 102900 is 2900 (the CT maps 100000 and up), so the backup there reads the ocdata folders. 2080 isn't mapped in the CT, the backup reads the photos through the `other` bits
-- The two space folders exist now because Jellyfin and Paperless mount them before OpenCloud does. OpenCloud's space creation fails on an existing folder, so its runbook sets them aside first ([new-hardware](../../../docs/new-hardware.md))
+- The Media and Scans space folders on the pool don't exist on purpose. OpenCloud's space creation fails on an existing folder, so the spaces are made in its UI and the data moved in afterwards ([new-hardware](../../../docs/new-hardware.md)). Jellyfin and Paperless fail to start (and retry) until their folder is there
+- The bay's two folders are the exception: they are bound over the pool tree's `spaces/archive` and `spaces/iso` by the OpenCloud unit, and hold the ISO files and the moved-in space roots
 
 ## Settings
 

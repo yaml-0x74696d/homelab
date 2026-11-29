@@ -1,0 +1,58 @@
+# image, auto-update, house rules: drop-ins from roles/podman_app
+[Unit]
+Description=opencloud
+
+[Container]
+# init writes opencloud.yaml with random secrets on the first start and fails on every later one, hence || true
+Entrypoint=/bin/sh
+Exec=-c "opencloud init || true; opencloud server"
+Volume=/srv/apps/opencloud/data:/var/lib/opencloud:Z
+Volume=/srv/apps/opencloud/etc:/etc/opencloud:Z
+Volume=/srv/apps/opencloud/config/csp.yaml:/csp.yaml:ro,Z
+# the storage root (the pool's opencloud/ folder) is a Volume= from the map's pool entry
+# archive and iso have their space roots on the bay: uploads rename inside a space root, so a root can't sit on another
+# filesystem than its own folder. bound over the folders of the pool tree. off for the first deploy (docs/new-hardware.md)
+Volume=/srv/archive/opencloud/spaces/archive:/storage/spaces/archive
+Volume=/srv/archive/opencloud/spaces/iso:/storage/spaces/iso
+PublishPort=8091:9200
+# traefik on edge ends tls
+Environment=PROXY_TLS=false
+Environment=OC_URL=https://drive.example.org
+Environment=OC_INSECURE=false
+Environment=OC_BASE_DATA_PATH=/var/lib/opencloud
+Environment=OC_CONFIG_DIR=/etc/opencloud
+Environment=PROXY_CSP_CONFIG_FILE_LOCATION=/csp.yaml
+# login through authentik, the built-in idp stays off. the built-in idm (ldap) holds the users it autoprovisions
+Environment=OC_EXCLUDE_RUN_SERVICES=idp
+Environment=OC_OIDC_ISSUER=https://auth.example.org/application/o/opencloud/
+Environment=OC_OIDC_CLIENT_ID=web
+Environment=WEBFINGER_WEB_OIDC_CLIENT_ID=web
+Environment="OC_OIDC_CLIENT_SCOPES=openid profile email roles"
+Environment="WEBFINGER_WEB_OIDC_CLIENT_SCOPES=openid profile email roles"
+# 9.2.0 defaults for the next two, explicit because the setup relies on them
+Environment=PROXY_OIDC_ACCESS_TOKEN_VERIFY_METHOD=jwt
+Environment=PROXY_ENABLE_APP_AUTH=true
+Environment=PROXY_AUTOPROVISION_ACCOUNTS=true
+Environment=OC_LDAP_SERVER_WRITE_ENABLED=true
+# the role comes from the roles claim (authentik scope mapping), nobody gets one by default
+Environment=PROXY_ROLE_ASSIGNMENT_DRIVER=oidc
+Environment=PROXY_ROLE_ASSIGNMENT_OIDC_CLAIM=roles
+Environment=GRAPH_ASSIGN_DEFAULT_USER_ROLE=false
+# posix storage. watch_fs = collaborative mode, other apps (paperless, jellyfin) write into the spaces too
+Environment=STORAGE_USERS_POSIX_ROOT=/storage
+Environment=STORAGE_USERS_POSIX_WATCH_FS=true
+Environment=STORAGE_USERS_POSIX_SCAN_FS=true
+# a space gets the folder spaces/<lowercase name>, a rename in the ui doesn't move it
+Environment="STORAGE_USERS_POSIX_GENERAL_SPACE_PATH_TEMPLATE=spaces/{{.SpaceName | lower}}"
+# no tika, names only. previews are on (default), their cache lives under OC_BASE_DATA_PATH
+Environment=SEARCH_EXTRACTOR_TYPE=basic
+# token exchange goes straight to traefik, container dns can't resolve auth.<domain>
+AddHost=auth.example.org:192.168.178.200
+HealthCmd=curl -fsS -o /dev/null http://127.0.0.1:9200/
+# a start after a bump or a crash scans the tree first
+HealthStartPeriod=3m
+
+[Service]
+# the bay's share gets the same gate as the pool entries' (roles/podman_app): mounted, and the marker only the real disk has
+ExecStartPre=/usr/bin/findmnt -t virtiofs /srv/archive
+ExecStartPre=/usr/bin/test -e /srv/archive/.pool-ok
