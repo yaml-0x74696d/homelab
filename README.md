@@ -92,8 +92,8 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 - 0006 `:latest` + Diun (superseded by [0021](docs/adr/0021-podman-quadlets.md)) · 0007 group_vars as source of truth · 0008 NixOS DMZ (superseded by [0035](docs/adr/0035-nixos-for-netbird-and-edge.md)) · 0009 AIDE · 0010 LAN DNS service IP
 - 0011 Proxmox as hypervisor · 0012 no Kubernetes (superseded by [0033](docs/adr/0033-no-kubernetes.md)) · 0013 PBS file-level backups · 0014 Authentik · 0015 TLS via DNS-01 (superseded by [0034](docs/adr/0034-tls-via-dns-01.md))
 - 0016 Ansible Vault · 0017 SMB to the pod VMs · 0018 DOCKER-USER filtering (superseded by [0026](docs/adr/0026-ufw-as-guest-firewall.md)) · 0019 ntfy alerts · 0020 same checks locally + CI · 0021 Podman quadlets
-- 0022 central logging over RELP · 0023 chrony with NTS · 0024 OS updates through Ansible · 0025 Debian guests until x86-64-v3 · 0026 ufw as the guest firewall · 0027 Gatus from the apps map
-- 0028 IoT gateway LXC · 0029 WiFi card in the gateway · 0030 HAOS VM on pve-3 · 0031 Semaphore on a single-board computer · 0032 edge VM · 0033 no Kubernetes · 0034 TLS via DNS-01 · 0035 NixOS for NetBird + edge · 0036 AI assistant in a sandbox · 0037 Actual Budget · 0038 linkding, Memos, Excalidraw · 0039 Syncthing ctl-0 ↔ ctl-1 · 0040 NetBird policy as code · 0041 Grafana dashboards as code · 0042 AIDE auto-accept · 0043 Loki for security logs
+- 0022 central logging over RELP (superseded by 0043) · 0023 chrony with NTS · 0024 OS updates through Ansible · 0025 Debian guests until x86-64-v3 · 0026 ufw as the guest firewall · 0027 Gatus from the apps map
+- 0028 IoT gateway LXC · 0029 WiFi card in the gateway · 0030 HAOS VM on pve-3 · 0031 Semaphore on a single-board computer · 0032 edge VM · 0033 no Kubernetes · 0034 TLS via DNS-01 · 0035 NixOS for NetBird + edge · 0036 AI assistant in a sandbox · 0037 Actual Budget · 0038 linkding, Memos, Excalidraw · 0039 Syncthing ctl-0 ↔ ctl-1 · 0040 NetBird policy as code · 0041 Grafana dashboards as code · 0042 AIDE auto-accept · 0043 central logging and Loki
 
 ## Docs
 

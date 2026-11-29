@@ -34,5 +34,5 @@ Set in `group_vars/all/base.yml`, shared with `nixos/base`.
 
 ## Related
 
-- [ADR 0022: central logging with rsyslog over RELP](../../../docs/adr/0022-central-logging-relp.md)
+- [ADR 0043: central logging with rsyslog over RELP, and Loki](../../../docs/adr/0043-central-logging-and-loki.md)
 - `rsyslog` role (the files on disk)

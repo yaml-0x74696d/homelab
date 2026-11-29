@@ -44,7 +44,7 @@ The zones themselves are in [architecture.md](architecture.md#zones).
 | edge | nftables ([`nixos/edge/`](../nixos/edge/)) | 80/443 and 53 from the LAN (VPN arrives as pod-2), SSH from the LAN, node-exporter from Prometheus |
 | Pod VMs | ufw, default deny ([`vm-preparation.yml`](../ansible/playbooks/vm-preparation.yml), [ADR 0026](adr/0026-ufw-as-guest-firewall.md)) | SSH rate-limited from the LAN, Cockpit from edge only (`cockpit_allow_from`), node-exporter from Prometheus only, each app port from its `allow_from` in `apps.yml` |
 | Storage LXC | ufw | SMB from the LAN ([ADR 0017](adr/0017-smb-shares-to-docker-vms.md)) |
-| Log LXC | PVE guest firewall | RELP from the known hosts (the PVE nodes too) only ([ADR 0022](adr/0022-central-logging-relp.md)), Loki (3100) from Grafana's and Gatus' host only ([ADR 0043](adr/0043-loki-for-security-logs.md)) |
+| Log LXC | PVE guest firewall | RELP from the known hosts (the PVE nodes too) only ([ADR 0043](adr/0043-central-logging-and-loki.md)), Loki (3100) from Grafana's and Gatus' host only ([ADR 0043](adr/0043-central-logging-and-loki.md)) |
 | IoT gateway LXC | PVE guest firewall and ufw, same inbound rules | MQTT from Home Assistant, exporters from Prometheus, SSH. WiFi side: MQTT, firmware HTTP, DHCP. No forwarding ([ADR 0028](adr/0028-iot-gateway-lxc.md)) |
 | HAOS VM | PVE guest firewall | HA from Traefik and Homepage, admins direct ([ADR 0030](adr/0030-haos-vm-on-pve-3.md)) |
 | PVE nodes | cluster firewall, policy drop for the filtered guests | Management lockdown is written but off (`pve_firewall_host_enabled: false`): SSH and the web UI answer the LAN |
@@ -124,8 +124,8 @@ Podman apps ([ADR 0021](adr/0021-podman-quadlets.md), [podman-layout.md](podman-
 - login-notify pushes every SSH and PVE web login on the nodes ([`roles/login_notify`](../ansible/roles/login_notify/README.md))
 - Gatus checks every route, host and PVE node, takes heartbeats from the backups and Semaphore's runs, and watches the thin pool fill through Prometheus ([ADR 0027](adr/0027-gatus-generated-from-apps-map.md))
 - Prometheus and Grafana for metrics ([ADR 0041](adr/0041-grafana-dashboards-as-code.md))
-- Logs go over RELP to the log LXC, 90 days, from every guest and the PVE nodes. fail2ban's bans are in them too ([ADR 0022](adr/0022-central-logging-relp.md))
-- Loki on the log LXC makes them searchable for 30 days, the `lab-security` dashboard and Grafana's alert rules (failed SSH logins, password logins, bans, logins from unknown addresses) read it ([ADR 0043](adr/0043-loki-for-security-logs.md))
+- Logs go over RELP to the log LXC, 90 days, from every guest and the PVE nodes. fail2ban's bans are in them too ([ADR 0043](adr/0043-central-logging-and-loki.md))
+- Loki on the log LXC makes them searchable for 30 days, the `lab-security` dashboard and Grafana's alert rules (failed SSH logins, password logins, bans, logins from unknown addresses) read it ([ADR 0043](adr/0043-central-logging-and-loki.md))
 - ntfy is the one alert path: PBS, AIDE, login-notify, image updates, Gatus and Grafana's log rules, which send the host and a count only ([ADR 0019](adr/0019-ntfy-single-alert-channel.md))
 - Time is authenticated with NTS, so logs and TOTP agree ([ADR 0023](adr/0023-chrony-with-nts.md))
 
@@ -197,9 +197,9 @@ Collected from the ADRs, one line each. The ADR has the reasoning.
 | Anyone who knows the ntfy topic can read and post, login alerts include user and source IP | [0019](adr/0019-ntfy-single-alert-channel.md) |
 | One Gatus push token is shared, any pod VM can fake a heartbeat | [0027](adr/0027-gatus-generated-from-apps-map.md) |
 | pod-1 and pod-3 reach Gatus directly, without Authentik | [0027](adr/0027-gatus-generated-from-apps-map.md) |
-| Logs cross the LAN in plain text, the log LXC is a single copy | [0022](adr/0022-central-logging-relp.md) |
-| Loki has no login: anything on Grafana's or Gatus' host can read every log and push fake lines | [0043](adr/0043-loki-for-security-logs.md) |
-| The ntfy topic is stored in Grafana's database, the log alert rules only run while Grafana does | [0043](adr/0043-loki-for-security-logs.md) |
+| Logs cross the LAN in plain text, the log LXC is a single copy | [0043](adr/0043-central-logging-and-loki.md) |
+| Loki has no login: anything on Grafana's or Gatus' host can read every log and push fake lines | [0043](adr/0043-central-logging-and-loki.md) |
+| The ntfy topic is stored in Grafana's database, the log alert rules only run while Grafana does | [0043](adr/0043-central-logging-and-loki.md) |
 | Anyone on the IoT WiFi can read and fake sensors and trigger a flash, MQTT is plain text | [0028](adr/0028-iot-gateway-lxc.md) |
 | Authentik is a single point of failure for logins | [0014](adr/0014-authentik-as-idp.md) |
 | Bulk media on the pool has no parity and no backup | [0004](adr/0004-mergerfs-instead-of-zfs.md), [0013](adr/0013-pbs-file-level-backups.md) |

@@ -1,8 +1,6 @@
 # 22. Central logging with rsyslog over RELP
 
-Status: Accepted
-
-Amended by [0043](0043-loki-for-security-logs.md): Loki and Alloy now run on the log LXC, the PVE nodes forward too.
+Status: Superseded by [0043](0043-central-logging-and-loki.md)
 
 ## Context
 
