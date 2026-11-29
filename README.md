@@ -142,6 +142,17 @@ justfile         setup · lint · check · deploy · deploy-app · render · qua
 - Secrets: one `vault.yml` (Ansible Vault) → Podman secrets (`secrets:` in `apps.yml`)
 - No magic numbers: every timeout, schedule, size and port is a named variable (role defaults, playbook `vars:`, Nix `let`)
 
+## Development history
+
+| Stage | Setup | Record |
+|---|---|---|
+| 1 | Single Debian host with Docker | |
+| 2 | Proxmox with LXCs | [ADR 0011](docs/adr/0011-proxmox-as-hypervisor.md) |
+| 3 | Proxmox with Docker VMs, one generic Ansible app role | [ADR 0002](docs/adr/0002-generic-docker-app-role.md) |
+| 4 | Three-node Proxmox cluster | |
+| 5 | NixOS for the DMZ VM and the edge | [ADR 0008](docs/adr/0008-nixos-for-the-dmz-box.md), [ADR 0032](docs/adr/0032-edge-vm-traefik-adguard-on-nixos.md) |
+| 6 | Rootless Podman quadlets, LXCs for single-purpose services | [ADR 0021](docs/adr/0021-podman-quadlets.md), [ADR 0028](docs/adr/0028-iot-gateway-lxc.md) |
+
 ## Future plans
 
 - The restore rehearsal again, on Podman only ([docs/restore-rehearsal.md](docs/restore-rehearsal.md) still walks through a compose app)
