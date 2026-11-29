@@ -120,8 +120,10 @@ resource "proxmox_virtual_environment_container" "log" {
     }
   }
 
-  # loki's data on its own volume (roles/loki checks for the mount). not backed up: it is an index of the rsyslog files
-  # check: a new volume mount needs a restart of the ct to appear, bpg may do it itself on apply
+  # loki's data on its own volume (roles/loki checks for the mount). not backed up: it is an index of the rsyslog files.
+  # a new mount_point on an existing ct is ForceNew (bpg 0.111.1): apply would replace the ct and lose the logs.
+  # add the volume by hand first: pct set 301 -mp0 <vm_datastore>:16,mp=/var/lib/loki,backup=0, restart the ct,
+  # and apply only when tofu plan shows no replacement of the log ct (deploy-loki.yml has the steps)
   mount_point {
     volume = var.vm_datastore
     size   = local.lxcs.log.loki_disk
@@ -131,7 +133,9 @@ resource "proxmox_virtual_environment_container" "log" {
 
   # template and first user only count at creation: a new template is for new cts, existing ones update
   # through apt; the api never returns keys/password, so an imported ct would otherwise always be replaced
+  # the logs are the audit copy (ADR 0043): a replace would lose them
   lifecycle {
+    prevent_destroy = true
     ignore_changes = [operating_system[0].template_file_id, initialization[0].user_account]
   }
 }

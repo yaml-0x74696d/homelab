@@ -1,11 +1,19 @@
 # loki
 
 - Loki and Alloy as packages on the log LXC: the rsyslog files become searchable, 30 days, in Grafana
-- Leaves the dashboards and alerts to `apps/grafana`, the port to `roles/pve_firewall`, the volume to tofu
+- Leaves the dashboards and alerts to `apps/grafana`, the port to `roles/pve_firewall`, the volume to tofu (the config) and a hand-made `pct set`
 
 ## Runs on
 
-- The log LXC (`log`, `playbooks/deploy-loki.yml`). The LXC needs its own mount at `loki_data_dir` first (`tofu apply`), and `roles/rsyslog` in server mode (`playbooks/base.yml`)
+- The log LXC (`log`, `playbooks/deploy-loki.yml`). The LXC needs its own mount at `loki_data_dir` first (see below), and `roles/rsyslog` in server mode (`playbooks/base.yml`)
+
+## The volume comes first, by hand
+
+A new `mount_point` on an existing CT is ForceNew in the provider (bpg 0.111.1): `tofu apply` would replace CT 301 and lose the logs. So:
+
+1. On pve-3: `pct set 301 -mp0 <vm_datastore>:16,mp=/var/lib/loki,backup=0`, then restart the CT
+2. `tofu plan` has to show no replacement of the log CT. If it does, stop and fix the config to match what `pct config 301` says. The CT has `prevent_destroy`, so an apply that would replace it fails anyway
+3. Only then the targeted apply for the memory (`-target='proxmox_virtual_environment_container.log'`)
 
 ## How it works
 
@@ -62,5 +70,5 @@
 
 ## Related
 
-- [ADR 0043: Loki for searchable security logs](../../../docs/adr/0043-loki-for-security-logs.md), [ADR 0022](../../../docs/adr/0022-central-logging-relp.md)
+- [ADR 0043: central logging with rsyslog over RELP, and Loki](../../../docs/adr/0043-central-logging-and-loki.md)
 - `roles/rsyslog`, `roles/pve_firewall` (`log.fw`), `apps/grafana` (datasource, `lab-security`, alerts), `tofu/lxc.tf` (the mount)

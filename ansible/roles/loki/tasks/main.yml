@@ -64,13 +64,12 @@
     - "{{ loki_config_dir }}"
     - "{{ alloy_config_dir }}"
 
-# the loki user comes from the package
+# the loki user comes from the package (a system user, its group is nogroup, so no group here)
 - name: Data dir owner
   ansible.builtin.file:
     path: "{{ loki_data_dir }}"
     state: directory
     owner: loki
-    group: loki
     mode: "0750"
   ignore_errors: "{{ ansible_check_mode }}"   # no loki user yet under --check
 

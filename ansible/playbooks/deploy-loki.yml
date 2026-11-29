@@ -1,6 +1,10 @@
 ---
 # loki + alloy on the log lxc (CT 301). needs pve-3 powered on.
-# order: tofu apply (memory + the /var/lib/loki mount) → deploy-pve-firewall.yml (port 3100) → base.yml -l log → this.
+# order:
+#  1. the volume by hand on pve-3: pct set 301 -mp0 <vm_datastore>:16,mp=/var/lib/loki,backup=0, then pct reboot 301.
+#     tofu would replace the ct for a new mount_point (ForceNew in bpg 0.111.1) and the logs are gone
+#  2. tofu plan: no replacement of the log ct, or stop. only then tofu apply -target='proxmox_virtual_environment_container.log' (memory)
+#  3. deploy-pve-firewall.yml (port 3100) → base.yml -l log → this
 # after: aide.yml -l log
 - name: Loki and Alloy
   hosts: log

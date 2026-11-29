@@ -6,6 +6,7 @@ vm_base_packages:
   - gnupg
   - ca-certificates
   - fail2ban
+  - python3-systemd   # fail2ban's journal backend and logtarget
   - apparmor
   - apparmor-utils
   - unattended-upgrades

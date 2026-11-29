@@ -11,7 +11,7 @@
 
 ## How it works
 
-1. Installs `vm_base_packages` (auditd, fail2ban, AppArmor, unattended-upgrades, needrestart, ...), the guest agent and cockpit when on, and node_exporter without its recommends (they pull ipmitool + openipmi)
+1. Installs `vm_base_packages` (auditd, fail2ban, python3-systemd for its journal log and backend, AppArmor, unattended-upgrades, needrestart, ...), the guest agent and cockpit when on, and node_exporter without its recommends (they pull ipmitool + openipmi)
 2. unattended-upgrades: security origins only, no automatic reboot. Stops if apt has no Debian-Security source
 3. sysctl from `vm_base_sysctl` (syncookies, no redirects, rp_filter, no IPv6, ...), and the same keys removed from `/etc/sysctl.conf`
 4. Login banner in `/etc/issue` + `/etc/issue.net`
