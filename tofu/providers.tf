@@ -3,7 +3,7 @@ terraform {
   required_providers {
     proxmox = {
       source  = "bpg/proxmox"
-      version = "~> 0.66"
+      version = "~> 0.124"
     }
     # pinned exactly: 0.0.x, any bump can change behaviour
     netbird = {

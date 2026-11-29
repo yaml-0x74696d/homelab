@@ -161,7 +161,7 @@ At rest:
 
 - GitHub Actions pinned to commit SHAs, each job with only the token permissions it needs (`contents: read` for the checks), `persist-credentials: false`, audited by zizmor ([`.github/workflows/`](../.github/workflows/))
 - pre-commit hooks pinned to commit SHAs
-- OpenTofu providers: `netbirdio/netbird` pinned exactly, `bpg/proxmox` at `~> 0.66` (any 0.x from 0.66 on), both checked against the hashes in `tofu/.terraform.lock.hcl`
+- OpenTofu providers: `netbirdio/netbird` pinned exactly, `bpg/proxmox` at `~> 0.124` (any 0.x from 0.124 on), both checked against the hashes in `tofu/.terraform.lock.hcl`
 - NixOS: `nixos/flake.lock` in git, but edge moves to the newest nixos-unstable every night ([ADR 0049](adr/0049-nixos-for-edge.md))
 - Images: fully qualified names (`scripts/check_wiring.py`), floating tags for apps, major tags for databases, Authentik one release series at a time ([updates.md](updates.md))
 - The same checks run locally (`just check`) and in CI: lint, `apps.yml` schema, wiring, ADR and C4 checks, gitleaks ([ADR 0020](adr/0020-same-checks-locally-and-in-ci.md))

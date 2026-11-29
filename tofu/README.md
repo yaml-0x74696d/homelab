@@ -78,6 +78,30 @@ tofu apply
 - `vms.tf` has `agent { enabled = true }`, but a fresh Debian guest has no agent yet, so the first apply can hang waiting for it
 - for the first apply set it to `false`, then back to `true` after `vm-preparation.yml` (pod VMs, NetBird) or nixos-anywhere (edge) and apply again
 
+## 5b. Provider 0.124 and the virtiofs exports
+
+`providers.tf` asks for `bpg/proxmox ~> 0.124` (was `~> 0.66`, the lock file had 0.111.1). The lock file is not touched here: run `tofu init -upgrade` once on ctl-0 and commit the new `.terraform.lock.hcl`.
+
+Breaking changes between 0.111 and 0.124 and what they mean here:
+
+| Version | Change | Here |
+|---|---|---|
+| 0.119 | file ids and disk serials Proxmox can't parse are rejected | no `serial` or `file_id` is set anywhere, nothing to change |
+| 0.120 | CD-ROM, default `tpm_state`, `efi_disk` and `amd_sev` are recorded on import | only haos has an `efi_disk`, and it is declared (`type = "4m"`, `pre_enrolled_keys = false`), so an import or refresh shows no diff. No CD-ROM or TPM in use |
+| 0.121 | creating an ACL that exists fails | no ACL resources |
+| 0.122 | LXC `cpu.cores` can be unset, rootfs `replicate` defaults to true | `cores` is set on every CT. `disk { replicate = false }` is now explicit on all four (storage, log, iot, squid), there is no replication job |
+| 0.123 | a mount point's `volume` change is applied to another volume id | the storage CT only has host-path binds. Changing a bind's host path or adding or removing one before the others still recreates the CT, as before. Its mount points changed with the virtiofs layout, see below |
+| 0.124 | create and clone fail on a taken VM or CT id | the ids come from `network.yml`, a clash is now an error instead of a surprise |
+
+What to expect from the first `tofu plan` after the upgrade:
+
+- Existing guests: no changes. If one CT shows `disk[0].replicate` going from `true` to `false` it is an in-place update, no restart
+- Read the plan for any `replace` and stop there, the stateful VMs have `prevent_destroy`
+- New: two `proxmox_hardware_mapping_dir.virtiofs` (`data`, `archive`, node of pod-3, paths from `locals.tf`) and on `pod["pod-3"]` two `virtiofs` blocks. On an existing pod-3 that is an in-place change that stays pending until a `qm stop` and `qm start`, `reboot_after_update = false`. A new pod-3 gets them at the create
+- The storage CT: mount points are now `samba` (pool), one per bay dataset, and `data` read-only. The CT is created fresh at the swap, so nothing is replaced then. On the running old CT the plan would recreate it, don't apply it there
+- The hardware mapping needs `Mapping.Modify` on `/mapping/dir` for the token (`root@pam` has it) and `virtiofsd` on the node (`roles/pve_virtiofs`)
+- Not checked here: tofu isn't installed where this was written, none of this was planned or validated
+
 ## 6. NetBird
 
 `netbird.tf` holds the VPN's groups, Network, policies, nameserver group and setup keys ([ADR 0040](../docs/adr/0040-netbird-policy-as-code.md)). The NetBird VM has to exist first.

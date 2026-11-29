@@ -40,6 +40,21 @@ locals {
     "squid"   = { vmid = local.net.vmids.squid, node = local.net.guest_nodes["squid"], cores = 1, memory = 256, swap = 256, disk = 8, ip = local.net.squid_ip, mac = local.macs.squid.lan }
   }
 
+  # virtiofs exports of pve-3 (ADR 0052): mapping name = tag, the same names as storage_virtiofs_tags in storage.yml
+  virtiofs_dirs = {
+    (local.storage.storage_virtiofs_tags.pool) = "${local.storage.storage_pool_host}/${local.storage.storage_data_dir}"
+    (local.storage.storage_virtiofs_tags.bay)  = local.storage.storage_bay_data_host
+  }
+  # per vm: the mappings it mounts. only pod-3 for now
+  vm_virtiofs = {
+    "pod-3" = [local.storage.storage_virtiofs_tags.pool, local.storage.storage_virtiofs_tags.bay]
+  }
+  # the node the mappings are for. the exports only exist on the one that holds the disks
+  virtiofs_node = local.net.guest_nodes["pod-3"]
+
+  # bay datasets the storage CT binds one by one: a bind mount doesn't carry the datasets mounted below it
+  bay_samba_shares = [for s in local.storage.samba_shares : s.name if try(s.disk, "") == "bay"]
+
   vm_nodes = toset([for v in local.vms : v.node])
 
   # guest disk datastore per node: the zfs pool where the node has one (vm_zfs_nodes), else var.vm_datastore (lvm-thin)
