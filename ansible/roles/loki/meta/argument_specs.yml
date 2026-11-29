@@ -15,7 +15,7 @@ argument_specs:
       loki_major:
         type: int
         description: Major of Loki the apt pin allows. A new major is a change here
-      alloy_major:
+      loki_alloy_major:
         type: int
         description: Major of Alloy the apt pin allows
       loki_listen_address:
@@ -36,7 +36,7 @@ argument_specs:
       loki_config_dir:
         type: path
         description: Where Loki's config lives, outside the package's `/etc/loki`
-      alloy_config_dir:
+      loki_alloy_config_dir:
         type: path
         description: Where Alloy's config lives, outside the package's `/etc/alloy`
       loki_remote_log_dir:

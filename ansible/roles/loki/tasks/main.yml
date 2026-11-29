@@ -62,7 +62,7 @@
   loop:
     - /etc/homelab
     - "{{ loki_config_dir }}"
-    - "{{ alloy_config_dir }}"
+    - "{{ loki_alloy_config_dir }}"
 
 # the loki user comes from the package (a system user, its group is nogroup, so no group here)
 - name: Data dir owner
@@ -86,7 +86,7 @@
 - name: Alloy config
   ansible.builtin.template:
     src: alloy.alloy.j2
-    dest: "{{ alloy_config_dir }}/config.alloy"
+    dest: "{{ loki_alloy_config_dir }}/config.alloy"
     mode: "0644"
     validate: /usr/bin/alloy fmt %s
   notify: Restart alloy
@@ -118,7 +118,7 @@
       # managed by ansible (roles/loki)
       [Service]
       EnvironmentFile=
-      Environment=CONFIG_FILE={{ alloy_config_dir }}/config.alloy
+      Environment=CONFIG_FILE={{ loki_alloy_config_dir }}/config.alloy
     mode: "0644"
   notify: Restart alloy
 

@@ -49,14 +49,14 @@ A new `mount_point` on an existing CT is ForceNew in the provider (bpg 0.111.1):
 | `loki_apt_suite` | `stable` | apt suite |
 | `loki_apt_key_url` | `https://apt.grafana.com/gpg.key` | Armored signing key, kept in `/etc/apt/keyrings/grafana.asc` |
 | `loki_major` | `3` | Major of Loki the apt pin allows. A new major is a change here |
-| `alloy_major` | `1` | Major of Alloy the apt pin allows |
+| `loki_alloy_major` | `1` | Major of Alloy the apt pin allows |
 | `loki_listen_address` | `log_ip` | Loki's listen address, the log LXC's LAN IP |
 | `loki_listen_port` | `loki_port` | Loki's HTTP port (`loki_port` in `ports.yml`), open to Grafana's host only |
 | `loki_data_dir` | `/var/lib/loki` | Chunks, index and WAL. Must be its own mount, the role stops if it isn't |
 | `loki_retention_days` | `30` | Days the compactor keeps the logs |
 | `loki_results_cache_mb` | `50` | Loki's query result cache in RAM, MB |
 | `loki_config_dir` | `/etc/homelab/loki` | Where Loki's config lives, outside the package's `/etc/loki` |
-| `alloy_config_dir` | `/etc/homelab/alloy` | Where Alloy's config lives, outside the package's `/etc/alloy` |
+| `loki_alloy_config_dir` | `/etc/homelab/alloy` | Where Alloy's config lives, outside the package's `/etc/alloy` |
 | `loki_remote_log_dir` | `/var/log/remote` | The rsyslog server's dir, same as `rsyslog_remote_dir`. Alloy reads `*/*.log` in it |
 | `loki_local_auth_log` | `/var/log/secure` | The log LXC's own auth log, which rsyslog doesn't forward |
 <!-- settings:end -->
@@ -65,7 +65,7 @@ A new `mount_point` on an existing CT is ForceNew in the provider (bpg 0.111.1):
 
 - The data is a disposable index of the rsyslog files, which stay the source of truth (90 days)
 - The data dir is excluded from AIDE, as is `/var/lib/alloy` (`aide_excludes_by_group`)
-- A new major of Loki or Alloy: change `loki_major` / `alloy_major`, read the release notes first
+- A new major of Loki or Alloy: change `loki_major` / `loki_alloy_major`, read the release notes first
 - Series count: check `ls /var/log/remote/*/ | sort | uniq -c | sort -n` for program names that never end (transient units, container IDs) before relying on it
 
 ## Related
