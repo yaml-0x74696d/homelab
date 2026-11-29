@@ -5,11 +5,9 @@ Description=jellyfin
 [Container]
 Volume={{ podman_app_dir }}/config:/config:Z
 Volume={{ podman_app_dir }}/cache:/cache:Z
-# libraries: media on the pool disk, media-archive on the bay mirror, read-only
-Volume={{ cifs_mount_root }}/media:/media:ro
+# libraries (/media on the pool disk, /media-archive on the bay mirror, both read-only): Volume= from the map's pool entries
 # transcodes in ram, jellyfin's default is /cache/transcodes
 Tmpfs=/cache/transcodes:size={{ jellyfin_transcode_size }}
-Volume={{ cifs_mount_root }}/media-archive:/media-archive:ro
 PublishPort={{ podman_app_entry.port }}:8096
 Environment=TZ={{ timezone }}
 Environment=JELLYFIN_PublishedServerUrl=https://media.{{ domain }}

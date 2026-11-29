@@ -32,11 +32,12 @@ authentik_series: ["2024.2", "2024.4", "2024.6", "2024.8", "2024.10", "2024.12",
 
 prometheus_scrape_interval: 15s   # apps/prometheus
 paperless_ocr_language: eng+deu   # apps/paperless, tesseract codes joined by +
-nextcloud_php_memory_limit: 1G     # apps/nextcloud
-nextcloud_php_upload_limit: 10G
+# seconds between polls of the scans folder (apps/paperless). 0 = inotify only. files that land on the host side (a write
+# straight onto the disk, not through the guest mount) raise no inotify event in the guest
+paperless_consumer_polling: 60
 
 jellyfin_transcode_size: 6G        # apps/jellyfin, tmpfs for transcodes, counts against pod-3's ram
-# cifs read-ahead for mounts with `readahead: true` in apps.yml. rasize needs 1M..32M (fs/smb/client/fs_context.c)
+# cifs read-ahead for mounts with `readahead: true` in apps.yml (the cifs fallback, no app uses it now). rasize needs 1M..32M (fs/smb/client/fs_context.c)
 jellyfin_cifs_rsize: 4194304
 jellyfin_cifs_rasize: 16777216
 mullvad_server_countries: [Germany]   # apps/searxng, gluetun picks a server in these
