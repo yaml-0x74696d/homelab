@@ -1,6 +1,6 @@
 # 17. SMB from the storage LXC to the pod VMs
 
-Status: Accepted
+Status: Superseded by [0052](0052-virtiofs-for-pod-3-data.md)
 
 ## Context
 

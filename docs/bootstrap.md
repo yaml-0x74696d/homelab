@@ -70,7 +70,7 @@ pvesm set local --content iso,vztmpl,backup,snippets,import
 
 - The token has to be exempt from 2FA, more in [tofu/README.md](../tofu/README.md), step 1
 
-From ctl-0, keys first, then the disks on pve-3 (the storage CT bind-mounts them). The pool disk's UUID goes into `private.yml` as `storage_pool_uuid` (`blkid` on the mapped device, see below), the ZFS mirror has to exist and be mounted at `storage_bay_host`:
+From ctl-0, keys first, then the disks on pve-3 (the storage CT bind-mounts them). The pool disk's UUID goes into `private.yml` as `storage_pool_uuid` (`blkid` on the mapped device, see below), the ZFS mirror has to exist with its datasets mounted (`bay/timemachine` and `bay/backups` below `storage_bay_host`, `bay/data` at `storage_bay_data_host`). The play also installs `virtiofsd` and makes the export folders pod-3 needs:
 
 ```bash
 cd ~/homelab/ansible
@@ -248,8 +248,10 @@ smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd
     ```bash
     cryptsetup open /dev/disk/by-id/<bay disk 1 id>-part1 bay-a && cryptsetup open /dev/disk/by-id/<bay disk 2 id>-part1 bay-b
     zpool create -o ashift=12 -o autoexpand=on -O compression=lz4 -O mountpoint=none bay mirror /dev/mapper/bay-a /dev/mapper/bay-b
-    zfs create -o mountpoint=<storage_bay_host> bay/shares
+    zfs create -o mountpoint=<storage_bay_host>/timemachine bay/timemachine
+    zfs create -o mountpoint=<storage_bay_host>/backups bay/backups
     zfs create -o mountpoint=<pbs_bay_datastore_path> bay/pbs
+    zfs create -o mountpoint=<storage_bay_data_host> -o xattr=sa bay/data     # the virtiofs export for pod-3, roles/pve_virtiofs makes it too when it is missing
     ```
 
 11. The GRUB password, from ctl-0 (the hash is `grub_password_hash` in the vault, the password in Vaultwarden): `ansible-playbook playbooks/deploy-pve-grub.yml -l pve-3 --check --diff`, then without `--check`. It doesn't change PCR 7. The node still boots alone, a boot line can't be edited without the password
@@ -388,7 +390,7 @@ cd ~/homelab/ansible
 ansible-playbook playbooks/site.yml --skip-tags pbs_timer
 ```
 
-- `site.yml` holds the order: Authentik before the apps that log in through it (ingress and DNS are already up on edge), storage before the CIFS apps on pod-3, the PBS client last
+- `site.yml` holds the order: Authentik before the apps that log in through it (ingress and DNS are already up on edge), storage before the apps on pod-3 that mount its virtiofs shares, the PBS client last
 - The PBS client comes without its timer, so no evening run pushes empty apps before step 7
 - One app on its own: `deploy-app.yml -e app=<name>`, Authentik through `deploy-authentik.yml` (the same role plus its upgrade guards)
 - Gitea without a backup has no admin yet, create it once (values from the vault, `gitea_admin_*`):
@@ -399,7 +401,7 @@ ansible-playbook playbooks/site.yml --skip-tags pbs_timer
 Per app, after its deploy, so the user, subuid range, units and secrets exist: stop the units, restore from PBS, start ([docs/restore-rehearsal.md](restore-rehearsal.md) has the full walk-through).
 
 - Authentik first: its database brings back every OIDC provider and the forward-auth outposts
-- The pool shares except `media` are in PBS as group `host/pool` (`nextcloud.pxar`, `documents.pxar`, `homelab.pxar`, `photos.pxar`), pushed from the storage CT. `media` and the bay shares aren't in PBS
+- The pool disk's data except the media is in PBS as group `host/pool` (`paperless.pxar`, `homelab.pxar`, `photos.pxar`), pushed from the storage CT. The media and the bay (`timemachine`, `backups`, the `archive` and `iso` folders) aren't in PBS
 
 On the target host:
 
@@ -423,7 +425,7 @@ sudo systemctl --user -M svc-<app>@ start <app>-pod
 ```
 
 - A single-container app (no db) only needs the stop, the `rsync` and a start of `<app>`
-- Pool shares: stop the apps that use the share, then on the storage CT `pbc restore host/pool/<time> photos.pxar /srv/storage/photos` (same `pbc` helper, `/etc/pbs.env` is there too)
+- Pool data: stop the apps that use it, then on the storage CT (it has `data/` read-only, so restore on the pve-3 host or mount it writable by hand for the restore) `pbc restore host/pool/<time> photos.pxar <data dir>/photos`, then `chown -R 2080:2080` and the modes of [Phase C2](new-hardware.md#phase-c2-pod-3s-data-virtiofs) (same `pbc` helper, `/etc/pbs.env` is there too)
 - **(hand)** HAOS: restore VM 210 from its vzdump in the PVE UI, then add the vzdump job again (Datacenter, Backup, first Saturday 15:00, [ADR 0030](adr/0030-haos-vm-on-pve-3.md)). HA's trusted proxies come back with it
 - When every app is back, the backup timer: `ansible-playbook playbooks/deploy-pbs.yml --tags pbs_timer`
 
@@ -470,6 +472,7 @@ pod-3 runs Rocky Linux 10 ([ADR 0046](adr/0046-pod-3-on-rocky-linux-10.md)), pod
 On a pve-3 swap the Rocky rebuild is the same weekend as the swap: pod-3 is down from the cutover until step 7 is done, so everything under "Before" is ready first.
 
 Before (hand steps and checks, all ready before the swap starts):
+- `deploy-storage.yml -l pve-3` has run: `virtiofsd`, the export folders and their owners are on pve-3, and the tofu apply of pod-3 maps them (`virtiofs` devices need a cold start, `qm stop` and `qm start` after the apply)
 - **(hand)** `rocky10_image_sha256` in `terraform.tfvars`, from the `.CHECKSUM` file next to the image on dl.rockylinux.org ([tofu/README.md](../tofu/README.md#3c-rocky-linux-10-image-by-tofu-on-pve-3)). Tofu downloads the image to pve-3 itself (on a swap, after the move: the new box has to exist)
 - The PBS client needs nothing on the controller. There is no rpm, so `roles/pbs` builds a small Debian container with Proxmox's package on pod-3 itself (step 5). pod-3 needs to reach docker.io and download.proxmox.com for that
 - Check the EPEL names: `dnf --enablerepo=epel info node-exporter` (`vm_base_packages` in `roles/vm_base/vars/RedHat.yml`: package `node-exporter`, unit `node_exporter`) and `dnf info catatonit`
@@ -480,7 +483,7 @@ Steps:
 3. `ansible-playbook playbooks/vm-preparation.yml -l pod-3`, twice. The second run must show `changed=0`. It enables CRB and EPEL (no registration), sets up firewalld, and fails if `getenforce` is not `Enforcing`
 4. `base.yml`, `login-banner.yml` and `push-keys.yml` with `-l pod-3`
 5. `deploy-pbs.yml -l pod-3`: installs podman, builds the client image and installs the wrapper `/usr/local/bin/proxmox-backup-client`. Then `systemctl stop pbs-backup.timer` on pod-3, so no empty snapshot is pushed before the restore
-6. The apps as in 6 and 7: deploy, stop, restore from `host/pod-3` with the `pbc` helper (it runs the container, the restore target is mounted read-write), start. The svc uids come from `apps.yml`, so the numeric owners in the archive fit. Restored files land as `var_t`, the first start relabels them (`:Z`)
+6. The apps as in 6 and 7 (`vm-preparation.yml` has mounted the virtiofs shares, the data move is [Phase C2](new-hardware.md#phase-c2-pod-3s-data-virtiofs)): deploy, stop, restore from `host/pod-3` with the `pbc` helper (it runs the container, the restore target is mounted read-write), start. The svc uids come from `apps.yml`, so the numeric owners in the archive fit. Restored files land as `var_t`, the first start relabels them (`:Z`)
 7. `systemctl start pbs-backup.service`, check the snapshot in the PBS UI, then `systemctl start pbs-backup.timer`
 8. `aide.yml -l pod-3`, then `aide-accept.yml -l pod-3`
 
@@ -489,6 +492,6 @@ Checks:
 - `sudo sshd -T | grep -E 'x11|permitroot|passwordauth'`: no, no, no
 - `sudo firewall-cmd --list-rich-rules`: one rule per port and source, and `firewall-cmd --list-services` no `ssh`/`cockpit`
 - `systemctl list-timers 'dnf-automatic*'`
-- Nextcloud opens a file in each external storage (CIFS with `context=`), Immich takes an upload, Paperless picks up a file from the consume folder, Jellyfin scans a library
-- `sudo reboot`: every app is back without help (linger, quadlets, CIFS automount)
+- Immich takes an upload, Paperless picks up a file from the scans folder, Jellyfin scans a library (all on the virtiofs shares, `context=` on the mount, the tests are in [virtiofs-tests](virtiofs-tests.md))
+- `sudo reboot`: every app is back without help (linger, quadlets, the virtiofs mounts)
 - `update.yml -l pod-3 --check` first, then for real

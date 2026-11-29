@@ -28,7 +28,7 @@ Commands run on the pod VM (`ssh pod-1 ...`), edits in `ansible/`.
 
 **A unit fails to start, the journal says `unhealthy` three times, then exit 137**
 - Cause: `HealthOnFailure=kill` (`roles/podman_app`, house rules) counts failed checks from the first second. A slow first start (migrations on an empty database) dies before it answers
-- Fix: `HealthStartPeriod=` in the container template, long enough for the migrations (Authentik and Nextcloud `10m`; Immich, Jellyfin and Paperless `3m`). Raise `start_timeout` in `apps.yml` too when the start takes longer than `podman_app_start_timeout` (5 min)
+- Fix: `HealthStartPeriod=` in the container template, long enough for the migrations (Authentik `10m`; Immich, Jellyfin and Paperless `3m`). Raise `start_timeout` in `apps.yml` too when the start takes longer than `podman_app_start_timeout` (5 min)
 
 **`HealthStartPeriod=3min` is rejected**
 - Cause: podman wants Go durations
@@ -60,7 +60,7 @@ Commands run on the pod VM (`ssh pod-1 ...`), edits in `ansible/`.
 
 **Postgres data dir flips between 0700 and 0750 on every deploy**
 - Cause: initdb sets 0700, the role's default dir mode is 0750
-- Fix: `mode: "0700"` on that dir in `apps.yml`. Already set for Authentik, Nextcloud, Immich and Paperless, a new Postgres app needs the same
+- Fix: `mode: "0700"` on that dir in `apps.yml`. Already set for Authentik, Immich and Paperless, a new Postgres app needs the same
 
 **Disk full after moving an app with `container_uid` (keep-id)**
 - Cause: keep-id stores a remapped copy of every image layer, the image disk use doubles
@@ -274,14 +274,21 @@ Commands run on the host being backed up.
 - pve-3 holds the datastore. With pve-3 down, every run fails and pushes to ntfy
 
 **The pool backup in the storage CT fails or is slow**
-- Cause: pve-3 down, the pool disk not mounted (the CT's bind source `<pool>/shares` is missing, so the CT doesn't start and no run happens, the Gatus heartbeat goes red), or the first run reading everything (hours, `pbs_timeout` is 12h for the CT)
+- Cause: pve-3 down, the pool disk not mounted (the CT's bind source `<pool>/samba` is missing, so the CT doesn't start and no run happens, the Gatus heartbeat goes red), or the first run reading everything (hours, `pbs_timeout` is 12h for the CT)
 - Fix: `ansible storage -b -a 'journalctl -u pbs-backup -n 20 --no-pager'`. The first run is a full read, later ones use `metadata` mode and only read changed files
 
 ## Storage (pool disk and bay)
 
 **The shares are down after a boot, `/mnt/storage/pool` is empty**
 - Cause: the pool disk didn't unlock or appear in time (`nofail` let the node boot without it), so the mountpoint is the bare root-owned folder
-- Fix: `systemctl status cryptsetup@pool`, `lsblk`. Unlock by hand if the TPM refused (`cryptsetup open <partition> pool`), `mount /mnt/storage/pool`. The CT also binds the bay shares: `zpool status bay` has to show ONLINE and `mountpoint /mnt/storage/bay` has to answer before `pct reboot 300`, or the CT comes up without them. Don't `mkdir` or copy into the bare folder
+- Fix: `systemctl status cryptsetup@pool`, `lsblk`. Unlock by hand if the TPM refused (`cryptsetup open <partition> pool`), `mount /mnt/storage/pool`. The CT also binds the bay datasets: `zpool status bay` has to show ONLINE and `mountpoint /mnt/storage/bay/timemachine` and `/mnt/storage/bay/backups` have to answer before `pct reboot 300`, or the CT comes up without them. Don't `mkdir` or copy into the bare folder
+
+**pod-3's apps wait or its virtiofs mount hangs**
+- Cause 1: a disk was missing when pod-3 started. pod-3 booted on the stub folder, the marker `.pool-ok` isn't there, and the app units retry on `ExecStartPre=` (`systemctl --user -M svc-<app>@ status <app>` says activating, auto-restart). No app ever starts on an empty folder
+- Fix 1: bring the disk back on pve-3 (`mountpoint /mnt/storage/pool`, `mountpoint /mnt/storage/bay-data`), then `qm stop 203` and `qm start 203`. virtiofsd keeps the folder it opened, a guest reboot doesn't pick up the real one
+- Cause 2: virtiofsd died (killed, out of memory, the node's `virtiofsd` package updated under it). `ls /srv/data` in the guest hangs, `findmnt` still shows the mount
+- Fix 2: `qm stop 203` (the guest can't unmount a dead mount), check the journal of the VM start on pve-3 (`journalctl -b -u 'pve*' | grep -i virtiofs`), `qm start 203`. Nothing on the disk is lost, an app that wrote at that moment replays its own journal
+- `ausearch -m AVC -ts boot` in the guest should stay empty: a denial on the mount means the `context=` is missing from the fstab line (`findmnt -o TARGET,OPTIONS /srv/data`)
 
 **A bay disk dropped, `zpool status bay` says DEGRADED or SUSPENDED**
 - Cause: the USB bridge reset or the disk went to sleep and didn't come back. One disk gone = DEGRADED and the shares keep working. Both gone, or the bridge down = SUSPENDED and every access hangs

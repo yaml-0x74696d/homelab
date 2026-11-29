@@ -43,11 +43,11 @@
 |---|---|---|
 | pod-1 | Authentik (Postgres), Gitea, Vaultwarden (SQLite) | nothing |
 | pod-2 | Grafana, Gatus, Actual Budget (SQLite) | Prometheus TSDB (bulky, old metrics aren't worth keeping) |
-| pod-3 | Nextcloud, Immich, Paperless (Postgres), Jellyfin, Linkding, Memos (SQLite) | Jellyfin cache and transcodes |
+| pod-3 | Immich, Paperless (Postgres), Jellyfin, Linkding, Memos (SQLite) | Jellyfin cache and transcodes, and the virtiofs shares (`pod_virtiofs` fails the run if an archive path lies on one) |
 | netbird (VM 250, Rocky) | the store: `store.db`, `events.db`, `idp.db` (SQLite) | – |
-| storage (CT 300) | none, pushes `nextcloud`, `documents`, `homelab` and `photos` from the pool disk as `pool` | `media`, and the bay shares |
+| storage (CT 300) | none, pushes `paperless`, `homelab` and `photos` from the pool disk as `pool` (`data/` is mounted read-only in the CT) | the media, and the bay |
 
-- The pod hosts don't back up the CIFS shares. The storage CT does that for the pool disk
+- The pod hosts don't back up the shares (virtiofs, or CIFS as the fallback). The storage CT does that for the pool disk
 - The storage CT runs the client in `metadata` mode: only changed files are read again, so the nightly run stays short on a big, mostly static tree
 
 ## Safety
