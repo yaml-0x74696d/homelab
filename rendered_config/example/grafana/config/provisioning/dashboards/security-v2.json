@@ -288,7 +288,7 @@
             "type": "loki",
             "uid": "lab-loki"
           },
-          "expr": "{host=~\"$host\", program=\"sudo\"} |~ `COMMAND=` !~ `BECOME-SUCCESS` | regexp `(?P<who>\\S+) : .*USER=(?P<as>\\S+) ; COMMAND=(?P<cmd>.*)` | who != \"\"",
+          "expr": "{host=~\"$host\", program=\"sudo\"} |~ `COMMAND=` !~ `BECOME-SUCCESS` | regexp `(?P<who>\\S+) : .*USER=(?P<as>\\S+) ;.*COMMAND=(?P<cmd>.*)` | who != \"\"",
           "refId": "A",
           "editorMode": "code",
           "queryType": "range"
