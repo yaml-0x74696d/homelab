@@ -45,7 +45,7 @@ The new box takes over the old node's name, IP and guests.
 
 ## Move a guest to another node
 
-1. Migrate it in Proxmox first: `qm migrate <vmid> <node>` (VM, offline unless shared storage), `pct migrate <vmid> <node> --restart` (LXC)
+1. Migrate it in Proxmox first: `qm migrate <vmid> <node>` (VM, offline unless shared storage; to or from pve-3 add `--targetstorage` with the storage the target node has: `vmdata` there, `local-lvm` on pve-1 and pve-2), `pct migrate <vmid> <node> --restart` (LXC)
 2. Set its node in `guest_nodes`
 3. `tofu plan -target=...` for that guest has to show no replace. The VMs have `prevent_destroy`, so a plan that wants to recreate one stops, fix the state, don't remove the guard. The LXCs don't: never apply a plan that replaces one ([ADR 0005](adr/0005-prevent-destroy-on-stateful-vms.md))
 4. Moving the IoT LXC means moving the WiFi card with it: `iot_node` follows `guest_nodes.iot`, `iot_wifi_nic` if the card's name differs there
@@ -374,15 +374,22 @@ The encryption steps are in [bootstrap](bootstrap.md#pve-3-debian-with-luks-prox
 
 1. The day before: update and reboot pve-3 (`apt full-upgrade`, `reboot`), then check it is healthy and the cluster is quorate: `pvecm status` shows 3 nodes, `systemctl --failed` is empty on pve-3, the pool, the bay and the PBS datastores are up. The other nodes are not touched during the window
 2. Semaphore: pause every schedule for the whole rebuild window. The reason is the 2-node window: an `apt` run, a kernel change or a reboot on one of the two remaining nodes loses quorum, and a changed host is missing anyway. Gatus shows red for the parked guests, mute the ntfy topic and tell the household
-3. pve-3 has room for the guests of the node. tim checks: `free -g` and `pvesm status` on pve-3 (storage `local-lvm`). Needed: pve-1 is edge 1.5 GB + pod-1 4 GB RAM and 16 + 32 GB disk, pve-2 is netbird 2 GB + pod-2 4 GB RAM and 20 + 32 GB disk, on top of what pve-3 runs ([README](../README.md#vmlxc)). pve-2 has room for CT 302 (512 MB, 8 GB). The same storage name `local-lvm` on both ends is what lets a local disk migrate
+3. pve-3 has room for the guests of the node. tim checks: `free -g` and `pvesm status` on pve-3 (the ZFS storage `vm_zfs_storage_id`, `vmdata`). Needed: pve-1 is edge 1.5 GB + pod-1 4 GB RAM and 16 + 32 GB disk, pve-2 is netbird 2 GB + pod-2 4 GB RAM and 20 + 32 GB disk, on top of what pve-3 runs ([README](../README.md#vmlxc)). pve-2 has room for CT 302 (512 MB, 8 GB). pve-3 has no `local-lvm` (it is limited to pve-1 and pve-2), so a VM's disk changes storage on the way: `--targetstorage vmdata` to pve-3 and `--targetstorage local-lvm` back. CT 302 only moves between pve-1 and pve-2, both `local-lvm`
 4. Pre-checks per guest to move, on the node it leaves:
 
    ```bash
    qm listsnapshot <vmid>                                       # no snapshots left behind
    qm config <vmid> | grep -E 'cdrom|ide2'                      # media=cdrom must be "none", an ISO on local storage blocks the move
-   pvesm status                                                 # local-lvm and pbs active on both ends
+   pvesm status                                                 # pbs active on both ends, vmdata on pve-3, local-lvm on pve-1 and pve-2
    pvesh get /nodes/<node>/qemu/<vmid>/migrate --target <target>   # lists local disks and anything that blocks it; for CT 302: .../lxc/302/migrate
    ```
+
+   **Move one small guest each way first** (pod-1 is the least critical, or a throwaway VM): to pve-3 with `--targetstorage vmdata`, start it, check it, then back with `--targetstorage local-lvm`. Nobody has run an offline migrate between LVM-thin and a zpool here, and it may stop with "no common transport format" or a similar storage error. If it does, the fallbacks are:
+
+   - an online migrate, which copies the disks through QEMU: `qm migrate <vmid> <target> --online --with-local-disks --targetstorage <storage>` (the guest keeps running. `cpu = host` ties it to the node's CPU, [ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md), so only try this where the two nodes have the same CPU model, tim checks)
+   - vzdump and restore: dump it into PBS (`vzdump <vmid> --mode stop --storage pbs`), `qm destroy <vmid>` on the old node once the dump is listed, then `qmrestore pbs:backup/vm/<vmid>/<time> <vmid> --storage vmdata` on pve-3 (the MAC is in the dump, so the DHCP pin holds)
+
+   Don't start phase 1 before one guest has gone both ways
 
 5. Fresh PBS backups: `ansible pod_vms -b -a 'systemctl start pbs-backup.service'`, then the PBS UI shows today's snapshot per pod. Edge and NetBird have no file backup, so take a dump into PBS first: `vzdump 200 --mode snapshot --storage pbs` (pve-1) or `vzdump 250 --mode snapshot --storage pbs` (pve-2). CT 302 is migrated, not restored: its dump is taken in phase 1 right before the move, only as insurance, and the gateway can also be rebuilt from [iot](iot.md#build-the-gateway)
 6. Back up what the rebuild loses, from the node itself, to another machine (not the node, never git). Take the facts the partitioning is decided from at the same time:
@@ -414,20 +421,21 @@ The encryption steps are in [bootstrap](bootstrap.md#pve-3-debian-with-luks-prox
 A shutdown that doesn't finish must not turn into a pulled plug, so the helper waits for the real status and stops on a timeout. `qm start` and `pct start` run on the target over SSH by IP:
 
 ```bash
-move() {   # move <vmid> <target node> ; VMs only
+move() {   # move <vmid> <target node> <target storage> ; VMs only
   qm shutdown "$1" --timeout 180 || return 1
   [ "$(qm status "$1")" = "status: stopped" ] || return 1
-  qm migrate "$1" "$2"
+  qm migrate "$1" "$2" --targetstorage "$3"   # vmdata on pve-3, local-lvm on pve-1 and pve-2
 }
+Z=vmdata   # vm_zfs_storage_id
 ```
 
 pve-1:
 
 ```bash
 # pod-1 first: the least critical, and it tells how long a disk takes
-move 201 pve-3 && ssh root@<pve3_ip> qm start 201
+move 201 pve-3 "$Z" && ssh root@<pve3_ip> qm start 201
 # edge next: LAN DNS is down from the shutdown until it is up on pve-3
-move 200 pve-3 && ssh root@<pve3_ip> qm start 200
+move 200 pve-3 "$Z" && ssh root@<pve3_ip> qm start 200
 # iot: the stop hook hands the card back to the host, the CT goes to pve-2
 # only moves on if 302 really stopped; a plain exit here would close the shell
 if pct shutdown 302 --timeout 60 && [ "$(pct status 302)" = "status: stopped" ]; then
@@ -461,9 +469,9 @@ cd ~/homelab/ansible && ansible-playbook playbooks/deploy-iot.yml --limit pve-1,
 ssh root@<pve1_ip> pct start 302
 
 # the routing peer: VPN down from here
-move 202 pve-3 && ssh root@<pve3_ip> qm start 202
+move 202 pve-3 "$Z" && ssh root@<pve3_ip> qm start 202
 # the NetBird VM
-move 250 pve-3 && ssh root@<pve3_ip> qm start 250
+move 250 pve-3 "$Z" && ssh root@<pve3_ip> qm start 250
 ```
 
 - Edge: all LAN DNS is down while it is off, because `dns_ip` is the only DNS server the router hands out ([ADR 0010](adr/0010-lan-dns-on-a-service-ip.md)). Expect the shutdown, the copy and the start, so roughly 5 minutes (tim checks with the pod-1 timing), accepted. The service IP follows the VM on its own, `dns_ip_host` stays `edge`. Cached answers on clients carry some devices through. Every Traefik route and every Authentik login is down for the same time. The same gap again when edge goes back
@@ -471,7 +479,7 @@ move 250 pve-3 && ssh root@<pve3_ip> qm start 250
 - Each moved guest: `qm config <vmid>` on pve-3 shows the same MAC (the DHCP pins hold), the guest answers on its IP, Gatus is green for it
 - The tofu `guest_nodes` entries stay as they are, `iot_node` follows them. Read-only plans work, applies don't: [tofu/README.md](../tofu/README.md#parked-guests). No `deploy-authentik.yml` while pod-1 is parked
 - **Checkpoint:** `qm list` and `pct list` on the node show nothing running, the moved guests run on their target node, the edge or NetBird dump is in PBS (`proxmox-backup-client snapshot list vm/<vmid> --repository backup@pbs@<pve3_ip>:homelab`, or the PBS UI)
-- **Rollback:** a moved guest goes back with the same `qm migrate <vmid> <node>` (CT: `pct migrate`) and a start. Nothing on the node is touched yet
+- **Rollback:** a moved guest goes back with `qm migrate <vmid> <node> --targetstorage local-lvm` (CT: `pct migrate`) and a start. Nothing on the node is touched yet
 
 **Phase 2, rebuild (the node is empty, no way back from the delnode on)**
 
@@ -523,10 +531,10 @@ ansible-playbook playbooks/deploy-pve-thinpool.yml -l <node>
 ```
 
 - Run each play with `--check --diff` first, then without. Prometheus scrapes the node IP, the PVE `pbs` storage needs nothing
-- The guests back, shut down first, one at a time, with `move` from the other node (define it there too), by IP. Edge is the DNS gap again, so it goes first or last as suits the hour:
+- The guests back, shut down first, one at a time, with `move` from the other node (define it there too, target storage `local-lvm`), by IP. Edge is the DNS gap again, so it goes first or last as suits the hour:
 
   ```bash
-  ssh root@<pve3_ip> 'qm shutdown 200 --timeout 180 && [ "$(qm status 200)" = "status: stopped" ] && qm migrate 200 pve-1' && ssh root@<pve1_ip> qm start 200
+  ssh root@<pve3_ip> 'qm shutdown 200 --timeout 180 && [ "$(qm status 200)" = "status: stopped" ] && qm migrate 200 pve-1 --targetstorage local-lvm' && ssh root@<pve1_ip> qm start 200
   ```
 
 - CT 302 is not part of this on pve-1: it runs on pve-2 until pve-2's own phase 1 (above). Afterwards it is on pve-1 and `guest_nodes.iot` is true again
@@ -537,7 +545,7 @@ ansible-playbook playbooks/deploy-pve-thinpool.yml -l <node>
   ```
 
 - The pod VMs, edge and NetBird kept their AIDE baselines on their own disks. If the next `aide` run reports a diff for a moved guest, look at it, then `aide-accept.yml` (pod VMs) or `../nixos/aide-accept.sh <host>`
-- **Rollback:** a guest that doesn't come up on the rebuilt node migrates back to pve-3 and runs there. The rebuilt node can stay empty until it is fixed
+- **Rollback:** a guest that doesn't come up on the rebuilt node migrates back to pve-3 (`--targetstorage vmdata`) and runs there. The rebuilt node can stay empty until it is fixed
 
 **Phase 4, checks and cleanup**
 
