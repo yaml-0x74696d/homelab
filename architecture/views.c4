@@ -214,7 +214,7 @@ views "Flows" {
     variant sequence
     storage.pbs-client -> media.immich.pg "pg_dump"
     storage.pbs-client -> storage.pbs "uploads dumps + app dirs"
-    storage.pbs-client -> storage.samba "reads the pool shares"
+    storage.pbs-client -> storage.samba "reads the pool data"
     storage.pbs -> storage.pbs-copy "syncs verified snapshots"
     storage.pbs-client -> ntfy "job result"
   }

@@ -116,15 +116,8 @@ model {
   }
 
   media = system "Home cloud" {
-    technology "Nextcloud, Immich, Jellyfin, Paperless-ngx, Actual Budget"
-    description "Files, photos, media and documents on the storage pool, the budget on pod-2"
-    nextcloud = app "Nextcloud" {
-      web = container "Nextcloud"
-      pg = db "Nextcloud Postgres" { style { icon tech:postgresql } }
-      redis = cache "Nextcloud Redis" { style { icon tech:redis } }
-      web -> pg
-      web -> redis
-    }
+    technology "Immich, Jellyfin, Paperless-ngx, Actual Budget"
+    description "Photos, media and documents on pve-3's disks over virtiofs, the budget on pod-2"
     immich = app "Immich" {
       server = container "Immich server"
       pg = db "Immich Postgres" {
@@ -195,15 +188,15 @@ model {
     description "Shared disk pool, the bay mirror and the backup server"
     samba = store "Samba pool" {
       technology "ext4 pool disk"
-      description "Shares: media, photos, documents, nextcloud, homelab"
+      description "Pool disk: samba/ (homelab) and data/ (the virtiofs export for pod-3)"
     }
     bay = store "Bay mirror" {
       technology "ZFS mirror on LUKS, USB bay"
-      description "Shares: timemachine, iso, backups, media-archive"
+      description "Datasets: timemachine and backups (Samba), data (virtiofs export: archive, iso)"
     }
     pbs = store "Proxmox Backup Server" {
       technology "PBS datastore 1, pool disk"
-      description "Backups of the pods and the pool shares"
+      description "Backups of the pods and the pool data"
     }
     pbs-copy = store "PBS datastore 2" {
       technology "PBS datastore, bay mirror"
@@ -212,7 +205,7 @@ model {
     pbs-client = container "Backup client" {
       #ops
       technology "proxmox-backup-client + timer"
-      description "Evening db dumps + the app dirs, or the pool shares"
+      description "Evening db dumps + the app dirs, or the pool data"
     }
   }
 
@@ -277,7 +270,6 @@ model {
   edge.traefik -[http]-> apps.linkding "routes"
   edge.traefik -[http]-> apps.memos "routes"
   edge.traefik -[http]-> apps.excalidraw "routes, behind forward-auth"
-  edge.traefik -[http]-> media.nextcloud.web "routes"
   edge.traefik -[http]-> media.immich.server "routes"
   edge.traefik -[http]-> media.jellyfin "routes"
   edge.traefik -[http]-> media.paperless.web "routes"
@@ -305,7 +297,6 @@ model {
   apps.linkding -[oidc]-> identity.authentik.server "login"
   apps.memos -[oidc]-> identity.authentik.server "login"
   observability.grafana -[oidc]-> identity.authentik.server "login"
-  media.nextcloud.web -[oidc]-> identity.authentik.server "login"
   media.immich.server -[oidc]-> identity.authentik.server "login"
   media.jellyfin -[oidc]-> identity.authentik.server "login"
   media.paperless.web -[oidc]-> identity.authentik.server "login"
@@ -313,17 +304,15 @@ model {
   ops.semaphore -[oidc]-> identity.authentik.server "login"
 
   // storage
-  media.nextcloud.web -[cifs]-> storage.samba "user files"
-  media.immich.server -[cifs]-> storage.samba "photo library"
-  media.jellyfin -[cifs]-> storage.samba "media, read-only"
-  media.jellyfin -[cifs]-> storage.bay "media-archive, read-only"
-  media.paperless.web -[cifs]-> storage.samba "documents"
+  media.immich.server -[virtiofs]-> storage.samba "photo library"
+  media.jellyfin -[virtiofs]-> storage.samba "media, read-only"
+  media.jellyfin -[virtiofs]-> storage.bay "archive, read-only"
+  media.paperless.web -[virtiofs]-> storage.samba "originals, scans inbox"
   storage.pbs-client -> storage.pbs "evening backup"
-  storage.pbs-client -> storage.samba "reads the pool shares"
+  storage.pbs-client -> storage.samba "reads the pool data"
   storage.pbs -> storage.pbs-copy "syncs verified snapshots"
   storage.pbs -[http]-> observability.gatus "heartbeats after a good sync and a verify"
   storage.pbs-client -> identity.authentik.pg "pg_dump"
-  storage.pbs-client -> media.nextcloud.pg "pg_dump"
   storage.pbs-client -> media.immich.pg "pg_dump"
   storage.pbs-client -> media.paperless.pg "pg_dump"
   storage.pbs-client -> ntfy "job alerts"
