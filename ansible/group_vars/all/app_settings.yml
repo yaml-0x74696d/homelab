@@ -153,4 +153,5 @@ opencloud_oidc_scopes: openid profile email roles   # roles = the authentik scop
 # bay spaces, bound over the folders of the pool tree. false only for the first deploy, while the spaces are made
 # in the ui (a space can't be created over an existing folder): -e opencloud_bay_binds=false, then docs/new-hardware.md
 opencloud_bay_binds: true
+opencloud_health_start_period: 3m   # failures count after this. raise it (and start_timeout in apps.yml) for the first scan of the whole library
 opencloud_bay_spaces: [archive, iso]   # folder names below opencloud/spaces on the bay export

@@ -10,9 +10,9 @@ Entrypoint=/bin/sh
 Exec=-c "opencloud init || true; opencloud server"
 Volume={{ podman_app_dir }}/data:/var/lib/opencloud:Z
 Volume={{ podman_app_dir }}/etc:/etc/opencloud:Z
-Volume={{ podman_app_dir }}/config/csp.yaml:/csp.yaml:ro,Z
+Volume={{ podman_app_dir }}/config/csp.yaml:/csp.yaml:ro
 # the storage root (the pool's opencloud/ folder) is a Volume= from the map's pool entry
-{% if opencloud_bay_binds %}
+{% if opencloud_bay_binds | bool %}
 # archive and iso have their space roots on the bay: uploads rename inside a space root, so a root can't sit on another
 # filesystem than its own folder. bound over the folders of the pool tree. off for the first deploy (docs/new-hardware.md)
 {% for s in opencloud_bay_spaces %}
@@ -54,9 +54,9 @@ Environment=SEARCH_EXTRACTOR_TYPE=basic
 # token exchange goes straight to traefik, container dns can't resolve auth.<domain>
 AddHost=auth.{{ domain }}:{{ app_sources.edge }}
 HealthCmd=curl -fsS -o /dev/null http://127.0.0.1:9200/
-# a start after a bump or a crash scans the tree first
-HealthStartPeriod=3m
-{% if opencloud_bay_binds %}
+# a start after a bump or a crash scans the tree first. the first run on a full library takes hours, see docs/new-hardware.md
+HealthStartPeriod={{ opencloud_health_start_period }}
+{% if opencloud_bay_binds | bool %}
 
 [Service]
 # the bay's share gets the same gate as the pool entries' (roles/podman_app): mounted, and the marker only the real disk has

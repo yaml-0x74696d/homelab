@@ -420,13 +420,21 @@ The layout after it, on the pool disk (`/mnt/storage/pool`) and the bay (`/mnt/s
    4. Archive and ISO have their roots on the bay, not the pool: an upload renames inside the space root, which can't cross a filesystem. Move the created space root, with its attributes, onto the bay folders (`archive` is empty, `iso` already holds the ISO files from Phase B, they are merged under the same root). Copy, check, then empty the pool-side folder, which becomes the mountpoint of the bind:
 
       ```bash
-      B=/mnt/storage/bay-data/opencloud/spaces
-      for s in archive iso; do rsync -aHAX --numeric-ids $D/opencloud/spaces/$s/ $B/$s/; done
-      for s in archive iso; do diff <(getfattr -d -m user.oc -e hex $D/opencloud/spaces/$s | grep -v '^# file') <(getfattr -d -m user.oc -e hex $B/$s | grep -v '^# file') && echo "$s same"; done
-      for s in archive iso; do rm -rf $D/opencloud/spaces/$s && install -d -o 102900 -g 102900 -m 0700 $D/opencloud/spaces/$s; done
+      D=/mnt/storage/pool/data; B=/mnt/storage/bay-data/opencloud/spaces
+      for s in archive iso; do
+        rsync -aHAX --numeric-ids $D/opencloud/spaces/$s/ $B/$s/ \
+        && diff -rq $D/opencloud/spaces/$s $B/$s \
+        && diff <(getfattr -d -m user.oc -e hex $D/opencloud/spaces/$s | grep -v '^# file') <(getfattr -d -m user.oc -e hex $B/$s | grep -v '^# file') \
+        && echo "$s same" \
+        && rm -rf $D/opencloud/spaces/$s \
+        && install -d -o 102900 -g 102900 -m 0700 $D/opencloud/spaces/$s \
+        || echo "$s: copy or check failed, pool side left as it is, stop here"
+      done
       ```
 
-   5. Start it with the binds on, `opencloud_bay_binds` is `true` by default: `ansible-playbook playbooks/deploy-app.yml -e app=opencloud` (the unit changes, the app starts). The start scans the tree and takes in the moved files, the media takes hours (test 13 of [virtiofs-tests](virtiofs-tests.md)). Follow it: `sudo -u svc-opencloud XDG_RUNTIME_DIR=/run/user/2230 journalctl --user -u opencloud -f`
+      The pool-side folder is only removed for a space whose copy and both diffs passed. A space that prints the last line keeps its pool folder and is the only copy of its `user.oc.*` identity: don't go on, look at the diff first
+
+   5. Start it with the binds on, `opencloud_bay_binds` is `true` by default: `ansible-playbook playbooks/deploy-app.yml -e app=opencloud` (the unit changes, the app starts). The start scans the tree and takes in the moved files, the media takes hours (test 13 of [virtiofs-tests](virtiofs-tests.md)). Follow it: `sudo -u svc-opencloud XDG_RUNTIME_DIR=/run/user/2230 journalctl --user -u opencloud -f`. Watch for a restart loop: the unit is `Notify=healthy` with `HealthOnFailure=kill`, so if the proxy doesn't answer `/` while the first scan runs, podman kills the container once `HealthStartPeriod` is over and systemd retries it from the start (`unhealthy`, `Failed with result 'timeout'` or `'exit-code'`, the counter in `systemctl --user status opencloud` climbing). The first scan of the whole library can take hours, longer than the defaults (`opencloud_health_start_period` 3m, `start_timeout` 10min in `apps.yml`). For that run raise both: `-e opencloud_health_start_period=6h` and `start_timeout: 6h` on the opencloud entry in `apps.yml` (a local edit on ctl-0, not committed), deploy again, and set both back after the first scan finished. check: not known whether the proxy answers during the scan, the image wasn't run
    6. **Checkpoint:** the four spaces list their files in the UI, and `sudo -u svc-opencloud XDG_RUNTIME_DIR=/run/user/2230 podman exec opencloud findmnt /storage/spaces/archive` shows the bind. If a moved space doesn't list its files, stop the app and scan it: `podman exec` can't, the container isn't running then, so `podman run --rm` the same image with the same mounts and `opencloud posixfs scan <space root>` (check: the subcommand and its flags in 9.2.0, `opencloud posixfs --help`)
    7. Now Jellyfin and Paperless: `just deploy-app jellyfin`, `just deploy-app paperless`. Their binds (`spaces/media`, `spaces/archive`, `spaces/scans`) exist from here on. Before that they fail to start and retry
    - Never create an Archive or ISO space while the bind is on: the mountpoint exists, the creation fails. A fresh space of another name later is a normal UI action (a pool space, no bind)

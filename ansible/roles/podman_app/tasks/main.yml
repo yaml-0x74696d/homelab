@@ -405,6 +405,8 @@
 
 # apps/<name>/config/ mirrors <app dir>/config/. root-owned so the app can't rewrite it, world-readable
 # because workers often run as a non-root uid (lands on a subuid = "other"). secrets go into podman secrets
+# setype: a bind mount of a root-owned file can't be relabelled by rootless podman (:Z needs the owner), so the file carries a type
+# containers can read. ignored where selinux is off. chcon-style, a restorecon puts it back until the next deploy
 - name: Mirror the config dirs of {{ podman_app_name }}
   ansible.builtin.file:
     path: "{{ podman_app_dir }}/config/{{ item.path }}"
@@ -424,6 +426,7 @@
     owner: root
     group: root
     mode: '0644'
+    setype: container_file_t
   loop: "{{ podman_app_config_own | selectattr('state', 'eq', 'file') | rejectattr('path', 'search', '\\.j2$') }}"
   loop_control:
     label: "{{ item.path }}"
@@ -438,6 +441,7 @@
     owner: root
     group: root
     mode: '0644'
+    setype: container_file_t
   loop: "{{ podman_app_config_private | selectattr('state', 'eq', 'file') }}"
   loop_control:
     label: "{{ item.path }}"
@@ -452,6 +456,7 @@
     owner: root
     group: root
     mode: '0644'
+    setype: container_file_t
   loop: "{{ podman_app_config_own | selectattr('state', 'eq', 'file') | selectattr('path', 'search', '\\.j2$') }}"
   loop_control:
     label: "{{ item.path }}"
