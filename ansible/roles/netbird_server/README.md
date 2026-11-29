@@ -26,19 +26,28 @@
 
 ## Settings
 
+<!-- settings:start -->
 | Variable | Default | What |
 |---|---|---|
-| `netbird_server_fqdn` | `netbird_fqdn` (`nb.<domain>`) | Name nginx serves, the cert is for it |
-| `netbird_server_lan_cidr` | `lan_cidr` | Who reaches the lan-only paths |
-| `netbird_server_backend_port`, `netbird_server_dashboard_port` | `netbird_server_port`, `netbird_dashboard_port` | The containers on `127.0.0.1` |
-| `netbird_server_nginx_stream` | `1.26` | AppStream module stream. check: the newest one with `dnf module list nginx` |
-| `netbird_server_acme_email`, `netbird_server_acme_propagation` | `admin@<domain>`, 30 | Expiry notices, seconds the plugin waits for the TXT record |
-| `netbird_server_cf_token`, `netbird_server_cf_ini` | `cf_token` (vault), `/etc/letsencrypt/cloudflare.ini` | Cloudflare credentials |
-| `netbird_server_limit_conn`, `netbird_server_limit_conn_max` | `true`, 100 | Connections per WAN address |
-| `netbird_server_f2b_maxretry`, `netbird_server_f2b_bantime` | 3, `1h` | fail2ban defaults |
-| `netbird_server_probe_maxretry`, `netbird_server_probe_findtime` | 5, `10m` | The lan-only jail |
-| `netbird_server_kernel_args` | see defaults | Added with grubby |
-| `netbird_server_reboot_window`, `netbird_server_reboot_delay` | `netbird_reboot_window`, `45min` | Window of the nightly reboot, the delay has to fit in it |
+| `netbird_server_fqdn` | `netbird_fqdn` | Name nginx serves and the cert is for |
+| `netbird_server_lan_cidr` | `lan_cidr` | Who may reach the dashboard, api and oauth2, everyone else gets a silent close there |
+| `netbird_server_backend_port` | `netbird_server_port` | The netbird server container's http port on 127.0.0.1 |
+| `netbird_server_dashboard_port` | `netbird_dashboard_port` | The dashboard container's http port on 127.0.0.1 |
+| `netbird_server_nginx_stream` | `1.26` | nginx module stream from appstream |
+| `netbird_server_acme_email` | `admin@{{ domain }}` | Contact address for expiry notices |
+| `netbird_server_acme_propagation` | `30` | Seconds the cloudflare plugin waits for the txt record |
+| `netbird_server_cf_token` | `cf_token` | Cloudflare token with dns edit (vault) |
+| `netbird_server_cf_ini` | `/etc/letsencrypt/cloudflare.ini` | Credentials file of the plugin, mode 0600 |
+| `netbird_server_limit_conn` | `true` | Limit connections per wan ip on the grpc and relay paths |
+| `netbird_server_limit_conn_max` | `100` | Connections per wan ip |
+| `netbird_server_f2b_maxretry` | `3` | fail2ban default maxretry (the sshd jail) |
+| `netbird_server_f2b_bantime` | `1h` | fail2ban default bantime, it grows with repeat offenders |
+| `netbird_server_probe_maxretry` | `5` | Wan hits on lan-only paths before a ban |
+| `netbird_server_probe_findtime` | `10m` | Window for those hits |
+| `netbird_server_kernel_args` | see `defaults/main.yml` | Kernel command line arguments added with grubby |
+| `netbird_server_reboot_window` | `netbird_reboot_window` | lower and upper (HH:MM), the nightly reboot only happens in between |
+| `netbird_server_reboot_delay` | `45min` | Random delay after the window opens, shorter than the window |
+<!-- settings:end -->
 
 Group vars of the VM (`group_vars/netbird_server.yml`): login, cockpit off, the extra sshd lines (explicit `Ciphers`, `KexAlgorithms`, `MACs`), the extra sysctls (IPv6 stays on, user namespaces stay on for rootless Podman) and the firewalld rules (443/tcp and 3478/udp from anywhere, SSH from the LAN, node-exporter and the CrowdSec metrics from Prometheus only).
 
