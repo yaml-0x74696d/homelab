@@ -1,0 +1,31 @@
+---
+argument_specs:
+  main:
+    short_description: Mount pve-3's virtiofs shares in pod-3, make the shared data user, raise the inotify watches
+    options:
+      pod_virtiofs:
+        type: list
+        elements: dict
+        description: The shares to mount, set in host_vars. empty = the role does nothing
+        options:
+          tag: {type: str, required: true, description: The dir mapping name on pve (tofu) = the virtiofs tag}
+          path: {type: str, required: true, description: Mount point in the guest}
+      pod_virtiofs_context:
+        type: str
+        description: SELinux context= of the mounts, so containers can use them without a relabel
+      pod_virtiofs_mount_opts:
+        type: list
+        elements: str
+        description: Mount options in fstab
+      pod_virtiofs_user:
+        type: str
+        description: Name of the shared data user, nologin
+      pod_virtiofs_uid:
+        type: int
+        description: Its uid (and gid), the host's ocdata
+      pod_virtiofs_inotify_watches:
+        type: int
+        description: fs.inotify.max_user_watches, a budget per uid shared by the apps that run as ocdata
+      pod_virtiofs_sysctl_file:
+        type: str
+        description: The sysctl.d file that sets it

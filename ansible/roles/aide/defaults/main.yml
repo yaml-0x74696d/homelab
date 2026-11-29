@@ -100,7 +100,8 @@ aide_excludes_by_group:
     - "{{ podman_apps_root }}"   # podman app data
     - "/home/{{ podman_svc_prefix }}[^/]+/\\.local/share/containers"   # rootless podman images + containers, per app user
     - "/home/{{ podman_svc_prefix }}[^/]+/\\.ansible"   # module payloads when ansible runs as the svc user
-    - "{{ cifs_mount_root }}"   # pool shares
+    - "{{ cifs_mount_root }}"   # pool shares (cifs), also the parent of the virtiofs mounts
+    - "{{ pod_virtiofs | default([]) | map(attribute='path') | list }}"   # virtiofs shares, pve-3's disks: no churn, no hashing of terabytes
     - "{{ pbs_staging_dir }}"
     - /var/lib/cloud            # cloud-init state, rewritten every boot
     - /var/tmp/cloud-init
@@ -123,7 +124,8 @@ aide_excludes_by_group:
     - /etc/apt/apt.conf.d/76pveproxy   # generated from datacenter.cfg, comes and goes
     - /dev                          # vm disks, isos, usb, corosync shm
     - "{{ storage_pool_host }}"        # pve-3: pool disk, holds datastore 1
-    - "{{ storage_bay_host }}"         # pve-3: bay mirror
+    - "{{ storage_bay_host }}"         # pve-3: bay mirror (samba datasets)
+    - "{{ storage_bay_data_host }}"    # pve-3: bay export for pod-3
     - "{{ pbs_bay_datastore_path }}"   # pve-3: datastore 2
   podman_hosts:
     - /var/lib/containers
@@ -136,6 +138,7 @@ aide_excludes_by_group:
     - "/home/{{ admin_user }}/.local/state/syncthing"   # ctl-1: syncthing's index db, rewritten all the time
   lxc_containers:
     - "{{ storage_root }}"   # pool bind mount
-    - "{{ storage_bay_root }}"   # bay bind mount
+    - "{{ storage_bay_root }}"   # bay bind mounts
+    - "{{ storage_data_root }}"   # data export, read-only
     - /dev/.lxc              # procfs from lxc, pids change every run
     - /var/lib/mosquitto     # iot lxc: broker state, saved every half hour
