@@ -46,6 +46,10 @@ pve_firewall_log_sources:
   - "{{ pve2_ip }}"
   - "{{ pve3_ip }}"
 
+# loki on the log lxc: grafana's host (its datasource) and gatus' host (the /ready check), nobody else
+pve_firewall_loki_port: "{{ loki_port }}"
+pve_firewall_loki_sources: "{{ [grafana_ip, gatus_ip] | unique }}"
+
 # who scrapes node-exporter (log + iot lxc) and the mqtt exporter (iot lxc)
 pve_firewall_prometheus_ip: "{{ prometheus_ip }}"
 

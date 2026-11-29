@@ -1,0 +1,8 @@
+---
+# loki + alloy on the log lxc (CT 301). needs pve-3 powered on.
+# order: tofu apply (memory + the /var/lib/loki mount) → deploy-pve-firewall.yml (port 3100) → base.yml -l log → this.
+# after: aide.yml -l log
+- name: Loki and Alloy
+  hosts: log
+  roles:
+    - loki

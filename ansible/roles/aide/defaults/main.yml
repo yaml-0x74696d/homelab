@@ -100,3 +100,5 @@ aide_excludes_by_group:
     - "{{ storage_root }}"   # pool bind mount
     - /dev/.lxc              # procfs from lxc, pids change every run
     - /var/lib/mosquitto     # iot lxc: broker state, saved every half hour
+    - /var/lib/loki          # log lxc: chunks and index, written all the time (its own mount)
+    - /var/lib/alloy         # log lxc: read positions

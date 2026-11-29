@@ -1,0 +1,47 @@
+---
+argument_specs:
+  main:
+    short_description: Loki and Alloy from apt.grafana.com on the log LXC
+    options:
+      loki_apt_uri:
+        type: str
+        description: apt source of the Grafana packages
+      loki_apt_suite:
+        type: str
+        description: apt suite
+      loki_apt_key_url:
+        type: str
+        description: Armored signing key, kept in `/etc/apt/keyrings/grafana.asc`
+      loki_major:
+        type: int
+        description: Major of Loki the apt pin allows. A new major is a change here
+      alloy_major:
+        type: int
+        description: Major of Alloy the apt pin allows
+      loki_listen_address:
+        type: str
+        description: Loki's listen address, the log LXC's LAN IP
+      loki_listen_port:
+        type: raw
+        description: Loki's HTTP port (`loki_port` in `ports.yml`), open to Grafana's host only
+      loki_data_dir:
+        type: path
+        description: Chunks, index and WAL. Must be its own mount, the role stops if it isn't
+      loki_retention_days:
+        type: int
+        description: Days the compactor keeps the logs
+      loki_results_cache_mb:
+        type: int
+        description: Loki's query result cache in RAM, MB
+      loki_config_dir:
+        type: path
+        description: Where Loki's config lives, outside the package's `/etc/loki`
+      alloy_config_dir:
+        type: path
+        description: Where Alloy's config lives, outside the package's `/etc/alloy`
+      loki_remote_log_dir:
+        type: path
+        description: The rsyslog server's dir, same as `rsyslog_remote_dir`. Alloy reads `*/*.log` in it
+      loki_local_auth_log:
+        type: path
+        description: The log LXC's own auth log, which rsyslog doesn't forward

@@ -1,0 +1,93 @@
+// managed by ansible (roles/loki). rsyslog's files on the log lxc into loki
+
+logging {
+  level = "warn"
+}
+
+// every host's files. *.log only: .log.1 is plain text and would be read twice, .gz isn't read
+local.file_match "remote" {
+  path_targets = [{"__path__" = "{{ loki_remote_log_dir }}/*/*.log"}]
+}
+
+// labels host and program from the path, nothing else. never user, ip or pid: those are parsed at query time
+discovery.relabel "remote" {
+  targets = local.file_match.remote.targets
+
+  rule {
+    source_labels = ["__path__"]
+    regex         = "{{ loki_remote_log_dir }}/([^/]+)/[^/]+\\.log"
+    target_label  = "host"
+    replacement   = "$1"
+  }
+
+  rule {
+    source_labels = ["__path__"]
+    regex         = "{{ loki_remote_log_dir }}/[^/]+/([^/]+)\\.log"
+    target_label  = "program"
+    replacement   = "$1"
+  }
+}
+
+loki.source.file "remote" {
+  targets    = discovery.relabel.remote.output
+  forward_to = [loki.process.remote.receiver]
+}
+
+loki.process "remote" {
+  // lines from before the rfc 3339 switch (Nov 29 12:00:00 ...) have no year, they'd all get the time of the read
+  stage.drop {
+    expression          = "^[A-Z][a-z]{2} "
+    drop_counter_reason = "old_format"
+  }
+
+  stage.regex {
+    expression = "^(?P<ts>\\S+) "
+  }
+
+  stage.timestamp {
+    source = "ts"
+    format = "RFC3339Nano"
+  }
+
+  // loki.source.file adds the path as a label
+  stage.label_drop {
+    values = ["filename"]
+  }
+
+  forward_to = [loki.write.loki.receiver]
+}
+
+// the log lxc's own auth log: rsyslog doesn't forward to itself, so it's not in the files above
+// traditional format, no year: alloy takes the current one
+loki.source.file "local_auth" {
+  targets    = [{"__path__" = "{{ loki_local_auth_log }}", "host" = "{{ inventory_hostname }}"}]
+  forward_to = [loki.process.local_auth.receiver]
+}
+
+loki.process "local_auth" {
+  stage.regex {
+    expression = "^(?P<ts>\\w{3}\\s+\\d+ \\d{2}:\\d{2}:\\d{2}) \\S+ (?P<program>[^\\[: ]+)"
+  }
+
+  stage.timestamp {
+    source   = "ts"
+    format   = "Jan _2 15:04:05"
+    location = "{{ timezone }}"
+  }
+
+  stage.labels {
+    values = {program = ""}
+  }
+
+  stage.label_drop {
+    values = ["filename"]
+  }
+
+  forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://{{ loki_listen_address }}:{{ loki_listen_port }}/loki/api/v1/push"
+  }
+}

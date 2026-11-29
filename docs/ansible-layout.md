@@ -81,11 +81,12 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`.
 | `site.yml` | what the imported ones pick | `base.yml`, every app, authentik, iot, storage, `deploy-pbs.yml`, in order | by hand |
 | `vm-preparation.yml` | `pod_vms` | `vm_base`, `podman_base`, ufw, AIDE | by hand, once per VM |
 | `ctl-preparation.yml` | `podman_hosts` | `vm_base`, `podman_base`, `ctl_base`, AIDE for ctl-1 | by hand, once |
-| `base.yml` | guests, VMs, ctl-1 | cron, journald, rsyslog, chrony, LXC hardening | by hand, from `site.yml` |
+| `base.yml` | guests, VMs, ctl-1, PVE nodes | cron, journald, rsyslog, chrony, LXC hardening (the PVE nodes get rsyslog only) | by hand, from `site.yml` |
 | `deploy-app.yml` | the app's hosts | one Podman app, `-e app=<name>` | by hand, `just deploy-app` |
 | `deploy-authentik.yml` | `pod-1` | Authentik with guards: no skipped release series, no downgrade | by hand, from `site.yml` |
 | `deploy-iot.yml` | `proxmox`, `iot` | Wi-Fi card into the IoT LXC, broker, exporter, firmware server | by hand, from `site.yml` |
 | `deploy-storage.yml` | `pve-3`, `storage` | mergerfs pool, Samba shares | by hand, from `site.yml` |
+| `deploy-loki.yml` | `log` | Loki and Alloy on the log LXC | by hand, from `site.yml` |
 | `deploy-pbs.yml` | `pod_vms` | PBS backup client and timer | by hand, from `site.yml` |
 | `deploy-pve-firewall.yml` | `proxmox` | Proxmox firewall files | by hand |
 | `deploy-pve-thinpool.yml` | `proxmox` | thin pool metrics for node-exporter | by hand |

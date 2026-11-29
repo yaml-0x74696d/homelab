@@ -64,7 +64,7 @@ resource "proxmox_virtual_environment_container" "storage" {
   }
 }
 
-# central rsyslog (relp). pve-3 gets switched off now and then, roles/reach lets it be down
+# central rsyslog (relp) + loki and alloy (ADR 0043). pve-3 gets switched off now and then, roles/reach lets it be down
 resource "proxmox_virtual_environment_container" "log" {
   node_name     = local.lxcs.log.node
   vm_id         = local.lxcs.log.vmid
@@ -118,6 +118,15 @@ resource "proxmox_virtual_environment_container" "log" {
       keys     = local.ssh_keys
       password = var.vm_password
     }
+  }
+
+  # loki's data on its own volume (roles/loki checks for the mount). not backed up: it is an index of the rsyslog files
+  # check: a new volume mount needs a restart of the ct to appear, bpg may do it itself on apply
+  mount_point {
+    volume = var.vm_datastore
+    size   = local.lxcs.log.loki_disk
+    path   = "/var/lib/loki"
+    backup = false
   }
 
   # template and first user only count at creation: a new template is for new cts, existing ones update

@@ -24,7 +24,7 @@
 |---|---|
 | `/etc/pve/firewall/cluster.fw` | Master switch, default policy, ipsets, the `pve-mgmt` group |
 | `/etc/pve/firewall/<netbird vmid>.fw` | The NetBird VM's allow list and egress rules |
-| `/etc/pve/firewall/<log vmid>.fw` | The log LXC: RELP only from known hosts |
+| `/etc/pve/firewall/<log vmid>.fw` | The log LXC: RELP only from known hosts, Loki only from Grafana's and Gatus' host |
 | `/etc/pve/firewall/<iot vmid>.fw` | The IoT gateway LXC: inbound as its ufw, egress limited |
 | `/etc/pve/firewall/<haos vmid>.fw` | The HAOS VM: HA's port from Traefik and Homepage, admins direct |
 | `/etc/pve/firewall/<vmid>.fw` | `enable: 0` for each guest that stays open |
@@ -48,7 +48,7 @@
 
 ## Log LXC
 
-- In: RELP (`log_relp_port`) from `pve_firewall_log_sources` only, node-exporter from Prometheus' host, SSH + ICMP from the LAN
+- In: RELP (`log_relp_port`) from `pve_firewall_log_sources` only, Loki (`loki_port`) from Grafana's and Gatus' host only, node-exporter from Prometheus' host, SSH + ICMP from the LAN
 - Out: open
 
 ## IoT gateway LXC
@@ -100,6 +100,8 @@ Every guest's network card has `firewall=1`, so turning on the master switch dro
 | `pve_firewall_log_ip` | `log_ip` | The log LXC, target of the NetBird VM's RELP rule |
 | `pve_firewall_log_port` | `log_relp_port` | RELP port |
 | `pve_firewall_log_sources` | see `defaults/main.yml` | Hosts that may send RELP to the log LXC, default pod-1/2/3, storage, iot, netbird, edge, ctl-1, the pve nodes |
+| `pve_firewall_loki_port` | `loki_port` | Loki's HTTP port on the log LXC |
+| `pve_firewall_loki_sources` | `[grafana_ip, gatus_ip] \| unique` | Hosts that may reach Loki, Grafana's and Gatus' host (`grafana_ip`, `gatus_ip`), so the rule follows them when an app moves |
 | `pve_firewall_prometheus_ip` | `prometheus_ip` | May scrape the log and IoT LXCs |
 | `pve_firewall_iot_vmid` | `vmids.iot` | The IoT gateway LXC |
 | `pve_firewall_iot_mqtt_clients` | `mqtt_lan_clients` | May reach the broker from the LAN |

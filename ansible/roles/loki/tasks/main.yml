@@ -1,0 +1,133 @@
+---
+# the data goes on its own volume (tofu). on the root disk, a full Loki would stop rsyslog and with it the audit copy
+- name: Look for the data mount
+  ansible.builtin.command: "mountpoint -q {{ loki_data_dir }}"
+  register: loki_mount
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Check that the data dir is its own mount
+  ansible.builtin.assert:
+    that: loki_mount.rc == 0
+    fail_msg: "{{ loki_data_dir }} is not a mount point: apply the log CT in tofu first (mount point on its own volume)"
+    quiet: true
+
+- name: Keyrings dir
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Grafana apt key
+  ansible.builtin.get_url:
+    url: "{{ loki_apt_key_url }}"
+    dest: /etc/apt/keyrings/grafana.asc
+    mode: "0644"
+
+- name: Deb822 support
+  ansible.builtin.apt:
+    name: python3-debian   # needed by deb822_repository
+    state: present
+
+- name: Grafana repo
+  ansible.builtin.deb822_repository:
+    name: grafana
+    types: [deb]
+    uris: "{{ loki_apt_uri }}"
+    suites: ["{{ loki_apt_suite }}"]
+    components: [main]
+    architectures: [amd64]
+    signed_by: /etc/apt/keyrings/grafana.asc
+    state: present
+
+- name: Pin loki and alloy to their major
+  ansible.builtin.template:
+    src: grafana.pref.j2
+    dest: /etc/apt/preferences.d/grafana.pref
+    mode: "0644"
+
+- name: Install loki and alloy
+  ansible.builtin.apt:
+    name: [loki, alloy]
+    state: present
+    update_cache: true
+
+# the packages' own configs (/etc/loki/config.yml, /etc/default/alloy) stay untouched, ours sit under /etc/homelab
+- name: Config dirs
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /etc/homelab
+    - "{{ loki_config_dir }}"
+    - "{{ alloy_config_dir }}"
+
+# the loki user comes from the package
+- name: Data dir owner
+  ansible.builtin.file:
+    path: "{{ loki_data_dir }}"
+    state: directory
+    owner: loki
+    group: loki
+    mode: "0750"
+  ignore_errors: "{{ ansible_check_mode }}"   # no loki user yet under --check
+
+# check: loki -verify-config exits non-zero on a bad file (3.x)
+- name: Loki config
+  ansible.builtin.template:
+    src: loki.yml.j2
+    dest: "{{ loki_config_dir }}/config.yml"
+    mode: "0644"
+    validate: /usr/bin/loki -verify-config -config.file %s
+  notify: Restart loki
+
+# check: alloy fmt exits non-zero on a syntax error
+- name: Alloy config
+  ansible.builtin.template:
+    src: alloy.alloy.j2
+    dest: "{{ alloy_config_dir }}/config.alloy"
+    mode: "0644"
+    validate: /usr/bin/alloy fmt %s
+  notify: Restart alloy
+
+- name: Service drop-in dirs
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.service.d"
+    state: directory
+    mode: "0755"
+  loop: [loki, alloy]
+
+# ExecStart is cleared first, a drop-in would add a second one
+- name: Loki reads our config
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/loki.service.d/10-homelab.conf
+    content: |
+      # managed by ansible (roles/loki)
+      [Service]
+      ExecStart=
+      ExecStart=/usr/bin/loki -config.file {{ loki_config_dir }}/config.yml
+    mode: "0644"
+  notify: Restart loki
+
+# check: EnvironmentFile= overrides Environment=, so it's reset here. the wrapper reads CONFIG_FILE, an older unit does too
+- name: Alloy reads our config
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/alloy.service.d/10-homelab.conf
+    content: |
+      # managed by ansible (roles/loki)
+      [Service]
+      EnvironmentFile=
+      Environment=CONFIG_FILE={{ alloy_config_dir }}/config.alloy
+    mode: "0644"
+  notify: Restart alloy
+
+- name: Loki and alloy run
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+    daemon_reload: true
+  loop: [loki, alloy]
+  ignore_errors: "{{ ansible_check_mode }}"   # --check doesn't install the packages

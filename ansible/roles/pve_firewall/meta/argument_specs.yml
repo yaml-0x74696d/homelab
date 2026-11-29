@@ -67,6 +67,13 @@ argument_specs:
         type: list
         elements: str
         description: Hosts that may send RELP to the log LXC, default pod-1/2/3, storage, iot, netbird, edge, ctl-1, the pve nodes
+      pve_firewall_loki_port:
+        type: raw
+        description: Loki's HTTP port on the log LXC
+      pve_firewall_loki_sources:
+        type: list
+        elements: str
+        description: Hosts that may reach Loki, Grafana's and Gatus' host (`grafana_ip`, `gatus_ip`), so the rule follows them when an app moves
       pve_firewall_prometheus_ip:
         type: str
         description: May scrape the log and IoT LXCs

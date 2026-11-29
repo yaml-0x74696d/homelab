@@ -1,0 +1,8 @@
+# managed by ansible (roles/loki). each package stays on its major, a new major is a change in the role's defaults
+Package: loki
+Pin: version {{ loki_major }}.*
+Pin-Priority: 1001
+
+Package: alloy
+Pin: version {{ alloy_major }}.*
+Pin-Priority: 1001

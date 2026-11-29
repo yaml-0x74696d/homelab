@@ -38,6 +38,9 @@ mqtt_user: iot                    # shared by sensors, ha and the exporter; pass
 # lan callers of the iot gateway, one list for both firewall layers (ufw in deploy-iot.yml, iot.fw)
 # and the node-exporter rules (lxc_base, log.fw)
 prometheus_ip: "{{ hostvars[apps['prometheus'].host].ansible_host }}"
+# who may reach loki on the log lxc (log.fw): grafana queries it, gatus checks /ready. both follow their app when it moves
+grafana_ip: "{{ hostvars[apps['grafana'].host].ansible_host }}"
+gatus_ip: "{{ hostvars[apps['gatus'].host].ansible_host }}"
 mqtt_lan_clients:
   - { ip: "{{ hostvars[apps['homeassistant'].host].ansible_host }}", c: home assistant }   # the haos vm
 
