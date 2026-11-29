@@ -5,11 +5,9 @@ Description=jellyfin
 [Container]
 Volume=/srv/apps/jellyfin/config:/config:Z
 Volume=/srv/apps/jellyfin/cache:/cache:Z
-# libraries: media on the pool disk, media-archive on the bay mirror, read-only
-Volume=/srv/media:/media:ro
+# libraries (/media on the pool disk, /media-archive on the bay mirror, both read-only): Volume= from the map's pool entries
 # transcodes in ram, jellyfin's default is /cache/transcodes
 Tmpfs=/cache/transcodes:size=6G
-Volume=/srv/media-archive:/media-archive:ro
 PublishPort=8082:8096
 Environment=TZ=Europe/Berlin
 Environment=JELLYFIN_PublishedServerUrl=https://media.example.org

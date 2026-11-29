@@ -62,11 +62,7 @@
   import_playbook: deploy-iot.yml
 - name: Deploy storage (pool + samba)
   import_playbook: deploy-storage.yml
-# home cloud (pod-3): cifs-mounts pool shares, so runs after storage
-- name: Deploy nextcloud
-  import_playbook: deploy-app.yml
-  vars:
-    app: nextcloud
+# home cloud (pod-3): the apps mount pve-3's virtiofs shares (vm-preparation.yml), so they run after storage
 - name: Deploy immich
   import_playbook: deploy-app.yml
   vars:
