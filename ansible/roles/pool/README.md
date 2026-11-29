@@ -21,18 +21,21 @@
 
 ## Settings
 
+<!-- settings:start -->
 | Variable | Default | What |
 |---|---|---|
-| `pool_device_timeout` | `30s` | How long the boot waits for the pool disk |
-| `pool_mount_before` | `pve-guests.service`, `proxmox-backup-proxy.service` | Units the mount is ordered before |
-| `pool_disk_opts` | `defaults,noatime,nofail,x-systemd.device-timeout=<timeout>,x-systemd.before=<unit>…` | Mount options |
-| `pool_ct_root_uid` | `100000` | The unprivileged CT's root user, as seen from the host |
-| `pool_spindown_minutes` | `10` | Idle minutes before a disk spins down, `0` = off, at most 20 |
-| `pool_read_ahead_kb` | `4096` | Read-ahead of the rotational disks, `0` = kernel default |
-| `pool_udev_file` | `/etc/udev/rules.d/60-pool-disks.rules` | The udev rule, checked with `udevadm verify` before it is written |
-| `pool_smartd_conf` | `/etc/smartd.conf` | smartd's config |
-| `pool_smartd_devicescan` | `-d removable -n standby,q -m root -M exec …` | Arguments of the `DEVICESCAN` line, only with spin-down on |
-| `storage_pool_uuid`, `storage_pool_host`, `storage_shares_host`, `storage_bay_host`, `storage_share_disk_default`, `samba_shares`, `samba_gid_base` | group_vars | Shared with the other storage roles |
+| `pool_device_timeout` | `30s` | How long the boot waits for the pool disk before it goes on without it |
+| `pool_mount_before` | `[pve-guests.service, proxmox-backup-proxy.service]` | Units that start only after the pool disk is mounted |
+| `pool_disk_opts` | see `defaults/main.yml` | Mount options of the pool disk |
+| `pool_ct_root_uid` | `100000` | The storage CT's root user, as seen from the host |
+| `pool_spindown_minutes` | `10` | Idle minutes before the rotational disks spin down, 0 = off, at most 20 |
+| `pool_read_ahead_kb` | `4096` | Read-ahead of the rotational disks in KB, 0 = kernel default |
+| `pool_udev_file` | `/etc/udev/rules.d/60-pool-disks.rules` | The udev rule that sets spin-down and read-ahead |
+| `pool_smartd_conf` | `/etc/smartd.conf` | smartd's config file |
+| `pool_smartd_devicescan` | see `defaults/main.yml` | Arguments of its DEVICESCAN line, standby so a sleeping disk isn't woken. Only managed with spin-down on |
+<!-- settings:end -->
+
+Also from group_vars, shared with the other storage roles: `storage_pool_uuid`, `storage_pool_host`, `storage_shares_host`, `storage_bay_host`, `storage_share_disk_default`, `samba_shares`, `samba_gid_base`.
 
 ## Notes
 

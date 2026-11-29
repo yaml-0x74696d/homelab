@@ -17,12 +17,14 @@
 
 ## Settings
 
+<!-- settings:start -->
 | Variable | Default | What |
 |---|---|---|
-| `grub_password_hash` | vault | PBKDF2 hash, `grub-mkpasswd-pbkdf2` makes it. The password goes into Vaultwarden |
-| `pve_grub_user` | `root` | Superuser name |
-| `pve_grub_users_file` | `/etc/grub.d/01_users` | The script that sets the superuser |
-| `pve_grub_linux_script` | `/etc/grub.d/10_linux` | The script that writes the Linux entries |
+| `pve_grub_user` | `root` | GRUB superuser name |
+| `pve_grub_password_hash` | `grub_password_hash \| default('')` | PBKDF2 hash from grub-mkpasswd-pbkdf2 (grub_password_hash in the vault), never the plain password |
+| `pve_grub_users_file` | `/etc/grub.d/01_users` | The grub.d script that sets the superuser |
+| `pve_grub_linux_script` | `/etc/grub.d/10_linux` | The grub.d script that writes the Linux entries |
+<!-- settings:end -->
 
 ## Notes
 

@@ -49,15 +49,15 @@
 <!-- settings:start -->
 | Variable | Default | What |
 |---|---|---|
-| `samba_manage_ufw` | `true` | lan-only ufw (ssh + samba); false = leave the firewall alone |
-| `samba_lan` | `lan_cidr` | the network that may connect |
-| `samba_admin_uid` | `3000` | uid of the admin user, pinned so a container rebuild keeps the same on-disk ownership |
-| `samba_svc_uid_base` | `3101` | first UID for the service users, uid = base + share index |
-| `samba_rotate_passwords` | `false` | true for one run (-e samba_rotate_passwords=true) pushes vault passwords to existing users |
-| `samba_min_protocol` | `SMB3` | oldest SMB version allowed |
-| `samba_smb_encrypt` | `desired` | `smb encrypt`: `off`, `desired` or `required`. The pod VMs mount with `seal`, so they are always encrypted |
+| `samba_manage_ufw` | `true` | Manage ufw (ssh and samba from the LAN), false leaves the firewall alone |
+| `samba_lan` | `lan_cidr` | The network that may connect |
+| `samba_admin_uid` | `3000` | UID of the admin user, pinned so a rebuilt CT keeps the ownership |
+| `samba_svc_uid_base` | `3101` | First service user UID, plus the share's position |
+| `samba_rotate_passwords` | `false` | Push the vault passwords to existing users for one run |
+| `samba_min_protocol` | `SMB3` | Oldest SMB version allowed |
+| `samba_smb_encrypt` | `desired` | smb encrypt, desired = encrypted when the client can |
 | `samba_max_log_size` | `1000` | KB per log file |
-| `samba_tm_size_default` | `1T` | time machine cap when a share sets no tm_size |
+| `samba_tm_size_default` | `1T` | Time Machine cap when a share sets no tm_size |
 <!-- settings:end -->
 
 Also from group_vars and the vault: `samba_shares`, `samba_gid_base` (shared with `pool`, which creates the share folders), `storage_root` (pool mount in the CT), `admin_user`, `smb_passwords` (SMB password per user).
