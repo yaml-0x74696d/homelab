@@ -1,6 +1,6 @@
 ---
 # virtiofs shares of pve-3 (roles/pod_virtiofs): tag = tofu's mapping name, path = mount point. the apps' pool: entries pick them by disk
-pod_virtiofs:
+pod_virtiofs_mounts:
   - { tag: "{{ storage_virtiofs_tags.pool }}", path: "{{ storage_virtiofs_mounts.pool }}" }
   - { tag: "{{ storage_virtiofs_tags.bay }}", path: "{{ storage_virtiofs_mounts.bay }}" }
 
