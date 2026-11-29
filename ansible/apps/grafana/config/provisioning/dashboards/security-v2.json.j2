@@ -46,156 +46,6 @@
   },
   "panels": [
     {
-      "id": 1,
-      "type": "timeseries",
-      "title": "events per hour",
-      "interval": "1h",
-      "datasource": {
-        "type": "loki",
-        "uid": "lab-loki"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 24,
-        "h": 7
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "lab-loki"
-          },
-          "expr": "sum(count_over_time({host=~\"$host\", program=~\"sshd.*\"} |~ `Accepted (publickey|password|keyboard-interactive/pam) for` [$__interval]))",
-          "refId": "A",
-          "editorMode": "code",
-          "legendFormat": "ssh login",
-          "queryType": "range"
-        },
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "lab-loki"
-          },
-          "expr": "sum(count_over_time({host=~\"$host\", program=\"sudo\"} |~ `COMMAND=` !~ `BECOME-SUCCESS` [$__interval]))",
-          "refId": "B",
-          "editorMode": "code",
-          "legendFormat": "sudo",
-          "queryType": "range"
-        },
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "lab-loki"
-          },
-          "expr": "sum(count_over_time({host=~\"$host\", program=~\"sshd.*\"} |~ `Invalid user |Failed (password|publickey|keyboard-interactive/pam) for` != `for invalid user` [$__interval]))",
-          "refId": "C",
-          "editorMode": "code",
-          "legendFormat": "ssh failed",
-          "queryType": "range"
-        },
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "lab-loki"
-          },
-          "expr": "sum(count_over_time({host=~\"$host\", program=~\"fail2ban.*\"} |~ ` Ban ` != `Restore Ban` [$__interval]))",
-          "refId": "D",
-          "editorMode": "code",
-          "legendFormat": "ban",
-          "queryType": "range"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 80,
-            "lineWidth": 0,
-            "barWidthFactor": 0.6,
-            "stacking": {
-              "mode": "normal"
-            }
-          },
-          "noValue": "nothing happened",
-          "min": 0,
-          "unit": "short"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "ssh login"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "green"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "sudo"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "blue"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "ssh failed"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#ee0000"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "ban"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "dark-red"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "description": "hourly buckets, everything on one axis: green and blue is you, red is someone else"
-    },
-    {
       "id": 2,
       "type": "table",
       "title": "per host",
@@ -205,7 +55,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 7,
+        "y": 0,
         "w": 10,
         "h": 10
       },
@@ -342,7 +192,7 @@
       },
       "gridPos": {
         "x": 10,
-        "y": 7,
+        "y": 0,
         "w": 14,
         "h": 10
       },
@@ -359,9 +209,7 @@
         }
       ],
       "fieldConfig": {
-        "defaults": {
-          "noValue": "no logins"
-        },
+        "defaults": {},
         "overrides": [
           {
             "matcher": {
@@ -401,7 +249,9 @@
               "labels": true,
               "id": true,
               "tsNs": true,
-              "program": true
+              "program": true,
+              "labelTypes": true,
+              "detected_level": true
             },
             "indexByName": {
               "Time": 0,
@@ -428,7 +278,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 17,
+        "y": 10,
         "w": 24,
         "h": 8
       },
@@ -438,16 +288,14 @@
             "type": "loki",
             "uid": "lab-loki"
           },
-          "expr": "{host=~\"$host\", program=\"sudo\"} |~ `COMMAND=` !~ `BECOME-SUCCESS` | regexp `(?P<who>\\S+) : .*USER=(?P<as>\\S+) ; COMMAND=(?P<cmd>.*)`",
+          "expr": "{host=~\"$host\", program=\"sudo\"} |~ `COMMAND=` !~ `BECOME-SUCCESS` | regexp `(?P<who>\\S+) : .*USER=(?P<as>\\S+) ; COMMAND=(?P<cmd>.*)` | who != \"\"",
           "refId": "A",
           "editorMode": "code",
           "queryType": "range"
         }
       ],
       "fieldConfig": {
-        "defaults": {
-          "noValue": "no sudo commands"
-        },
+        "defaults": {},
         "overrides": [
           {
             "matcher": {
@@ -512,7 +360,9 @@
               "id": true,
               "tsNs": true,
               "program": true,
-              "src": true
+              "src": true,
+              "labelTypes": true,
+              "detected_level": true
             },
             "indexByName": {
               "Time": 0,
@@ -536,7 +386,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 25,
+        "y": 18,
         "w": 12,
         "h": 8
       },
@@ -616,7 +466,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 25,
+        "y": 18,
         "w": 12,
         "h": 8
       },
@@ -693,7 +543,7 @@
       "collapsed": true,
       "gridPos": {
         "x": 0,
-        "y": 33,
+        "y": 26,
         "w": 24,
         "h": 1
       },
@@ -708,7 +558,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 34,
+            "y": 27,
             "w": 24,
             "h": 14
           },

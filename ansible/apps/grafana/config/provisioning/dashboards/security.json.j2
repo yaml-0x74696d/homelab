@@ -505,16 +505,14 @@
             "type": "loki",
             "uid": "lab-loki"
           },
-          "expr": "{host=~\"$host\", program=\"sudo\"} |~ `COMMAND=` !~ `BECOME-SUCCESS` | regexp `(?P<who>\\S+) : .*USER=(?P<as>\\S+) ; COMMAND=(?P<cmd>.*)`",
+          "expr": "{host=~\"$host\", program=\"sudo\"} |~ `COMMAND=` !~ `BECOME-SUCCESS` | regexp `(?P<who>\\S+) : .*USER=(?P<as>\\S+) ; COMMAND=(?P<cmd>.*)` | who != \"\"",
           "refId": "A",
           "editorMode": "code",
           "queryType": "range"
         }
       ],
       "fieldConfig": {
-        "defaults": {
-          "noValue": "no sudo commands"
-        },
+        "defaults": {},
         "overrides": [
           {
             "matcher": {
@@ -603,7 +601,9 @@
               "id": true,
               "tsNs": true,
               "program": true,
-              "src": true
+              "src": true,
+              "labelTypes": true,
+              "detected_level": true
             },
             "indexByName": {
               "Time": 0,
