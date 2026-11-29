@@ -212,9 +212,10 @@ systemctl --user stop opencloud
 mkdir -p /srv/t-ext4/data/import/media && dd if=/dev/urandom of=/srv/t-ext4/data/import/media/a.bin bs=1M count=20
 find /srv/t-ext4/data/import/media -mindepth 1 -maxdepth 1 -exec mv -t $T/spaces/media {} +
 # 3. bay space: root onto the bay folder, attributes kept, bind over the pool folder
-mkdir -p $B/archive && rsync -aHAX --numeric-ids $T/spaces/archive/ $B/archive/
-diff <(getfattr -d -m user.oc -e hex $T/spaces/archive | grep -v '^# file') <(getfattr -d -m user.oc -e hex $B/archive | grep -v '^# file') && echo same
-rm -rf $T/spaces/archive && install -d -o 102900 -g 102900 -m 0700 $T/spaces/archive
+mkdir -p $B/archive && rsync -aHAX --numeric-ids $T/spaces/archive/ $B/archive/ \
+  && diff -rq $T/spaces/archive $B/archive \
+  && diff <(getfattr -d -m user.oc -e hex $T/spaces/archive | grep -v '^# file') <(getfattr -d -m user.oc -e hex $B/archive | grep -v '^# file') \
+  && echo same && rm -rf $T/spaces/archive && install -d -o 102900 -g 102900 -m 0700 $T/spaces/archive   # nothing removed unless both diffs pass
 # 4. start with the bind on (opencloud_bay_binds true), then in the UI: upload a file into Archive, move it into a folder,
 #    delete it, restore it from the trash, upload a new version and restore the old one
 systemctl --user start opencloud

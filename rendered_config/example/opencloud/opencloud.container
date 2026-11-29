@@ -8,7 +8,7 @@ Entrypoint=/bin/sh
 Exec=-c "opencloud init || true; opencloud server"
 Volume=/srv/apps/opencloud/data:/var/lib/opencloud:Z
 Volume=/srv/apps/opencloud/etc:/etc/opencloud:Z
-Volume=/srv/apps/opencloud/config/csp.yaml:/csp.yaml:ro,Z
+Volume=/srv/apps/opencloud/config/csp.yaml:/csp.yaml:ro
 # the storage root (the pool's opencloud/ folder) is a Volume= from the map's pool entry
 # archive and iso have their space roots on the bay: uploads rename inside a space root, so a root can't sit on another
 # filesystem than its own folder. bound over the folders of the pool tree. off for the first deploy (docs/new-hardware.md)
