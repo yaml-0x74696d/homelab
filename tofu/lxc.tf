@@ -136,7 +136,7 @@ resource "proxmox_virtual_environment_container" "log" {
   # the logs are the audit copy (ADR 0043): a replace would lose them
   lifecycle {
     prevent_destroy = true
-    ignore_changes = [operating_system[0].template_file_id, initialization[0].user_account]
+    ignore_changes  = [operating_system[0].template_file_id, initialization[0].user_account]
   }
 }
 
