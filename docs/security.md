@@ -7,7 +7,7 @@ What the lab protects, from whom, and which file or ADR enforces each control. C
 | Data | Where it lives | Backed up by PBS |
 |---|---|---|
 | Photos | Immich, `photos/` of the pool disk's `data` export | Yes, files from the storage CT, database from pod-3 ([ADR 0013](adr/0013-pbs-file-level-backups.md)) |
-| Documents and files | Paperless (`paperless/`) and OpenCloud once it runs, folders of the `data` export, and the `homelab` share on the pool disk | Yes, files from the storage CT, databases from pod-3 |
+| Documents and files | Paperless (`paperless/`) and OpenCloud (`opencloud/`, user spaces and Scans), folders of the `data` export, and the `homelab` share on the pool disk | Yes, files from the storage CT, databases from pod-3 |
 | Passwords | Vaultwarden on pod-1 (SQLite) | Yes |
 | Logins | Authentik on pod-1 (Postgres) | Yes |
 | Backups | PBS datastore on the pool disk of pve-3, a second copy on the bay mirror | It is the backup ([ADR 0044](adr/0044-second-backup-copy-on-a-mirrored-usb-bay.md)) |
@@ -59,7 +59,7 @@ The zones themselves are in [architecture.md](architecture.md#zones).
 
 Apps:
 - Authentik with MFA is the login for the apps ([ADR 0014](adr/0014-authentik-as-idp.md))
-- OIDC for the apps that support it, NetBird and Semaphore included
+- OIDC for the apps that support it, NetBird and Semaphore included. OpenCloud's web client is a public client (PKCE, no secret) and its roles come from a claim: a user in none of the three Authentik groups can't log in. WebDAV from ctl-0 uses an app token the user makes, shown once and revocable
 - Forward-auth (`authentik` middleware in [`nixos/edge/traefik.nix`](../nixos/edge/traefik.nix)) for UIs without their own login: the Traefik dashboard, AdGuard Home, Prometheus, the Gatus status page, the Vaultwarden admin page, Excalidraw and Cockpit. Which route gets it is `middlewares:` in `apps.yml`
 - Each OIDC app keeps a local admin as break-glass, except Vaultwarden, Actual Budget and linkding (SSO only)
 - The PVE and PBS web UIs keep their own login
@@ -212,6 +212,7 @@ Collected from the ADRs, one line each. The ADR has the reasoning.
 | edge, the LXCs and ctl-1 have no PBS backup, they are rebuilt from code | [0013](adr/0013-pbs-file-level-backups.md), [0031](adr/0031-semaphore-on-a-single-board-computer.md) |
 | One shared data uid (`ocdata`) for OpenCloud, Jellyfin and Paperless on pod-3: any of the three can read and change what the others keep on the shares | [0052](adr/0052-virtiofs-for-pod-3-data.md) |
 | The media has no parity and no backup, and the pod-3 VM has no live migration or snapshot with virtiofs attached | [0052](adr/0052-virtiofs-for-pod-3-data.md) |
+| OpenCloud's idm (users, the ids in the spaces' xattrs) is backed up as a live file copy, not a dump, and the pinned rolling image only moves by hand | [0053](adr/0053-opencloud-as-the-drive.md) |
 | An image update can break a service between two weekly runs | [0021](adr/0021-podman-quadlets.md) |
 | pod-1 and pod-2 run Podman under AppArmor, not SELinux | [0046](adr/0046-pod-3-on-rocky-linux-10.md) |
 

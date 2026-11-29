@@ -116,8 +116,8 @@ model {
   }
 
   media = system "Home cloud" {
-    technology "Immich, Jellyfin, Paperless-ngx, Actual Budget"
-    description "Photos, media and documents on pve-3's disks over virtiofs, the budget on pod-2"
+    technology "OpenCloud, Immich, Jellyfin, Paperless-ngx, Actual Budget"
+    description "Files, photos, media and documents on pve-3's disks over virtiofs, the budget on pod-2"
     immich = app "Immich" {
       server = container "Immich server"
       pg = db "Immich Postgres" {
@@ -128,6 +128,7 @@ model {
       server -> pg "metadata"
       server -> valkey
     }
+    opencloud = container "OpenCloud" { technology "drive, posix storage, spaces as folders" }
     jellyfin = container "Jellyfin" { technology "media server" }
     paperless = app "Paperless-ngx" {
       web = container "Paperless-ngx"
@@ -271,6 +272,7 @@ model {
   edge.traefik -[http]-> apps.memos "routes"
   edge.traefik -[http]-> apps.excalidraw "routes, behind forward-auth"
   edge.traefik -[http]-> media.immich.server "routes"
+  edge.traefik -[http]-> media.opencloud "routes (drive.)"
   edge.traefik -[http]-> media.jellyfin "routes"
   edge.traefik -[http]-> media.paperless.web "routes"
   edge.traefik -[http]-> media.actual "routes"
@@ -298,6 +300,7 @@ model {
   apps.memos -[oidc]-> identity.authentik.server "login"
   observability.grafana -[oidc]-> identity.authentik.server "login"
   media.immich.server -[oidc]-> identity.authentik.server "login"
+  media.opencloud -[oidc]-> identity.authentik.server "login, roles claim"
   media.jellyfin -[oidc]-> identity.authentik.server "login"
   media.paperless.web -[oidc]-> identity.authentik.server "login"
   media.actual -[oidc]-> identity.authentik.server "login"
@@ -305,6 +308,8 @@ model {
 
   // storage
   media.immich.server -[virtiofs]-> storage.samba "photo library"
+  media.opencloud -[virtiofs]-> storage.samba "storage root: user spaces, Media, Scans"
+  media.opencloud -[virtiofs]-> storage.bay "the Archive and ISO space roots"
   media.jellyfin -[virtiofs]-> storage.samba "media, read-only"
   media.jellyfin -[virtiofs]-> storage.bay "archive, read-only"
   media.paperless.web -[virtiofs]-> storage.samba "originals, scans inbox"

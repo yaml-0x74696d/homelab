@@ -52,6 +52,7 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 | Ingress & DNS | dns-relay (CoreDNS) | pod-2 | DNS for VPN clients, forwards to the LAN DNS |
 | Ingress & DNS | cloudflare-ddns | pod-1, pod-2 | Keeps the public records current, one copy per host |
 | Identity | Authentik | pod-1 | SSO, OIDC + forward-auth |
+| Home cloud | OpenCloud | pod-3 | Files and shared spaces, the drive, login through Authentik only |
 | Home cloud | Immich | pod-3 | Photos |
 | Home cloud | Jellyfin | pod-3 | Video |
 | Home cloud | Paperless | pod-3 | Documents |

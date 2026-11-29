@@ -43,9 +43,9 @@
 |---|---|---|
 | pod-1 | Authentik (Postgres), Gitea, Vaultwarden (SQLite) | nothing |
 | pod-2 | Grafana, Gatus, Actual Budget (SQLite) | Prometheus TSDB (bulky, old metrics aren't worth keeping) |
-| pod-3 | Immich, Paperless (Postgres), Jellyfin, Linkding, Memos (SQLite) | Jellyfin cache and transcodes, and the virtiofs shares (`pod_virtiofs` fails the run if an archive path lies on one) |
+| pod-3 | Immich, Paperless (Postgres), Jellyfin, Linkding, Memos (SQLite); OpenCloud's idm and secrets as files | Jellyfin cache and transcodes, OpenCloud's NATS, search and thumbnails, and the virtiofs shares (`pod_virtiofs` fails the run if an archive path lies on one) |
 | netbird (VM 250, Rocky) | the store: `store.db`, `events.db`, `idp.db` (SQLite) | – |
-| storage (CT 300) | none, pushes `paperless`, `homelab` and `photos` from the pool disk as `pool` (`data/` is mounted read-only in the CT) | the media, and the bay |
+| storage (CT 300) | none, pushes `paperless`, `homelab`, `photos` and `opencloud` from the pool disk as `pool` (`data/` is mounted read-only in the CT) | the Media space's files (`pbs_exclude`), and the bay |
 
 - The pod hosts don't back up the shares (virtiofs, or CIFS as the fallback). The storage CT does that for the pool disk
 - The storage CT runs the client in `metadata` mode: only changed files are read again, so the nightly run stays short on a big, mostly static tree
@@ -96,7 +96,7 @@
 | `pbs_client_build_dir` | `/usr/local/share/pbs-client` | EL only, where the Containerfile is put and built |
 | `pbs_client_wrapper` | `/usr/local/bin/proxmox-backup-client` | EL only, the script with the client's name that runs the container |
 | `pbs_client_rebuild` | `false` | EL only, rebuild the image without the layer cache (a newer client package) |
-| `pbs_exclude` | `[]` | Extra excludes for `podman-apps.pxar`, set in host_vars |
+| `pbs_exclude` | `[]` | Extra excludes for every archive, anchored at its root, set in host_vars |
 <!-- settings:end -->
 
 Also from the vault: `pbs_token_secret`, `pbs_fingerprint`, the token secret and the server fingerprint. From group_vars, shared with other roles: `pbs_staging_dir`, `ntfy_timeout`, `podman_apps_root`, `podman_svc_prefix` (also used by `roles/podman_app`).

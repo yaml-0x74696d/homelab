@@ -54,6 +54,8 @@ Auto-update only refreshes the tag an app pins. Databases and caches update insi
 just deploy-app <app>
 ```
 
+- **OpenCloud** is the one app on a rolling image that is pinned (`9.2.0`, `auto_update: false`): a restart rescans the whole tree, so it doesn't update itself. Read the release notes, change the tag, `just deploy-app opencloud`, about every three weeks to six months as wanted
+
 Images that need more than a tag change:
 - **Postgres major** (`16-alpine` → `17-alpine`): the data dir doesn't open on a new major, so the data goes through a dump. Authentik and Paperless:
   1. Raise the db tag in `group_vars/all/apps.yml`, commit it, don't deploy

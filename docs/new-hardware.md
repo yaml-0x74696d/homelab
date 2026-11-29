@@ -340,12 +340,12 @@ The layout after it, on the pool disk (`/mnt/storage/pool`) and the bay (`/mnt/s
 
 | Was | Is | Owner |
 |---|---|---|
-| `samba/media` | `data/opencloud/spaces/media` | ocdata (102900) |
+| `samba/media` | `data/import/media`, then into the Media space `data/opencloud/spaces/media` (step 6) | ocdata (102900) |
 | `samba/documents/media` | `data/paperless` | ocdata |
-| `samba/documents/consume` | `data/opencloud/spaces/scans` | ocdata |
+| `samba/documents/consume` | `data/import/scans`, then into the Scans space `data/opencloud/spaces/scans` (step 6) | ocdata |
 | `samba/photos` | `data/photos` | 2080 (svc-immich), `0755`/`0644` |
-| `samba/iso` (copied to the bay in Phase B step 10) | `<bay data>/opencloud/spaces/iso` | ocdata |
-| `media-archive` (empty) | `<bay data>/opencloud/spaces/archive` | ocdata |
+| `samba/iso` (copied to the bay in Phase B step 10) | `<bay data>/opencloud/spaces/iso`, the ISO space's root is moved onto it (step 6) | ocdata |
+| `media-archive` (empty) | `<bay data>/opencloud/spaces/archive`, the Archive space's root is moved onto it (step 6) | ocdata |
 | `samba/homelab`, `bay/timemachine`, `bay/backups` | unchanged paths, still Samba | as before |
 | `samba/nextcloud` | gone, see below | |
 
@@ -360,25 +360,26 @@ The layout after it, on the pool disk (`/mnt/storage/pool`) and the bay (`/mnt/s
 
    - Only `files/` (what the user sees), not `files_trashbin`, `files_versions` or the database. Contacts and calendars aren't in there, export them from Nextcloud's own UI first if they matter
    - When OpenCloud runs: upload the folder into the personal space (web UI, or WebDAV with an app token), check it, delete `nextcloud-export`, then `samba/nextcloud` and the pod-3 leftovers (below). The files stay in the PBS snapshots until the retention drops them
-2. **Move the pool data** (storage CT can stay up, it doesn't see `data/`, Samba no longer shares these folders):
+2. **Move the pool data** (storage CT can stay up, it doesn't see `data/`, Samba no longer shares these folders). Media and the scans go to a staging folder `import/` first: OpenCloud can't create a space over a folder that exists, so they move into their spaces in step 6, after the spaces are made:
 
    ```bash
    S=/mnt/storage/pool/samba; D=/mnt/storage/pool/data
    mountpoint -q /mnt/storage/pool || { echo "pool not mounted"; exit 1; }
    # the role made these empty, rename needs the target free
-   rmdir $D/opencloud/spaces/media $D/opencloud/spaces/scans $D/paperless $D/photos
-   mv $S/media $D/opencloud/spaces/media
+   rmdir $D/paperless $D/photos
+   mkdir $D/import
+   mv $S/media $D/import/media
    mv $S/documents/media $D/paperless
-   mv $S/documents/consume $D/opencloud/spaces/scans
+   mv $S/documents/consume $D/import/scans
    mv $S/photos $D/photos
-   chown -R 102900:102900 $D/opencloud $D/paperless
+   chown -R 102900:102900 $D/import $D/opencloud $D/paperless
    chown -R 2080:2080 $D/photos
    find $D/photos -type d -exec chmod 0755 {} + ; find $D/photos -type f -exec chmod 0644 {} +
    ```
 
    - 2080 is `apps.immich.uid` (`svc-immich`). Immich is root in its container, so its files are 2080 on the disk. The storage CT doesn't map 2080, its backup reads the photos through `other`, hence the modes
    - The old Samba modes (`0660`, setgid dirs) are fine for ocdata, OpenCloud makes its own files `0600` and dirs `0700`
-   - **Checkpoint:** `ls -ln $D $D/opencloud/spaces` shows the owners above, `find $D -xdev -mindepth 1 -not -name .pool-ok -printf '%u\n' | sort | uniq -c` shows only 102900 and 2080 (`data/` itself and `.pool-ok` stay root-owned, a plain `find $D` also counts them as 0), `ls $S` shows `homelab`, the rest of the old folders (`documents` empty, `nextcloud` until the export is uploaded)
+   - **Checkpoint:** `ls -ln $D` shows the owners above (`opencloud` is empty), `find $D -xdev -mindepth 1 -not -name .pool-ok -printf '%u\n' | sort | uniq -c` shows only 102900 and 2080 (`data/` itself and `.pool-ok` stay root-owned, a plain `find $D` also counts them as 0), `ls $S` shows `homelab`, the rest of the old folders (`documents` empty, `nextcloud` until the export is uploaded)
    - **Rollback:** `mv` the folders back, the old paths are the same filesystem
 3. **The bay:** `chown -R 102900:102900 /mnt/storage/bay-data/opencloud`, then `ls -ln /mnt/storage/bay-data/opencloud/spaces` (`iso` has the files, `archive` is empty). The bay data is a second dataset, so nothing is renamed between `bay/timemachine`, `bay/backups` and it, `iso` was copied in Phase B
 4. **Tofu and the guest**, after the folders are right. The CT mounts changed (samba, bay datasets, data read-only), the mappings and the pod-3 devices are new:
@@ -389,7 +390,7 @@ The layout after it, on the pool disk (`/mnt/storage/pool`) and the bay (`/mnt/s
    ```
 
    The target pulls the two mappings in (`proxmox_hardware_mapping_dir.virtiofs`). A virtiofs device needs a cold start, so pod-3 gets `qm stop 203` and `qm start 203` after the apply, a guest reboot is not enough. On a freshly created pod-3 the devices are there from the start
-5. **pod-3 after its restore** ([bootstrap step 7](bootstrap.md#7-restore-the-data)): `ansible-playbook playbooks/vm-preparation.yml -l pod-3` (the `pod_virtiofs` role mounts `/srv/data` and `/srv/archive`, makes `ocdata`, sets the inotify watches), then the apps. The restored app folders carry their old owners, the data-uid apps need the shared one:
+5. **pod-3 after its restore** ([bootstrap step 7](bootstrap.md#7-restore-the-data)): `ansible-playbook playbooks/vm-preparation.yml -l pod-3` (the `pod_virtiofs` role mounts `/srv/data` and `/srv/archive`, makes `ocdata`, sets the inotify watches), then the apps, except Jellyfin and Paperless: they mount space folders that don't exist before step 6, so they come after it. The restored app folders carry their old owners, the data-uid apps need the shared one:
 
    ```bash
    ansible pod-3 -b -a 'chown -R 102900:102900 /srv/apps/jellyfin /srv/apps/paperless/data'
@@ -403,9 +404,35 @@ The layout after it, on the pool disk (`/mnt/storage/pool`) and the bay (`/mnt/s
    ansible pod-3 -b -a 'chown -R 137625669:137625669 /srv/apps/paperless/database'    # S + 69, S from grep svc-paperless /etc/subuid
    ```
 
-   `podman unshare chown -R 70:70` as `svc-paperless` would use the default map, which has the data user's line in it too and probably ends one lower (`S + 68`), so use the numbers. The same rule applies to any restored `owner:` dir of a `data_uid` app. check: not run, [virtiofs-tests](virtiofs-tests.md) test 3 shows the ids podman really uses. If the restore ran before the deploy, deploy first so the users and the `/etc/subuid` lines exist. Nextcloud's remains from the restore go: `ansible pod-3 -b -a 'userdel -r svc-nextcloud'` and `rm -rf /srv/apps/nextcloud`, then the `svc-nextcloud` lines out of `/etc/subuid` and `/etc/subgid`
-6. **ctl-0**: the Samba mounts of `media`, `documents`, `photos`, `nextcloud`, `iso` and `media-archive` are gone with their shares. Remove them on ctl-0 by hand (nothing in this repo manages them): the fstab or automount lines for `//<storage_ip>/<share>` and their credential files (`grep -rn '<storage_ip>' /etc/fstab /etc/systemd/system ~/.config 2>/dev/null`, `sudo umount` first). What stays: `homelab`, `timemachine`, `backups`. Files in OpenCloud are reached over WebDAV (`davs://drive.<domain>/remote.php/dav/spaces/<space id>/`, an app token), set up with the OpenCloud branch
-7. Samba: `ansible-playbook playbooks/deploy-storage.yml -l storage` (Phase C) already left `homelab`, `timemachine` and `backups`. Check from ctl-0: `smbclient -L //<storage_ip> -U <admin_user>` lists those three and nothing else
+   `podman unshare chown -R 70:70` as `svc-paperless` would use the default map, which has the data user's line in it too and probably ends one lower (`S + 68`), so use the numbers. The same rule applies to any restored `owner:` dir of a `data_uid` app. check: not run, [virtiofs-tests](virtiofs-tests.md) test 3 shows the ids podman really uses. If the restore ran before the deploy, deploy first so the users and the `/etc/subuid` lines exist. OpenCloud comes first, with the Archive and ISO binds off (step 6 explains why) and after the Authentik provider exists ([apps.md](apps.md#opencloud)): `ansible-playbook playbooks/deploy-app.yml -e app=opencloud -e opencloud_bay_binds=false`. Nextcloud's remains from the restore go: `ansible pod-3 -b -a 'userdel -r svc-nextcloud'` and `rm -rf /srv/apps/nextcloud`, then the `svc-nextcloud` lines out of `/etc/subuid` and `/etc/subgid`
+6. **OpenCloud's spaces.** Log in to `https://drive.<domain>` as the admin (the first login creates the account). Check first: `ansible pod-3 -b -a 'ls -ln /srv/data/opencloud'` shows the folder owned by 102900 and empty or with `users` only. OpenCloud makes the space folders itself, so each space is created empty and the data moves in afterwards:
+
+   1. In the web UI, Spaces, create **Media**, **Scans**, **Archive** and **ISO**. The folder name is the lower-case space name (`spaces/media`, ...). Look: `ansible pod-3 -b -a 'ls -ln /srv/data/opencloud/spaces'` shows four folders owned by 102900, and `getfattr -d -m user.oc /srv/data/opencloud/spaces/media` (in the container: `podman exec opencloud getfattr -d -m user.oc /storage/spaces/media`) the `user.oc.*` attributes
+   2. Stop it, as `svc-opencloud` on pod-3 (uid 2230, `apps.opencloud.uid`): `sudo -u svc-opencloud XDG_RUNTIME_DIR=/run/user/2230 systemctl --user stop opencloud`
+   3. Media and Scans, on the pve-3 host (same filesystem, renames, instant). Hidden files included, the space folder itself and its attributes stay:
+
+      ```bash
+      D=/mnt/storage/pool/data
+      for s in media scans; do find $D/import/$s -mindepth 1 -maxdepth 1 -exec mv -t $D/opencloud/spaces/$s {} +; done
+      find $D/import -mindepth 1 -maxdepth 1 -type d -empty -delete; rmdir $D/import
+      ```
+
+   4. Archive and ISO have their roots on the bay, not the pool: an upload renames inside the space root, which can't cross a filesystem. Move the created space root, with its attributes, onto the bay folders (`archive` is empty, `iso` already holds the ISO files from Phase B, they are merged under the same root). Copy, check, then empty the pool-side folder, which becomes the mountpoint of the bind:
+
+      ```bash
+      B=/mnt/storage/bay-data/opencloud/spaces
+      for s in archive iso; do rsync -aHAX --numeric-ids $D/opencloud/spaces/$s/ $B/$s/; done
+      for s in archive iso; do diff <(getfattr -d -m user.oc -e hex $D/opencloud/spaces/$s | grep -v '^# file') <(getfattr -d -m user.oc -e hex $B/$s | grep -v '^# file') && echo "$s same"; done
+      for s in archive iso; do rm -rf $D/opencloud/spaces/$s && install -d -o 102900 -g 102900 -m 0700 $D/opencloud/spaces/$s; done
+      ```
+
+   5. Start it with the binds on, `opencloud_bay_binds` is `true` by default: `ansible-playbook playbooks/deploy-app.yml -e app=opencloud` (the unit changes, the app starts). The start scans the tree and takes in the moved files, the media takes hours (test 13 of [virtiofs-tests](virtiofs-tests.md)). Follow it: `sudo -u svc-opencloud XDG_RUNTIME_DIR=/run/user/2230 journalctl --user -u opencloud -f`
+   6. **Checkpoint:** the four spaces list their files in the UI, and `sudo -u svc-opencloud XDG_RUNTIME_DIR=/run/user/2230 podman exec opencloud findmnt /storage/spaces/archive` shows the bind. If a moved space doesn't list its files, stop the app and scan it: `podman exec` can't, the container isn't running then, so `podman run --rm` the same image with the same mounts and `opencloud posixfs scan <space root>` (check: the subcommand and its flags in 9.2.0, `opencloud posixfs --help`)
+   7. Now Jellyfin and Paperless: `just deploy-app jellyfin`, `just deploy-app paperless`. Their binds (`spaces/media`, `spaces/archive`, `spaces/scans`) exist from here on. Before that they fail to start and retry
+   - Never create an Archive or ISO space while the bind is on: the mountpoint exists, the creation fails. A fresh space of another name later is a normal UI action (a pool space, no bind)
+   - **Rollback:** nothing was deleted before step 4's last line. The data of Media and Scans can be moved back out of `spaces/<name>` into `import/`
+7. **ctl-0**: the Samba mounts of `media`, `documents`, `photos`, `nextcloud`, `iso` and `media-archive` are gone with their shares. Remove them on ctl-0 by hand (nothing in this repo manages them): the fstab or automount lines for `//<storage_ip>/<share>` and their credential files (`grep -rn '<storage_ip>' /etc/fstab /etc/systemd/system ~/.config 2>/dev/null`, `sudo umount` first). What stays: `homelab`, `timemachine`, `backups`. Files in OpenCloud are reached over WebDAV instead, the mounts are set up by hand ([apps.md](apps.md#webdav-mounts-on-ctl-0))
+8. Samba: `ansible-playbook playbooks/deploy-storage.yml -l storage` (Phase C) already left `homelab`, `timemachine` and `backups`. Check from ctl-0: `smbclient -L //<storage_ip> -U <admin_user>` lists those three and nothing else
 
 **Phase D, the rest**
 
