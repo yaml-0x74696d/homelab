@@ -41,7 +41,12 @@ argument_specs:
             type: int
             default: 0
             description: "uid the app's main process runs as inside the container. not 0 = UserNS=keep-id onto svc-<name>
-              (on the pod for multi-container apps), every container then needs user"
+              (on the pod for multi-container apps), or with data_uid the UIDMap onto the data user. every container then needs user"
+          data_uid:
+            type: str
+            description: "Name of a shared data user from storage_data_uids (ocdata). container_uid then maps onto its host uid
+              (UIDMap=+<container_uid>:@<uid>:1 instead of keep-id), svc-<name> gets that uid as a second subuid and subgid line,
+              and the dirs that belong to container_uid are owned by it. needs container_uid"
           port:
             type: int
             description: Main published port. routes default to it, allow_from opens it
@@ -78,7 +83,7 @@ argument_specs:
               name: {type: str, required: true, description: "Container + unit name. in a pod: the app's name for the main one, <app>-<role> for the rest"}
               image: {type: str, required: true, description: Fully qualified image without tag}
               tag: {type: str, required: true}
-              user: {type: str, description: "User= in the container. required with container_uid (keep-id)"}
+              user: {type: str, description: "User= in the container. required with container_uid (keep-id or data_uid)"}
               auto_update: {type: bool, default: true, description: "false: changes only on a tag bump + deploy (immich db)"}
               stop_timeout: {type: int, description: Seconds before the stop turns into a kill}
               healthcheck: {type: bool, default: true, description: "false: image can't run a HealthCmd (scratch), started once running"}
@@ -89,6 +94,11 @@ argument_specs:
               after: {type: list, elements: str, default: [], description: "Containers of this app that must be healthy first (Requires= + After=)"}
               binds_to: {type: list, elements: str, default: [], description: "Containers it can't run without (BindsTo= + After=): stops with them"}
               cifs: {type: list, elements: str, default: [], description: "cifs paths this container mounts, it waits for them (start gate)"}
+              pool:
+                type: list
+                elements: str
+                default: []
+                description: "pool paths this container mounts (Volume= from the entry), it waits for their disks (start gate)"
               devices: {type: list, elements: str, default: [], description: "Host devices (/dev/dri/renderD128), svc-<name> joins their group"}
           dirs:
             type: list
@@ -112,6 +122,17 @@ argument_specs:
               dir_mode: {type: str, default: "0770"}
               readahead: {type: bool, default: false, description: "Add rsize/rasize from jellyfin_cifs_rsize and jellyfin_cifs_rasize"}
               opts: {type: list, elements: str, default: [], description: "More mount options: ro, nobrl"}
+          pool:
+            type: list
+            elements: dict
+            default: []
+            description: "Folders of pve-3's virtiofs shares, mounted in the guest by roles/pod_virtiofs.
+              A container lists the path in its own pool to get the Volume= and the start gate"
+            options:
+              disk: {type: str, required: true, choices: [pool, bay], description: "pool = the pool disk's share, bay = the bay's (storage_virtiofs_mounts)"}
+              path: {type: str, required: true, description: "Folder below the share's root, plain and relative, unique in the entry"}
+              target: {type: str, required: true, description: "Path inside the container"}
+              ro: {type: bool, default: false, description: "Mount read-only"}
           start_timeout:
             type: str
             description: TimeoutStartSec, default podman_app_start_timeout
@@ -139,6 +160,15 @@ argument_specs:
         description: >-
           Root of the private config overlay. Default `$HOMELAB_PRIVATE_DIR`, else `private_dir`. Semaphore
           sets the env var to its mount of ctl-1's copy (roles/ctl_base). empty = none
+      podman_app_pool_mounts:
+        type: dict
+        description: Where the guest mounts each virtiofs disk (pool, bay), `storage_virtiofs_mounts`
+      podman_app_pool_marker:
+        type: str
+        description: File in each share's root that the start gate needs, `storage_data_marker`
+      podman_app_data_uids:
+        type: dict
+        description: Names of the shared data users and their host uids, `storage_data_uids`
       podman_app_cifs_vers:
         type: str
         description: SMB dialect of the pool mounts

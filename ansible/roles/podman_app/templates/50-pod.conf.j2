@@ -2,7 +2,11 @@
 {% set cu = podman_app_entry.container_uid | default(0) %}
 [Pod]
 PodName={{ podman_app_name }}
-{% if cu != 0 %}
+{% if cu != 0 and podman_app_data_id == '' %}
 {# keep-id on the pod, its containers share the userns. gid = uid #}
 UserNS=keep-id:uid={{ cu }},gid={{ cu }}
+{% elif cu != 0 %}
+{# the pod's one uid onto the shared data user, its containers share the userns. gid = uid #}
+UIDMap=+{{ cu }}:@{{ podman_app_data_id }}:1
+GIDMap=+{{ cu }}:@{{ podman_app_data_id }}:1
 {% endif %}
