@@ -7,7 +7,8 @@
       - podman_app_entry.runtime | default('podman') == 'podman'
       - podman_app_entry.state | default('present') == 'present'
       - inventory_hostname in podman_app_entry.hosts | default([podman_app_entry.host])
-    fail_msg: "{{ podman_app_name }}: runtime vm, state absent/purged or wrong host"
+      - podman_app_entry.data_uid is undefined or (podman_app_entry.data_uid in podman_app_data_uids and podman_app_entry.container_uid | default(0) != 0)
+    fail_msg: "{{ podman_app_name }}: runtime vm, state absent/purged, wrong host, or a data_uid that isn't in storage_data_uids or has no container_uid"
     quiet: true
 
 # a missing overlay would swap private files for public ones and drop the private-only ones as stale
@@ -43,9 +44,10 @@
       - item.binds_to | default([]) | difference(podman_app_entry.containers | map(attribute='name')) | length == 0
       - item.name not in item.binds_to | default([])
       - item.cifs | default([]) | difference(podman_app_entry.cifs | default([]) | map(attribute='path')) | length == 0
+      - item.pool | default([]) | difference(podman_app_entry.pool | default([]) | map(attribute='path')) | length == 0
       - podman_app_entry.container_uid | default(0) == 0 or item.user is defined
-    fail_msg: "{{ podman_app_name }}/{{ item.name }}: duplicate name, no container named like the app, not <app>-<role>, after/binds_to/cifs naming
-      something the entry doesn't have, or keep-id without user"
+    fail_msg: "{{ podman_app_name }}/{{ item.name }}: duplicate name, no container named like the app, not <app>-<role>, after/binds_to/cifs/pool naming
+      something the entry doesn't have, or keep-id/data_uid without user"
     quiet: true
   loop: "{{ podman_app_entry.containers }}"
   loop_control:
@@ -62,6 +64,22 @@
       isn't a plain relative path or lands in {{ podman_apps_root }}"
     quiet: true
   loop: "{{ podman_app_entry.cifs | default([]) }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+# the volume and the gate come from the entry (50-map.conf.j2), so the paths are checked like the cifs ones
+- name: Check the pool folders of {{ podman_app_name }}
+  ansible.builtin.assert:
+    that:
+      - item.disk in podman_app_pool_mounts
+      - podman_app_entry.pool | map(attribute='path') | select('eq', item.path) | list | length == 1
+      - item.path is not search('^/|\\.\\.')
+      - item.target is match('^/')
+      - (podman_app_pool_mounts[item.disk] ~ '/' ~ item.path) is not match(podman_apps_root ~ '(/|$)')
+    fail_msg: "{{ podman_app_name }}: pool {{ item.path }} is on an unknown disk, is listed twice, isn't a plain relative path,
+      has no absolute target or lands in {{ podman_apps_root }}"
+    quiet: true
+  loop: "{{ podman_app_entry.pool | default([]) }}"
   loop_control:
     label: "{{ item.path }}"
 
@@ -121,16 +139,29 @@
   ansible.builtin.set_fact:
     podman_app_user_new: "{{ podman_app_user_before.rc != 0 }}"
 
-# before the user exists, else useradd adds a second, random range
+# before the user exists, else useradd adds a second, random range. with data_uid there is a second line (the shared
+# data uid, one id) for the same user: the first regexp leaves it alone, so the two don't replace each other
 - name: Reserve the subuid/subgid range of {{ podman_app_user }}
   ansible.builtin.lineinfile:
     path: "/etc/{{ item }}"
-    regexp: "^{{ podman_app_user }}:"
+    regexp: "^{{ podman_app_user }}:{{ ('(?!' ~ podman_app_data_id ~ ':1$)') if podman_app_data_id != '' else '' }}"
     line: "{{ podman_app_user }}:{{ podman_app_entry.uid * podman_app_subid_count }}:{{ podman_app_subid_count }}"
     create: true
     mode: '0644'
   loop: [subuid, subgid]
   register: podman_app_subid
+
+# lets the user map the data uid into a container (UIDMap=+<uid>:@<data uid>:1)
+- name: Borrow the data uid for {{ podman_app_user }}
+  ansible.builtin.lineinfile:
+    path: "/etc/{{ item }}"
+    regexp: "^{{ podman_app_user }}:{{ podman_app_data_id }}:1$"
+    line: "{{ podman_app_user }}:{{ podman_app_data_id }}:1"
+    create: true
+    mode: '0644'
+  loop: [subuid, subgid]
+  register: podman_app_subid_data
+  when: podman_app_data_id != ''
 
 # rootless gets a device only through the svc user's groups (render for /dev/dri), never root's (/dev/net/tun)
 - name: Find the device groups of {{ podman_app_name }}
@@ -162,7 +193,7 @@
   loop: [subuid, subgid]
   register: podman_app_subid_count_out
   changed_when: false
-  failed_when: podman_app_subid_count_out.stdout != '1'
+  failed_when: podman_app_subid_count_out.stdout != ((2 if podman_app_data_id != '' else 1) | string)
 
 - name: User env for {{ podman_app_name }}
   ansible.builtin.set_fact:
@@ -186,7 +217,7 @@
   become: true
   become_user: "{{ podman_app_user }}"
   environment: "{{ podman_app_user_env }}"
-  when: podman_app_subid is changed and not podman_app_user_new
+  when: (podman_app_subid is changed or podman_app_subid_data is changed) and not podman_app_user_new
   changed_when: true
 
 - name: Create the apps root
@@ -197,7 +228,8 @@
 
 # owner = a uid inside the container, mapped to the host id of the svc user's range. the app dir is then
 # passable (0711) so that uid gets through it to its own dir without listing it.
-# keep-id puts container_uid on svc-<name> and shifts the uids above it down by one
+# keep-id puts container_uid on svc-<name> and shifts the uids above it down by one. with data_uid container_uid is the data user's
+# host uid instead (check: the other uids are assumed to fall into the subuid range the same way as with keep-id)
 - name: Create data dirs for {{ podman_app_name }}
   ansible.builtin.file:
     path: "{{ podman_app_dir }}{{ ('/' + item.path) if item.path else '' }}"
@@ -208,10 +240,11 @@
   vars:
     podman_app_cuid: "{{ podman_app_entry.container_uid | default(0) }}"
     podman_app_dir_uid: "{{ item.owner | default(podman_app_cuid) | int }}"
-    podman_app_dir_owner: "{{ podman_app_user if podman_app_dir_uid | int == podman_app_cuid | int
+    podman_app_dir_owner: "{{ (podman_app_data_id if podman_app_data_id != '' else podman_app_user) if podman_app_dir_uid | int == podman_app_cuid | int
                               else podman_app_entry.uid * podman_app_subid_count + podman_app_dir_uid | int
                                    - (1 if podman_app_dir_uid | int > podman_app_cuid | int else 0) }}"
-  loop: "{{ [{'path': '', 'mode': '0711' if podman_app_entry.dirs | default([]) | selectattr('owner', 'defined') | list | length > 0 else '0750'}]
+  loop: "{{ [{'path': '', 'mode': '0711' if podman_app_entry.dirs | default([]) | selectattr('owner', 'defined') | list | length > 0
+                                       or podman_app_data_id != '' else '0750'}]
             + podman_app_entry.dirs | default([]) }}"
   loop_control:
     label: "{{ item.path or '.' }}"
