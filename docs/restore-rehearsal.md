@@ -65,8 +65,8 @@ The admin public key goes to the node first (`admin_ssh_pubkey_file` in `group_v
 qm create $VMID --name restore --memory $MEM --cores 2 --cpu host --ostype l26 \
   --scsihw virtio-scsi-single --serial0 socket \
   --net0 virtio,bridge=vmbr0,firewall=1 \
-  --scsi0 local-lvm:0,import-from=local:import/debian-13-genericcloud-amd64.qcow2,iothread=1,discard=on,ssd=1 \
-  --ide2 local-lvm:cloudinit --boot order=scsi0 \
+  --scsi0 <vm_zfs_storage_id>:0,import-from=local:import/debian-13-genericcloud-amd64.qcow2,iothread=1,discard=on,ssd=1 \
+  --ide2 <vm_zfs_storage_id>:cloudinit --boot order=scsi0 \
   --ciuser <admin_user> --sshkeys /root/admin.pub \
   --ipconfig0 ip=$IP/24,gw=192.168.178.1 --nameserver 192.168.178.1
 qm disk resize $VMID scsi0 $DISK
@@ -74,7 +74,7 @@ qm disk resize $VMID scsi0 $DISK
 
 - `<admin_user>` is the controller's own user (ansible logs in as it)
 - The name `restore` becomes the hostname, so logs that slip through never look like a prod host
-- The thin-pool overcommit warning is expected, `lvs pve/data` shows the real use
+- `<vm_zfs_storage_id>` is the storage id of pve-3's ZFS pool (`group_vars/all/storage.yml`). `zfs list -o space <vm_zfs_pool>` shows the real use
 
 ### Isolation
 

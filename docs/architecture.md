@@ -46,7 +46,7 @@ Three Proxmox nodes, each with one pod VM.
 ![](img/pve2.png)
 
 **pve-3**: small form factor PC, 64 GB RAM, always on
-- Disks: NVMe (the Proxmox host only), SATA SSD (VM and CT disks), one HDD inside (the pool disk), two HDDs in a USB bay (the mirror)
+- Disks: NVMe (the Proxmox host only), SATA SSD (VM and CT disks, a ZFS pool on LUKS), one HDD inside (the pool disk), two HDDs in a USB bay (the mirror)
 - Runs pod-3, the HAOS VM, the storage LXC and the log LXC
 - Has the pool disk and the bay mirror
 - PBS is installed directly on the host
@@ -61,7 +61,8 @@ Ansible also sets up a couple of services on the hosts themselves:
 | login-notify | All nodes |
 | pve_firewall | All nodes |
 | AIDE | All nodes |
-| pve_thinpool | All nodes |
+| pve_thinpool | All nodes (thin pool checks on pve-1 and pve-2) |
+| pve_zfs (ARC cap, zpool fill) | pve-3 |
 | pve_grub (GRUB password) | All nodes |
 | pool (disk, spin-down, share folders) | pve-3 |
 
@@ -247,13 +248,13 @@ Prometheus for metrics, ntfy for alerts.
 ![](img/observability.png)
 
 - Prometheus on pod-2 collects metrics from:
-  - the PVE hosts, including the thin pools' fill (`roles/pve_thinpool`, node-exporter's textfile collector)
+  - the PVE hosts, including the thin pools' fill on pve-1 and pve-2 (`roles/pve_thinpool`) and the zpool's fill on pve-3 (`roles/pve_zfs`), both through node-exporter's textfile collector
   - node-exporter on every VM and LXC but HAOS (its disk and uptime come from HA's System Monitor)
   - the ESP32 sensors, through mqtt-exporter
   - Gatus (`/metrics`, the check results)
 - Grafana shows dashboards on top of it: hosts, PVE and thin pools, sensors and lab health, as JSON in `apps/grafana/config/provisioning/dashboards/` ([ADR 0041](adr/0041-grafana-dashboards-as-code.md)). UI edits to them are reset by the next deploy
 - Gatus checks every route, host and PVE node and has a status page. Its checks are generated from `apps.yml` and the inventory
-- Gatus also takes pushed heartbeats: each backup host and the Semaphore runs of repo-pull, aide and update report in after a good run, and a missing one alerts. It queries Prometheus per PVE node for the thin pool fill and for the freshness of that data
+- Gatus also takes pushed heartbeats: each backup host and the Semaphore runs of repo-pull, aide and update report in after a good run, and a missing one alerts. It queries Prometheus per PVE node for the thin pool or zpool fill and for the freshness of that data
 - Homepage is the start page: Gatus' summary on top, Proxmox stats for nodes, VMs and LXCs, and a tile per app generated from the apps map (`homepage:` block), with an up badge where the map has the app's port
 
 Alerts:

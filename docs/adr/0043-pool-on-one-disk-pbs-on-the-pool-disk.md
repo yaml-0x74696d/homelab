@@ -7,13 +7,15 @@ Status: Accepted
 - pve-3 moves to a new box, and the four old data disks leave the pool: one threw uncorrectable read errors, the others are old
 - One new 3 TB disk is enough for the shares that matter (photos, documents, Nextcloud files, homelab, some media)
 - The PBS datastore was a 100 GB thin LV on the SSD, with 4.7 GB used. It doesn't need the SSD, and the SSD only carries guest disks now
+- The SATA SSD of the new box carries the guest disks. LVM-thin can't replicate to another node, ZFS can (PVE storage replication, a base for HA later)
 - The old pool had no parity and no backup of its bulk data ([0004](0004-mergerfs-instead-of-zfs.md))
 
 - Alternatives:
   - Keep mergerfs over the one disk (why not: nothing left to union, a FUSE layer for no reason)
-  - ZFS on the single disk (why not: RAM overhead and no redundancy to show for it)
+  - ZFS on the single pool disk (why not: RAM overhead and no redundancy to show for it, the SSD gets it for replication, below)
   - SnapRAID (why not: needs a parity disk and sync jobs)
   - Keep the old disks in the pool (why not: old, mixed sizes, one already failing)
+  - LVM-thin for the guest SSD, as on pve-1 and pve-2 (why not: no replication between nodes)
 - Why: one plain ext4 disk is the smallest thing that works, and the data gets a real backup instead of a union
 
 ## Decision
@@ -26,13 +28,19 @@ The setup:
 - The storage CT backs the shares up with `roles/pbs` (`host_vars/storage.yml`): `nextcloud`, `documents`, `homelab` and `photos` as `pbs_archives`, the shared token `backup@pbs!client`, `pbs_change_detection_mode: metadata`, nightly at `pbs_pool_backup_time`, after the pod VMs
 - `media` is not backed up, it can be ripped or synced again
 
+The guest SSD:
+- pve-3's SATA SSD is one ZFS pool, `vm_zfs_pool` (`vmdata`), on LUKS like the other disks, unlocked through the TPM ([0045](0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). `ashift=12`, `compression=lz4`, `xattr=sa`, `acltype=posixacl`, made by hand ([bootstrap](../bootstrap.md#pve-3-debian-with-luks-proxmox-on-top))
+- The PVE storage `vm_zfs_storage_id` (`vmdata`) is limited to the nodes in `vm_zfs_nodes` (`storage.yml`). `local-lvm` stays on pve-1 and pve-2 and is limited to them. Tofu picks the datastore per node (`datastore` in `locals.tf`)
+- The ARC is capped at `zfs_arc_max_gib` (8 GiB of 64 GB) by `roles/pve_zfs`, so the guests keep their RAM
+- The fill is watched like the thin pools: `roles/pve_zfs` writes the zpool capacity, Gatus alerts above `gatus_zpool_max_pct` (80) or when the file goes stale. A single disk has no redundancy, the PBS backups are the copy
+
 How it runs:
 1. `deploy-storage.yml --limit pve-3` mounts the disk and makes the folders
 2. A targeted `tofu apply` on the storage CT binds the shares folder and the bay shares into CT 300
 3. `deploy-storage.yml --limit storage` shares them
 4. `deploy-pbs.yml --limit storage` installs the backup timer
 
-- Enforced by: `argument_specs` on `roles/pool` and `roles/pbs`, the mountpoint check in `roles/samba`, and the Gatus heartbeat `backup-storage`
+- Enforced by: `argument_specs` on `roles/pool`, `roles/pbs` and `roles/pve_zfs`, the Gatus zpool checks, the mountpoint check in `roles/samba`, and the Gatus heartbeat `backup-storage`
 
 ## Consequences
 
@@ -42,6 +50,8 @@ How it runs:
 
 - Harder: the datastore and the shares live on the same disk. A dead disk takes both, the copy on the bay mirror ([0044](0044-second-backup-copy-on-a-mirrored-usb-bay.md)) covers that
 - Harder: the pool is one disk, it can't grow by adding a disk
+- Harder: two kinds of guest storage in one cluster, so a guest moved between pve-3 and the others needs a disk move, and the SSD has no redundancy
+- Harder: ZFS takes RAM for its ARC, capped at 8 GiB
 
 - Accepted: no parity on the pool disk
 - Accepted: `media` is in no backup, a dead pool disk loses it

@@ -192,21 +192,29 @@ smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd
    ```
 
    - **Pin check:** `dpkg -s proxmox-secure-boot-support` after every `apt full-upgrade`, before the reboot. An upgrade has removed the package once, and the node then failed to boot with Secure Boot on (0x1a)
-8. The SSD becomes the cluster's `local-lvm` (the shared `storage.cfg` expects volume group `pve`, thin pool `data`):
+8. The SSD becomes a ZFS pool for the guest disks of pve-3 (`vm_zfs_pool`, in `storage.yml`; pve-1 and pve-2 keep their LVM-thin `local-lvm`, [ADR 0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md)). ZFS is part of the Proxmox kernel, so this comes after step 6. LUKS first, ZFS on the mapped device. `ashift=12`: 4K sectors, `acltype=posixacl` and `xattr=sa` for the CT subvolumes:
 
    ```bash
    S=/dev/disk/by-id/<ssd id>                    # serial checked against lsblk
    cryptsetup luksFormat --type luks2 "${S}-part1"    # one partition on the disk first
-   cryptsetup open "${S}-part1" ssd
-   pvcreate /dev/mapper/ssd && vgcreate pve /dev/mapper/ssd
-   lvcreate -l 95%FREE -T pve/data      # on a swap: -L <size> instead, the rest stays free for the temporary volume
+   cryptsetup open --allow-discards "${S}-part1" ssd
+   zpool create -o ashift=12 -O compression=lz4 -O xattr=sa -O acltype=posixacl -O mountpoint=none <vm_zfs_pool> /dev/mapper/ssd
    ```
 
-   `/etc/crypttab`, `discard` for the SSD:
+   `/etc/crypttab`, `discard` for the SSD (ZFS imports the pool after the unlock, `zfs-import-cache` waits for `cryptsetup.target`):
 
    ```
    ssd  UUID=<luks uuid>  none  luks,discard,tpm2-device=auto
    ```
+
+   The ARC is capped at `zfs_arc_max_gib` (8 GiB of the 64 GB), the guests need the rest. `deploy-pve-zfs.yml` sets it from ctl-0 and keeps it. Until it can run (a swap box on `<temp ip>`), by hand, the same value:
+
+   ```bash
+   echo "options zfs zfs_arc_max=$((8 * 1024**3))" > /etc/modprobe.d/zfs.conf
+   echo $((8 * 1024**3)) > /sys/module/zfs/parameters/zfs_arc_max
+   ```
+
+   The storage entry is made once the node is in the cluster (step 12), `storage.cfg` is cluster-wide and replaces the node's own on the join. On a swap, the temporary volume is a dataset with a quota, see [new-hardware](new-hardware.md#replace-pve-3-the-swap)
 
 9. TPM2 unlock for every LUKS volume present (it asks for the passphrase once per volume). The passphrase slot stays as the fallback. The header backups go to `/run` (RAM), off the box, then they are deleted:
 
@@ -258,6 +266,14 @@ smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd
     pvecm add <pve1_ip> --use_ssh
     ```
 
+    Then the storage entries, once, on any node (the config is cluster-wide). The guest disks of pve-3 go on the ZFS pool, the LVM-thin entry is limited to the nodes that have it:
+
+    ```bash
+    pvesm add zfspool <vm_zfs_storage_id> --pool <vm_zfs_pool> --content images,rootdir --sparse 1 --nodes pve-3
+    pvesm set local-lvm --nodes pve-1,pve-2
+    pvesm status                                 # <vm_zfs_storage_id> active on pve-3, local-lvm on pve-1 and pve-2 only
+    ```
+
 - A changed Secure Boot state or a BIOS reset breaks the TPM unlock: type the passphrase once, then `systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 <dev>` for every volume
 - A shim, SBAT, dbx or firmware update changes PCR 7 too: reboot it while someone is there, and enroll again if it asks for the passphrase
 - If the TPM refuses to unlock after a reboot, someone goes to the box and types the passphrase, there is no remote unlock
@@ -297,6 +313,7 @@ ansible-playbook playbooks/push-keys.yml -l '!ctl-1'   # ctl-1 comes in step 5
 ansible-playbook playbooks/deploy-pve-firewall.yml
 ansible-playbook playbooks/deploy-login-notify.yml
 ansible-playbook playbooks/deploy-pve-thinpool.yml
+ansible-playbook playbooks/deploy-pve-zfs.yml     # pve-3 only: arc cap and zpool metrics
 ansible-playbook playbooks/vm-preparation.yml    # pod-N: vm_base, podman_base, ufw, aide
 ansible-playbook playbooks/base.yml -l '!ctl-1'  # cron, journald, rsyslog, chrony, lxc hardening
 ansible-playbook playbooks/deploy-storage.yml -l storage

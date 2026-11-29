@@ -23,7 +23,7 @@ resource "proxmox_virtual_environment_container" "storage" {
   }
 
   disk {
-    datastore_id = var.vm_datastore
+    datastore_id = local.datastore[local.lxcs.storage.node]
     size         = local.lxcs.storage.disk
   }
 
@@ -97,7 +97,7 @@ resource "proxmox_virtual_environment_container" "log" {
   }
 
   disk {
-    datastore_id = var.vm_datastore
+    datastore_id = local.datastore[local.lxcs.log.node]
     size         = local.lxcs.log.disk
   }
 
@@ -160,7 +160,7 @@ resource "proxmox_virtual_environment_container" "iot" {
   }
 
   disk {
-    datastore_id = var.vm_datastore
+    datastore_id = local.datastore[local.lxcs.iot.node]
     size         = local.lxcs.iot.disk
   }
 

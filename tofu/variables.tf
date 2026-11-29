@@ -33,7 +33,7 @@ variable "vm_password" {
 variable "vm_datastore" {
   type        = string
   default     = "local-lvm"
-  description = "datastore for vm/ct disks and cloud-init drives"
+  description = "datastore for vm/ct disks and cloud-init drives on nodes without a zfs pool (the others use vm_zfs_storage_id from storage.yml)"
 }
 
 variable "image_datastore" {

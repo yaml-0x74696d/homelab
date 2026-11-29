@@ -1,0 +1,6 @@
+[Unit]
+Description=zpool fill for node-exporter
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pve-zpool-metrics {{ pve_zfs_textfile_dir }}/{{ pve_zfs_file }} {{ pve_zfs_capacity_metric }}

@@ -36,4 +36,10 @@ locals {
   }
 
   vm_nodes = toset([for v in local.vms : v.node])
+
+  # guest disk datastore per node: the zfs pool where the node has one (vm_zfs_nodes), else var.vm_datastore (lvm-thin)
+  datastore = {
+    for n in toset(concat([for v in local.vms : v.node], [for v in local.lxcs : v.node])) :
+    n => contains(local.storage.vm_zfs_nodes, n) ? local.storage.vm_zfs_storage_id : var.vm_datastore
+  }
 }

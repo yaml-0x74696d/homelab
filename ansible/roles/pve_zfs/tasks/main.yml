@@ -1,0 +1,44 @@
+---
+- name: Look for the textfile dir
+  ansible.builtin.stat:
+    path: "{{ pve_zfs_textfile_dir }}"
+  register: pve_zfs_dir
+
+- name: Check pve_thinpool set up node-exporter's textfile dir
+  ansible.builtin.assert:
+    that: pve_zfs_dir.stat.exists
+    fail_msg: "no {{ pve_zfs_textfile_dir }} on {{ inventory_hostname }}: run deploy-pve-thinpool.yml first"
+    quiet: true
+  when: not ansible_check_mode
+
+- name: Arc cap at module load
+  ansible.builtin.template:
+    src: zfs.conf.j2
+    dest: /etc/modprobe.d/zfs.conf
+    mode: '0644'
+  notify: Apply arc cap
+
+- name: Metrics script
+  ansible.builtin.copy:
+    src: pve-zpool-metrics
+    dest: /usr/local/sbin/pve-zpool-metrics
+    mode: '0755'
+
+- name: Systemd units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: '0644'
+  loop:
+    - pve-zpool-metrics.service
+    - pve-zpool-metrics.timer
+  register: pve_zfs_units
+  notify: Run metrics once
+
+- name: Enable timer
+  ansible.builtin.systemd:
+    name: pve-zpool-metrics.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ pve_zfs_units is changed }}"
+  ignore_errors: "{{ ansible_check_mode }}"   # --check writes no unit files

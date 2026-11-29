@@ -14,6 +14,7 @@ Where the hardware is written down, and what to change when a node is replaced, 
 | Pool disk | `storage_pool_uuid` in `private.yml`, `roles/pool` |
 | Bay mirror | ZFS pool `bay` on LUKS, by hand ([bootstrap](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top)), paths `storage_bay_host` and `pbs_bay_datastore_path` |
 | PBS datastores | `pbs_datastore_path` on the pool disk, `pbs_bay_datastore_path` on the bay ([bootstrap step 1](bootstrap.md#1-proxmox-nodes)) |
+| Guest disk storage | pve-1 and pve-2: LVM-thin `local-lvm`. Nodes in `vm_zfs_nodes` (pve-3): a ZFS pool on LUKS, `vm_zfs_pool` and `vm_zfs_storage_id` in `storage.yml`, made by hand ([bootstrap](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top)), the tofu datastore per node is `datastore` in `tofu/locals.tf` |
 | Thin pool Authentik's deploy watches | `authentik_pool_node` / `authentik_pool_lv` in `playbooks/deploy-authentik.yml` |
 | IoT WiFi card | the node in `guest_nodes.iot`, passed into the IoT LXC ([ADR 0029](adr/0029-wifi-card-in-the-gateway.md)) |
 | ctl-1 (ARM, outside the cluster) | `podman_hosts`, no PBS client, static network config on the host itself |
@@ -37,7 +38,7 @@ The new box takes over the old node's name, IP and guests.
 ## Add a node
 
 1. `pveN_ip` in `network.yml`, the host in `inventory.yml` (`proxmox`), Proxmox installed and joined
-2. PVE firewall, login-notify and thin pool metrics: `deploy-pve-firewall.yml`, `deploy-login-notify.yml`, `deploy-pve-thinpool.yml` (all run on their own, not from `site.yml`)
+2. PVE firewall, login-notify and thin pool metrics: `deploy-pve-firewall.yml`, `deploy-login-notify.yml`, `deploy-pve-thinpool.yml`, and `deploy-pve-zfs.yml` on a node in `vm_zfs_nodes` (ARC cap and zpool fill instead of a thin pool; all run on their own, not from `site.yml`)
 3. Monitoring: a Homepage tile in `apps/homepage/services.yaml.j2` (Servers) and a `pve-hosts` target in `apps/prometheus/config/prometheus.yml.j2`, both by hand. Gatus picks it up from the inventory on its next deploy (`just deploy-app gatus`)
 4. AIDE baseline: `ansible-playbook playbooks/aide.yml -l pve-N`, then move guests onto it, see below
 5. A fourth node changes the quorum math: with 4 nodes, losing 2 stops the cluster. Use an odd count or a QDevice
@@ -88,7 +89,7 @@ The disks:
 **Phase A, new box next to the old one (old box keeps running)**
 
 1. Build the new box as in [bootstrap](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top), steps 1 to 9: hostname `pve-3` (the same name from day one: PVE ties its config to the node name, so a rename at the cutover would be a second project, only the IP changes then), address `<temp ip>`, LUKS on the NVMe and the SSD, dracut, Secure Boot, TPM2, Proxmox VE on top. No hard disks yet, no `pvecm add`
-   - On the SSD, leave the space free and make the temporary volume: `lvcreate -L <size from phase 0> -n swaptmp pve && mkfs.ext4 /dev/pve/swaptmp && mkdir -p <temp mount> && mount /dev/pve/swaptmp <temp mount>`. It holds `pool/` (everything of the pool, vzdumps included), `pbs/` (datastore 1 for now) and the pod-3 snapshot
+   - On the SSD, leave the space free and make the temporary volume: `zfs create -o quota=<size from phase 0> -o mountpoint=<temp mount> <vm_zfs_pool>/swaptmp`, a dataset with a quota so the VM area keeps its room. It holds `pool/` (everything of the pool, vzdumps included), `pbs/` (datastore 1 for now) and the pod-3 snapshot
 2. Old box, what the new one needs:
 
    ```bash
@@ -227,7 +228,7 @@ The disks:
    reboot
    ```
 
-   Then the join over SSH, as in [bootstrap step 12](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top): the new node's root key into `/etc/pve/priv/authorized_keys` on pve-1, then `pvecm add <pve1_ip> --use_ssh` (`root@pam` has 2FA, the password join fails). An empty node, no guests
+   Then the join over SSH, as in [bootstrap step 12](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top): the new node's root key into `/etc/pve/priv/authorized_keys` on pve-1, then `pvecm add <pve1_ip> --use_ssh` (`root@pam` has 2FA, the password join fails). An empty node, no guests. Then the storage entries from the same step: the ZFS storage for pve-3, `local-lvm` limited to pve-1 and pve-2
    - **Checkpoint:** `pvecm status` shows 3 nodes, quorate. `ssh -o BatchMode=yes root@<pve1_ip> true` works both ways
    - The hostname never changed and the PBS certificate stays, so its fingerprint and `pbs_fingerprint` stay too. Nothing in the vault changes. The PBS UI is on `pve3_ip` now, the certificate already lists that IP
 8. The pool disk. `sdb` is the only disk wiped before its data is proven elsewhere: the complete copy is the temporary volume, plus the old shards on `sdc` and `sdd` (and `sde`). Everything goes onto it, the bay shares too. Check the serial first:
@@ -319,8 +320,8 @@ ansible-playbook playbooks/deploy-pbs.yml -l storage               # the pool ba
 - HAOS and the claude VM come back from the dumps that travelled with the pool, same vmids. The MACs come with the dump, so the DHCP pins hold, no `--unique`:
 
   ```bash
-  qmrestore /mnt/storage/pool/shares/vzdump/vzdump-qemu-210-<time>.vma.zst 210 --storage local-lvm && qm start 210
-  qmrestore /mnt/storage/pool/shares/vzdump/vzdump-qemu-400-<time>.vma.zst 400 --storage local-lvm && qm start 400
+  qmrestore /mnt/storage/pool/shares/vzdump/vzdump-qemu-210-<time>.vma.zst 210 --storage <vm_zfs_storage_id> && qm start 210
+  qmrestore /mnt/storage/pool/shares/vzdump/vzdump-qemu-400-<time>.vma.zst 400 --storage <vm_zfs_storage_id> && qm start 400
   ```
 
   Then `tofu plan -target=proxmox_virtual_environment_vm.haos` has to show no replace. Never apply a replace, fix the state ([ADR 0005](adr/0005-prevent-destroy-on-stateful-vms.md)). Delete the `vzdump` folder once both run (it shows up inside CT 300)
@@ -330,6 +331,7 @@ ansible-playbook playbooks/deploy-pbs.yml -l storage               # the pool ba
 
 ```bash
 ansible-playbook playbooks/deploy-pve-thinpool.yml -l pve-3
+ansible-playbook playbooks/deploy-pve-zfs.yml -l pve-3             # arc cap and zpool metrics
 ansible-playbook playbooks/aide.yml -l pve-3,storage,log           # baselines for the node and the rebuilt CTs
 ansible-playbook playbooks/aide-accept.yml -l pve-3,storage,log    # after deploy-pbs, which changed files since
 ```
@@ -345,7 +347,7 @@ ansible-playbook playbooks/aide-accept.yml -l pve-3,storage,log    # after deplo
   ```
 
 **Cleanup, in this order**
-1. The temporary volume, only after the checkpoint above: `umount <temp mount> && lvremove pve/swaptmp && lvextend -l +100%FREE pve/data`
+1. The temporary volume, only after the checkpoint above: `zfs destroy <vm_zfs_pool>/swaptmp` (it unmounts the dataset, the space is back in the pool)
 2. The temporary root key: remove its line from `/root/.ssh/authorized_keys` on the new box (the private half was shredded in phase B)
 3. `/root/swap` copies on any machine other than secure storage: `shred -u -r`. The LUKS header backups were deleted from `/run` at the bootstrap steps, they only exist in secure storage
 4. `sde`: `wipefs -a /dev/disk/by-id/<sde id>`, then `shred -v -n1` on it if it still reads (it held shards of the pool), and it goes in the bin

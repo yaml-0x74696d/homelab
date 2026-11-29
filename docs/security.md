@@ -119,7 +119,7 @@ Podman apps ([ADR 0021](adr/0021-podman-quadlets.md), [podman-layout.md](podman-
 - The SHA256 of each accepted database is kept off the host, on the controllers. A mismatch alerts and stops the run
 - The hashes sync between ctl-0 and ctl-1 with Syncthing, LAN only, with versions on ctl-0 ([ADR 0039](adr/0039-syncthing-between-ctl-0-and-ctl-1.md))
 - login-notify pushes every SSH and PVE web login on the nodes ([`roles/login_notify`](../ansible/roles/login_notify/README.md))
-- Gatus checks every route, host and PVE node, takes heartbeats from the backups and Semaphore's runs, and watches the thin pool fill through Prometheus ([ADR 0027](adr/0027-gatus-generated-from-apps-map.md))
+- Gatus checks every route, host and PVE node, takes heartbeats from the backups and Semaphore's runs, and watches the thin pool and zpool fill through Prometheus ([ADR 0027](adr/0027-gatus-generated-from-apps-map.md))
 - Prometheus and Grafana for metrics ([ADR 0041](adr/0041-grafana-dashboards-as-code.md))
 - Logs go over RELP to the log LXC, 90 days ([ADR 0022](adr/0022-central-logging-relp.md))
 - ntfy is the one alert path: PBS, AIDE, login-notify, image updates and Gatus ([ADR 0019](adr/0019-ntfy-single-alert-channel.md))

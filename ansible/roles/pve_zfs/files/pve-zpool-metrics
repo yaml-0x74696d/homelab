@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# zpool fill from zpool list, as a node-exporter textfile metric
+# usage: pve-zpool-metrics <textfile> <capacity metric>
+set -euo pipefail
+out=$1 metric=$2
+tmp=$(mktemp "$out.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+
+# bytes, so the percent isn't rounded down. a pool of size 0 is skipped
+LC_ALL=C zpool list -Hp -o name,size,allocated \
+  | awk -v metric="$metric" '
+      $2 > 0 { v = v sprintf("%s{pool=\"%s\"} %.2f\n", metric, $1, $3 * 100 / $2) }
+      END { printf "# TYPE %s gauge\n%s", metric, v }' > "$tmp"
+
+chmod 0644 "$tmp"
+mv "$tmp" "$out"   # same dir, so the collector never reads a half file
+trap - EXIT

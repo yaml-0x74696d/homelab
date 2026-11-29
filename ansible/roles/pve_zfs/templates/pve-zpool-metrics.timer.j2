@@ -1,0 +1,9 @@
+[Unit]
+Description=zpool fill for node-exporter
+
+[Timer]
+OnBootSec={{ pve_zfs_interval }}
+OnUnitActiveSec={{ pve_zfs_interval }}
+
+[Install]
+WantedBy=timers.target

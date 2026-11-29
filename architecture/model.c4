@@ -330,7 +330,7 @@ model {
   observability.grafana -> observability.prometheus "queries"
   observability.gatus -[https]-> edge.traefik "probes every route"
   observability.gatus -> ntfy "down alerts"
-  observability.gatus -[http]-> observability.prometheus "thin pool fill"
+  observability.gatus -[http]-> observability.prometheus "thin pool and zpool fill"
   ops.semaphore -[http]-> observability.gatus "heartbeat after a good run"
   observability.rsyslog -[relp]-> observability.log-server "forwards every log line"
 

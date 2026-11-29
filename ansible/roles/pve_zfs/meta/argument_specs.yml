@@ -1,0 +1,20 @@
+---
+argument_specs:
+  main:
+    short_description: ZFS arc cap and zpool fill as node-exporter textfile metrics, for gatus' check
+    options:
+      pve_zfs_arc_max_gib:
+        type: int
+        description: Cap of the ARC in GiB, `zfs_arc_max_gib` (8)
+      pve_zfs_interval:
+        type: str
+        description: How often the timer runs (systemd time span), `zpool_interval_min` minutes (5)
+      pve_zfs_textfile_dir:
+        type: str
+        description: node-exporter's textfile collector dir, set up by `pve_thinpool`
+      pve_zfs_file:
+        type: str
+        description: File name in that dir (`zpool.prom`), the fresh check matches it
+      pve_zfs_capacity_metric:
+        type: str
+        description: Metric name of a pool's capacity percent, Gatus queries the same one
