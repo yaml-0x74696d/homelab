@@ -2,15 +2,16 @@
 # filters with ufw (roles/samba), so lxc_base adds the node-exporter rule there
 lxc_base_ufw: true
 
-# the pool disk's shares go into pbs from here (roles/pbs). media stays out, it can be ripped again.
-# the bay shares (timemachine, iso, backups, media-archive) aren't backed up: the bay is the second copy's disk
+# the pool disk's data goes into pbs from here (roles/pbs). media (a space of opencloud) stays out, it can be ripped again.
+# data/ is mounted read-only at storage_data_root. photos are owned by svc-immich's uid, which the CT doesn't map, the backup reads them through "other"
+# the opencloud tree (personal spaces, scans) is added with the opencloud branch
+# the bay (timemachine, backups, the archive and iso spaces) isn't backed up: the bay is the second copy's disk
 pbs_id: pool
 pbs_on_calendar: "{{ pbs_pool_backup_time }}"
 pbs_change_detection_mode: metadata
 # the first run reads every file and takes hours, the default 1h would kill it every night
 pbs_timeout: 12h
 pbs_archives:
-  - { name: nextcloud, path: "{{ storage_root }}/nextcloud" }
-  - { name: documents, path: "{{ storage_root }}/documents" }
+  - { name: paperless, path: "{{ storage_data_root }}/paperless" }
   - { name: homelab, path: "{{ storage_root }}/homelab" }
-  - { name: photos, path: "{{ storage_root }}/photos" }
+  - { name: photos, path: "{{ storage_data_root }}/photos" }

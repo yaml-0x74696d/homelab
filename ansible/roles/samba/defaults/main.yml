@@ -5,7 +5,7 @@ samba_lan: "{{ lan_cidr }}"   # the network that may connect
 
 # uid of the admin user, pinned so a container rebuild keeps the same on-disk ownership
 samba_admin_uid: 3000
-samba_svc_uid_base: 3101   # first UID for the service users, uid = base + share index
+samba_svc_uid_base: 3101   # first UID for the service users, uid = base + the share's index
 
 # true for one run (-e samba_rotate_passwords=true) pushes vault passwords to existing users
 samba_rotate_passwords: false

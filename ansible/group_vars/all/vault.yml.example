@@ -35,9 +35,6 @@ searxng_secret: "CHANGE_ME"
 mullvad_wireguard_private_key: ""
 mullvad_wireguard_address: ""
 
-nextcloud_admin_pass: "CHANGE_ME"
-nextcloud_db_pass: "CHANGE_ME"
-
 immich_db_pass: "CHANGE_ME"   # alphanumeric only, immich rejects specials
 
 paperless_admin_pass: "CHANGE_ME"
@@ -93,12 +90,6 @@ wifi_pass: "CHANGE_ME"
 smb_passwords:
   admin: "CHANGE_ME"
   backup: "CHANGE_ME"
-  pve: "CHANGE_ME"
-  media: "CHANGE_ME"
-  nextcloud: "CHANGE_ME"
-  paperless: "CHANGE_ME"
-  immich: "CHANGE_ME"
-  archive: "CHANGE_ME"
 
 # pbkdf2 hash of the grub password on the pve nodes (roles/pve_grub): grub-mkpasswd-pbkdf2, the password itself goes into vaultwarden
 grub_password_hash: ""
