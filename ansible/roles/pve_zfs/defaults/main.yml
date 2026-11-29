@@ -1,4 +1,5 @@
 ---
+pve_zfs_pool: "{{ vm_zfs_pool }}"
 pve_zfs_arc_max_gib: "{{ zfs_arc_max_gib }}"
 pve_zfs_interval: "{{ zpool_interval_min }}min"
 pve_zfs_textfile_dir: /var/lib/prometheus/node-exporter   # same dir as roles/pve_thinpool, aide leaves it out

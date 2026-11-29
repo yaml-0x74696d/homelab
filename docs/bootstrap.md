@@ -198,7 +198,7 @@ smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd
    S=/dev/disk/by-id/<ssd id>                    # serial checked against lsblk
    cryptsetup luksFormat --type luks2 "${S}-part1"    # one partition on the disk first
    cryptsetup open --allow-discards "${S}-part1" ssd
-   zpool create -o ashift=12 -O compression=lz4 -O xattr=sa -O acltype=posixacl -O mountpoint=none <vm_zfs_pool> /dev/mapper/ssd
+   zpool create -o ashift=12 -o autotrim=on -O compression=lz4 -O xattr=sa -O acltype=posixacl -O mountpoint=none <vm_zfs_pool> /dev/mapper/ssd
    ```
 
    `/etc/crypttab`, `discard` for the SSD (ZFS imports the pool after the unlock, `zfs-import-cache` waits for `cryptsetup.target`):

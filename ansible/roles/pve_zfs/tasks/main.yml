@@ -11,6 +11,17 @@
     quiet: true
   when: not ansible_check_mode
 
+- name: Look at autotrim on the guest pool
+  ansible.builtin.command: zpool get -H -o value autotrim {{ pve_zfs_pool }}
+  register: pve_zfs_autotrim
+  changed_when: false
+  failed_when: false   # no pool yet = bootstrap step 8 isn't done
+
+- name: Autotrim on the guest pool
+  ansible.builtin.command: zpool set autotrim=on {{ pve_zfs_pool }}
+  when: pve_zfs_autotrim.rc == 0 and pve_zfs_autotrim.stdout | trim != 'on'
+  changed_when: true   # the LUKS layer passes discards, ZFS only trims when told to
+
 - name: Arc cap at module load
   ansible.builtin.template:
     src: zfs.conf.j2

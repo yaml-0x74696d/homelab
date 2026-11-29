@@ -144,7 +144,7 @@ endpoints:
     alerts:
       - type: ntfy
 {% endif %}
-{# per pve node, from the node-exporter textfile (roles/pve_thinpool, roles/pve_zfs on the zfs nodes). prometheus labels the node instance="<ip>:<port>".
+{# per pve node, from the node-exporter textfile. the zfs check watches the guest pool only, a full bay isn't a guest disk problem (roles/pve_thinpool, roles/pve_zfs on the zfs nodes). prometheus labels the node instance="<ip>:<port>".
    an empty result = the node or its collector is gone, a stale file = the timer stopped #}
 {% set prom = ('host.containers.internal' if apps.prometheus.host == apps[podman_app_name].host else hostvars[apps.prometheus.host].ansible_host) ~ ':' ~ apps.prometheus.port %}
 {% for h in groups['proxmox'] %}
@@ -152,7 +152,7 @@ endpoints:
 {% if h in vm_zfs_nodes %}
   - name: "{{ h }} zpool capacity"
     group: proxmox
-    url: "http://{{ prom }}/api/v1/query?query={{ ('max(' ~ zpool_capacity_metric ~ '{' ~ node ~ '})') | urlencode }}"
+    url: "http://{{ prom }}/api/v1/query?query={{ ('max(' ~ zpool_capacity_metric ~ '{' ~ node ~ ',pool="' ~ vm_zfs_pool ~ '"})') | urlencode }}"
     interval: {{ gatus_zpool_interval }}
     conditions:
       - "[STATUS] == 200"
