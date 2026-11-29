@@ -6,13 +6,13 @@ Status: Accepted
 
 - The NetBird control plane is the only VM that takes inbound WAN traffic ([0003](0003-netbird-instead-of-port-forwards.md))
 - It ran on NixOS ([0035](0035-nixos-for-netbird-and-edge.md)) with nixpkgs modules and coturn. Its OS, firewall and updates were a second world next to Ansible
-- I want the EL tooling (SELinux, firewalld, dnf) on the one VM the WAN can reach, and one deploy path for it ([0046](0046-pod-3-on-rhel-10.md))
+- I want the EL tooling (SELinux, firewalld, dnf) on the one VM the WAN can reach, and one deploy path for it ([0046](0046-pod-3-on-rocky-linux-10.md))
 - The VM runs on pve-2, whose CPU is x86-64-v2, so EL10 does not boot there. pve-3 has the v3 CPU but also runs PBS, and the VM facing the WAN should not share that hypervisor
 - NetBird now ships a combined server image: management, signal, relay and STUN in one process, with an embedded identity provider. The relay replaces coturn
 
 - Alternatives:
   - Stay on NixOS ([0035](0035-nixos-for-netbird-and-edge.md)) (why not: a second deploy path, and no SELinux or firewalld practice on the WAN-facing VM)
-  - RHEL 10 on pve-3 (why not: x86-64-v3 pins it to the PBS hypervisor, which I want kept apart from the WAN-facing VM)
+  - Rocky 10 on pve-3 (why not: x86-64-v3 pins it to the PBS hypervisor, which I want kept apart from the WAN-facing VM)
   - AlmaLinux 9 (why not: same family, but Rocky 9 does the job and I need only one fallback)
   - Rocky Linux 10 (why not: needs x86-64-v3, pve-2 is v2)
   - Debian + Ansible (why not: no EL tooling, which is the reason for the move)
@@ -62,4 +62,4 @@ Cutover:
 - Accepted: the VM is reachable by hand for two weeks through 259, then it is deleted
 - Accepted: no TURN relay over TLS, a peer behind a strict firewall uses the NetBird relay on 443
 
-- Related: [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0009](0009-aide-with-manual-accept.md) (AIDE), [0013](0013-pbs-file-level-backups.md) (PBS client), [0034](0034-tls-via-dns-01.md) (TLS), [0035](0035-nixos-for-netbird-and-edge.md) (superseded), [0040](0040-netbird-policy-as-code.md) (policy as code), [0046](0046-pod-3-on-rhel-10.md) (EL on pod-3), [0049](0049-nixos-for-edge.md) (edge on NixOS), [0051](0051-crowdsec-on-the-netbird-vm.md) (CrowdSec)
+- Related: [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0009](0009-aide-with-manual-accept.md) (AIDE), [0013](0013-pbs-file-level-backups.md) (PBS client), [0034](0034-tls-via-dns-01.md) (TLS), [0035](0035-nixos-for-netbird-and-edge.md) (superseded), [0040](0040-netbird-policy-as-code.md) (policy as code), [0046](0046-pod-3-on-rocky-linux-10.md) (EL on pod-3), [0049](0049-nixos-for-edge.md) (edge on NixOS), [0051](0051-crowdsec-on-the-netbird-vm.md) (CrowdSec)
