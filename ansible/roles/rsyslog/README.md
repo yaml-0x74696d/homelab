@@ -6,7 +6,7 @@
 
 ## Runs on
 
-- All guests and ctl-1 (`pod_vms`, `podman_hosts`, `lxc_containers`), in `playbooks/base.yml`. Not the pve nodes
+- All guests and ctl-1 (`pod_vms`, `podman_hosts`, `lxc_containers`), and the pve nodes (`proxmox`, only this role: they keep their persistent journal, `playbooks/journald.yml`), in `playbooks/base.yml`
 - The NixOS VMs (netbird, edge) get the same from `nixos/base/logging.nix`
 
 ## How it works
@@ -15,7 +15,7 @@
 2. Renders `/etc/rsyslog.conf`: reads the journal with `imjournal` (state file, rate limit; the first start begins at the end of the journal, not its oldest entry) and writes those files. `imuxsock` is loaded without the system socket, only for extra sockets packages add (postfix's chroot on the LXCs)
 3. Renders `/etc/logrotate.d/rsyslog` for those files
 4. Client: `/etc/rsyslog.d/90-forward.conf` sends everything with `omrelp`. A disk-assisted queue holds messages while the log LXC is down and survives a reboot
-5. Server: `10-server.conf` takes RELP on `log_relp_port` and writes `<rsyslog_remote_dir>/<host>/<program>.log`. The host name comes from the sender's IP through a lookup table built from the inventory (`hosts.json`), not from what the message claims. Unknown IPs go to `unknown/`
+5. Server: `10-server.conf` takes RELP on `log_relp_port` and writes `<rsyslog_remote_dir>/<host>/<program>.log` with `RSYSLOG_FileFormat` (RFC 3339 stamps: year, zone, microseconds, which Alloy parses). Dirs are group `adm`, Alloy reads them as a member of it. The host name comes from the sender's IP through a lookup table built from the inventory (`hosts.json`), not from what the message claims. Unknown IPs go to `unknown/`
 6. Checks the whole config with `rsyslogd -N1` before the restart
 
 ## Settings
@@ -39,7 +39,9 @@ Also from `group_vars/all/base.yml` (shared with nixos/base): `rsyslog_queue_max
 ## Notes
 
 - Plain text on the LAN, no TLS. The log LXC only accepts RELP from known hosts (roles/pve_firewall, `log.fw`)
-- fail2ban reads the journal (`backend = systemd`), so it doesn't care about the file layout
+- fail2ban reads the journal (`backend = systemd`), so it doesn't care about the file layout. It also logs to the journal (`logtarget = SYSTEMD-JOURNAL`, `lxc_base`, `vm_base`, `pve_fail2ban`), else its bans stay in a file rsyslog doesn't read
+- The local files on every host keep the traditional format (no year), only the remote files on the log LXC are RFC 3339
+- The pve nodes are in `rsyslog_server_hosts` already (inventory), their IPs are in `pve_firewall_log_sources`
 
 ## Related
 

@@ -47,7 +47,16 @@
       ansible.builtin.file:
         path: "{{ rsyslog_remote_dir }}"
         state: directory
+        group: adm
         mode: "0750"
+
+    # dirs made before dirGroup was set are root:root, alloy (group adm) can't enter them. no mode: files stay 0640
+    - name: Host dirs readable by adm
+      ansible.builtin.file:
+        path: "{{ rsyslog_remote_dir }}"
+        state: directory
+        group: adm
+        recurse: true
 
     - name: Host lookup table
       ansible.builtin.template:

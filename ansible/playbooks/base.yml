@@ -1,5 +1,5 @@
 ---
-# base: cron, journal, logs on every guest, time on the vms, hardening on the lxcs. pve nodes not included.
+# base: cron, journal, logs on every guest, time on the vms, hardening on the lxcs. the pve nodes only get rsyslog.
 # order: tofu apply (log lxc) → deploy-pve-firewall.yml → this.
 
 - name: Base tools on the guests
@@ -7,6 +7,12 @@
   roles:
     - cronie
     - journald
+    - rsyslog
+
+# not journald or cron: the nodes keep a persistent capped journal (journald.yml), a volatile one would wipe it
+- name: Logs on the pve nodes
+  hosts: proxmox
+  roles:
     - rsyslog
 
 - name: Time sync on the vms and ctl-1

@@ -11,6 +11,17 @@
     mode: "0644"
   notify: Restart fail2ban
 
+# bans in /var/log/fail2ban.log never reach rsyslog (it reads the journal), so they'd miss the log lxc
+- name: Fail2ban logs to the journal
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/fail2ban.d/10-homelab.local
+    content: |
+      # managed by ansible (roles/pve_fail2ban). bans go to the journal, rsyslog forwards them
+      [Definition]
+      logtarget = SYSTEMD-JOURNAL
+    mode: "0644"
+  notify: Restart fail2ban
+
 - name: Fail2ban runs
   ansible.builtin.systemd:
     name: fail2ban

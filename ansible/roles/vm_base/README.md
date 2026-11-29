@@ -16,9 +16,10 @@
 3. sysctl from `vm_base_sysctl` (syncookies, no redirects, rp_filter, no IPv6, ...), and the same keys removed from `/etc/sysctl.conf`
 4. Login banner in `/etc/issue` + `/etc/issue.net`
 5. sshd: no root login, no passwords, no X11, `MaxAuthTries` + keepalive from group_vars
-6. auditd watches shadow, passwd, sudoers and sshd_config
-7. Cockpit (`/etc/cockpit/cockpit.conf`): the browser origin `https://<host>.<domain>` and `X-Forwarded-Proto`, since it sits behind Traefik. A change stops `cockpit.service`, the socket starts it again with the new config
-8. Timezone, hostname = inventory name (also `127.0.1.1` in `/etc/hosts`), then enables `vm_base_services`
+6. fail2ban logs to the journal (`/etc/fail2ban/fail2ban.d/10-homelab.local`, `logtarget = SYSTEMD-JOURNAL`), so the bans reach rsyslog and the log LXC. The default is a log file rsyslog doesn't read
+7. auditd watches shadow, passwd, sudoers and sshd_config
+8. Cockpit (`/etc/cockpit/cockpit.conf`): the browser origin `https://<host>.<domain>` and `X-Forwarded-Proto`, since it sits behind Traefik. A change stops `cockpit.service`, the socket starts it again with the new config
+9. Timezone, hostname = inventory name (also `127.0.1.1` in `/etc/hosts`), then enables `vm_base_services`
 
 ## Settings
 

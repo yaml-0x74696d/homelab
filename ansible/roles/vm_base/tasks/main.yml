@@ -58,6 +58,17 @@
     - { regexp: '^#?ClientAliveCountMax', line: 'ClientAliveCountMax {{ ssh_client_alive_count_max }}' }
   notify: Restart sshd
 
+# bans in /var/log/fail2ban.log never reach rsyslog (it reads the journal), so they'd miss the log lxc
+- name: Fail2ban logs to the journal
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/fail2ban.d/10-homelab.local
+    content: |
+      # managed by ansible (roles/vm_base). bans go to the journal, rsyslog forwards them
+      [Definition]
+      logtarget = SYSTEMD-JOURNAL
+    mode: "0644"
+  notify: Restart fail2ban
+
 - name: Configure auditd rules
   ansible.builtin.copy:
     dest: /etc/audit/rules.d/hardened.rules

@@ -1,6 +1,8 @@
 ---
 - name: Restart sshd
   ansible.builtin.systemd: { name: ssh, state: restarted }
+- name: Restart fail2ban
+  ansible.builtin.systemd: { name: fail2ban, state: restarted }
 - name: Restart auditd
   ansible.builtin.systemd: { name: auditd, state: restarted }
 # socket activated, the next connection starts it with the new config
