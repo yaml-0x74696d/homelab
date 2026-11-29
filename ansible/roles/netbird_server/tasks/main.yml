@@ -70,7 +70,7 @@
     enabled: true
   ignore_errors: "{{ ansible_check_mode }}"
 
-- name: nginx forwarded headers
+- name: Set the nginx forwarded headers
   ansible.builtin.copy:
     src: netbird-forwarded.conf
     dest: /etc/nginx/netbird-forwarded.conf
@@ -80,7 +80,7 @@
   notify: Reload nginx
   ignore_errors: "{{ ansible_check_mode }}"
 
-- name: nginx config
+- name: Write the nginx config
   ansible.builtin.template:
     src: nginx.conf.j2
     dest: /etc/nginx/nginx.conf
@@ -99,21 +99,21 @@
   ignore_errors: "{{ ansible_check_mode }}"
 
 # fail2ban is installed by vm_base (sshd jail there). the probe jail bans wan ips that keep hitting the 444 paths
-- name: fail2ban defaults
+- name: Set the fail2ban defaults
   ansible.builtin.template:
     src: fail2ban-defaults.local.j2
     dest: /etc/fail2ban/jail.d/20-homelab-defaults.local
     mode: "0644"
   notify: Restart fail2ban
 
-- name: fail2ban filter for the lan-only paths
+- name: Add the fail2ban filter for the lan-only paths
   ansible.builtin.copy:
     src: nginx-lan-only.conf
     dest: /etc/fail2ban/filter.d/nginx-lan-only.conf
     mode: "0644"
   notify: Restart fail2ban
 
-- name: fail2ban jail for the lan-only paths
+- name: Add the fail2ban jail for the lan-only paths
   ansible.builtin.template:
     src: fail2ban-nginx-lan-only.local.j2
     dest: /etc/fail2ban/jail.d/30-nginx-lan-only.local
