@@ -5,9 +5,10 @@ Description=grafana
 Volume=/srv/apps/grafana/data:/var/lib/grafana
 Volume=/srv/apps/grafana/config/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
 Volume=/srv/apps/grafana/config/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
-Volume=/srv/apps/grafana/config/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
+# the rules file on its own: a folder bind would be read-only, and the notifications secret below needs its file in the image's own alerting dir
+Volume=/srv/apps/grafana/config/provisioning/alerting/rules.yaml:/etc/grafana/provisioning/alerting/rules.yaml:ro
 # the contact point, with ntfy's topic (and token) in it, comes as a secret file next to the rules. grafana runs as 472
-# check: a file mount inside the dir mount above, and uid=472 lets grafana read it
+# check: uid=472 (grafana in the image) can read it
 Secret=grafana-notifications,type=mount,target=/etc/grafana/provisioning/alerting/notifications.yaml,uid=472,mode=0400
 PublishPort=3000:3000
 Secret=grafana-admin-pass,type=env,target=GF_SECURITY_ADMIN_PASSWORD
