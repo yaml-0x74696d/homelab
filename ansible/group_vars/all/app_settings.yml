@@ -157,3 +157,11 @@ app_sources:
   netbird-vm: "{{ netbird_host_ip }}"   # the NetBird VM (pod-2 is `netbird` above): its backup heartbeat
 # more ingress ips while two traefiks run side by side (firewall only), empty otherwise
 ingress_extra_sources: []
+
+# opencloud (apps/opencloud)
+opencloud_oidc_slug: opencloud   # slug of the authentik application, part of the issuer url
+opencloud_oidc_scopes: openid profile email roles   # roles = the authentik scope mapping that emits the roles claim
+# bay spaces, bound over the folders of the pool tree. false only for the first deploy, while the spaces are made
+# in the ui (a space can't be created over an existing folder): -e opencloud_bay_binds=false, then docs/new-hardware.md
+opencloud_bay_binds: true
+opencloud_bay_spaces: [archive, iso]   # folder names below opencloud/spaces on the bay export

@@ -4,7 +4,8 @@ lxc_base_ufw: true
 
 # the pool disk's data goes into pbs from here (roles/pbs). media (a space of opencloud) stays out, it can be ripped again.
 # data/ is mounted read-only at storage_data_root. photos are owned by svc-immich's uid, which the CT doesn't map, the backup reads them through "other"
-# the opencloud tree (personal spaces, scans) is added with the opencloud branch
+# the opencloud tree (user spaces, scans, the space ids and shares in its xattrs) goes in as one archive, the media space's content
+# excluded (its folder and xattrs stay, so a restore keeps the space). the client keeps xattrs by default, test 11 in docs/virtiofs-tests.md
 # the bay (timemachine, backups, the archive and iso spaces) isn't backed up: the bay is the second copy's disk
 pbs_id: pool
 pbs_on_calendar: "{{ pbs_pool_backup_time }}"
@@ -15,3 +16,8 @@ pbs_archives:
   - { name: paperless, path: "{{ storage_data_root }}/paperless" }
   - { name: homelab, path: "{{ storage_root }}/homelab" }
   - { name: photos, path: "{{ storage_data_root }}/photos" }
+  - { name: opencloud, path: "{{ storage_data_root }}/opencloud" }
+# one list for every archive, anchored at each archive's root: only the opencloud one has this folder
+# check: the pattern keeps the folder and drops what is in it (proxmox-backup-client's exclude syntax is gitignore-like)
+pbs_exclude:
+  - spaces/media/*

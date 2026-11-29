@@ -19,3 +19,7 @@ pbs_exclude:
   - jellyfin/cache
   # tim checks: grep TranscodingTempPath encoding.xml
   - jellyfin/config/transcodes
+  # opencloud: what a scan or a search rebuilds. idm (users, their ids are in the spaces' xattrs) and etc (secrets) stay in
+  - opencloud/data/nats
+  - opencloud/data/search
+  - opencloud/data/thumbnails

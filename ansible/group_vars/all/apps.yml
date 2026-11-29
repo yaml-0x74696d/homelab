@@ -219,6 +219,33 @@ apps:
     routes:
       - host: photo
 
+  # the drive: web ui, spaces as plain folders on the pool (and two on the bay). login through authentik only (oidc, web client).
+  # rolling image pinned by hand: a restart rescans the whole tree, so no auto-update. the spaces are made in its ui, docs/new-hardware.md
+  opencloud:
+    host: pod-3
+    uid: 2230
+    port: 8091
+    allow_from: [edge, netbird, homepage]
+    secrets: []
+    dirs:
+      - path: data   # idm, nats, search index, thumbnails (OC_BASE_DATA_PATH)
+      - path: etc    # opencloud.yaml with the secrets `opencloud init` makes on the first start
+    container_uid: 1000   # the image's user, mapped onto the shared data user: it owns what it writes (0600), jellyfin and paperless map the same
+    data_uid: ocdata
+    start_timeout: 10min   # the scan at start walks the tree
+    pool:
+      - {disk: pool, path: opencloud, target: /storage}   # the storage root. the bay spaces are bound over it by the unit template
+    containers:
+      - name: opencloud
+        image: docker.io/opencloudeu/opencloud-rolling
+        tag: 9.2.0
+        auto_update: false
+        user: "1000:1000"
+        pool: [opencloud]
+    homepage: {group: Homecloud, icon: sh-opencloud, label: OpenCloud}
+    routes:
+      - host: drive
+
   jellyfin:
     host: pod-3
     uid: 2090

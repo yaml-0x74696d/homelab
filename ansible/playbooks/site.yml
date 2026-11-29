@@ -69,6 +69,11 @@
   import_playbook: deploy-app.yml
   vars:
     app: immich
+# opencloud before jellyfin and paperless: their space folders (media, scans) are made in its ui
+- name: Deploy opencloud
+  import_playbook: deploy-app.yml
+  vars:
+    app: opencloud
 - name: Deploy jellyfin
   import_playbook: deploy-app.yml
   vars:
