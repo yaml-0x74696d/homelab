@@ -25,6 +25,7 @@ resource "proxmox_virtual_environment_container" "storage" {
   disk {
     datastore_id = local.datastore[local.lxcs.storage.node]
     size         = local.lxcs.storage.disk
+    replicate    = false # 0.122 defaults it to true, there is no replication job on pve-3
   }
 
   network_interface {
@@ -51,16 +52,27 @@ resource "proxmox_virtual_environment_container" "storage" {
     }
   }
 
-  # the shares folder of the pool disk and the bay shares (roles/pool); both must exist before this mounts.
-  # not the pool disk root: datastore 1 lives next to the shares and stays out of the CT
+  # the samba folder of the pool disk and the bay's samba datasets (roles/pool); all must exist before this mounts.
+  # not the pool disk root: datastore 1 and the data export live next to it and stay out
   mount_point {
     volume = "${local.storage.storage_pool_host}/${local.storage.storage_shares_dir}"
     path   = local.storage.storage_root
   }
 
+  # one bind per bay dataset (timemachine, backups): a bind mount doesn't carry the datasets mounted below it
+  dynamic "mount_point" {
+    for_each = local.bay_samba_shares
+    content {
+      volume = "${local.storage.storage_bay_host}/${mount_point.value}"
+      path   = "${local.storage.storage_bay_root}/${mount_point.value}"
+    }
+  }
+
+  # the data export read-only, for the pool backup (roles/pbs) only. nothing writes there from the CT
   mount_point {
-    volume = local.storage.storage_bay_host
-    path   = local.storage.storage_bay_root
+    volume    = "${local.storage.storage_pool_host}/${local.storage.storage_data_dir}"
+    path      = local.storage.storage_data_root
+    read_only = true
   }
 
   # template and first user only count at creation: a new template is for new cts, existing ones update
@@ -99,6 +111,7 @@ resource "proxmox_virtual_environment_container" "log" {
   disk {
     datastore_id = local.datastore[local.lxcs.log.node]
     size         = local.lxcs.log.disk
+    replicate    = false
   }
 
   # firewall bit on: roles/pve_firewall filters inbound (log.fw)
@@ -162,6 +175,7 @@ resource "proxmox_virtual_environment_container" "iot" {
   disk {
     datastore_id = local.datastore[local.lxcs.iot.node]
     size         = local.lxcs.iot.disk
+    replicate    = false
   }
 
   # firewall bit on: roles/pve_firewall filters the lan leg (iot.fw), ufw inside does the same.
@@ -226,6 +240,7 @@ resource "proxmox_virtual_environment_container" "squid" {
   disk {
     datastore_id = local.datastore[local.lxcs.squid.node]
     size         = local.lxcs.squid.disk
+    replicate    = false
   }
 
   # firewall bit on: roles/pve_firewall filters it (squid.fw)

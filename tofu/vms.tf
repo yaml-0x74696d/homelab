@@ -31,6 +31,20 @@ resource "proxmox_download_file" "rocky10" {
   }
 }
 
+# directory mappings for virtiofs, one per export. the dirs and virtiofsd are made by roles/pve_virtiofs
+resource "proxmox_hardware_mapping_dir" "virtiofs" {
+  for_each = local.virtiofs_dirs
+
+  name    = each.key
+  comment = "virtiofs export for pod-3"
+  map = [
+    {
+      node = local.virtiofs_node
+      path = each.value
+    },
+  ]
+}
+
 resource "proxmox_virtual_environment_vm" "pod" {
   for_each = local.pod_vms
 
@@ -104,6 +118,21 @@ resource "proxmox_virtual_environment_vm" "pod" {
     bridge      = local.net.lan_bridge
     mac_address = each.value.mac0
     firewall    = true
+  }
+
+  # pve-3's data and archive exports, only on the vms listed in locals.vm_virtiofs. a virtiofs device needs
+  # a stop/start of the vm (reboot_after_update = false keeps it pending), no live migration or snapshots with it.
+  # cache auto: ~1 s for metadata, host-side writes show up soon. expose_xattr: user.oc.* of opencloud must survive,
+  # expose_acl and direct_io stay off
+  dynamic "virtiofs" {
+    for_each = lookup(local.vm_virtiofs, each.key, [])
+    content {
+      mapping      = proxmox_hardware_mapping_dir.virtiofs[virtiofs.value].name
+      cache        = "auto"
+      expose_xattr = true
+      expose_acl   = false
+      direct_io    = false
+    }
   }
 }
 
