@@ -438,7 +438,7 @@
   notify: Restart app
   when: podman_app_config | length > 0
 
-- name: ufw rules of {{ podman_app_name }}
+- name: Open the ufw rules of {{ podman_app_name }}
   when: ansible_facts['os_family'] == 'Debian'
   block:
     - name: Read the ufw rules
@@ -471,7 +471,7 @@
       loop: "{{ podman_app_rules }}"
 
 # same ports and sources as ufw. stale = a rich rule on one of this app's ports that isn't wanted anymore
-- name: firewalld rules of {{ podman_app_name }}
+- name: Open the firewalld rules of {{ podman_app_name }}
   when: ansible_facts['os_family'] == 'RedHat'
   block:
     - name: Read the rich rules

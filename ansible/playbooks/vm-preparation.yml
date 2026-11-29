@@ -12,7 +12,7 @@
     - podman_base
 
   tasks:
-    - name: ufw on Debian
+    - name: Set up ufw on Debian
       when: ansible_facts['os_family'] == 'Debian'
       block:
         - name: Install ufw
@@ -65,7 +65,7 @@
 
     # same ports and sources as ufw. no rate limit: a rich rule limit is per rule, not per source,
     # fail2ban's sshd jail (roles/vm_base) covers brute force
-    - name: firewalld on EL
+    - name: Set up firewalld on EL
       when: ansible_facts['os_family'] == 'RedHat'
       block:
         - name: Install firewalld

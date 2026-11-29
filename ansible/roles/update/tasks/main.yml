@@ -68,7 +68,7 @@
     - name: Upgrade {{ inventory_hostname }}
       ansible.builtin.dnf:
         name: "*"
-        state: latest
+        state: latest   # noqa: package-latest - this is the upgrade itself
       register: update_dnf
       when: ansible_facts['os_family'] == 'RedHat'
 
