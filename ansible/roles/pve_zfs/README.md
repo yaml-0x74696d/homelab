@@ -1,7 +1,7 @@
 # pve_zfs
 
 - Caps the ZFS ARC on the nodes whose guest disks live on a zpool (`vm_zfs_nodes`, pve-3) and writes the fill of every zpool as a node-exporter textfile metric
-- Gatus asks Prometheus per node and alerts above `gatus_zpool_max_pct` or when the file goes stale. ZFS gets slow when a pool runs full, and a full pool stops its VMs
+- Gatus asks Prometheus per node and alerts above `gatus_zpool_max_pct` on the guest pool (`vm_zfs_pool`) only, or when the file goes stale. The `bay` pool is in the metric but not in the alert. ZFS gets slow when a pool runs full, and a full pool stops its VMs
 - The pool itself is made by hand ([bootstrap](../../../docs/bootstrap.md#pve-3-debian-with-luks-proxmox-on-top)), the thin pool nodes (pve-1, pve-2) stay on `pve_thinpool`
 
 ## Runs on
@@ -10,17 +10,19 @@
 
 ## How it works
 
-1. `/etc/modprobe.d/zfs.conf` sets `zfs_arc_max` to `zfs_arc_max_gib` GiB, and a handler writes the same value into `/sys/module/zfs/parameters/zfs_arc_max` so a reboot isn't needed
-2. `/usr/local/sbin/pve-zpool-metrics` runs `zpool list`, and writes `pve_zpool_capacity_percent` (`zpool_capacity_metric`, label `pool`) from allocated and size to a temp file, then moves it over `zpool.prom`
-3. `pve-zpool-metrics.timer` runs it every `pve_zfs_interval`
-4. Prometheus' `pve-hosts` job scrapes it with the rest, the textfile collector is already on from `pve_thinpool`
-5. Gatus (`apps/gatus/config.yaml.j2`): per ZFS node `<node> zpool capacity` and `<node> zpool metrics fresh`. The fresh check is `time() - node_textfile_mtime_seconds` of the file against `gatus_zpool_stale_max`. Gatus compares values as integers, so 80.9 passes a limit of 80
+1. `autotrim=on` on the guest pool if it isn't set (the LUKS layer passes discards, ZFS doesn't trim without it)
+2. `/etc/modprobe.d/zfs.conf` sets `zfs_arc_max` to `zfs_arc_max_gib` GiB, and a handler writes the same value into `/sys/module/zfs/parameters/zfs_arc_max` so a reboot isn't needed
+3. `/usr/local/sbin/pve-zpool-metrics` runs `zpool list`, and writes `pve_zpool_capacity_percent` (`zpool_capacity_metric`, label `pool`) from allocated and size to a temp file, then moves it over `zpool.prom`
+4. `pve-zpool-metrics.timer` runs it every `pve_zfs_interval`
+5. Prometheus' `pve-hosts` job scrapes it with the rest, the textfile collector is already on from `pve_thinpool`
+6. Gatus (`apps/gatus/config.yaml.j2`): per ZFS node `<node> zpool capacity` (pool `vm_zfs_pool`) and `<node> zpool metrics fresh`. The fresh check is `time() - node_textfile_mtime_seconds` of the file against `gatus_zpool_stale_max`. Gatus compares values as integers, so 80.9 passes a limit of 80
 
 ## Settings
 
 <!-- settings:start -->
 | Variable | Default | What |
 |---|---|---|
+| `pve_zfs_pool` | `vm_zfs_pool` | The guest pool, `vm_zfs_pool` (vmdata). Gets autotrim, and Gatus alerts on its fill only |
 | `pve_zfs_arc_max_gib` | `zfs_arc_max_gib` | Cap of the ARC in GiB, `zfs_arc_max_gib` (8) |
 | `pve_zfs_interval` | `{{ zpool_interval_min }}min` | How often the timer runs (systemd time span), `zpool_interval_min` minutes (5) |
 | `pve_zfs_textfile_dir` | `/var/lib/prometheus/node-exporter` | node-exporter's textfile collector dir, set up by `pve_thinpool` |

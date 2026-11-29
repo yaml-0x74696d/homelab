@@ -3,6 +3,9 @@ argument_specs:
   main:
     short_description: ZFS arc cap and zpool fill as node-exporter textfile metrics, for gatus' check
     options:
+      pve_zfs_pool:
+        type: str
+        description: The guest pool, `vm_zfs_pool` (vmdata). Gets autotrim, and Gatus alerts on its fill only
       pve_zfs_arc_max_gib:
         type: int
         description: Cap of the ARC in GiB, `zfs_arc_max_gib` (8)

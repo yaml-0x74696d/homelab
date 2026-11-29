@@ -32,7 +32,7 @@ The guest SSD:
 - pve-3's SATA SSD is one ZFS pool, `vm_zfs_pool` (`vmdata`), on LUKS like the other disks, unlocked through the TPM ([0045](0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). `ashift=12`, `compression=lz4`, `xattr=sa`, `acltype=posixacl`, made by hand ([bootstrap](../bootstrap.md#pve-3-debian-with-luks-proxmox-on-top))
 - The PVE storage `vm_zfs_storage_id` (`vmdata`) is limited to the nodes in `vm_zfs_nodes` (`storage.yml`). `local-lvm` stays on pve-1 and pve-2 and is limited to them. Tofu picks the datastore per node (`datastore` in `locals.tf`)
 - The ARC is capped at `zfs_arc_max_gib` (8 GiB of 64 GB) by `roles/pve_zfs`, so the guests keep their RAM
-- The fill is watched like the thin pools: `roles/pve_zfs` writes the zpool capacity, Gatus alerts above `gatus_zpool_max_pct` (80) or when the file goes stale. A single disk has no redundancy, the PBS backups are the copy
+- The fill is watched like the thin pools: `roles/pve_zfs` writes the zpool capacity, Gatus alerts above `gatus_zpool_max_pct` (80) on the guest pool `vmdata` (the bay pool is in the metric, not in the alert) or when the file goes stale. A single disk has no redundancy, the PBS backups are the copy
 
 How it runs:
 1. `deploy-storage.yml --limit pve-3` mounts the disk and makes the folders
