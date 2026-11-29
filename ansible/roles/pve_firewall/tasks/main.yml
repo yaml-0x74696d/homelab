@@ -7,7 +7,10 @@
   ansible.builtin.command: "touch /etc/pve/firewall/{{ item }}.fw"
   args:
     creates: "/etc/pve/firewall/{{ item }}.fw"
-  loop: "{{ ['cluster'] + pve_firewall_netbird_vmids + [pve_firewall_log_vmid, pve_firewall_iot_vmid, pve_firewall_squid_vmid, pve_firewall_haos_vmid] + pve_firewall_open_guests }}"
+  loop: >-
+    {{ ['cluster'] + pve_firewall_netbird_vmids
+       + [pve_firewall_log_vmid, pve_firewall_iot_vmid, pve_firewall_squid_vmid, pve_firewall_haos_vmid]
+       + pve_firewall_open_guests }}
   run_once: true
 
 - name: Pre-create the host fw file

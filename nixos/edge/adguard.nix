@@ -25,7 +25,7 @@ let
     url = "https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt";
   };
 
-  netbirdHost = "nb";   # netbird.nix serves nb.<domain> itself, not behind traefik
+  netbirdHost = "nb";   # the netbird vm serves nb.<domain> itself, not behind traefik
 
   # every host traefik serves here (apps.yml routes + infra_routes with a target)
   present = lib.filterAttrs (_: a: (a.state or "present") == "present") facts.apps;
