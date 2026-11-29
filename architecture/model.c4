@@ -162,8 +162,8 @@ model {
   }
 
   observability = system "Observability" {
-    technology "Prometheus, Grafana, Gatus"
-    description "Metrics, dashboards and uptime checks"
+    technology "Prometheus, Grafana, Loki, Gatus"
+    description "Metrics, logs, dashboards and uptime checks"
     prometheus = container "Prometheus" { style { icon tech:prometheus } }
     grafana = ui "Grafana" { style { icon tech:grafana } }
     gatus = ui "Gatus" { description "Checks generated from the apps map" }
@@ -171,6 +171,10 @@ model {
     log-server = store "Log server" {
       technology "rsyslog, RELP"
       description "Every guest's logs, one dir per host, 90 days"
+    }
+    loki = store "Loki" {
+      technology "Loki, Alloy"
+      description "Alloy tails the log files, 30 days searchable, an index of them"
     }
     rsyslog = container "rsyslog" { #ops; description "Per guest, local files + forward" }
   }
@@ -313,11 +317,15 @@ model {
   observability.prometheus -[scrape]-> automation.mqtt-exporter "sensor metrics"
   observability.prometheus -[scrape]-> observability.gatus "check results"
   observability.grafana -> observability.prometheus "queries"
+  observability.grafana -[http]-> observability.loki "queries logs"
+  observability.grafana -> ntfy "security alerts"
   observability.gatus -[https]-> edge.traefik "probes every route"
   observability.gatus -> ntfy "down alerts"
   observability.gatus -[http]-> observability.prometheus "thin pool fill"
+  observability.gatus -[http]-> observability.loki "ready check"
   ops.semaphore -[http]-> observability.gatus "heartbeat after a good run"
   observability.rsyslog -[relp]-> observability.log-server "forwards every log line"
+  observability.log-server -> observability.loki "tailed by Alloy"
 
   // operations
   ops.podman-updates -> ntfy "update alerts"

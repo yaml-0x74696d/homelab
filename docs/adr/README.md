@@ -52,3 +52,4 @@ Format: status, context, decision, consequences.
 - [40. What a VPN peer may reach is NetBird policy, in code](0040-netbird-policy-as-code.md)
 - [41. Grafana dashboards as code, provisioned by Ansible](0041-grafana-dashboards-as-code.md)
 - [42. AIDE accepts package upgrades by itself, after checking them](0042-aide-auto-accept-after-package-upgrades.md)
+- [43. Loki for searchable security logs](0043-loki-for-security-logs.md) (amends 22)

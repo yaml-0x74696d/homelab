@@ -2,6 +2,7 @@ deployment {
   site home "Home" {
     pve1 = node "pve-1" {
       description "Gateway node, 4c / 7.5G"
+      instanceOf observability.rsyslog
       pod1 = vm "pod-1" {
         instanceOf identity.authentik
         instanceOf apps.vaultwarden
@@ -43,6 +44,7 @@ deployment {
 
     pve2 = node "pve-2" {
       description "Monitoring node, 4c / 7.5G"
+      instanceOf observability.rsyslog
       pod2 = vm "pod-2" {
         instanceOf edge.relay
         instanceOf observability.prometheus
@@ -72,6 +74,7 @@ deployment {
 
     pve3 = node "pve-3" {
       description "Storage and cloud node, turned off now and then, 6c / 15.5G"
+      instanceOf observability.rsyslog
       pod3 = vm "pod-3" {
         instanceOf media.nextcloud
         instanceOf media.immich
@@ -98,6 +101,7 @@ deployment {
       }
       log = lxc "log" {
         instanceOf observability.log-server
+        instanceOf observability.loki
         instanceOf observability.node-exporter
       }
       pbs = host "PBS" {

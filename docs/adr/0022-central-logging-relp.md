@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Amended by [0043](0043-loki-for-security-logs.md): Loki and Alloy now run on the log LXC, the PVE nodes forward too.
+
 ## Context
 
 - Every guest kept its logs in its own journal only. A dead or compromised host takes its history with it

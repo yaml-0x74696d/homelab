@@ -248,7 +248,8 @@ Prometheus for metrics, ntfy for alerts.
   - node-exporter on every VM and LXC but HAOS (its disk and uptime come from HA's System Monitor)
   - the ESP32 sensors, through mqtt-exporter
   - Gatus (`/metrics`, the check results)
-- Grafana shows dashboards on top of it: hosts, PVE and thin pools, sensors and lab health, as JSON in `apps/grafana/config/provisioning/dashboards/` ([ADR 0041](adr/0041-grafana-dashboards-as-code.md)). UI edits to them are reset by the next deploy
+- Grafana shows dashboards on top of it: hosts, PVE and thin pools, sensors, lab health and security logs, as JSON in `apps/grafana/config/provisioning/dashboards/` ([ADR 0041](adr/0041-grafana-dashboards-as-code.md)). UI edits to them are reset by the next deploy
+- Loki on the log LXC is Grafana's second datasource: the security dashboard `lab-security` (ssh logins, failed logins by source IP, sudo commands, bans) and four alert rules read it ([ADR 0043](adr/0043-loki-for-security-logs.md))
 - Gatus checks every route, host and PVE node and has a status page. Its checks are generated from `apps.yml` and the inventory
 - Gatus also takes pushed heartbeats: each backup host and the Semaphore runs of repo-pull, aide and update report in after a good run, and a missing one alerts. It queries Prometheus per PVE node for the thin pool fill and for the freshness of that data
 - Homepage is the start page: Gatus' summary on top, Proxmox stats for nodes, VMs and LXCs, and a tile per app generated from the apps map (`homepage:` block), with an up badge where the map has the app's port
@@ -256,7 +257,8 @@ Prometheus for metrics, ntfy for alerts.
 Alerts:
 - Podman apps: `podman auto-update` pulls and rolls back on a failed health check, a newer-tag check reports pinned images ([ADR 0021](adr/0021-podman-quadlets.md))
 - ntfy (an ntfy.sh topic) is the only alert channel ([ADR 0019](adr/0019-ntfy-single-alert-channel.md))
-- PBS, AIDE, login-notify, the image updates and Gatus all send there
+- PBS, AIDE, login-notify, the image updates, Gatus and Grafana all send there
+- Grafana's rules (`apps/grafana/config/provisioning/alerting/`): failed SSH logins above a level per hour, a password login, a fail2ban ban, a login from an address that isn't ctl-0 or ctl-1. The message has the host and a count only
 
 ## Logging and time
 
@@ -267,7 +269,10 @@ Every guest keeps its logs locally and sends them to the log LXC.
 - A disk queue on each guest holds the messages while the log LXC is down
 - The log LXC only takes RELP from the known hosts (PVE firewall), the directory name comes from the sender's ip ([ADR 0022](adr/0022-central-logging-relp.md))
 - The NixOS VMs (NetBird, edge) do the same from `nixos/base/logging.nix`, but journald pushes to rsyslog over the syslog socket, and there's no `cron` or `maillog`
-- The PVE nodes keep their own persistent journal
+- The PVE nodes forward too (`rsyslog` only, in `base.yml`) and keep their persistent, capped journal
+- fail2ban logs to the journal, so its bans are forwarded as well
+- The remote files are RFC 3339 (year, time zone, microseconds)
+- Loki and Alloy (packages from apt.grafana.com) run on the log LXC next to rsyslog: Alloy tails `*.log` in `/var/log/remote/` with the labels `host` and `program` from the path, Loki keeps 30 days on its own 16 GB volume. The files stay the source of truth. Loki's port is open to Grafana's and Gatus' host only (`log.fw`), configs sit under `/etc/homelab/` so package upgrades keep AIDE's auto-accept working ([ADR 0043](adr/0043-loki-for-security-logs.md), [`roles/loki`](../ansible/roles/loki/README.md))
 
 Time:
 - chrony on every VM, only from NTS servers (PTB and Cloudflare), so the time is authenticated ([ADR 0023](adr/0023-chrony-with-nts.md))
