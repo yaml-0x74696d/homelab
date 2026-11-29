@@ -48,7 +48,8 @@
     {
       "id": 1,
       "type": "timeseries",
-      "title": "events over time",
+      "title": "events per hour",
+      "interval": "1h",
       "datasource": {
         "type": "loki",
         "uid": "lab-loki"
@@ -186,13 +187,13 @@
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "right"
+          "placement": "bottom"
         },
         "tooltip": {
           "mode": "multi"
         }
       },
-      "description": "everything on one axis: green and blue is you, red is someone else"
+      "description": "hourly buckets, everything on one axis: green and blue is you, red is someone else"
     },
     {
       "id": 2,
