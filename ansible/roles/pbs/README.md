@@ -83,7 +83,10 @@
 | `pbs_heartbeat_key` | `{{ gatus_push_group }}_backup-{{ inventory_hostname }}` | Key of the host's external endpoint in gatus (group_name) |
 | `pbs_heartbeat_token` | `gatus_push_token \| default('')` | Gatus push token (vault), empty = no heartbeat |
 | `pbs_heartbeat_timeout` | `gatus_push_timeout` | Seconds the heartbeat push may take |
-| `pbs_timeout` | `1h` | A wedged push is killed after this |
+| `pbs_archives` | `[{name: podman-apps, path: '{{ podman_apps_root }}'}]` | Folders pushed as archives, a missing folder is skipped |
+| `pbs_install_client` | `true` | Add the pbs-client repo and install the client, false where it is already there |
+| `pbs_change_detection_mode` | `legacy` | How the client finds changed files |
+| `pbs_timeout` | `1h` | A wedged push is killed after this. The storage CT sets 12h, its first run reads the whole pool |
 | `pbs_jobs` | `[]` | Databases to dump before the push, set in host_vars: `{name, type: postgres\|sqlite, container?, path?, data_dir?, app?}`. sqlite `path` is under `podman_apps_root`, postgres needs `app` and runs `podman exec` as `svc-<app>` |
 | `pbs_exclude` | `[]` | Extra excludes for `podman-apps.pxar`, set in host_vars |
 <!-- settings:end -->
