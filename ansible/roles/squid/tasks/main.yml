@@ -131,8 +131,8 @@
     state: started
     daemon_reload: "{{ squid_units is changed }}"
 
-# the first file, before the next scrape
-- name: First run
+# the first file, before the next scrape. once, right after the units land, so not a handler
+- name: First run   # noqa: no-handler
   ansible.builtin.systemd:
     name: squid-denied-metrics.service
     state: started
