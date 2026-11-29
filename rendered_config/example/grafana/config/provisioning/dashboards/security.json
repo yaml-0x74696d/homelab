@@ -4,7 +4,7 @@
   "tags": [
     "lab"
   ],
-  "timezone": "browser",
+  "timezone": "Europe/Berlin",
   "schemaVersion": 39,
   "editable": true,
   "refresh": "1m",
@@ -235,7 +235,7 @@
             "type": "loki",
             "uid": "lab-loki"
           },
-          "expr": "{host=~\"$host\", program=\"sudo\"} |~ `COMMAND=` | regexp `(?P<who>\\S+) : .*USER=(?P<as>\\S+) ; COMMAND=(?P<cmd>.*)`",
+          "expr": "{host=~\"$host\", program=\"sudo\"} |~ `COMMAND=` !~ `BECOME-SUCCESS` | regexp `(?P<who>\\S+) : .*USER=(?P<as>\\S+) ; COMMAND=(?P<cmd>.*)`",
           "refId": "A",
           "editorMode": "code",
           "queryType": "range"
@@ -369,6 +369,61 @@
         "enableLogDetails": true
       },
       "description": "sshd, sudo, su, login and fail2ban, raw lines"
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "netbird probes by source ip",
+      "datasource": {
+        "type": "loki",
+        "uid": "lab-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "expr": "topk(20, sum by (src) (count_over_time({host=~\"$host\", program=~\"fail2ban.*\"} |~ `\\[nginx-lan-only\\] Found` | regexp `Found (?P<src>\\S+)` [$__range])))",
+          "refId": "A",
+          "editorMode": "code",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "sortBy": [
+          {
+            "displayName": "hits",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "src": "source ip",
+              "Value": "hits",
+              "Value #A": "hits"
+            }
+          }
+        }
+      ],
+      "description": "internet hits on the netbird vm's lan-only paths (fail2ban nginx-lan-only), parsed at query time"
     }
   ]
 }

@@ -15,6 +15,8 @@ Secret=grafana-admin-pass,type=env,target=GF_SECURITY_ADMIN_PASSWORD
 Secret=grafana-oidc-secret,type=env,target=GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
 Environment=GF_SERVER_ROOT_URL=https://grafana.{{ domain }}
 Environment=GF_USERS_ALLOW_SIGN_UP=false
+# no background install of the bundled plugins, the image dir is read-only for the container user
+Environment=GF_PLUGINS_PREINSTALL_DISABLED=true
 # oidc via authentik; local login form stays as break-glass
 Environment=GF_AUTH_GENERIC_OAUTH_ENABLED=true
 Environment=GF_AUTH_GENERIC_OAUTH_NAME=Authentik
