@@ -19,7 +19,7 @@
     - role: podman_base
       when: "'pod_vms' in group_names"
     - role: pod_virtiofs
-      when: "pod_virtiofs | default([]) | length > 0"
+      when: "pod_virtiofs_mounts | default([]) | length > 0"
 
   tasks:
     - name: Set up ufw on Debian

@@ -21,7 +21,7 @@
 <!-- settings:start -->
 | Variable | Default | What |
 |---|---|---|
-| `pod_virtiofs` | `[]` | The shares to mount, set in host_vars. empty = the role does nothing |
+| `pod_virtiofs_mounts` | `[]` | The shares to mount, set in host_vars. empty = the role does nothing |
 | `pod_virtiofs_context` | `system_u:object_r:container_file_t:s0` | SELinux context= of the mounts, so containers can use them without a relabel |
 | `pod_virtiofs_mount_opts` | `['context="{{ pod_virtiofs_context }}"', nofail]` | Mount options in fstab |
 | `pod_virtiofs_user` | `ocdata` | Name of the shared data user, nologin |

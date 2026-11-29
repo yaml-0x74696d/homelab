@@ -4,16 +4,16 @@
   ansible.builtin.assert:
     that: >-
       (pbs_archives | default([{'path': podman_apps_root}])) | map(attribute='path')
-      | select('match', '^(' ~ (pod_virtiofs | map(attribute='path') | map('regex_escape') | join('|')) ~ ')(/|$)') | list | length == 0
+      | select('match', '^(' ~ (pod_virtiofs_mounts | map(attribute='path') | map('regex_escape') | join('|')) ~ ')(/|$)') | list | length == 0
     fail_msg: "pbs_archives names a path on a virtiofs mount, the pod VM must not back those up"
     quiet: true
-  when: pod_virtiofs | length > 0
+  when: pod_virtiofs_mounts | length > 0
 
 - name: Group {{ pod_virtiofs_user }}
   ansible.builtin.group:
     name: "{{ pod_virtiofs_user }}"
     gid: "{{ pod_virtiofs_uid }}"
-  when: pod_virtiofs | length > 0
+  when: pod_virtiofs_mounts | length > 0
 
 # owns the data on the shares. nobody logs in as it: containers map one of their uids onto it
 - name: User {{ pod_virtiofs_user }}
@@ -25,7 +25,7 @@
     create_home: false
     password: '!'
     password_lock: true
-  when: pod_virtiofs | length > 0
+  when: pod_virtiofs_mounts | length > 0
 
 - name: Mount points
   ansible.builtin.file:
@@ -34,7 +34,7 @@
     owner: root
     group: root
     mode: '0755'
-  loop: "{{ pod_virtiofs }}"
+  loop: "{{ pod_virtiofs_mounts }}"
   loop_control:
     label: "{{ item.path }}"
 
@@ -46,7 +46,7 @@
     fstype: virtiofs
     opts: "{{ pod_virtiofs_mount_opts | join(',') }}"
     state: mounted
-  loop: "{{ pod_virtiofs }}"
+  loop: "{{ pod_virtiofs_mounts }}"
   loop_control:
     label: "{{ item.tag }}"
 
@@ -57,4 +57,4 @@
     sysctl_file: "{{ pod_virtiofs_sysctl_file }}"
     state: present
     reload: true
-  when: pod_virtiofs | length > 0
+  when: pod_virtiofs_mounts | length > 0
