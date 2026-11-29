@@ -43,19 +43,25 @@ sudo cscli decisions delete --ip <address>
 
 ## Settings
 
+<!-- settings:start -->
 | Variable | Default | What |
 |---|---|---|
-| `crowdsec_repo_baseurl`, `crowdsec_repo_key_url` | packagecloud, el major version of the host | The rpm repo and its key |
-| `crowdsec_engine_package`, `crowdsec_bouncer_package`, `crowdsec_collections` | engine, nftables bouncer, nginx + linux | What gets installed. The engine is installed and started first, the bouncer's package registers itself at the running local API |
-| `crowdsec_nginx_logs` | nginx's access and error log | Read as type `nginx` |
-| `crowdsec_allowlist_name`, `crowdsec_allowlist` | `homelab`, lan + overlay + router | The LAPI allowlist |
-| `crowdsec_whitelist_paths` | the gRPC paths and `/relay` | The parser whitelist |
-| `crowdsec_ban_duration` | `4h` | Ban length |
-| `crowdsec_simulation` | `true` | Written to `simulation.yaml` when the file is missing |
-| `crowdsec_metrics_listen` | `netbird_host_ip` | Address of the Prometheus endpoint |
-| `crowdsec_metrics_port` | `ports.yml` | Port of it |
-| `crowdsec_lapi` | `127.0.0.1:8080` | The package default, local only |
-| `crowdsec_bouncer_hooks` | `[input]` | nftables hooks |
+| `crowdsec_repo_baseurl` | see `defaults/main.yml` | The packagecloud rpm repo |
+| `crowdsec_repo_key_url` | `https://packagecloud.io/crowdsec/crowdsec/gpgkey` | Its signing key |
+| `crowdsec_engine_package` | `crowdsec` | The engine, installed and started first |
+| `crowdsec_bouncer_package` | `crowdsec-firewall-bouncer-nftables` | The nftables bouncer, installed second so its package can register at the running local API |
+| `crowdsec_collections` | `[crowdsecurity/nginx, crowdsecurity/linux]` | Hub collections to install |
+| `crowdsec_nginx_logs` | `[/var/log/nginx/access.log, /var/log/nginx/error.log]` | Logs the engine reads as type nginx |
+| `crowdsec_allowlist_name` | `homelab` | Name of the LAPI allowlist |
+| `crowdsec_allowlist` | see `defaults/main.yml` | Addresses and ranges that never get a decision |
+| `crowdsec_whitelist_paths` | see `defaults/main.yml` | Request path prefixes the parser whitelist drops |
+| `crowdsec_ban_duration` | `4h` | Length of a ban decision |
+| `crowdsec_simulation` | `true` | Global simulation for local scenarios, only written when the file is missing |
+| `crowdsec_metrics_listen` | `netbird_host_ip` | Address the prometheus endpoint listens on |
+| `crowdsec_metrics_port` | - | Port of the prometheus endpoint (ports.yml) |
+| `crowdsec_lapi` | `127.0.0.1:8080` | Address of the local API |
+| `crowdsec_bouncer_hooks` | `[input]` | nftables hooks of the bouncer |
+<!-- settings:end -->
 
 ## Notes
 
