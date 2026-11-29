@@ -30,8 +30,8 @@
     opts: "{{ pool_disk_opts }}"
     state: mounted
 
-# the CT only sees this folder; the pool root (datastore 1 next to it) stays with root
-- name: Shares folder, owned by the container's mapped root
+# the CT only sees this folder; the pool root (datastore 1 and the data export next to it) stays with root
+- name: Samba folder, owned by the container's mapped root
   ansible.builtin.file:
     path: "{{ storage_shares_host }}"
     state: directory
@@ -39,32 +39,43 @@
     group: "{{ pool_ct_root_uid }}"
     mode: '0755'
 
-- name: Check the bay mount
-  ansible.builtin.command: "mountpoint -q {{ storage_bay_host }}"
-  changed_when: false
-  check_mode: false
-  when: samba_shares | selectattr('disk', 'defined') | selectattr('disk', 'eq', 'bay') | list | length > 0
+- name: Check every share has its own index
+  ansible.builtin.assert:
+    that:
+      - samba_shares | rejectattr('index', 'defined') | list | length == 0
+      - samba_shares | map(attribute='index') | unique | list | length == samba_shares | length
+    fail_msg: "samba_shares: every share needs an index, and no two may share one (it sets the gid)"
+    quiet: true
 
-# the bay is a zfs dataset mounted by zfs, not by this role (docs/bootstrap.md)
-- name: Hand the bay root to the container's mapped root
+# the bay's parent folder only holds the mounts of the datasets, the CT binds each dataset itself
+- name: Bay folder, owned by root
   ansible.builtin.file:
     path: "{{ storage_bay_host }}"
-    owner: "{{ pool_ct_root_uid }}"
-    group: "{{ pool_ct_root_uid }}"
+    state: directory
+    owner: root
+    group: root
     mode: '0755'
   when: samba_shares | selectattr('disk', 'defined') | selectattr('disk', 'eq', 'bay') | list | length > 0
 
+# a bay share is a zfs dataset bay/<name> mounted by zfs, not by this role (docs/bootstrap.md)
+- name: Check the bay datasets are mounted
+  ansible.builtin.command: "mountpoint -q {{ storage_bay_host }}/{{ item.name }}"
+  changed_when: false
+  check_mode: false
+  loop: "{{ samba_shares | selectattr('disk', 'defined') | selectattr('disk', 'eq', 'bay') | list }}"
+  loop_control:
+    label: "{{ item.name }}"
+
 - name: Create share directories
-  # real root here; the unprivileged container can't chgrp on the mount
+  # real root here; the unprivileged container can't chgrp on the mount. a bay share is the dataset's own root
   ansible.builtin.file:
     path: "{{ (storage_bay_host if item.disk | default(storage_share_disk_default) == 'bay' else storage_shares_host) }}/{{ item.name }}"
     state: directory
     owner: "{{ pool_ct_root_uid }}"
-    group: "{{ pool_ct_root_uid + samba_gid_base + idx }}"
+    group: "{{ pool_ct_root_uid + samba_gid_base + item.index }}"
     mode: '2770'
   loop: "{{ samba_shares }}"
   loop_control:
-    index_var: idx
     label: "{{ item.name }}"
 
 - name: Install hdparm and smartmontools

@@ -5,13 +5,14 @@
   changed_when: false
   failed_when: false
   check_mode: false   # read-only probe, must run in --check too
-  loop: "{{ [storage_root, storage_bay_root] }}"
+  loop: "{{ [storage_root] + samba_shares | selectattr('disk', 'defined') | selectattr('disk', 'eq', 'bay') | map(attribute='name')
+            | map('regex_replace', '^', storage_bay_root ~ '/') | list }}"
 
 - name: Fail if a bind mount is missing
   ansible.builtin.assert:
     that: samba_pool_mounted.results | map(attribute='rc') | select('ne', 0) | list | length == 0
     fail_msg: >-
-      {{ storage_root }} or {{ storage_bay_root }} is not a mount point. Build the host
+      {{ storage_root }} or a bay dataset below {{ storage_bay_root }} is not a mount point. Build the host
       disks first (--limit pve-3) and apply the tofu CT mount change before deploying samba.
     quiet: true
 
@@ -21,13 +22,20 @@
     state: present
     update_cache: true
 
+- name: Check every share has its own index
+  ansible.builtin.assert:
+    that:
+      - samba_shares | rejectattr('index', 'defined') | list | length == 0
+      - samba_shares | map(attribute='index') | unique | list | length == samba_shares | length
+    fail_msg: "samba_shares: every share needs an index, and no two may share one (it sets the gid and the service user's uid)"
+    quiet: true
+
 - name: Create per-share groups
   ansible.builtin.group:
     name: "{{ item.name }}"
-    gid: "{{ samba_gid_base + idx }}"
+    gid: "{{ samba_gid_base + item.index }}"
   loop: "{{ samba_shares }}"
   loop_control:
-    index_var: idx
     label: "{{ item.name }}"
 
 - name: Create the admin user (member of every share group)
@@ -43,13 +51,12 @@
 - name: Create scoped service users
   ansible.builtin.user:
     name: "{{ item.service_user }}"
-    uid: "{{ samba_svc_uid_base + idx }}"
+    uid: "{{ samba_svc_uid_base + item.index }}"
     group: "{{ item.name }}"
     shell: /usr/sbin/nologin
     create_home: false
   loop: "{{ samba_shares }}"
   loop_control:
-    index_var: idx
     label: "{{ item.service_user | default('-') }}"
   when: item.service_user is defined
 

@@ -1,0 +1,11 @@
+galaxy_info:
+  role_name: pve_virtiofs
+  author: tim
+  description: virtiofsd and the two export dirs of pve-3 for pod-3
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []
