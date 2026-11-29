@@ -1,6 +1,7 @@
 # managed by ansible (apps/grafana). alert rules on loki, one instance per host
 # the summary annotations are all ntfy gets: host and count only. dials: alert_* in app_settings.yml
 # annotations aren't interpolated by provisioning, so $labels and $values stay as they are
+# the query time range is the same as the window in the expr: alert_event_window_min, or an hour
 apiVersion: 1
 groups:
   - orgId: 1
@@ -129,7 +130,7 @@ groups:
         noDataState: OK
         execErrState: OK
         annotations:
-          summary: '{{ $labels.host }}: {{ printf "%.0f" $values.B.Value }} ssh login(s) from an address that is not ctl-0 or ctl-1'
+          summary: '{{ $labels.host }}: {{ printf "%.0f" $values.B.Value }} ssh login(s) from an unexpected address'
         data:
           - refId: A
             relativeTimeRange: { from: 600, to: 0 }
@@ -143,7 +144,7 @@ groups:
                 sum by (host) (count_over_time({program=~"sshd.*"}
                 |~ `Accepted (publickey|password|keyboard-interactive/pam) for`
                 | regexp `from (?P<src>\S+) port`
-                | src !~ `^(192\.168\.178\.100|192\.168\.178\.2)$` [10m]))
+                | src !~ `^(192\.168\.178\.100|192\.168\.178\.202|192\.168\.178\.101|192\.168\.178\.102|192\.168\.178\.103|192\.168\.178\.2)$` [10m]))
           - refId: B
             datasourceUid: __expr__
             model:

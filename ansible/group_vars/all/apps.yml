@@ -33,8 +33,8 @@ apps:
         vault: grafana_pass
       - name: grafana-oidc-secret
         vault: grafana_oidc_secret
-      - name: grafana-ntfy-url
-        vault: ntfy_url   # the alert webhook, same topic as every other sender
+      - name: grafana-notifications
+        template: notifications.yaml.j2   # the alert webhook, ntfy_url and ntfy_token from the vault
     dirs:
       - path: data
         mode: "0770"   # grafana runs as 472:0 in the container, gid 0 = svc-grafana's group

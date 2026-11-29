@@ -6,11 +6,12 @@ Volume={{ podman_app_dir }}/data:/var/lib/grafana
 Volume={{ podman_app_dir }}/config/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
 Volume={{ podman_app_dir }}/config/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
 Volume={{ podman_app_dir }}/config/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
+# the contact point, with ntfy's topic (and token) in it, comes as a secret file next to the rules. grafana runs as 472
+# check: a file mount inside the dir mount above, and uid=472 lets grafana read it
+Secret=grafana-notifications,type=mount,target=/etc/grafana/provisioning/alerting/notifications.yaml,uid=472,mode=0400
 PublishPort={{ podman_app_entry.port }}:3000
 Secret=grafana-admin-pass,type=env,target=GF_SECURITY_ADMIN_PASSWORD
 Secret=grafana-oidc-secret,type=env,target=GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
-# the alert webhook (provisioning/alerting/notifications.yaml reads it): ntfy's topic url, the topic is the secret
-Secret=grafana-ntfy-url,type=env,target=NTFY_URL
 Environment=GF_SERVER_ROOT_URL=https://grafana.{{ domain }}
 Environment=GF_USERS_ALLOW_SIGN_UP=false
 # oidc via authentik; local login form stays as break-glass
