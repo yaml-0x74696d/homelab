@@ -14,10 +14,12 @@
 
 ## Settings
 
+<!-- settings:start -->
 | Variable | Default | What |
 |---|---|---|
-| `squid_proxy_url` | from `group_vars/all/squid.yml` | Proxy URL, empty for a host that isn't a client |
-| `squid_client_apt_conf` | `/etc/apt/apt.conf.d/80squid` | The drop-in |
+| `squid_proxy_url` | - | Proxy URL, empty for a host that isn't a client (group_vars/all/squid.yml) |
+| `squid_client_apt_conf` | `/etc/apt/apt.conf.d/80squid` | apt drop-in written (client) or removed (not a client) |
+<!-- settings:end -->
 
 ## Related
 
