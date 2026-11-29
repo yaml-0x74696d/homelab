@@ -22,6 +22,7 @@ scrape_configs:
           - '192.168.178.203:9100'
           - '192.168.178.200:9100'
           - '192.168.178.250:9100'
+          - '192.168.178.153:9100'
           - '192.168.178.150:9100'
           - '192.168.178.151:9100'
           - '192.168.178.152:9100'
@@ -35,3 +36,8 @@ scrape_configs:
   - job_name: 'gatus'
     static_configs:
       - targets: ['host.containers.internal:3001']
+
+  # crowdsec on the netbird vm, listens on its own address
+  - job_name: 'crowdsec'
+    static_configs:
+      - targets: ['192.168.178.251:6060']
