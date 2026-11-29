@@ -30,20 +30,26 @@
 
 ## Settings
 
+<!-- settings:start -->
 | Variable | Default | What |
 |---|---|---|
-| `squid_sets` | `group_vars/all/squid.yml` | Named domain lists, exact host names |
-| `squid_clients` | same | Host to `allow: [sets]` and `lock: bool` (read by `pve_firewall`) |
-| `squid_probe_host` | `pod-2` | Gatus' host, allowed the `probe` set only |
-| `squid_proxy_url` | `http://<squid_ip>:<squid_port>` for a client, else empty | What `squid_client`, `aide-check` and `login-notify` use |
-| `squid_denied_metric`, `squid_denied_file` | `squid_denied_total`, `squid.prom` | Metric and file name, Gatus queries the same |
-| `squid_ip`, `squid_port` | `network.yml`, `ports.yml` | Where it listens |
-| `squid_access_log` | `/var/log/squid/access.log` | The local log |
-| `squid_log_rotate` | 7 | Days kept |
-| `squid_cache_mem` | 8 | MB, the only cache |
-| `squid_ssl_dir`, `squid_cert_days` | `/etc/squid/ssl`, 3650 | The listener's cert |
-| `squid_textfile_dir` | `/var/lib/prometheus/node-exporter` | node-exporter's textfile dir, AIDE leaves it out |
-| `squid_denied_interval` | `5min` | Timer interval |
+| `squid_ip` | - | Address squid listens on (network.yml) |
+| `squid_port` | - | Port squid listens on (ports.yml) |
+| `squid_sets` | - | Named domain lists, set name to list of host names |
+| `squid_clients` | - | Inventory host to its allowed sets (allow) and the lock flag (lock, read by pve_firewall) |
+| `squid_probe_host` | - | Inventory host of the Gatus probe, allowed the probe set only |
+| `squid_denied_metric` | - | Metric name of the denied count per client |
+| `squid_denied_file` | - | File in the textfile dir |
+| `squid_access_log` | `/var/log/squid/access.log` | Local access log, the deny counter reads it |
+| `squid_log_rotate` | `7` | Days of access log kept |
+| `squid_cache_mem` | `8` | Memory cache in MB, the only cache there is |
+| `squid_ssl_dir` | `/etc/squid/ssl` | Dir of the self-signed splice cert and key |
+| `squid_cert_days` | `3650` | Validity of that cert in days |
+| `squid_textfile_dir` | `/var/lib/prometheus/node-exporter` | node-exporter's textfile collector dir |
+| `squid_denied_interval` | `5min` | How often the deny counter runs (systemd time span) |
+<!-- settings:end -->
+
+Also from `group_vars/all/squid.yml`: `squid_proxy_url`, `http://<squid_ip>:<squid_port>` for a client and empty for any other host. `squid_client`, `aide-check` and `login-notify` use it.
 
 ## Rollout
 

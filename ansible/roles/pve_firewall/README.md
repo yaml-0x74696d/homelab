@@ -113,6 +113,13 @@ Every guest's network card has `firewall=1`, so turning on the master switch dro
 | `pve_firewall_prometheus_ip` | `prometheus_ip` | May scrape the log and IoT LXCs |
 | `pve_firewall_iot_vmid` | `vmids.iot` | The IoT gateway LXC |
 | `pve_firewall_iot_mqtt_clients` | `mqtt_lan_clients` | May reach the broker from the LAN |
+| `pve_firewall_squid_vmid` | `vmids.squid` | The squid LXC |
+| `pve_firewall_squid_ip` | `squid_ip` | The squid LXC's address, the target of a locked client's egress rule |
+| `pve_firewall_squid_port` | `squid_port` | The proxy port |
+| `pve_firewall_squid_clients` | `squid_clients.keys() \| list` | Inventory hosts that may reach the proxy port (the keys of squid_clients) |
+| `pve_firewall_squid_probe_host` | `squid_probe_host` | Inventory host of the Gatus probe, may reach the proxy port too |
+| `pve_firewall_iot_locked` | see `defaults/main.yml` | The IoT LXC gets out through squid only |
+| `pve_firewall_log_locked` | see `defaults/main.yml` | The log LXC gets out through squid only |
 | `pve_firewall_haos_vmid` | `vmids.haos` | The HAOS VM |
 | `pve_firewall_haos_port` | `apps['homeassistant'].port` | HA's web port |
 | `pve_firewall_haos_callers` | see `defaults/main.yml` | May reach HA's port, default `app_sources.edge` and Homepage's host |

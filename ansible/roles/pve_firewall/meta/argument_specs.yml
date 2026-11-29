@@ -5,7 +5,7 @@ argument_specs:
     options:
       pve_firewall_cluster_enabled:
         type: bool
-        description: Master switch. On means the NetBird VM, the log + IoT LXCs and the HAOS VM are filtered
+        description: Master switch. On means the NetBird VM, the log, IoT and squid LXCs and the HAOS VM are filtered
       pve_firewall_host_enabled:
         type: bool
         description: Host management lockdown, the layer that can lock you out
