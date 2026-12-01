@@ -473,6 +473,11 @@ CT 302 does not wait on pve-3: pve-2 has the same WiFi card ([iot](iot.md#move-t
 
 The encryption steps are in [bootstrap](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top), they are not repeated here. Where this page says "the bootstrap step", that section is meant.
 
+**First, ahead of the window**
+
+- pve-2: update its BIOS and turn the TPM on, before anything else. pve-1 shows a TPM 2.0, pve-2 is the same board but shows none (`/sys/class/tpm` is empty) on its older BIOS. After the update and the switch, `cat /sys/class/tpm/tpm0/tpm_version_major` prints 2
+- Every node: `ansible-playbook playbooks/deploy-pve-apparmor.yml` before the node's next reboot into a newer kernel. They run an older one with newer ones installed, and chrony doesn't start under the newer kernel without the rule ([troubleshooting](troubleshooting.md#proxmox-nodes-install-and-boot))
+
 **Phase 0, pre-checks**
 
 1. The day before: update and reboot pve-3 (`apt full-upgrade`, `reboot`), then check it is healthy and the cluster is quorate: `pvecm status` shows 3 nodes, `systemctl --failed` is empty on pve-3, the pool, the bay and the PBS datastores are up. The other nodes are not touched during the window
@@ -510,7 +515,7 @@ The encryption steps are in [bootstrap](bootstrap.md#pve-3-debian-with-luks-prox
    ```
 
    **Verify checkpoint, before anything is wiped:** `sha256sum` of the file matches on both ends, `tar tzf <node>-enc.tgz | grep -c .` is not 0, and `ssh_host_*` are in it. The SSH host keys come back from this copy, so the other nodes' known hosts stay valid
-7. BIOS, at the machine, before the day: TPM on (pve-2's may be off, then `cat /sys/class/tpm/tpm0/tpm_version_major` prints nothing from a live USB), AHCI, VT-x and VT-d, power recovery "on". Secure Boot is off today: the bootstrap step turns it on before the TPM enrol. A BIOS password lost is a box lost: it goes into Vaultwarden first
+7. BIOS, at the machine, before the day: TPM on (pve-2 shows none until its BIOS is updated, see above), AHCI, VT-x and VT-d, power recovery "on". Secure Boot is off today: the bootstrap step turns it on at the end, after the first TPM enrol, and every key is sealed again then. A BIOS password lost is a box lost: it goes into Vaultwarden first
 8. The LUKS passphrase is a Vaultwarden entry per node (`luks pve-1`, `luks pve-2`, plus pve-3's own), one passphrase per node on all of its volumes. The header backups are per volume
 9. `just check` green on the branch, and a copy of this page on a machine that stays up
 

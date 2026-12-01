@@ -221,7 +221,7 @@ D=/dev/disk/by-id/<ssd id>         # the SATA SSD
    reboot
    ```
 
-   On the Proxmox kernel, `proxmox-ve` in `tmux` (a dropped SSH session must not stop it). Proxmox swaps Debian's `firmware-*` for `pve-firmware` on the way, as expected, `intel-microcode` stays:
+   On the Proxmox kernel, `proxmox-ve` in `tmux` (a dropped SSH session must not stop it). Proxmox swaps Debian's `firmware-*` for `pve-firmware` on the way, as expected:
 
    ```bash
    apt remove linux-image-amd64 'linux-image-6.12*' os-prober && update-grub

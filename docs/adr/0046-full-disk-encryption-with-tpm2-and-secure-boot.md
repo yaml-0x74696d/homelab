@@ -7,7 +7,7 @@ Status: Accepted
 - A stolen pve box holds everything: the PBS datastore with database dumps and SSO secrets, the pool, the SSH host keys
 - pve-3 is rebuilt on a new box, so this is the moment to install it encrypted
 - The nodes run unattended and come back after a power cut, so nobody types a passphrase at boot
-- pve-1 and pve-2 have a TPM 2.0 with Secure Boot off today. ctl-1 is a single-board computer without a TPM
+- pve-1 has a TPM 2.0 with Secure Boot off today. pve-2 is the same board but shows no TPM on its older BIOS, so its BIOS is updated and the TPM turned on before its rebuild. ctl-1 is a single-board computer without a TPM
 - `/boot` and the EFI partition stay unencrypted, the firmware has to read them
 
 - Alternatives:
@@ -24,12 +24,13 @@ Status: Accepted
 ## Decision
 
 The setup:
-- pve-3 is installed as Debian 13 with LUKS on the NVMe (root and swap), the SATA SSD and the hard disks. Proxmox VE goes on top, by the official install-on-Debian path ([bootstrap](../bootstrap.md))
+- pve-3 is installed as Debian 13 with LUKS on the NVMe (root and swap, and a second volume with the guest pool), the SATA SSD and the hard disks. Proxmox VE goes on top, by the official install-on-Debian path ([bootstrap](../bootstrap.md))
 - Each LUKS volume gets a TPM2 key slot: `systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7`. Every `crypttab` line has `tpm2-device=auto`, the root line too
 - The initramfs is built by dracut, because initramfs-tools doesn't use `tpm2-device` for the root volume. The install checks that the image carries the TPM support before the first enrollment
-- Secure Boot is on, with `proxmox-secure-boot-support` installed so the Proxmox kernel boots signed, before any enrollment. PCR 7 changes with the Secure Boot state, a key enrolled earlier would be sealed to the wrong value. The package has to stay installed through upgrades (a check after every upgrade, before the reboot)
+- Secure Boot is on, with `proxmox-secure-boot-support` installed so the Proxmox kernel boots signed. The keys are enrolled early, so reboots during the install need no screen, and PCR 7 changes with the Secure Boot state: every TPM slot is sealed again (`--wipe-slot=tpm2`) once Secure Boot is on. The package has to stay installed through upgrades (a check after every upgrade, before the reboot)
 - The BIOS has a password, or anyone could switch Secure Boot off and boot a stick
 - GRUB has a superuser (`roles/pve_grub`, `playbooks/deploy-pve-grub.yml`). The PBKDF2 hash is `grub_password_hash` in the vault, the password is in Vaultwarden. The Linux entries are `--unrestricted`, so the node still boots alone, the password only guards editing a boot line and the GRUB shell
+- The install on the real box needed three more things: a static `vmbr0` before `proxmox-ve` (dhclient is denied by apparmor on the newer kernel and the boot hangs), local apparmor rules for chronyd (`roles/pve_apparmor`), and an export of the guest pool at shutdown (`roles/pve_zfs`), or the LUKS close hangs for minutes. See [troubleshooting](../troubleshooting.md#proxmox-nodes-install-and-boot) and the [runbook](../bootstrap.md#pve-3-debian-with-luks-proxmox-on-top)
 - Every volume keeps its passphrase slot. The passphrase and the LUKS header backups go into secure storage, never git
 - The bay disks are LUKS too, unlocked the same way before ZFS imports `bay` ([0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md))
 
