@@ -204,6 +204,37 @@ Commands run in `tofu/` on the controller, `qm` on the Proxmox node.
 - Check: `cat /proc/sys/net/ipv4/conf/all/rp_filter` on pod-2, 0 or 2 is fine, 1 (strict) drops the tunnel's return traffic
 - Fix: `vm_base_rp_filter: 2` in `host_vars/pod-2.yml`, kept in `/etc/sysctl.d/90-vm-base.conf` across reboots
 
+## Proxmox nodes, install and boot
+
+Seen on the install of the new pve-3 ([bootstrap](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top)). The same will happen on pve-1 and pve-2.
+
+**The boot stops at `networking.service`, the node answers ping but not ssh, and there is no login prompt**
+- Cause: the bridge is on DHCP. With ifupdown2 installed, apparmor denies `/sbin/dhclient` its unix sockets on kernel 7.0.14-31 (`journalctl -k | grep 'apparmor="DENIED"'` shows `profile="/sbin/dhclient"`), and `networking.service` waits without a limit. The screen shows only the last unit line
+- Fix: a static `vmbr0` (address, gateway, no `inet6 auto`) before or right after `proxmox-ve` is installed. To get a stuck node going, see the entry about a stuck boot below, then `pkill dhclient`: the boot continues and ssh comes up. Fix the interfaces file before the next reboot
+
+**chrony fails to start: `Fatal error : Could not send notification to $NOTIFY_SOCKET`**
+- Cause: kernel 7.0.14-31 and the chronyd apparmor profile. `journalctl -k | grep chronyd` shows `DENIED operation="sendmsg" profile="/usr/sbin/chronyd" name="/systemd/notify"`, and the same for `/systemd/journal/dev-log`. The same package versions work on the older kernel of pve-1 (-26)
+- Fix: `deploy-pve-apparmor.yml` ([`roles/pve_apparmor`](../ansible/roles/pve_apparmor/README.md)). By hand: put `/{,run/}systemd/notify w,` and `/{,run/}systemd/journal/dev-log w,` into `/etc/apparmor.d/local/usr.sbin.chronyd`, then `apparmor_parser -r -T -W /etc/apparmor.d/usr.sbin.chronyd` and `systemctl restart chrony`. Without `-T` the cached profile is loaded and nothing changes
+- Run the playbook on a node before it reboots into a newer kernel
+
+**The shutdown or reboot hangs for about 3.5 minutes, the screen shows a `..._crypt` error, then the box resets**
+- Cause: a ZFS pool on a LUKS device stays imported, so the device is busy and the last `cryptsetup close` retries until systemd forces the reboot. Nothing is in the journal, it is written after the hang
+- Check: `zpool list` before a reboot, and `systemctl is-active zfs-import@<pool>`
+- Fix: `deploy-pve-zfs.yml` ([`roles/pve_zfs`](../ansible/roles/pve_zfs/README.md)) imports the pool by name and exports it at stop. The unit has to be active once: stop the guests, `zpool export <pool>`, `systemctl start zfs-import@<pool>`. A reboot takes about 40 s then
+
+**"No bootable device" after the install from the live iso, with Secure Boot off too**
+- Cause: the live image's installer copies the live system and leaves no signed shim. The firmware lists `debian` and finds nothing to boot
+- Fix: boot the live stick, `apt install cryptsetup lvm2`, open the LUKS volume **with its crypttab name**, mount root, `/boot` and the ESP, bind `dev`, `proc`, `sys`, `run`, `chroot`. Then `apt install shim-signed grub-efi-amd64-signed cryptsetup-initramfs openssh-server`, `grub-install --bootloader-id=debian`, `grub-install --removable`, `update-initramfs -u -k all`, `update-grub`
+- Prevention: the netinst iso, not the live one. Later `proxmox-ve` asks to keep the removable copy updated: `echo 'grub-efi-amd64 grub2/force_efi_extra_removable boolean true' | debconf-set-selections -v -u`, then `apt install --reinstall grub-efi-amd64`
+
+**A boot hangs and there is no ssh**
+- Fix: in GRUB press `e`, remove `quiet` from the linux line and add `systemd.debug-shell=1`, boot with Ctrl-x. Alt+F9 is a root shell. `dmesg -n 1` stops the kernel messages on the screen, `kill -SIGRTMIN+21 1` turns systemd's status lines off. `systemctl list-jobs` shows what it waits for
+- To keep it visible, `quiet` stays out of `GRUB_CMDLINE_LINUX_DEFAULT` (`update-grub` after): a hang shows where it stops
+
+**The LUKS passphrase is asked twice at boot**
+- Cause: the volume was opened under another mapper name than the one in `/etc/crypttab` (`crypt` instead of the crypttab name). The initramfs doesn't find its unlock line, it fails in the initrd and systemd asks again later
+- Fix: open the volume with the crypttab name, then rebuild the image from the booted system (`dracut --force --regenerate-all`)
+
 ## Egress proxy (squid)
 
 **apt or an ntfy push fails on the IoT gateway or the log LXC, Gatus `squid` is red**

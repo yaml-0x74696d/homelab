@@ -125,9 +125,9 @@ unset T B H
 
 ### pve-3: Debian with LUKS, Proxmox on top
 
-The disks are encrypted and unlock through the TPM while Secure Boot is on ([ADR 0046](adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md)). The PVE ISO has no LUKS option, so Debian 13 goes on first and Proxmox VE on top (the official "Install Proxmox VE on Debian 13" path). The passphrase and every LUKS header backup go into secure storage, never git. The order matters: dracut before the Proxmox kernel, Proxmox before ZFS, Secure Boot on before the first TPM enrollment.
+The disks are encrypted and unlock through the TPM while Secure Boot is on ([ADR 0046](adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md)). The PVE ISO has no LUKS option, so Debian 13 goes on first and Proxmox VE on top (the official "Install Proxmox VE on Debian 13" path). The passphrase and every LUKS header backup go into secure storage, never git. The order matters, it is the one that worked on the real install: dracut and the TPM key first (so every reboot after needs no screen), a static network before Proxmox, the Proxmox kernel before ZFS, and Secure Boot last, with every TPM key sealed again after it. Problems on the way are in [troubleshooting](troubleshooting.md#proxmox-nodes-install-and-boot).
 
-**(hand)** Checks from a live USB before anything is installed:
+**(hand)** Checks from a live USB before anything is installed. The live USB is only for these checks, not for the install (step 1):
 
 ```bash
 free -g                                                        # 64 GB; memtest86+ one full pass from the USB menu
@@ -137,99 +137,184 @@ cat /sys/class/tpm/tpm0/tpm_version_major                      # 2, so the TPM i
 smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd; the hdds get a long test later
 ```
 
-- BIOS: AHCI, VT-x and VT-d on, TPM on, power recovery "on" (the node is always on). Secure Boot and the BIOS password come at step 7, once everything boots
+- BIOS: UEFI only, legacy option ROMs off, AHCI, VT-x and VT-d on, TPM on, power recovery "on" (the node is always on). Secure Boot and the BIOS password come at step 10, once everything boots
+- pve-2 shows no TPM on its old BIOS: update the BIOS and turn the TPM on before its rebuild ([new-hardware](new-hardware.md#encrypt-pve-1--pve-2-one-at-a-time))
 
-**(hand)** Install. On a swap, the new box is built next to the running old pve-3: only the NVMe and the SSD are in it, it gets a temporary IP (`<temp ip>`) and doesn't join the cluster yet. The SSD is the new SATA SSD (the old one stays in the old box). Steps 10 (hard disks) and 12 then happen at the cutover ([new-hardware](new-hardware.md#replace-pve-3-the-swap)). Disks are always named by `/dev/disk/by-id/...` with the serial checked (`lsblk -o NAME,SIZE,SERIAL`), the `sdX` names move, especially with the USB bay:
+**(hand)** Install. On a swap, the new box is built next to the running old pve-3: only the NVMe and the SATA SSD are in it, it gets a temporary IP (`<temp ip>`) and doesn't join the cluster yet. The SSD is the new SATA SSD (the old one stays in the old box). Steps 11 (hard disks) and 13 (join) then happen at the cutover ([new-hardware](new-hardware.md#replace-pve-3-the-swap)). Disks are always named by `/dev/disk/by-id/...` with the serial checked (`lsblk -o NAME,SIZE,SERIAL`), the `sdX` names move, especially with the USB bay. The shell variables below hold the by-id paths, the serials stay out of this page:
 
-1. Debian 13 installer, guided "encrypted LVM" on the NVMe: root and swap inside the LUKS volume, the EFI partition and `/boot` outside. Hostname `pve-3`
-2. `/etc/hosts`: `pve-3` has to resolve to its LAN IP (`pve3_ip`), not 127.0.1.1
-3. `/etc/network/interfaces`: the bridge `vmbr0` (`lan_bridge`) on the NIC, address `pve3_ip` (`<temp ip>` while the old box runs), gateway `gateway_ip`
-4. SSH host keys, on a replaced node: the old `ssh_host_*` files back into `/etc/ssh`, `systemctl restart ssh`
-5. dracut builds the initramfs from here on. initramfs-tools doesn't hand `tpm2-device` to the root volume, dracut does it with systemd-cryptsetup:
+```bash
+N=/dev/disk/by-id/<nvme id>        # the NVMe
+D=/dev/disk/by-id/<ssd id>         # the SATA SSD
+```
+
+1. Debian 13 from the **netinst** ISO, not the live one. The live image's installer copies the live system: no kernel or task questions, no SSH server, desktop leftovers (cups, avahi, wpasupplicant, sound), and no signed shim, so the firmware says "no bootable device" ([troubleshooting](troubleshooting.md#proxmox-nodes-install-and-boot)). Manual partitioning on the NVMe, nothing on the SATA SSD yet:
+   - 1 GB EFI system partition, 1 GB ext4 `/boot`
+   - one LUKS volume of about 66 GB, as the physical volume of the LVM group `pve`: root 56 GB and swap 8 GB. The rest of the NVMe stays free, it becomes the guest pool at step 8
+   - hostname `pve-3`, software selection: only "SSH server" and "standard system utilities"
+2. First boot, the checks that went wrong on the real install:
+   - The mapper name in `/etc/crypttab` is the one to use for every `cryptsetup open` from now on. Another name makes the initramfs miss the unlock, the passphrase is asked twice ([troubleshooting](troubleshooting.md#proxmox-nodes-install-and-boot))
+   - Root over SSH: Debian allows keys only. A temporary drop-in, the admin key copied (the `-i` matters, without it another key is offered), tested without a password, then the drop-in goes. `sshd_config` itself stays untouched:
+
+     ```bash
+     echo 'PermitRootLogin yes' > /etc/ssh/sshd_config.d/10-tmp.conf && systemctl reload ssh
+     ssh-copy-id -i ~/.ssh/<admin key>.pub root@<temp ip>                  # from ctl-0
+     ssh -o PasswordAuthentication=no -i ~/.ssh/<admin key> root@<temp ip> true
+     rm /etc/ssh/sshd_config.d/10-tmp.conf && systemctl reload ssh
+     ```
+
+   - The clock. A used box can run its RTC on local time with no NTP, so it is an hour off: `apt install chrony util-linux-extra` (`hwclock` lives in the second one in Debian 13), wait for a sync, `chronyc makestep && hwclock --systohc`
+   - The hostname and `/etc/hosts`: `hostnamectl set-hostname pve-3`, and the `127.0.1.1` line becomes `<pve3_ip or temp ip> pve-3.<domain> pve-3`. The installer's domain may be wrong. `pve-3` has to resolve to its LAN IP, not 127.0.1.1
+   - SSH host keys, on a replaced node: the old `ssh_host_*` files back into `/etc/ssh`, `systemctl restart ssh`
+3. The Proxmox apt sources and keyring, copied from a running node so the repo and major version are the same as on pve-1 (`pveversion -v` there). From ctl-0, `-3` sends it through the controller. `pve-enterprise.sources` stays as it is (commented out, answer N when dpkg asks later):
+
+   ```bash
+   scp -3 'pve-1:/etc/apt/sources.list.d/*.sources' root@<temp ip>:/etc/apt/sources.list.d/
+   scp -3 pve-1:/usr/share/keyrings/proxmox-archive-keyring.gpg root@<temp ip>:/usr/share/keyrings/
+   ```
+
+   On the new box the installer's `/etc/apt/sources.list` moves away (`mv /etc/apt/sources.list /root/`), then `apt update`. Long `apt` runs over SSH go into `tmux`
+4. dracut builds the initramfs from here on. initramfs-tools doesn't hand `tpm2-device` to the root volume, dracut does it with systemd-cryptsetup:
 
    ```bash
    apt -s install dracut | grep -i '^Remv'                       # may remove initramfs-tools only, never proxmox-*
-   apt install dracut cryptsetup systemd-cryptsetup tpm2-tools
-   printf 'add_dracutmodules+=" systemd crypt tpm2-tss "\ninstall_optional_items+=" /etc/crypttab "\n' > /etc/dracut.conf.d/10-tpm2.conf
+   apt install dracut systemd-cryptsetup tpm2-tools
+   apt purge cryptsetup-initramfs                                 # asks "unlocked dm-crypt devices ... continue?": yes, dracut unlocks now
+   printf 'add_dracutmodules+=" systemd crypt lvm tpm2-tss "\ninstall_optional_items+=" /etc/crypttab "\n' > /etc/dracut.conf.d/10-tpm2.conf
    ```
 
-   `/etc/crypttab` for the NVMe root, `tpm2-device=auto` goes on every line, this one too (the key is enrolled at step 9, until then it asks for the passphrase):
+   `/etc/crypttab` for the NVMe root: `tpm2-device=auto` goes on every line, this one too (the key is enrolled at step 5, until then it asks for the passphrase):
 
    ```
-   nvme-crypt  UUID=<luks uuid>  none  luks,discard,tpm2-device=auto
+   nvme0n1p3_crypt  UUID=<luks uuid>  none  luks,discard,tpm2-device=auto
    ```
+
+   Check the image before every reboot from here on, it is built from the crypttab as it is at that moment. The `tss` user is missing in the initrd, those warnings are harmless:
 
    ```bash
    dracut --force --regenerate-all
-   lsinitrd /boot/initrd.img-$(uname -r) | grep -E 'tpm2|libtss2|systemd-cryptsetup'   # the TPM libraries and the unlock are in the image
+   lsinitrd /boot/initrd.img-$(uname -r) | grep -c libtss2                              # more than 0: the TPM libraries are in the image
    lsinitrd -f etc/crypttab /boot/initrd.img-$(uname -r) | grep tpm2-device           # and the crypttab line
-   reboot                                                                              # still unlocks with the passphrase
    ```
 
-6. Proxmox VE on top, with the same repo and major version as pve-1 (`pveversion -v` there):
+5. TPM2 for the root volume right away, so no reboot from here on needs a screen. The key is sealed to PCR 7 (the Secure Boot state), and it is sealed again after Secure Boot is switched on at step 10. The passphrase slot stays as the fallback:
 
    ```bash
-   # the pve repo and key as on pve-1, then
+   systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 ${N}-part3            # asks for the passphrase once
+   dracut --force --regenerate-all
+   reboot                                                                      # no passphrase prompt
+   ```
+
+6. The static network, **before** `proxmox-ve`. `proxmox-ve` brings ifupdown2 and its apparmor profile, and `dhclient` is denied its sockets on kernel 7.0.14-31: `networking.service` then waits without a limit, the node answers ping but has no SSH and no login. So no DHCP and no `inet6 auto` here. `/etc/network/interfaces`: the bridge `vmbr0` (`lan_bridge`) on the NIC, address `pve3_ip` (`<temp ip>` while the old box runs), gateway `gateway_ip`:
+
+   ```bash
+   ip -br link                                  # the NIC name
+   cat /etc/network/interfaces                  # vmbr0 static, bridge-ports <nic>, nothing on dhcp or auto inet6
+   ```
+
+7. Proxmox VE on top. The Proxmox kernel and the Secure Boot package first, then the Debian kernels go, then the rest:
+
+   ```bash
    apt update && apt full-upgrade
-   apt install proxmox-default-kernel && reboot
-   apt remove linux-image-amd64 'linux-image-6.12*' os-prober && update-grub
-   apt install proxmox-ve postfix open-iscsi chrony && reboot
-   ```
-
-7. Secure Boot, before any TPM key exists. The TPM key is sealed to the Secure Boot state (PCR 7), enrolled earlier it would be sealed to the wrong one:
-
-   ```bash
-   apt install proxmox-secure-boot-support      # signed shim, grub and Proxmox kernel
+   apt install proxmox-default-kernel proxmox-secure-boot-support         # signed shim, grub and Proxmox kernel
    apt-mark manual proxmox-secure-boot-support
    apt list --installed 'proxmox-kernel-*signed*' 2>/dev/null | grep -c signed          # at least 1
+   reboot
    ```
 
-   Then in the BIOS: Secure Boot on (standard keys) and the BIOS password. Boot and check:
+   On the Proxmox kernel, `proxmox-ve` in `tmux` (a dropped SSH session must not stop it). Proxmox swaps Debian's `firmware-*` for `pve-firmware` on the way, as expected, `intel-microcode` stays:
 
    ```bash
-   mokutil --sb-state                           # SecureBoot enabled
-   dpkg -s proxmox-secure-boot-support | grep -i '^Status'
+   apt remove linux-image-amd64 'linux-image-6.12*' os-prober && update-grub
+   tmux new -s pve
+   apt install proxmox-ve postfix open-iscsi chrony                        # N when dpkg asks about pve-enterprise.sources
+   reboot
    ```
 
    - **Pin check:** `dpkg -s proxmox-secure-boot-support` after every `apt full-upgrade`, before the reboot. An upgrade has removed the package once, and the node then failed to boot with Secure Boot on (0x1a)
-8. A second LUKS partition on the NVMe becomes a ZFS pool for the guest disks of pve-3 (`vm_zfs_pool`, in `storage.yml`; pve-1 and pve-2 keep their LVM-thin `local-lvm`, [ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-ssd.md)). ZFS is part of the Proxmox kernel, so this comes after step 6. LUKS first, ZFS on the mapped device. `ashift=12`: 4K sectors, `acltype=posixacl` and `xattr=sa` for the CT subvolumes:
+   - Kernel 7.0.14-31 and newer also need the chronyd apparmor rules, or chrony doesn't start. `ansible-playbook playbooks/deploy-pve-apparmor.yml -l pve-3` once the node is in the inventory, [troubleshooting](troubleshooting.md#proxmox-nodes-install-and-boot) has the manual version
+8. The guest pool and the SSD, each its own LUKS volume. ZFS is part of the Proxmox kernel, so this comes after step 7. The two volumes unlock later in the boot by systemd, not in the initrd, so a missing line in the initrd image is fine.
+
+   The guest pool is a second LUKS partition on the NVMe, ZFS on the mapped device (`vm_zfs_pool`, in `storage.yml`; pve-1 and pve-2 keep their LVM-thin `local-lvm`, [ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-ssd.md)). `ashift=12`: 4K sectors, `acltype=posixacl` and `xattr=sa` for the CT subvolumes:
 
    ```bash
-   V=/dev/disk/by-id/<nvme id>-part<n>           # the free space of the NVMe as a partition, serial checked against lsblk
-   cryptsetup luksFormat --type luks2 "$V"
-   cryptsetup open --allow-discards "$V" vmdata
+   sgdisk -n4:0:0 -t4:8309 "$N"                                 # the free space as partition 4 (8309 = Linux LUKS)
+   cryptsetup luksFormat --type luks2 ${N}-part4
+   cryptsetup open --allow-discards ${N}-part4 vmdata
    zpool create -o ashift=12 -o autotrim=on -O compression=lz4 -O xattr=sa -O acltype=posixacl -O mountpoint=none <vm_zfs_pool> /dev/mapper/vmdata
    ```
 
-   `/etc/crypttab`, `discard` for the NVMe (ZFS imports the pool after the unlock, `zfs-import-cache` waits for `cryptsetup.target`):
+   The SATA SSD is LUKS with ext4, mounted at `/mnt/ssd`: PBS datastore 1 is `/mnt/ssd/pbs` (`pbs_datastore_path`), `/mnt/ssd/scratch` holds the temporary copy of a data move. ext4, not ZFS: PBS checksums its chunks and the weekly verify re-reads them. A used SSD is discarded first, that also trims the previous owner's data. `-m 1`: the default 5 % root reserve is wasted on a data disk:
+
+   ```bash
+   blkdiscard -f "$D"                                           # everything on it is gone, serial checked
+   sgdisk -n1:0:0 -t1:8309 "$D"
+   cryptsetup luksFormat --type luks2 ${D}-part1
+   cryptsetup open --allow-discards ${D}-part1 ssd
+   mkfs.ext4 -L ssd /dev/mapper/ssd && tune2fs -m 1 /dev/mapper/ssd
+   mkdir /mnt/ssd && blkid -s UUID -o value /dev/mapper/ssd     # the ext4 UUID for fstab
+   ```
+
+   `/etc/crypttab` (`discard` passes the trim down) and `/etc/fstab`, then the TPM key of each volume, the same as step 5:
 
    ```
    vmdata  UUID=<luks uuid>  none  luks,discard,tpm2-device=auto
+   ssd     UUID=<luks uuid>  none  luks,discard,tpm2-device=auto
    ```
 
-   The ARC is capped at `zfs_arc_max_gib` (8 GiB of the 64 GB), the guests need the rest. `deploy-pve-zfs.yml` sets it from ctl-0 and keeps it. Until it can run (a swap box on `<temp ip>`), by hand, the same value:
+   ```
+   UUID=<ext4 uuid>  /mnt/ssd  ext4  defaults,noatime,x-systemd.device-timeout=30s  0  2
+   ```
 
    ```bash
+   systemctl daemon-reload && mount /mnt/ssd && mkdir /mnt/ssd/pbs /mnt/ssd/scratch
+   for d in ${N}-part4 ${D}-part1; do systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 "$d"; done
+   ```
+
+   `fstrim.timer` is on by default and trims the SSD weekly
+9. The pool is imported by name at boot and exported at shutdown. A pool left imported keeps its LUKS device busy, and the final LUKS close at shutdown then hangs for about 3.5 minutes. `deploy-pve-zfs.yml` sets this up from ctl-0 and also caps the ARC at `zfs_arc_max_gib` (8 GiB of the 64 GB), the guests need the rest. It needs `deploy-pve-thinpool.yml` before it (the textfile dir). Until they can run (a swap box on `<temp ip>`), by hand, the same values:
+
+   ```bash
+   systemctl enable zfs-import@<vm_zfs_pool>.service
+   zpool set cachefile=none <vm_zfs_pool>
+   mkdir -p /etc/systemd/system/zfs-import@<vm_zfs_pool>.service.d
+   printf '[Unit]\nBefore=pve-guests.service\n[Service]\nExecStop=/usr/sbin/zpool export <vm_zfs_pool>\n' > /etc/systemd/system/zfs-import@<vm_zfs_pool>.service.d/export.conf
+   systemctl daemon-reload
    echo "options zfs zfs_arc_max=$((8 * 1024**3))" > /etc/modprobe.d/zfs.conf
    echo $((8 * 1024**3)) > /sys/module/zfs/parameters/zfs_arc_max
    ```
 
-   The storage entry is made once the node is in the cluster (step 12), `storage.cfg` is cluster-wide and replaces the node's own on the join. On a swap, the temporary copy goes into `/mnt/ssd/scratch` on the SATA SSD, see [new-hardware](new-hardware.md#replace-pve-3-the-swap)
-
-9. TPM2 unlock for every LUKS volume present (it asks for the passphrase once per volume). The passphrase slot stays as the fallback. The header backups go to `/run` (RAM), off the box, then they are deleted:
+   The unit has to be active for `ExecStop` to run: export once by hand, then start it. A reboot takes about 40 s after that:
 
    ```bash
-   for d in <nvme root luks partition> "$V"; do
-     systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 "$d"
-     cryptsetup luksHeaderBackup "$d" --header-backup-file "/run/luks-header-$(basename "$d").img"
-   done
-   dracut --force --regenerate-all
-   lsinitrd /boot/initrd.img-$(uname -r) | grep -E 'tpm2|libtss2|systemd-cryptsetup'
-   scp /run/luks-header-*.img <secure storage>: && shred -u /run/luks-header-*.img
-   reboot                                       # no passphrase prompt
+   zpool export <vm_zfs_pool> && systemctl start zfs-import@<vm_zfs_pool>.service
+   zpool list                                                  # imported again, by the unit
    ```
 
-10. The hard disks (at the cutover on a swap, [new-hardware](new-hardware.md#replace-pve-3-the-swap)): the pool disk and the bay disks, one LUKS volume each, `crypttab` line with `tpm2-device=auto` and `nofail` (a missing disk doesn't stop the boot), the timeout caps the wait, then `systemd-cryptenroll` as in step 9:
+   The storage entry is made once the node is in the cluster (step 13), `storage.cfg` is cluster-wide and replaces the node's own on the join. On a swap, the temporary copy goes into `/mnt/ssd/scratch`, see [new-hardware](new-hardware.md#replace-pve-3-the-swap)
+10. Secure Boot and the BIOS password. In the BIOS: Secure Boot on (standard keys) and the BIOS password. The TPM keys were sealed to the old state, so this boot asks for the passphrase, once, at the console. Then check, and seal every TPM slot again (the volumes that are unlocked now: root, `vmdata`, `ssd`):
+
+    ```bash
+    mokutil --sb-state                           # SecureBoot enabled
+    dpkg -s proxmox-secure-boot-support | grep -i '^Status'
+    for d in ${N}-part3 ${N}-part4 ${D}-part1; do
+      systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 "$d"
+    done
+    dracut --force --regenerate-all
+    lsinitrd /boot/initrd.img-$(uname -r) | grep -c libtss2
+    reboot                                       # no passphrase prompt
+    ```
+
+    The header backups go to `/run` (RAM) with generic names, off the box into secure storage, then they are shredded. Take them now, after the slots are final, and again whenever a slot changes:
+
+    ```bash
+    cryptsetup luksHeaderBackup ${N}-part3 --header-backup-file /run/root.img
+    cryptsetup luksHeaderBackup ${N}-part4 --header-backup-file /run/vmdata.img
+    cryptsetup luksHeaderBackup ${D}-part1 --header-backup-file /run/ssd.img
+    scp /run/root.img /run/vmdata.img /run/ssd.img <secure storage>: && shred -u /run/root.img /run/vmdata.img /run/ssd.img
+    ```
+
+    `quiet` goes out of `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub` for good (`update-grub`), so a hang shows where it stops
+11. The hard disks (at the cutover on a swap, [new-hardware](new-hardware.md#replace-pve-3-the-swap)): the pool disk and the bay disks, one LUKS volume each, `crypttab` line with `tpm2-device=auto` and `nofail` (a missing disk doesn't stop the boot), the timeout caps the wait, then `systemd-cryptenroll` and the header backups as in step 10:
 
     ```
     pool   UUID=<luks uuid>  none  luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
@@ -243,7 +328,7 @@ smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd
     mkfs.ext4 -L pool /dev/mapper/pool && blkid -s UUID -o value /dev/mapper/pool     # = storage_pool_uuid
     ```
 
-    The bay mirror comes last, after Proxmox is installed (step 6): ZFS is part of the Proxmox kernel, not of Debian. `ashift=12`: 4K sectors, `autoexpand=on`: the mirror grows when both disks are replaced by bigger ones:
+    The bay mirror comes last, after Proxmox is installed (step 7): ZFS is part of the Proxmox kernel, not of Debian. `ashift=12`: 4K sectors, `autoexpand=on`: the mirror grows when both disks are replaced by bigger ones:
 
     ```bash
     cryptsetup open /dev/disk/by-id/<bay disk 1 id>-part1 bay-a && cryptsetup open /dev/disk/by-id/<bay disk 2 id>-part1 bay-b
@@ -254,8 +339,8 @@ smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd
     zfs create -o mountpoint=<storage_bay_data_host> -o xattr=sa bay/data     # the virtiofs export for pod-3, roles/pve_virtiofs makes it too when it is missing
     ```
 
-11. The GRUB password, from ctl-0 (the hash is `grub_password_hash` in the vault, the password in Vaultwarden): `ansible-playbook playbooks/deploy-pve-grub.yml -l pve-3 --check --diff`, then without `--check`. It doesn't change PCR 7. The node still boots alone, a boot line can't be edited without the password
-12. Join the cluster. `root@pam` has 2FA, so the join goes over SSH. First the new node's root key into the cluster's keys, on pve-1:
+12. The GRUB password, from ctl-0 (the hash is `grub_password_hash` in the vault, the password in Vaultwarden): `ansible-playbook playbooks/deploy-pve-grub.yml -l pve-3 --check --diff`, then without `--check`. It doesn't change PCR 7. The node still boots alone, a boot line can't be edited without the password
+13. Join the cluster. `root@pam` has 2FA, so the join goes over SSH. First the new node's root key into the cluster's keys, on pve-1:
 
     ```bash
     # new node: a key if there is none, and the pve-1 host key accepted

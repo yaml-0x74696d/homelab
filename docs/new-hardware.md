@@ -89,7 +89,7 @@ The disks:
 
 **Phase A, new box next to the old one (old box keeps running)**
 
-1. Build the new box as in [bootstrap](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top), steps 1 to 9: hostname `pve-3` (the same name from day one: PVE ties its config to the node name, so a rename at the cutover would be a second project, only the IP changes then), address `<temp ip>`, LUKS on the NVMe and the SSD, dracut, Secure Boot, TPM2, Proxmox VE on top. No hard disks yet, no `pvecm add`
+1. Build the new box as in [bootstrap](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top), steps 1 to 10: hostname `pve-3` (the same name from day one: PVE ties its config to the node name, so a rename at the cutover would be a second project, only the IP changes then), address `<temp ip>`, LUKS on the NVMe and the SSD, dracut, Secure Boot, TPM2, Proxmox VE on top. No hard disks yet, no `pvecm add`
    - The SSD is LUKS and ext4 at `/mnt/ssd` by then (bootstrap). Make the scratch folder and the datastore folder: `install -d /mnt/ssd/scratch /mnt/ssd/pbs`. Scratch holds `pool/` (everything of the pool, vzdumps included) and the pod-3 snapshot. `<temp mount>` below is `/mnt/ssd/scratch`
 2. Old box, what the new one needs:
 
@@ -229,7 +229,7 @@ The disks:
    reboot
    ```
 
-   Then the join over SSH, as in [bootstrap step 12](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top): the new node's root key into `/etc/pve/priv/authorized_keys` on pve-1, then `pvecm add <pve1_ip> --use_ssh` (`root@pam` has 2FA, the password join fails). An empty node, no guests. Then the storage entries from the same step: the ZFS storage for pve-3, `local-lvm` limited to pve-1 and pve-2
+   Then the join over SSH, as in [bootstrap step 13](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top): the new node's root key into `/etc/pve/priv/authorized_keys` on pve-1, then `pvecm add <pve1_ip> --use_ssh` (`root@pam` has 2FA, the password join fails). An empty node, no guests. Then the storage entries from the same step: the ZFS storage for pve-3, `local-lvm` limited to pve-1 and pve-2
    - **Checkpoint:** `pvecm status` shows 3 nodes, quorate. `ssh -o BatchMode=yes root@<pve1_ip> true` works both ways
    - The hostname never changed and the PBS certificate stays, so its fingerprint and `pbs_fingerprint` stay too. Nothing in the vault changes. The PBS UI is on `pve3_ip` now, the certificate already lists that IP
 8. The pool disk. `sdb` is the only disk wiped before its data is proven elsewhere: the complete copy is the scratch folder, plus the old shards on `sdc` and `sdd` (and `sde`). Everything goes onto it, the bay shares too, into one staging folder `samba/` that the data move of Phase C2 sorts out. Check the serial first:
@@ -250,7 +250,7 @@ The disks:
    rsync -aHAXn --checksum --numeric-ids -i <temp mount>/pool/ /mnt/pool-new/samba/ | grep -v '^\.d'
    ```
 
-   - No files listed: `sdb` holds the whole pool. `blkid -s UUID -o value /dev/mapper/pool` is `storage_pool_uuid` in `private.yml`. `crypttab` line, TPM enrollment and the header backup as in [bootstrap step 10](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top), then `umount /mnt/pool-new`
+   - No files listed: `sdb` holds the whole pool. `blkid -s UUID -o value /dev/mapper/pool` is `storage_pool_uuid` in `private.yml`. `crypttab` line, TPM enrollment and the header backup as in [bootstrap step 11](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top), then `umount /mnt/pool-new`
    - Only now `sdc` and `sdd` may be wiped
 10. The bay. Serials checked, wiped, LUKS and a ZFS mirror (ZFS comes with the Proxmox kernel, so Proxmox has to be installed first, it is), then the bay datasets and the bay shares that stay on Samba come from the scratch folder, the second copy next to the one on `sdb` (`iso` goes into the bay export, it is an OpenCloud space later):
 
@@ -269,7 +269,7 @@ The disks:
     rsync -aHAXn --checksum --numeric-ids -i <temp mount>/pool/iso/ <storage_bay_data_host>/opencloud/spaces/iso/ | grep -v '^\.d'
     ```
 
-    - **Checkpoint:** no files listed for any share. The `archive` folder of the bay export starts empty (it was `media-archive`), files move into it by hand later. `crypttab` lines, TPM enrollment and header backups for both disks as in [bootstrap step 10](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top). `zpool status bay` after the next reboot shows both disks
+    - **Checkpoint:** no files listed for any share. The `archive` folder of the bay export starts empty (it was `media-archive`), files move into it by hand later. `crypttab` lines, TPM enrollment and header backups for both disks as in [bootstrap step 11](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top). `zpool status bay` after the next reboot shows both disks
 11. Mount the pool disk through the role. ctl-0, `storage_pool_uuid` is set:
 
     ```bash
