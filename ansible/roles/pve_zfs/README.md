@@ -2,6 +2,7 @@
 
 - Caps the ZFS ARC on the nodes whose guest disks live on a zpool (`vm_zfs_nodes`, pve-3) and writes the fill of every zpool as a node-exporter textfile metric
 - Gatus asks Prometheus per node and alerts above `gatus_zpool_max_pct` on the guest pool (`vm_zfs_pool`) only, or when the file goes stale. The `bay` pool is in the metric but not in the alert. ZFS gets slow when a pool runs full, and a full pool stops its VMs
+- It also imports the guest pool by name and exports it at shutdown: the pool sits on LUKS, and a pool left imported keeps its dm-crypt device busy, so the final LUKS close at shutdown hangs for minutes
 - The pool itself is made by hand ([bootstrap](../../../docs/bootstrap.md#pve-3-debian-with-luks-proxmox-on-top)), the thin pool nodes (pve-1, pve-2) stay on `pve_thinpool`
 
 ## Runs on
@@ -17,6 +18,9 @@
 5. Prometheus' `pve-hosts` job scrapes it with the rest, the textfile collector is already on from `pve_thinpool`
 6. Gatus (`apps/gatus/config.yaml.j2`): per ZFS node `<node> zpool capacity` (pool `vm_zfs_pool`) and `<node> zpool metrics fresh`. The fresh check is `time() - node_textfile_mtime_seconds` of the file against `gatus_zpool_stale_max`. Gatus compares values as integers, so 80.9 passes a limit of 80
 
+7. The guest pool is imported by `zfs-import@<pool>.service` (enabled), with a drop-in `export.conf`: `Before=pve-guests.service` and `ExecStop=zpool export <pool>`. A handler reloads systemd
+8. `cachefile=none` on the pool (checked first, set only if it differs), so nothing imports it from the cache a second time
+
 ## Settings
 
 <!-- settings:start -->
@@ -31,6 +35,11 @@
 <!-- settings:end -->
 
 Also from group_vars (app_settings.yml): `gatus_zpool_max_pct` (limit per node), `gatus_zpool_stale_max` (seconds before the file counts as stale, 3 x the interval), `gatus_zpool_interval` (check interval).
+
+## Notes
+
+- The unit has to be active for `ExecStop` to run. On a node that already has the pool imported, once: stop the guests, `zpool export <pool>`, `systemctl start zfs-import@<pool>`. The next reboot then exports on its own (about 40 s instead of minutes)
+- A hang like that is in [troubleshooting](../../../docs/troubleshooting.md#proxmox-nodes-install-and-boot)
 
 ## Related
 

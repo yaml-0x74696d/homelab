@@ -11,3 +11,9 @@
     name: pve-zpool-metrics.service
     state: started
   ignore_errors: "{{ ansible_check_mode }}"
+
+# the unit has to be active for ExecStop to run at shutdown: after the first deploy, export by hand and start it (README)
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"

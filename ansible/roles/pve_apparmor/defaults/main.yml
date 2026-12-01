@@ -1,0 +1,12 @@
+---
+# local additions to a shipped apparmor profile: file name of the profile -> why + rules.
+# the rules go into /etc/apparmor.d/local/<profile>, the profile includes that file
+pve_apparmor_local_rules:
+  usr.sbin.chronyd:
+    why: kernel 7.0.14-31 denies sendmsg to systemd's notify and journal sockets (disconnected path), chronyd dies at start
+    rules:
+      - /{,run/}systemd/notify w,
+      - /{,run/}systemd/journal/dev-log w,
+# restarted after the profiles are reloaded, so they run under the new rules
+pve_apparmor_restart_services:
+  - chrony

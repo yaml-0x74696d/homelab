@@ -1,0 +1,7 @@
+# managed by ansible (roles/pve_zfs). an imported pool keeps its dm-crypt device busy,
+# the final luks close at shutdown then hangs for minutes. export it when the unit stops
+[Unit]
+Before=pve-guests.service
+
+[Service]
+ExecStop=/usr/sbin/zpool export {{ pve_zfs_pool }}

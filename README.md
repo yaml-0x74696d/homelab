@@ -122,7 +122,7 @@ ansible/
   group_vars/all/  Variables: network, ports, storage, hosts, apps, base (+ vault.yml.example, private/private.yml.example)
   group_vars/<group>.yml  login per group (user, become)
   inventory.yml    hosts only: pod_vms, podman_hosts (ctl-1), proxmox, lxc_containers, netbird_agent, netbird_server, appliances (haos)
-  roles/           app_versions, aide, chrony, cronie, crowdsec, ctl_base, gatus_push, iot_ap, iot_node, journald, login_notify, loki, lxc_base, mosquitto, mqtt_exporter, netbird_agent, netbird_server, ota_server, pbs, podman_app, podman_base, pool, pve_fail2ban, pve_firewall, pve_grub, pve_thinpool, pve_zfs, reach, rsyslog, samba, update, vm_base
+  roles/           app_versions, aide, chrony, cronie, crowdsec, ctl_base, gatus_push, iot_ap, iot_node, journald, login_notify, loki, lxc_base, mosquitto, mqtt_exporter, netbird_agent, netbird_server, ota_server, pbs, podman_app, podman_base, pool, pve_apparmor, pve_fail2ban, pve_firewall, pve_grub, pve_thinpool, pve_zfs, reach, rsyslog, samba, update, vm_base
   apps/<name>/     Quadlet units + templates per app
   playbooks/       deploy-<app>.yml, deploy-app.yml (podman), site.yml, vm-preparation, update, aide, push-keys, ...
 nixos/           Flake for the edge VM (+ update.sh, aide-accept.sh)

@@ -317,6 +317,7 @@ ansible-playbook playbooks/deploy-pve-firewall.yml
 ansible-playbook playbooks/deploy-login-notify.yml
 ansible-playbook playbooks/deploy-pve-thinpool.yml
 ansible-playbook playbooks/deploy-pve-fail2ban.yml
+ansible-playbook playbooks/deploy-pve-apparmor.yml
 ansible-playbook playbooks/deploy-pve-zfs.yml     # pve-3 only: arc cap and zpool metrics
 ansible-playbook playbooks/vm-preparation.yml    # pod-N + netbird: vm_base, podman_base, ufw (firewalld on pod-3 and netbird), aide
 ansible-playbook playbooks/base.yml -l '!ctl-1'  # cron, journald, rsyslog, chrony, lxc hardening

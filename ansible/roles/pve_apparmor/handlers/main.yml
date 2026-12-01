@@ -1,0 +1,17 @@
+---
+# -T: without it the cached profile is loaded and the new rules do nothing
+- name: Reload apparmor profiles
+  ansible.builtin.command: apparmor_parser -r -T -W /etc/apparmor.d/{{ item.key }}
+  loop: "{{ pve_apparmor_local_rules | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  changed_when: true
+  ignore_errors: "{{ ansible_check_mode }}"
+  notify: Restart confined services
+
+- name: Restart confined services
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: restarted
+  loop: "{{ pve_apparmor_restart_services }}"
+  ignore_errors: "{{ ansible_check_mode }}"
