@@ -24,4 +24,6 @@ argument_specs:
       pve_zfs_export_pools:
         type: list
         elements: str
-        description: Pools on LUKS that are imported by name at boot and exported at shutdown, the guest pool and on pve-3 the `bay` pool. A pool that doesn't exist yet is skipped
+        description: >-
+          Pools on LUKS that are imported by name at boot and exported at shutdown, the guest pool and on pve-3 the `bay` pool. A pool that doesn't
+          exist yet is skipped

@@ -73,8 +73,8 @@ deployment {
     }
 
     pve3 = node "pve-3" {
-      instanceOf observability.rsyslog
       description "Storage and cloud node, always on, encrypted, 64G"
+      instanceOf observability.rsyslog
       pod3 = vm "pod-3" {
         description "Rocky Linux 10, SELinux + firewalld"
         instanceOf media.immich
