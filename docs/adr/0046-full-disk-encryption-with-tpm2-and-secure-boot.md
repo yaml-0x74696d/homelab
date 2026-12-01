@@ -1,4 +1,4 @@
-# 45. Full-disk encryption with TPM2 and Secure Boot
+# 46. Full-disk encryption with TPM2 and Secure Boot
 
 Status: Accepted
 
@@ -31,7 +31,7 @@ The setup:
 - The BIOS has a password, or anyone could switch Secure Boot off and boot a stick
 - GRUB has a superuser (`roles/pve_grub`, `playbooks/deploy-pve-grub.yml`). The PBKDF2 hash is `grub_password_hash` in the vault, the password is in Vaultwarden. The Linux entries are `--unrestricted`, so the node still boots alone, the password only guards editing a boot line and the GRUB shell
 - Every volume keeps its passphrase slot. The passphrase and the LUKS header backups go into secure storage, never git
-- The bay disks are LUKS too, unlocked the same way before ZFS imports `bay` ([0044](0044-second-backup-copy-on-a-mirrored-usb-bay.md))
+- The bay disks are LUKS too, unlocked the same way before ZFS imports `bay` ([0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md))
 
 What it protects against:
 - A removed or resold disk: unreadable without the TPM of this box
@@ -75,4 +75,4 @@ pve-1 and pve-2 follow once pve-3 runs encrypted, one node at a time ([new-hardw
 - Accepted: a TPM that refuses to unlock means a walk to the box, there is no remote recovery
 - Accepted: with one node out the cluster has two, one more loss stops it
 
-- Related: [0011](0011-proxmox-as-hypervisor.md) (Proxmox), [0016](0016-ansible-vault-for-secrets.md) (secrets), [0043](0043-pool-on-one-disk-pbs-on-the-pool-disk.md) (pool disk), [0044](0044-second-backup-copy-on-a-mirrored-usb-bay.md) (bay)
+- Related: [0011](0011-proxmox-as-hypervisor.md) (Proxmox), [0016](0016-ansible-vault-for-secrets.md) (secrets), [0044](0044-pool-on-one-disk-pbs-on-the-pool-disk.md) (pool disk), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md) (bay)

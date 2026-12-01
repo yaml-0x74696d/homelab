@@ -34,5 +34,5 @@ Also from group_vars (app_settings.yml): `gatus_zpool_max_pct` (limit per node),
 
 ## Related
 
-- [ADR 0043: pool on one disk](../../../docs/adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md)
+- [ADR 0044: pool on one disk](../../../docs/adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md)
 - [ADR 0027: Gatus](../../../docs/adr/0027-gatus-generated-from-apps-map.md)

@@ -1,7 +1,7 @@
 # samba
 
 - SMB shares and Time Machine on the pool disk and the bay mirror, firewalled to the LAN with ufw
-- Three shares are left: `homelab`, `timemachine` and `backups`. The data of the apps (media, photos, documents, files) is not shared here, it goes to pod-3 over virtiofs ([ADR 0052](../../../docs/adr/0052-virtiofs-for-pod-3-data.md))
+- Three shares are left: `homelab`, `timemachine` and `backups`. The data of the apps (media, photos, documents, files) is not shared here, it goes to pod-3 over virtiofs ([ADR 0053](../../../docs/adr/0053-virtiofs-for-pod-3-data.md))
 - Every share has its own group, and only backups a scoped service user (homelab and timemachine are admin only). The admin user is in every group
 
 ## Runs on
@@ -68,6 +68,6 @@ Also from group_vars and the vault: `samba_shares`, `samba_gid_base` (shared wit
 ## Related
 
 - `pool` role (the disks and the share folders), `podman_app` (the CIFS clients)
-- [ADR 0043: pool on one disk, PBS on the pool disk](../../../docs/adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md)
-- [ADR 0044: second backup copy on a mirrored USB bay](../../../docs/adr/0044-second-backup-copy-on-a-mirrored-usb-bay.md)
+- [ADR 0044: pool on one disk, PBS on the pool disk](../../../docs/adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md)
+- [ADR 0045: second backup copy on a mirrored USB bay](../../../docs/adr/0045-second-backup-copy-on-a-mirrored-usb-bay.md)
 - [ADR 0017: SMB from the storage LXC to the pod VMs](../../../docs/adr/0017-smb-shares-to-docker-vms.md)

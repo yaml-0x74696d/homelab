@@ -1,4 +1,4 @@
-# 48. Squid egress proxy for guests whose egress can be enforced from outside
+# 49. Squid egress proxy for guests whose egress can be enforced from outside
 
 Status: Accepted
 
@@ -51,4 +51,4 @@ Status: Accepted
 - Accepted: the PVE nodes, pod VMs and the other guests still reach the internet directly
 - Later: the camera as a client with its own set, and the same for any other guest that gets a locked firewall
 
-- Related: [0019](0019-ntfy-single-alert-channel.md) (ntfy), [0022](0022-central-logging-relp.md) (central logging, not used for this log), [0027](0027-gatus-generated-from-apps-map.md) (Gatus), [0028](0028-iot-gateway-lxc.md) (IoT gateway), [0047](0047-searxng-egress-through-mullvad.md) (the other egress lock)
+- Related: [0019](0019-ntfy-single-alert-channel.md) (ntfy), [0022](0022-central-logging-relp.md) (central logging, not used for this log), [0027](0027-gatus-generated-from-apps-map.md) (Gatus), [0028](0028-iot-gateway-lxc.md) (IoT gateway), [0048](0048-searxng-egress-through-mullvad.md) (the other egress lock)

@@ -1,7 +1,7 @@
 # pve_virtiofs
 
 - Prepares pve-3 to hand two directories to pod-3 over virtiofs: installs `virtiofsd`, makes the export dirs with their folders and owners, writes the marker the apps' mount gate checks
-- Leaves the dir mappings and the `virtiofs` devices of the VM to OpenTofu (`tofu/vms.tf`), and the mounts in the guest to `pod_virtiofs` ([ADR 0052](../../../docs/adr/0052-virtiofs-for-pod-3-data.md))
+- Leaves the dir mappings and the `virtiofs` devices of the VM to OpenTofu (`tofu/vms.tf`), and the mounts in the guest to `pod_virtiofs` ([ADR 0053](../../../docs/adr/0053-virtiofs-for-pod-3-data.md))
 
 ## Runs on
 
@@ -63,5 +63,5 @@ Also from group_vars (`storage.yml`): `storage_pool_host`, `storage_data_dir`, `
 
 ## Related
 
-- [ADR 0052: virtiofs for pod-3's data](../../../docs/adr/0052-virtiofs-for-pod-3-data.md)
+- [ADR 0053: virtiofs for pod-3's data](../../../docs/adr/0053-virtiofs-for-pod-3-data.md)
 - `pool` (the disks), `pod_virtiofs` (the guest side), `podman_app` (`pool` entries and the mount gate), `tofu/vms.tf` (mappings and devices)

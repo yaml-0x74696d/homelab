@@ -1,6 +1,6 @@
 ---
 # egress proxy policy (roles/squid, roles/squid_client, roles/pve_firewall, gatus). who may reach what, in one place.
-# the ports and the ip are in ports.yml / network.yml, the pve nodes are not clients (they stay direct, ADR 0048)
+# the ports and the ip are in ports.yml / network.yml, the pve nodes are not clients (they stay direct, ADR 0049)
 
 # named domain lists, exact host names. a client gets sets, never single names
 squid_sets:

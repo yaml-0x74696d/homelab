@@ -1,4 +1,4 @@
-# 49. NixOS for edge
+# 50. NixOS for edge
 
 Status: Accepted
 
@@ -7,7 +7,7 @@ Status: Accepted
 - edge runs Traefik and AdGuard Home, so every route and the LAN DNS depend on it ([0032](0032-edge-vm-traefik-adguard-on-nixos.md))
 - It keeps little state: the certificate and AdGuard's query log. It is cheap to rebuild
 - Everything else runs Debian or EL with Ansible
-- [0035](0035-nixos-for-netbird-and-edge.md) chose NixOS for edge and the NetBird VM. The NetBird VM has since moved to Rocky Linux 9 ([0050](0050-netbird-vm-on-rocky-linux-9.md))
+- [0035](0035-nixos-for-netbird-and-edge.md) chose NixOS for edge and the NetBird VM. The NetBird VM has since moved to Rocky Linux 9 ([0051](0051-netbird-vm-on-rocky-linux-9.md))
 
 - Alternatives:
   - Debian + Ansible like the rest (why not: not fully declared, no easy rollback)
@@ -60,4 +60,4 @@ Secrets:
 
 - Facts are shared with the rest through group_vars ([0007](0007-group-vars-single-source-of-truth.md))
 
-- Related: [0007](0007-group-vars-single-source-of-truth.md) (shared vars), [0008](0008-nixos-for-the-dmz-box.md) (superseded), [0009](0009-aide-with-manual-accept.md) (AIDE), [0022](0022-central-logging-relp.md) (logging), [0023](0023-chrony-with-nts.md) (time), [0032](0032-edge-vm-traefik-adguard-on-nixos.md) (edge), [0035](0035-nixos-for-netbird-and-edge.md) (superseded), [0050](0050-netbird-vm-on-rocky-linux-9.md) (NetBird VM)
+- Related: [0007](0007-group-vars-single-source-of-truth.md) (shared vars), [0008](0008-nixos-for-the-dmz-box.md) (superseded), [0009](0009-aide-with-manual-accept.md) (AIDE), [0022](0022-central-logging-relp.md) (logging), [0023](0023-chrony-with-nts.md) (time), [0032](0032-edge-vm-traefik-adguard-on-nixos.md) (edge), [0035](0035-nixos-for-netbird-and-edge.md) (superseded), [0051](0051-netbird-vm-on-rocky-linux-9.md) (NetBird VM)

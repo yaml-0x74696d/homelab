@@ -1,4 +1,4 @@
-# 43. Pool on one disk, PBS on the pool disk
+# 44. Pool on one disk, PBS on the pool disk
 
 Status: Accepted
 
@@ -29,7 +29,7 @@ The setup:
 - `media` is not backed up, it can be ripped or synced again
 
 The guest SSD:
-- pve-3's SATA SSD is one ZFS pool, `vm_zfs_pool` (`vmdata`), on LUKS like the other disks, unlocked through the TPM ([0045](0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). `ashift=12`, `compression=lz4`, `xattr=sa`, `acltype=posixacl`, made by hand ([bootstrap](../bootstrap.md#pve-3-debian-with-luks-proxmox-on-top))
+- pve-3's SATA SSD is one ZFS pool, `vm_zfs_pool` (`vmdata`), on LUKS like the other disks, unlocked through the TPM ([0046](0046-full-disk-encryption-with-tpm2-and-secure-boot.md)). `ashift=12`, `compression=lz4`, `xattr=sa`, `acltype=posixacl`, made by hand ([bootstrap](../bootstrap.md#pve-3-debian-with-luks-proxmox-on-top))
 - The PVE storage `vm_zfs_storage_id` (`vmdata`) is limited to the nodes in `vm_zfs_nodes` (`storage.yml`). `local-lvm` stays on pve-1 and pve-2 and is limited to them. Tofu picks the datastore per node (`datastore` in `locals.tf`)
 - The ARC is capped at `zfs_arc_max_gib` (8 GiB of 64 GB) by `roles/pve_zfs`, so the guests keep their RAM
 - The fill is watched like the thin pools: `roles/pve_zfs` writes the zpool capacity, Gatus alerts above `gatus_zpool_max_pct` (80) on the guest pool `vmdata` (the bay pool is in the metric, not in the alert) or when the file goes stale. A single disk has no redundancy, the PBS backups are the copy
@@ -48,7 +48,7 @@ How it runs:
 - Easier: the shares that matter are in PBS, with history, instead of one copy on a disk
 - Easier: a missing pool disk doesn't stop the node, the shares stay down and the rest of the lab runs
 
-- Harder: the datastore and the shares live on the same disk. A dead disk takes both, the copy on the bay mirror ([0044](0044-second-backup-copy-on-a-mirrored-usb-bay.md)) covers that
+- Harder: the datastore and the shares live on the same disk. A dead disk takes both, the copy on the bay mirror ([0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md)) covers that
 - Harder: the pool is one disk, it can't grow by adding a disk
 - Harder: two kinds of guest storage in one cluster, so a guest moved between pve-3 and the others needs a disk move, and the SSD has no redundancy
 - Harder: ZFS takes RAM for its ARC, capped at 8 GiB
@@ -58,4 +58,4 @@ How it runs:
 - Accepted: the PBS history of the old datastore is gone, except the newest pod-3 snapshot
 - Accepted: the storage CT's pool backup uses the same token `backup@pbs!client` as every pod VM, on purpose: any pod or the storage CT can restore any group, so any host with `/etc/pbs.env` can also read the pool data (photos, documents). The token can't prune or delete
 
-- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (CT bind mount), [0002](0002-generic-docker-app-role.md) (CIFS mounts), [0004](0004-mergerfs-instead-of-zfs.md) (superseded), [0005](0005-prevent-destroy-on-stateful-vms.md) (storage CT has no data), [0013](0013-pbs-file-level-backups.md) (PBS), [0017](0017-smb-shares-to-docker-vms.md) (SMB), [0044](0044-second-backup-copy-on-a-mirrored-usb-bay.md) (second copy)
+- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (CT bind mount), [0002](0002-generic-docker-app-role.md) (CIFS mounts), [0004](0004-mergerfs-instead-of-zfs.md) (superseded), [0005](0005-prevent-destroy-on-stateful-vms.md) (storage CT has no data), [0013](0013-pbs-file-level-backups.md) (PBS), [0017](0017-smb-shares-to-docker-vms.md) (SMB), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md) (second copy)

@@ -22,7 +22,7 @@ Every device runs ESPHome (YAML) or my own C code. Either way it only ever opens
 - `<device>` becomes the `sensor` label in Prometheus, so it has to be unique and stay the same
 - The exporter turns `home/<device>/temperature` and `humidity` into `iot_temperature_celsius` and `iot_humidity_percent`
 - ESPHome devices have no `api:` and no push OTA, nothing on them listens
-- The gateway's own egress (apt, ntfy alerts) goes through the squid LXC. With `squid_clients.iot.lock: true` its guest firewall allows RELP and the proxy port only, no DNS ([ADR 0048](adr/0048-squid-egress-proxy.md))
+- The gateway's own egress (apt, ntfy alerts) goes through the squid LXC. With `squid_clients.iot.lock: true` its guest firewall allows RELP and the proxy port only, no DNS ([ADR 0049](adr/0049-squid-egress-proxy.md))
 - From the IoT net the gateway answers on 1883, 80 and DHCP only (ufw on `wlan0`), and nothing routes on to the LAN or the internet. The gateway is the only other address in the IoT net, no node is in it
 - The password is the same on every device, so changing it means reflashing all of them
 - The first flash is by USB, every later one is pulled from the gateway

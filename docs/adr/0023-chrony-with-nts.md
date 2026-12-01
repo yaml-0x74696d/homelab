@@ -35,4 +35,4 @@ Status: Accepted
 
 - Accepted: if all four servers are unreachable, the clock free-runs until they're back
 
-- Related: [0014](0014-authentik-as-idp.md) (TOTP), [0022](0022-central-logging-relp.md) (log timestamps across hosts), [0049](0049-nixos-for-edge.md) (NixOS edge)
+- Related: [0014](0014-authentik-as-idp.md) (TOTP), [0022](0022-central-logging-relp.md) (log timestamps across hosts), [0050](0050-nixos-for-edge.md) (NixOS edge)

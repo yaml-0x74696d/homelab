@@ -31,4 +31,4 @@ Status: Accepted
 
 - Accepted: one extra rule on top: never apply a plan that shows destroy/recreate on a VM or a disk
 
-- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (OpenTofu), [0004](0004-mergerfs-instead-of-zfs.md) (pool vs local disks), [0017](0017-smb-shares-to-docker-vms.md) (storage LXC), [0022](0022-central-logging-relp.md) (log LXC), [0028](0028-iot-gateway-lxc.md) (IoT LXC), [0030](0030-haos-vm-on-pve-3.md) (HAOS), [0032](0032-edge-vm-traefik-adguard-on-nixos.md) (edge), [0043](0043-pool-on-one-disk-pbs-on-the-pool-disk.md) (pool disk)
+- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (OpenTofu), [0004](0004-mergerfs-instead-of-zfs.md) (pool vs local disks), [0017](0017-smb-shares-to-docker-vms.md) (storage LXC), [0022](0022-central-logging-relp.md) (log LXC), [0028](0028-iot-gateway-lxc.md) (IoT LXC), [0030](0030-haos-vm-on-pve-3.md) (HAOS), [0032](0032-edge-vm-traefik-adguard-on-nixos.md) (edge), [0044](0044-pool-on-one-disk-pbs-on-the-pool-disk.md) (pool disk)

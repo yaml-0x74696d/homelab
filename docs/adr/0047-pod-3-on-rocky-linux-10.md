@@ -1,4 +1,4 @@
-# 46. pod-3 on Rocky Linux 10, the other guests stay Debian
+# 47. pod-3 on Rocky Linux 10, the other guests stay Debian
 
 Status: Accepted
 
@@ -21,7 +21,7 @@ Status: Accepted
 ## Decision
 
 The setup:
-- pod-3 runs Rocky Linux 10. pod-1, pod-2, ctl-1 and the LXCs stay Debian 13, the PVE nodes Debian ([0011](0011-proxmox-as-hypervisor.md)), the NetBird VM Rocky Linux 9 ([0050](0050-netbird-vm-on-rocky-linux-9.md)), edge NixOS ([0049](0049-nixos-for-edge.md))
+- pod-3 runs Rocky Linux 10. pod-1, pod-2, ctl-1 and the LXCs stay Debian 13, the PVE nodes Debian ([0011](0011-proxmox-as-hypervisor.md)), the NetBird VM Rocky Linux 9 ([0051](0051-netbird-vm-on-rocky-linux-9.md)), edge NixOS ([0050](0050-nixos-for-edge.md))
 - `guest_os` in `network.yml` says `rocky` for pod-3, `tofu/locals.tf` reads it as the VM's `image` and Homepage as its icon. The disk is imported from the Rocky 10 GenericCloud image, which tofu downloads to pve-3 (`rocky10_image_url`, checked against `rocky10_image_sha256`, both in `tofu/variables.tf`). `ignore_changes` on `import_from` keeps a newer image from touching existing VMs
 - The roles `vm_base`, `podman_base`, `podman_app`, `chrony`, `rsyslog`, `cronie`, `aide`, `update`, `pbs` and the playbooks `vm-preparation.yml` and `login-banner.yml` load `vars/<os_family>.yml` for package and unit names into a private `_<role>_os` dict, the public dials in `defaults/` point at it. Tasks only branch where the behaviour differs. Nothing branches on the distribution except the CRB repo and the registration
 - No registration: Rocky has no subscription, nothing needs `rhsm_*` vault keys. `roles/vm_base` keeps the RHEL registration (`redhat_subscription`, `rhc connect`) behind `vm_base_rhel_registration`, off. CRB comes from `dnf config-manager`, then EPEL 10
@@ -53,4 +53,4 @@ The setup:
 - Accepted: no Red Hat support, Insights or remote management on pod-3
 - Accepted: `update.yml` lists the services on old libraries on pod-3, it does not restart them
 
-- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (images), [0009](0009-aide-with-manual-accept.md) (AIDE), [0011](0011-proxmox-as-hypervisor.md) (PVE on Debian), [0013](0013-pbs-file-level-backups.md) (PBS client), [0021](0021-podman-quadlets.md) (pod hosts), [0022](0022-central-logging-relp.md) (RELP), [0024](0024-ansible-run-os-updates.md) (OS updates), [0025](0025-debian-guests-until-x86-64-v3.md) (superseded), [0026](0026-ufw-as-guest-firewall.md) (firewall), [0049](0049-nixos-for-edge.md) (NixOS VMs)
+- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (images), [0009](0009-aide-with-manual-accept.md) (AIDE), [0011](0011-proxmox-as-hypervisor.md) (PVE on Debian), [0013](0013-pbs-file-level-backups.md) (PBS client), [0021](0021-podman-quadlets.md) (pod hosts), [0022](0022-central-logging-relp.md) (RELP), [0024](0024-ansible-run-os-updates.md) (OS updates), [0025](0025-debian-guests-until-x86-64-v3.md) (superseded), [0026](0026-ufw-as-guest-firewall.md) (firewall), [0050](0050-nixos-for-edge.md) (NixOS VMs)

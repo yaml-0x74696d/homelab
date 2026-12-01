@@ -2,7 +2,7 @@
 
 - The egress proxy for guests whose way out can be enforced from outside (the Proxmox guest firewall), Squid from Debian's repo
 - One allowlist per client, in `group_vars/all/squid.yml`. No cache, no decryption: TLS is peeked for the name and spliced
-- Why it exists and what it doesn't cover: [ADR 0048](../../../docs/adr/0048-squid-egress-proxy.md)
+- Why it exists and what it doesn't cover: [ADR 0049](../../../docs/adr/0049-squid-egress-proxy.md)
 
 ## Runs on
 

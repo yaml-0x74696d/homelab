@@ -1,10 +1,10 @@
-# 53. OpenCloud as the drive
+# 54. OpenCloud as the drive
 
 Status: Accepted
 
 ## Context
 
-- Nextcloud is retired with the move to virtiofs ([0052](0052-virtiofs-for-pod-3-data.md)). The household wants a drive-like web UI for shared and personal files, and ctl-0 wants the same files as folders
+- Nextcloud is retired with the move to virtiofs ([0053](0053-virtiofs-for-pod-3-data.md)). The household wants a drive-like web UI for shared and personal files, and ctl-0 wants the same files as folders
 - The files should stay plain folders on pve-3's disks, readable by Jellyfin and Paperless, and the PBS client in the storage CT should read them as they are
 - Logins go through Authentik ([0014](0014-authentik-as-idp.md)). Only the web client is used, phones upload photos to Immich and ctl-0 uses WebDAV
 
@@ -21,7 +21,7 @@ Status: Accepted
 
 - OpenCloud runs on pod-3 as one rootless Podman app, `docker.io/opencloudeu/opencloud-rolling` pinned to `9.2.0`, `auto_update: false`, bumped by hand. A restart rescans the whole tree, so it never updates itself. The rolling track is the one with the current fixes, the production track is about every six months
 - It uses the posix storage driver: spaces are folders with `user.oc.*` attributes. The storage root is the pool's `data/opencloud` over virtiofs. Collaborative mode (`STORAGE_USERS_POSIX_WATCH_FS`) lets Jellyfin and Paperless write into spaces. The path template is `spaces/<lowercase name>`
-- It runs as the shared data user `ocdata` (container uid 1000 mapped onto host uid 102900, [0052](0052-virtiofs-for-pod-3-data.md)). Its files are `0600` and its folders `0700` under that uid, so Jellyfin, Paperless and the backup act as the same uid. Its own state (idm, NATS, search, thumbnails, config) is on pod-3's disk
+- It runs as the shared data user `ocdata` (container uid 1000 mapped onto host uid 102900, [0053](0053-virtiofs-for-pod-3-data.md)). Its files are `0600` and its folders `0700` under that uid, so Jellyfin, Paperless and the backup act as the same uid. Its own state (idm, NATS, search, thumbnails, config) is on pod-3's disk
 - Archive and ISO have their space roots on the bay (bound over `spaces/archive` and `spaces/iso`), because an upload renames inside the space root and can't cross a filesystem. Media and Scans are on the pool. The folders are made by OpenCloud (it can't create a space over an existing folder): the spaces are created in the UI, the unit's bay binds are off for that first run, then the data is moved in with the app stopped ([new-hardware](../new-hardware.md#phase-c2-pod-3s-data-virtiofs))
 - Login is Authentik only, a public OIDC client `web` with PKCE, the built-in IdP off, users autoprovisioned into the built-in idm on first login. Roles come from a `roles` claim of an Authentik scope mapping (groups to `opencloudAdmin`, `opencloudSpaceAdmin`, `opencloudUser`), no default role. The Authentik side is by hand like the other providers ([apps.md](../apps.md#opencloud))
 - Files are served at `drive.<domain>`, `cloud.` goes with Nextcloud. ctl-0 mounts the spaces over WebDAV with rclone and an app token
@@ -39,4 +39,4 @@ Status: Accepted
 - Accepted: the rolling track has more churn than the production one, each bump is read and done by hand
 - Accepted: the web client only, no desktop or mobile sync
 
-- Related: [0014](0014-authentik-as-idp.md), [0013](0013-pbs-file-level-backups.md), [0043](0043-pool-on-one-disk-pbs-on-the-pool-disk.md), [0044](0044-second-backup-copy-on-a-mirrored-usb-bay.md), [0052](0052-virtiofs-for-pod-3-data.md)
+- Related: [0014](0014-authentik-as-idp.md), [0013](0013-pbs-file-level-backups.md), [0044](0044-pool-on-one-disk-pbs-on-the-pool-disk.md), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md), [0053](0053-virtiofs-for-pod-3-data.md)

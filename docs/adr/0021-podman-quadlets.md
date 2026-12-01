@@ -49,7 +49,7 @@ Storage:
 - `UserNS=keep-id` maps the container's UID onto `svc-<app>` (gid = uid, on the pod for a pod), and every container then sets `User=`
 
 Hosts:
-- The pod VMs (`pod_vms`) run Debian 13, except pod-3 ([0046](0046-pod-3-on-rocky-linux-10.md)), and rootless Podman only, Docker is purged in place (no rebuild)
+- The pod VMs (`pod_vms`) run Debian 13, except pod-3 ([0047](0047-pod-3-on-rocky-linux-10.md)), and rootless Podman only, Docker is purged in place (no rebuild)
 - A rebuild from tofu stays the disaster path
 
 - Replaces [0002](0002-generic-docker-app-role.md) (`docker_app` role) and [0006](0006-latest-images-notify-only.md) (`:latest` + Diun): every app runs as quadlets + `AutoUpdate`
@@ -70,4 +70,4 @@ Hosts:
 - Accepted: a database update restarts its app with it, Sunday midday, for up to a minute
 - Accepted: an in-place purge keeps the VM's history (old packages, cloud-init state) that a rebuild would clear
 
-- Related: [0002](0002-generic-docker-app-role.md), [0006](0006-latest-images-notify-only.md), [0017](0017-smb-shares-to-docker-vms.md) (CIFS mounts), [0024](0024-ansible-run-os-updates.md) (OS updates), [0025](0025-debian-guests-until-x86-64-v3.md) (superseded), [0026](0026-ufw-as-guest-firewall.md) (firewall), [0027](0027-gatus-generated-from-apps-map.md) (gatus), [0031](0031-semaphore-on-a-single-board-computer.md) (Semaphore on ctl-1), [0033](0033-no-kubernetes.md) (why not K8s), [0046](0046-pod-3-on-rocky-linux-10.md) (pod-3 on Rocky Linux), [0047](0047-searxng-egress-through-mullvad.md) (SearXNG egress)
+- Related: [0002](0002-generic-docker-app-role.md), [0006](0006-latest-images-notify-only.md), [0017](0017-smb-shares-to-docker-vms.md) (CIFS mounts), [0024](0024-ansible-run-os-updates.md) (OS updates), [0025](0025-debian-guests-until-x86-64-v3.md) (superseded), [0026](0026-ufw-as-guest-firewall.md) (firewall), [0027](0027-gatus-generated-from-apps-map.md) (gatus), [0031](0031-semaphore-on-a-single-board-computer.md) (Semaphore on ctl-1), [0033](0033-no-kubernetes.md) (why not K8s), [0047](0047-pod-3-on-rocky-linux-10.md) (pod-3 on Rocky Linux), [0048](0048-searxng-egress-through-mullvad.md) (SearXNG egress)

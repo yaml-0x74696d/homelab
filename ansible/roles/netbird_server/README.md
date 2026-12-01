@@ -1,7 +1,7 @@
 # netbird_server
 
 - The host side of the NetBird VM (Rocky Linux 9): nginx in front of the containers, certbot certificates, the lan-only fail2ban jail, kernel args, the nightly reboot
-- The NetBird containers themselves are `apps/netbird` (`roles/podman_app`), the community blocklist is `roles/crowdsec`. Why: [ADR 0050](../../../docs/adr/0050-netbird-vm-on-rocky-linux-9.md), [ADR 0051](../../../docs/adr/0051-crowdsec-on-the-netbird-vm.md)
+- The NetBird containers themselves are `apps/netbird` (`roles/podman_app`), the community blocklist is `roles/crowdsec`. Why: [ADR 0051](../../../docs/adr/0051-netbird-vm-on-rocky-linux-9.md), [ADR 0052](../../../docs/adr/0052-crowdsec-on-the-netbird-vm.md)
 
 ## Runs on
 
@@ -266,6 +266,6 @@ The peer DNS names move from `<peer>.netbird.selfhosted` to `<peer>.nb.<domain>`
 
 ## Related
 
-- [ADR 0050: NetBird VM on Rocky Linux 9](../../../docs/adr/0050-netbird-vm-on-rocky-linux-9.md)
+- [ADR 0051: NetBird VM on Rocky Linux 9](../../../docs/adr/0051-netbird-vm-on-rocky-linux-9.md)
 - [ADR 0003: NetBird instead of port forwards](../../../docs/adr/0003-netbird-instead-of-port-forwards.md)
 - `apps/netbird` (the containers), `roles/crowdsec`, `roles/pve_firewall` (`netbird.fw`)

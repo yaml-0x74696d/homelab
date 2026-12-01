@@ -51,4 +51,4 @@ Not included:
 - Accepted: the log LXC is a single copy, a disk loss there loses the central history (the hosts still keep 4 weeks locally)
 - Accepted: on the NixOS VMs, messages sent while rsyslog is down (a `nixos-rebuild` restart) are lost, journald only buffers the socket
 
-- Related: [0007](0007-group-vars-single-source-of-truth.md) (ports, ips), [0019](0019-ntfy-single-alert-channel.md) (alerts stay on ntfy, logs are for looking back), [0032](0032-edge-vm-traefik-adguard-on-nixos.md) (edge), [0049](0049-nixos-for-edge.md) (NixOS VMs), [0046](0046-pod-3-on-rocky-linux-10.md) (pod-3 on Rocky Linux)
+- Related: [0007](0007-group-vars-single-source-of-truth.md) (ports, ips), [0019](0019-ntfy-single-alert-channel.md) (alerts stay on ntfy, logs are for looking back), [0032](0032-edge-vm-traefik-adguard-on-nixos.md) (edge), [0050](0050-nixos-for-edge.md) (NixOS VMs), [0047](0047-pod-3-on-rocky-linux-10.md) (pod-3 on Rocky Linux)

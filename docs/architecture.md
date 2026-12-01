@@ -29,7 +29,7 @@ The network is split into four zones.
 | WAN | Internet | The router forwards only to `.250`: 443/tcp, 3478/udp |
 
 - Only the IoT gateway LXC is in the IoT zone, no VM and no node ([ADR 0029](adr/0029-wifi-card-in-the-gateway.md))
-- Egress: the squid LXC is the way out to the internet for the IoT gateway and the log LXC, per client name list, locked by their guest firewalls. The nodes and the other guests go out directly ([ADR 0048](adr/0048-squid-egress-proxy.md))
+- Egress: the squid LXC is the way out to the internet for the IoT gateway and the log LXC, per client name list, locked by their guest firewalls. The nodes and the other guests go out directly ([ADR 0049](adr/0049-squid-egress-proxy.md))
 
 ## Nodes
 
@@ -51,7 +51,7 @@ Three Proxmox nodes, each with one pod VM.
 - Runs pod-3, the HAOS VM, the storage LXC, the log LXC and the squid LXC
 - Has the pool disk and the bay mirror
 - PBS is installed directly on the host
-- Every disk is LUKS, unlocked by the TPM while Secure Boot is on ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md))
+- Every disk is LUKS, unlocked by the TPM while Secure Boot is on ([ADR 0046](adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md))
 
 ![](img/pve3.png)
 
@@ -85,15 +85,15 @@ Each node runs one pod VM, grouped by what the apps need. Ingress and LAN DNS ru
 ![](img/media.png)
 
 - Every app runs as a rootless Podman quadlet, no Docker. The three pod VMs run the PBS client and AIDE, the storage LXC runs the PBS client for the pool shares
-- SearXNG runs with a gluetun container in its pod, so every search leaves through a Mullvad tunnel and the pod has no other way out to the internet ([ADR 0047](adr/0047-searxng-egress-through-mullvad.md))
-- The squid LXC (CT 303 on pve-3) is the egress proxy for the IoT gateway and the log LXC: apt and ntfy by name, TLS spliced and never decrypted, no cache, an access log that stays local for 7 days ([ADR 0048](adr/0048-squid-egress-proxy.md))
+- SearXNG runs with a gluetun container in its pod, so every search leaves through a Mullvad tunnel and the pod has no other way out to the internet ([ADR 0048](adr/0048-searxng-egress-through-mullvad.md))
+- The squid LXC (CT 303 on pve-3) is the egress proxy for the IoT gateway and the log LXC: apt and ntfy by name, TLS spliced and never decrypted, no cache, an access log that stays local for 7 days ([ADR 0049](adr/0049-squid-egress-proxy.md))
 - Home Assistant runs as HAOS, an appliance VM on pve-3 (VM 210, `haos_ip`): it updates and configures itself inside, Ansible never logs in. It's down whenever pve-3 is
 - pod-3 runs the heavy services (24 GB, balloon floor 16 GB), pve-3 has the most RAM (64 GB, next to HAOS, the claude VM and two LXCs)
 - Jellyfin on pod-3 has no memory cap and transcodes on a tmpfs, the page cache holds what it reads from the pool ([apps.md](apps.md#jellyfin-and-pod-3s-ram))
 - The full per-node picture is in the deployment views under [Nodes](#nodes)
 
 How a VM is built:
-- OpenTofu creates it from the Debian genericcloud image, pod-3 from the Rocky Linux 10 cloud image ([ADR 0046](adr/0046-pod-3-on-rocky-linux-10.md))
+- OpenTofu creates it from the Debian genericcloud image, pod-3 from the Rocky Linux 10 cloud image ([ADR 0047](adr/0047-pod-3-on-rocky-linux-10.md))
 - cloud-init sets the IP, the admin user and the SSH key
 - `vm-preparation.yml` hardens it (`roles/vm_base`) and installs Podman. The roles take package and unit names from `vars/<os_family>.yml`
 - pod-3 (Rocky Linux 10): no registration, SELinux enforcing, firewalld rich rules instead of ufw, `dnf-automatic`, the PBS client in a container
@@ -124,11 +124,11 @@ The disks:
 - The pool disk: one 3 TB ext4 disk inside, mounted by UUID at `/mnt/storage/pool` (`nofail` and a device timeout, so the node boots without it). It holds three folders: `samba/` (the Samba share `homelab`), `data/` (the virtiofs export for pod-3: `opencloud/`, `paperless/`, `photos/`) and `pbs/` (PBS datastore 1)
 - The bay mirror: two 3 TB disks in a USB bay, always plugged in. LUKS on each, a ZFS mirror (`bay`) on top, with a dataset each for `timemachine` and `backups` (the Samba shares, under `/mnt/storage/bay`), `data` (the second virtiofs export, `opencloud/spaces/archive` and `iso`, `xattr=sa`) and `pbs` (PBS datastore 2)
 - All hard disks spin down after 10 idle minutes (`pool_spindown_minutes`)
-- No parity on the pool disk, the mirror survives one disk ([ADR 0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md), [ADR 0044](adr/0044-second-backup-copy-on-a-mirrored-usb-bay.md))
+- No parity on the pool disk, the mirror survives one disk ([ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md), [ADR 0045](adr/0045-second-backup-copy-on-a-mirrored-usb-bay.md))
 
 The sharing, two ways:
 - Samba, for the LAN: the storage LXC (CT 300, unprivileged) gets the pool disk's `samba` folder as a bind mount at `/srv/storage` and each bay dataset (`timemachine`, `backups`) below `/srv/storage-bay`. PBS datastore 1 and the `data` export sit next to `samba` on the pool disk, outside the mount (`data` only comes in read-only at `/srv/storage-data`, for the backup). Samba (SMB3, `smb encrypt = desired`) shares out `homelab` (admin only), `timemachine` (admin only, capped at 1 TB) and `backups` (its own service user). `disk: bay` in `samba_shares` puts a share on the mirror, each share has a pinned `index` that sets its group ID and its service user's UID
-- virtiofs, for pod-3 ([ADR 0052](adr/0052-virtiofs-for-pod-3-data.md)): two directory mappings on pve-3, `data` (the pool disk's `data/`) and `archive` (the bay's `bay/data`), mounted in pod-3 at `/srv/data` and `/srv/archive` with an SELinux `context=`. The apps pick folders of them with `pool:` in `apps.yml`. Everything on them is owned by one shared data user, `ocdata` (host uid 102900, the storage CT sees it as 2900), which OpenCloud, Jellyfin and Paperless map one container uid onto. Immich keeps its own uid (2080) on `photos/`
+- virtiofs, for pod-3 ([ADR 0053](adr/0053-virtiofs-for-pod-3-data.md)): two directory mappings on pve-3, `data` (the pool disk's `data/`) and `archive` (the bay's `bay/data`), mounted in pod-3 at `/srv/data` and `/srv/archive` with an SELinux `context=`. The apps pick folders of them with `pool:` in `apps.yml`. Everything on them is owned by one shared data user, `ocdata` (host uid 102900, the storage CT sees it as 2900), which OpenCloud, Jellyfin and Paperless map one container uid onto. Immich keeps its own uid (2080) on `photos/`
 - No app mounts a Samba share any more (`cifs` stays in `podman_app` as a fallback), and ctl-0 no longer mounts the media, photo, document, nextcloud, iso and media-archive shares: it reaches the files over WebDAV (rclone mounts with an app token, [apps.md](apps.md#webdav-mounts-on-ctl-0))
 - Databases never go on a share, they stay on the VM disk
 - With a disk missing at boot pod-3 still starts: a root-owned stub folder stands in for the export, the marker file `.pool-ok` is missing there and the apps wait (`pve_virtiofs`, `podman_app`). After the disk is back pod-3 needs a `qm stop` and `qm start`

@@ -1,4 +1,4 @@
-# 47. SearXNG egress through Mullvad
+# 48. SearXNG egress through Mullvad
 
 Status: Accepted
 

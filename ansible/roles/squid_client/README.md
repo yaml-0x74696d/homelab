@@ -23,4 +23,4 @@
 
 ## Related
 
-- [`squid`](../squid/README.md) role, [ADR 0048](../../../docs/adr/0048-squid-egress-proxy.md)
+- [`squid`](../squid/README.md) role, [ADR 0049](../../../docs/adr/0049-squid-egress-proxy.md)

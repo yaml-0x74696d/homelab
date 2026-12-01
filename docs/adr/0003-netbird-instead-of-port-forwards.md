@@ -19,7 +19,7 @@ Status: Accepted
 ## Decision
 
 The control plane:
-- Self-hosted NetBird on its own Rocky Linux 9 VM (`netbird`, VMID 250, on pve-2, `.250`), combined `netbird-server` and dashboard in rootless podman ([0050](0050-netbird-vm-on-rocky-linux-9.md))
+- Self-hosted NetBird on its own Rocky Linux 9 VM (`netbird`, VMID 250, on pve-2, `.250`), combined `netbird-server` and dashboard in rootless podman ([0051](0051-netbird-vm-on-rocky-linux-9.md))
 - Parts: management (SQLite), signal, relay and STUN in one container, the dashboard, and nginx with one TLS vhost
 - TLS through ACME DNS-01 (Cloudflare), so port 80 isn't forwarded
 - Login through Authentik, held by the embedded identity provider as a connector
@@ -60,4 +60,4 @@ The fallback:
 - Accepted: user and group sync from the IdP is turned off (Authentik's machine auth answered 405). Users still log in through OIDC
 - Accepted: the server secrets come from the Ansible vault ([0016](0016-ansible-vault-for-secrets.md))
 
-- Related: [0010](0010-lan-dns-on-a-service-ip.md) (LAN DNS), [0050](0050-netbird-vm-on-rocky-linux-9.md) (Rocky VM), [0040](0040-netbird-policy-as-code.md) (policy as code)
+- Related: [0010](0010-lan-dns-on-a-service-ip.md) (LAN DNS), [0051](0051-netbird-vm-on-rocky-linux-9.md) (Rocky VM), [0040](0040-netbird-policy-as-code.md) (policy as code)

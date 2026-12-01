@@ -61,12 +61,12 @@ The role only builds apps, it has no remove path (`state: absent` is refused). B
 
 An app that is removed from `apps.yml` is only in git history, there is no switch for it (an optional-apps mechanism may come later). To bring one back, restore its entry and its `apps/<name>/` folder from the commit before the removal.
 
-- **Nextcloud** went with the move to virtiofs ([ADR 0052](adr/0052-virtiofs-for-pod-3-data.md)): its entry, units, `cloud.` route, Gatus check, Homepage tile, vault keys and Samba share are gone. Its few files are exported before the swap and put into OpenCloud's personal space by hand ([new-hardware](new-hardware.md#phase-c2-pod-3s-data-virtiofs))
+- **Nextcloud** went with the move to virtiofs ([ADR 0053](adr/0053-virtiofs-for-pod-3-data.md)): its entry, units, `cloud.` route, Gatus check, Homepage tile, vault keys and Samba share are gone. Its few files are exported before the swap and put into OpenCloud's personal space by hand ([new-hardware](new-hardware.md#phase-c2-pod-3s-data-virtiofs))
 - **`cloud.`** is gone with it, nothing points at that name any more. The drive is `drive.` ([OpenCloud](#opencloud))
 
 ## OpenCloud
 
-The drive, at `drive.<domain>` ([ADR 0053](adr/0053-opencloud-as-the-drive.md)). One container on pod-3, image `docker.io/opencloudeu/opencloud-rolling` pinned in `apps.yml`.
+The drive, at `drive.<domain>` ([ADR 0054](adr/0054-opencloud-as-the-drive.md)). One container on pod-3, image `docker.io/opencloudeu/opencloud-rolling` pinned in `apps.yml`.
 
 - **Data**: its own state (idm with the users, NATS, the search index, the thumbnail cache, `opencloud.yaml` with the secrets from `opencloud init`) is on pod-3's disk under `/srv/apps/opencloud` (`data/`, `etc/`). The files are plain folders on virtiofs: the pool's `data/opencloud` is the storage root (`/storage`), the Archive and ISO space roots are bound over `spaces/archive` and `spaces/iso` from the bay (`opencloud_bay_spaces`, `opencloud_bay_binds`). Space folders are `spaces/<lowercase name>`, made by OpenCloud in the UI ([Phase C2 step 6](new-hardware.md#phase-c2-pod-3s-data-virtiofs))
 - **Users**: Authentik only, web client. A user is created on the first login. The role comes from the `roles` claim, no claim value, no login. Nobody is shared with before their first login

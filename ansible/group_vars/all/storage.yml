@@ -8,7 +8,7 @@ storage_bay_root: /srv/storage-bay     # the bay's samba datasets inside the sto
 storage_share_disk_default: pool         # where a share lives when it sets no `disk`
 cifs_mount_root: /srv                   # where the pod vms mount pool shares (cifs: fallback)
 
-# virtiofs exports of pve-3 for pod-3 (roles/pve_virtiofs, roles/pod_virtiofs, ADR 0052). tofu reads these too, so plain values.
+# virtiofs exports of pve-3 for pod-3 (roles/pve_virtiofs, roles/pod_virtiofs, ADR 0053). tofu reads these too, so plain values.
 # key = the `disk` of an apps.yml pool: entry. tag = the pve dir mapping name = what the guest mounts
 storage_data_dir: data                          # pool disk folder next to samba/ and pbs/, the export. the storage CT only gets it read-only
 storage_bay_data_host: /mnt/storage/bay-data    # zfs dataset bay/data (xattr=sa), the second export

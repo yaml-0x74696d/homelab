@@ -54,4 +54,4 @@ Configs:
 - Accepted: `just check` takes minutes (Nix build of `facts.nix`, the first hook install). Commits stay fast, because the slow hooks only run in the manual stage
 - Accepted: the diagram PNGs are committed (exported with `just c4`), so the large-file limit is raised for `docs/img/` only
 
-- Related: [0007](0007-group-vars-single-source-of-truth.md) (OpenTofu + Nix checks read the same facts), [0049](0049-nixos-for-edge.md) (flake check)
+- Related: [0007](0007-group-vars-single-source-of-truth.md) (OpenTofu + Nix checks read the same facts), [0050](0050-nixos-for-edge.md) (flake check)

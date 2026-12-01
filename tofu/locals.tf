@@ -40,7 +40,7 @@ locals {
     "squid"   = { vmid = local.net.vmids.squid, node = local.net.guest_nodes["squid"], cores = 1, memory = 256, swap = 256, disk = 8, ip = local.net.squid_ip, mac = local.macs.squid.lan }
   }
 
-  # virtiofs exports of pve-3 (ADR 0052): mapping name = tag, the same names as storage_virtiofs_tags in storage.yml
+  # virtiofs exports of pve-3 (ADR 0053): mapping name = tag, the same names as storage_virtiofs_tags in storage.yml
   virtiofs_dirs = {
     (local.storage.storage_virtiofs_tags.pool) = "${local.storage.storage_pool_host}/${local.storage.storage_data_dir}"
     (local.storage.storage_virtiofs_tags.bay)  = local.storage.storage_bay_data_host

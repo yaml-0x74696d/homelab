@@ -54,7 +54,7 @@ Syncthing and the offsite copy, **(hand)** once ctl-1 exists (step 5), all steps
 
 ## 1. Proxmox nodes
 
-**(hand)** Install each node encrypted, Debian first and Proxmox on top, on its IP from `network.yml` ([below](#pve-3-debian-with-luks-proxmox-on-top), [ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). Then:
+**(hand)** Install each node encrypted, Debian first and Proxmox on top, on its IP from `network.yml` ([below](#pve-3-debian-with-luks-proxmox-on-top), [ADR 0046](adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md)). Then:
 
 ```bash
 # pve-1
@@ -79,7 +79,7 @@ ansible-playbook playbooks/push-keys.yml -l proxmox
 ansible-playbook playbooks/deploy-storage.yml -l pve-3
 ```
 
-PBS on pve-3 as a host package ([ADR 0013](adr/0013-pbs-file-level-backups.md)), datastore 1 on the pool disk, datastore 2 on the bay mirror ([ADR 0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md), [ADR 0044](adr/0044-second-backup-copy-on-a-mirrored-usb-bay.md)). The paths are `pbs_datastore_path` and `pbs_bay_datastore_path` from `storage.yml`:
+PBS on pve-3 as a host package ([ADR 0013](adr/0013-pbs-file-level-backups.md)), datastore 1 on the pool disk, datastore 2 on the bay mirror ([ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md), [ADR 0045](adr/0045-second-backup-copy-on-a-mirrored-usb-bay.md)). The paths are `pbs_datastore_path` and `pbs_bay_datastore_path` from `storage.yml`:
 
 ```bash
 apt install proxmox-backup-server
@@ -99,7 +99,7 @@ proxmox-backup-manager sync-job create homelab-to-bay --store homelab-bay --remo
   --schedule '23:30' --verified-only true --remove-vanished true
 ```
 
-- The token `backup@pbs!client` is the one every pod VM and the storage CT use, so any host with `/etc/pbs.env` can restore any group, the pool shares too ([ADR 0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md))
+- The token `backup@pbs!client` is the one every pod VM and the storage CT use, so any host with `/etc/pbs.env` can restore any group, the pool shares too ([ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md))
 - **(hand)** In the PBS UI: retention of datastore 1 (keep 7 daily / 4 weekly / 3 monthly) and daily garbage collection
 - **(hand)** The heartbeats to Gatus from PBS' notifications: a webhook target per message, and a matcher that picks the message. A good sync pushes `gatus_sync_heartbeat`, a good verify pushes `gatus_verify_heartbeat`, a failed verify pushes the same endpoint with `success=false`. A missing push alerts too, like the backup heartbeats. Run `--help` on each command first, the flags differ between PBS versions. The webhook header and secret values are base64 in the API. The token is read without echo, so it isn't in the history. It is on the command line of the webhook commands for a moment, `ps` on that box shows it:
 
@@ -125,7 +125,7 @@ unset T B H
 
 ### pve-3: Debian with LUKS, Proxmox on top
 
-The disks are encrypted and unlock through the TPM while Secure Boot is on ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). The PVE ISO has no LUKS option, so Debian 13 goes on first and Proxmox VE on top (the official "Install Proxmox VE on Debian 13" path). The passphrase and every LUKS header backup go into secure storage, never git. The order matters: dracut before the Proxmox kernel, Proxmox before ZFS, Secure Boot on before the first TPM enrollment.
+The disks are encrypted and unlock through the TPM while Secure Boot is on ([ADR 0046](adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md)). The PVE ISO has no LUKS option, so Debian 13 goes on first and Proxmox VE on top (the official "Install Proxmox VE on Debian 13" path). The passphrase and every LUKS header backup go into secure storage, never git. The order matters: dracut before the Proxmox kernel, Proxmox before ZFS, Secure Boot on before the first TPM enrollment.
 
 **(hand)** Checks from a live USB before anything is installed:
 
@@ -192,7 +192,7 @@ smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd
    ```
 
    - **Pin check:** `dpkg -s proxmox-secure-boot-support` after every `apt full-upgrade`, before the reboot. An upgrade has removed the package once, and the node then failed to boot with Secure Boot on (0x1a)
-8. The SSD becomes a ZFS pool for the guest disks of pve-3 (`vm_zfs_pool`, in `storage.yml`; pve-1 and pve-2 keep their LVM-thin `local-lvm`, [ADR 0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md)). ZFS is part of the Proxmox kernel, so this comes after step 6. LUKS first, ZFS on the mapped device. `ashift=12`: 4K sectors, `acltype=posixacl` and `xattr=sa` for the CT subvolumes:
+8. The SSD becomes a ZFS pool for the guest disks of pve-3 (`vm_zfs_pool`, in `storage.yml`; pve-1 and pve-2 keep their LVM-thin `local-lvm`, [ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md)). ZFS is part of the Proxmox kernel, so this comes after step 6. LUKS first, ZFS on the mapped device. `ashift=12`: 4K sectors, `acltype=posixacl` and `xattr=sa` for the CT subvolumes:
 
    ```bash
    S=/dev/disk/by-id/<ssd id>                    # serial checked against lsblk
@@ -327,7 +327,7 @@ The first run to each host learns its SSH host key (`StrictHostKeyChecking=accep
 
 ## 4. The NetBird VM and edge (NixOS)
 
-The NetBird VM runs Rocky Linux 9 on pve-2 ([ADR 0050](adr/0050-netbird-vm-on-rocky-linux-9.md)). OpenTofu builds it from the Rocky 9 cloud image ([tofu/README.md](../tofu/README.md#3d-rocky-image-pve-2-by-tofu)), then Ansible does the rest. On a fresh lab there is no old VM: delete `netbird_build_ip` in `network.yml` and `macs.netbird_rocky` in `private.yml` first, the VM then comes up on `netbird_ip` with `macs.netbird`. The migration from the NixOS VM is the cutover in [roles/netbird_server](../ansible/roles/netbird_server/README.md#cutover).
+The NetBird VM runs Rocky Linux 9 on pve-2 ([ADR 0051](adr/0051-netbird-vm-on-rocky-linux-9.md)). OpenTofu builds it from the Rocky 9 cloud image ([tofu/README.md](../tofu/README.md#3d-rocky-image-pve-2-by-tofu)), then Ansible does the rest. On a fresh lab there is no old VM: delete `netbird_build_ip` in `network.yml` and `macs.netbird_rocky` in `private.yml` first, the VM then comes up on `netbird_ip` with `macs.netbird`. The migration from the NixOS VM is the cutover in [roles/netbird_server](../ansible/roles/netbird_server/README.md#cutover).
 
 ```bash
 cd ~/homelab/ansible
@@ -341,7 +341,7 @@ ansible-playbook playbooks/deploy-pbs.yml -l netbird       # sqlite jobs for the
 - **(hand)** Authentik: the `netbird` provider and application, redirect URIs in the role README
 - **(hand)** Router: forward 443/tcp and 3478/udp to `.250`, nothing else
 
-edge is installed once with nixos-anywhere, OpenTofu only made the empty Debian VM ([docs/nixos-layout.md](nixos-layout.md), [ADR 0049](adr/0049-nixos-for-edge.md), [ADR 0032](adr/0032-edge-vm-traefik-adguard-on-nixos.md)). `private.yml` is a symlink and nix copies links without their targets, so the system is built locally with `--override-input` first, then installed from the store paths. Otherwise it gets the example values, the example SSH keys included.
+edge is installed once with nixos-anywhere, OpenTofu only made the empty Debian VM ([docs/nixos-layout.md](nixos-layout.md), [ADR 0050](adr/0050-nixos-for-edge.md), [ADR 0032](adr/0032-edge-vm-traefik-adguard-on-nixos.md)). `private.yml` is a symlink and nix copies links without their targets, so the system is built locally with `--override-input` first, then installed from the store paths. Otherwise it gets the example values, the example SSH keys included.
 
 ```bash
 cd ~/homelab/nixos
@@ -468,7 +468,7 @@ ansible pod_vms -b -a 'systemctl start pbs-backup.service'   # one backup now, t
 
 ## 10. pod-3 on Rocky Linux 10
 
-pod-3 runs Rocky Linux 10 ([ADR 0046](adr/0046-pod-3-on-rocky-linux-10.md)), pod-1 and pod-2 stay Debian. The steps in 2 to 9 apply to it too, with these differences. There is no registration and no vendor account, so nothing in the vault is new.
+pod-3 runs Rocky Linux 10 ([ADR 0047](adr/0047-pod-3-on-rocky-linux-10.md)), pod-1 and pod-2 stay Debian. The steps in 2 to 9 apply to it too, with these differences. There is no registration and no vendor account, so nothing in the vault is new.
 
 On a pve-3 swap the Rocky rebuild is the same weekend as the swap: pod-3 is down from the cutover until step 7 is done, so everything under "Before" is ready first.
 

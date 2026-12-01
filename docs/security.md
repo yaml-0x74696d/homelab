@@ -10,17 +10,17 @@ What the lab protects, from whom, and which file or ADR enforces each control. C
 | Documents and files | Paperless (`paperless/`) and OpenCloud (`opencloud/`, user spaces and Scans), folders of the `data` export, and the `homelab` share on the pool disk | Yes, files from the storage CT, databases from pod-3 |
 | Passwords | Vaultwarden on pod-1 (SQLite) | Yes |
 | Logins | Authentik on pod-1 (Postgres) | Yes |
-| Backups | PBS datastore on the pool disk of pve-3, a second copy on the bay mirror | It is the backup ([ADR 0044](adr/0044-second-backup-copy-on-a-mirrored-usb-bay.md)) |
+| Backups | PBS datastore on the pool disk of pve-3, a second copy on the bay mirror | It is the backup ([ADR 0045](adr/0045-second-backup-copy-on-a-mirrored-usb-bay.md)) |
 | Config and secrets | this repo (public), the vault, `private.yml`, tfvars and tofu state on the controller | git, an off-site copy of the private folder ([ADR 0016](adr/0016-ansible-vault-for-secrets.md)) |
 
-- Irreplaceable files are also kept outside the lab. The pool disk has no parity, its data except the media goes into PBS and from there onto the bay mirror. The media has no backup (accepted, [ADR 0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md))
+- Irreplaceable files are also kept outside the lab. The pool disk has no parity, its data except the media goes into PBS and from there onto the bay mirror. The media has no backup (accepted, [ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md))
 - Sensor readings and metrics are low value and not covered here
 
 ## Threat model
 
 | Threat | Main controls | What's left |
 |---|---|---|
-| Attacker on the internet | Only the NetBird VM is forwarded. Its dashboard and API answer the LAN only, probes get 444 and a fail2ban ban (`roles/netbird_server`), CrowdSec adds a blocklist (`roles/crowdsec`, [ADR 0051](adr/0051-crowdsec-on-the-netbird-vm.md)). Certificates via DNS-01, no port 80 | The NetBird VM is the one exposed box |
+| Attacker on the internet | Only the NetBird VM is forwarded. Its dashboard and API answer the LAN only, probes get 444 and a fail2ban ban (`roles/netbird_server`), CrowdSec adds a blocklist (`roles/crowdsec`, [ADR 0052](adr/0052-crowdsec-on-the-netbird-vm.md)). Certificates via DNS-01, no port 80 | The NetBird VM is the one exposed box |
 | Compromised app container | Rootless, one svc user per app, `NoNewPrivileges` by default, no container socket, backends answer only `allow_from` | Root on some pod VMs can edit the DNS zone ([ADR 0034](adr/0034-tls-via-dns-01.md)) |
 | Household device on the VPN | `household` group reaches edge on 443 and the DNS relay only, with a client version check ([ADR 0040](adr/0040-netbird-policy-as-code.md)) | Every route on edge:443 is reachable, a login is the only barrier |
 | Stolen or lost device | Authentik with MFA for the apps, one-off short-lived setup keys, a peer leaves its group in code | Clients that are already logged in keep their offline data (Vaultwarden) |
@@ -46,7 +46,7 @@ The zones themselves are in [architecture.md](architecture.md#zones).
 | Storage LXC | ufw | SMB from the LAN ([ADR 0017](adr/0017-smb-shares-to-docker-vms.md)) |
 | Log LXC | PVE guest firewall | RELP from the known hosts (the PVE nodes too) only ([ADR 0043](adr/0043-central-logging-and-loki.md)), Loki (3100) from Grafana's and Gatus' host only ([ADR 0043](adr/0043-central-logging-and-loki.md)) |
 | IoT gateway LXC | PVE guest firewall and ufw, same inbound rules | MQTT from Home Assistant, exporters from Prometheus, SSH. WiFi side: MQTT, firmware HTTP, DHCP. No forwarding ([ADR 0028](adr/0028-iot-gateway-lxc.md)) |
-| Squid LXC | PVE guest firewall | The proxy port from the clients in `squid_clients` and the Gatus probe, 80/443 out. A locked IoT gateway or log LXC reaches squid only, no DNS ([ADR 0048](adr/0048-squid-egress-proxy.md)) |
+| Squid LXC | PVE guest firewall | The proxy port from the clients in `squid_clients` and the Gatus probe, 80/443 out. A locked IoT gateway or log LXC reaches squid only, no DNS ([ADR 0049](adr/0049-squid-egress-proxy.md)) |
 | HAOS VM | PVE guest firewall | HA from Traefik and Homepage, admins direct ([ADR 0030](adr/0030-haos-vm-on-pve-3.md)) |
 | PVE nodes | cluster firewall, policy drop for the filtered guests | Management lockdown is written but off (`pve_firewall_host_enabled: false`): SSH and the web UI answer the LAN |
 | ctl-1 | ufw | Semaphore's port from its `allow_from`, SSH from the LAN ([ADR 0031](adr/0031-semaphore-on-a-single-board-computer.md)) |
@@ -104,9 +104,9 @@ PVE nodes ([`roles/pve_fail2ban`](../ansible/roles/pve_fail2ban/README.md)):
 LXCs ([`roles/lxc_base`](../ansible/roles/lxc_base/README.md)):
 - Unprivileged, SSH key-only, fail2ban sshd jail on the journal, the same unattended-upgrades
 
-The NetBird VM (Rocky Linux 9, [ADR 0050](adr/0050-netbird-vm-on-rocky-linux-9.md)) gets `roles/vm_base` plus `roles/netbird_server` and `roles/crowdsec`: firewalld default deny, SELinux enforcing, fail2ban, extra sysctls and a stricter sshd (`group_vars/netbird_server.yml`), `dnf-automatic` security updates with a reboot window.
+The NetBird VM (Rocky Linux 9, [ADR 0051](adr/0051-netbird-vm-on-rocky-linux-9.md)) gets `roles/vm_base` plus `roles/netbird_server` and `roles/crowdsec`: firewalld default deny, SELinux enforcing, fail2ban, extra sysctls and a stricter sshd (`group_vars/netbird_server.yml`), `dnf-automatic` security updates with a reboot window.
 
-edge ([`nixos/base/hardening.nix`](../nixos/base/hardening.nix), [ADR 0049](adr/0049-nixos-for-edge.md)):
+edge ([`nixos/base/hardening.nix`](../nixos/base/hardening.nix), [ADR 0050](adr/0050-nixos-for-edge.md)):
 - nftables default deny, each host opens only its own ports
 - Kernel boot hardening (`slab_nomerge`, `init_on_alloc/free`, `debugfs=off`) and sysctls (ptrace scope, no unprivileged BPF, no kexec, no sysrq)
 - AppArmor, auditd, fail2ban with increasing ban times
@@ -155,19 +155,19 @@ In transit:
 At rest:
 - The vault is encrypted with Ansible Vault, the controller's private folder sits on encrypted secure storage
 - Semaphore encrypts its key store (`semaphore_key_encryption`)
-- The three Proxmox nodes are encrypted: LUKS on every disk, unlocked by the TPM while Secure Boot is on ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). ctl-1 has no TPM and the guest disks are not encrypted at rest
+- The three Proxmox nodes are encrypted: LUKS on every disk, unlocked by the TPM while Secure Boot is on ([ADR 0046](adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md)). ctl-1 has no TPM and the guest disks are not encrypted at rest
 
 ## Supply chain and change control
 
 - GitHub Actions pinned to commit SHAs, each job with only the token permissions it needs (`contents: read` for the checks), `persist-credentials: false`, audited by zizmor ([`.github/workflows/`](../.github/workflows/))
 - pre-commit hooks pinned to commit SHAs
 - OpenTofu providers: `netbirdio/netbird` pinned exactly, `bpg/proxmox` at `~> 0.124` (any 0.x from 0.124 on), both checked against the hashes in `tofu/.terraform.lock.hcl`
-- NixOS: `nixos/flake.lock` in git, but edge moves to the newest nixos-unstable every night ([ADR 0049](adr/0049-nixos-for-edge.md))
+- NixOS: `nixos/flake.lock` in git, but edge moves to the newest nixos-unstable every night ([ADR 0050](adr/0050-nixos-for-edge.md))
 - Images: fully qualified names (`scripts/check_wiring.py`), floating tags for apps, major tags for databases, Authentik one release series at a time ([updates.md](updates.md))
 - The same checks run locally (`just check`) and in CI: lint, `apps.yml` schema, wiring, ADR and C4 checks, gitleaks ([ADR 0020](adr/0020-same-checks-locally-and-in-ci.md))
 - `just render` keeps `rendered_config/` in git, so a unit change shows in the diff. `just quadlet` runs every unit through `quadlet -dryrun`
 - Small fixes go to `testing`, `main` only through a PR with the `checks` job green. Commits are not signed
-Data shared with pod-3 (virtiofs, [ADR 0052](adr/0052-virtiofs-for-pod-3-data.md), `roles/pve_virtiofs`, `roles/pod_virtiofs`, `roles/podman_app`):
+Data shared with pod-3 (virtiofs, [ADR 0053](adr/0053-virtiofs-for-pod-3-data.md), `roles/pve_virtiofs`, `roles/pod_virtiofs`, `roles/podman_app`):
 - uid model: the guest sees the host's numeric ids 1:1. One shared data user, `ocdata` (host uid 102900, in the storage CT 2900), owns what OpenCloud, Jellyfin and Paperless touch. Each of the three maps one container uid onto it (`UIDMap=+<uid>:@102900:1`, plus one extra `/etc/subuid` and `/etc/subgid` line for that app's svc user, from `data_uid` in `apps.yml`). Their own files outside the shares stay with their svc user. Immich keeps its own uid (2080) on `photos/`, which `ocdata` doesn't own
 - SELinux: the shares are mounted with `context="system_u:object_r:container_file_t:s0"`, so every container's label may use them, nothing needs `:z` or `:Z`, and the guest can't write labels onto the host's files. Expect a clean `ausearch -m AVC` after a deploy
 - Isolation between the three apps on the data is which folders each gets mounted, not the uid. Jellyfin gets its libraries read-only, Paperless the originals and the scans inbox, OpenCloud its own root. A compromised one can touch what it has mounted, and as ocdata anything the others wrote in it
@@ -193,8 +193,8 @@ Collected from the ADRs, one line each. The ADR has the reasoning.
 | NetBird setup keys are plaintext in the local tofu state | [0040](adr/0040-netbird-policy-as-code.md) |
 | The NetBird provider has no registry signature, only lock file hashes | [0040](adr/0040-netbird-policy-as-code.md) |
 | A merge to `main` runs as root on the Debian hosts within a day | [0031](adr/0031-semaphore-on-a-single-board-computer.md) |
-| A merge to `main` is root on edge by the next night | [0049](adr/0049-nixos-for-edge.md) |
-| edge runs a newer nixpkgs than `flake.lock` and CI tested | [0049](adr/0049-nixos-for-edge.md) |
+| A merge to `main` is root on edge by the next night | [0050](adr/0050-nixos-for-edge.md) |
+| edge runs a newer nixpkgs than `flake.lock` and CI tested | [0050](adr/0050-nixos-for-edge.md) |
 | One password unlocks every secret | [0016](adr/0016-ansible-vault-for-secrets.md) |
 | Whoever gets into the secure storage has the vault and its password | [0016](adr/0016-ansible-vault-for-secrets.md) |
 | The PVE API token for OpenTofu has full control of the cluster | [0001](adr/0001-tofu-and-cloud-init-for-vms.md) |
@@ -211,16 +211,16 @@ Collected from the ADRs, one line each. The ADR has the reasoning.
 | Loki has no login: anything on Grafana's or Gatus' host can read every log and push fake lines | [0043](adr/0043-central-logging-and-loki.md) |
 | The ntfy topic is stored in Grafana's database, the log alert rules only run while Grafana does | [0043](adr/0043-central-logging-and-loki.md) |
 | Anyone on the IoT WiFi can read and fake sensors and trigger a flash, MQTT is plain text | [0028](adr/0028-iot-gateway-lxc.md) |
-| Squid checks TLS by name and doesn't decrypt: domain fronting inside an allowed CDN gets through. Squid down means no apt and no pushes from the locked clients | [0048](adr/0048-squid-egress-proxy.md) |
+| Squid checks TLS by name and doesn't decrypt: domain fronting inside an allowed CDN gets through. Squid down means no apt and no pushes from the locked clients | [0049](adr/0049-squid-egress-proxy.md) |
 | Authentik is a single point of failure for logins | [0014](adr/0014-authentik-as-idp.md) |
-| The media on the pool disk has no parity and no backup | [0043](adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md), [0013](adr/0013-pbs-file-level-backups.md) |
+| The media on the pool disk has no parity and no backup | [0044](adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md), [0013](adr/0013-pbs-file-level-backups.md) |
 | The PBS token can't prune, retention is set by hand on the server | [0013](adr/0013-pbs-file-level-backups.md) |
 | edge, the LXCs and ctl-1 have no PBS backup, they are rebuilt from code | [0013](adr/0013-pbs-file-level-backups.md), [0031](adr/0031-semaphore-on-a-single-board-computer.md) |
-| One shared data uid (`ocdata`) for OpenCloud, Jellyfin and Paperless on pod-3: any of the three can read and change what the others keep on the shares | [0052](adr/0052-virtiofs-for-pod-3-data.md) |
-| The media has no parity and no backup, and the pod-3 VM has no live migration or snapshot with virtiofs attached | [0052](adr/0052-virtiofs-for-pod-3-data.md) |
-| OpenCloud's idm (users, the ids in the spaces' xattrs) is backed up as a live file copy, not a dump, and the pinned rolling image only moves by hand | [0053](adr/0053-opencloud-as-the-drive.md) |
+| One shared data uid (`ocdata`) for OpenCloud, Jellyfin and Paperless on pod-3: any of the three can read and change what the others keep on the shares | [0053](adr/0053-virtiofs-for-pod-3-data.md) |
+| The media has no parity and no backup, and the pod-3 VM has no live migration or snapshot with virtiofs attached | [0053](adr/0053-virtiofs-for-pod-3-data.md) |
+| OpenCloud's idm (users, the ids in the spaces' xattrs) is backed up as a live file copy, not a dump, and the pinned rolling image only moves by hand | [0054](adr/0054-opencloud-as-the-drive.md) |
 | An image update can break a service between two weekly runs | [0021](adr/0021-podman-quadlets.md) |
-| pod-1 and pod-2 run Podman under AppArmor, not SELinux | [0046](adr/0046-pod-3-on-rocky-linux-10.md) |
+| pod-1 and pod-2 run Podman under AppArmor, not SELinux | [0047](adr/0047-pod-3-on-rocky-linux-10.md) |
 
 ## Reporting
 

@@ -1,7 +1,7 @@
 # pve_grub
 
 - Sets a GRUB superuser and password on the PVE nodes, and keeps the boot entries open so a node still boots by itself
-- Guards editing a boot line and the GRUB shell. Without it anyone at the console adds `init=/bin/sh` to a boot line and gets a root shell with the TPM-unlocked disks ([ADR 0045](../../../docs/adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md))
+- Guards editing a boot line and the GRUB shell. Without it anyone at the console adds `init=/bin/sh` to a boot line and gets a root shell with the TPM-unlocked disks ([ADR 0046](../../../docs/adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md))
 
 ## Runs on
 
@@ -34,4 +34,4 @@
 
 ## Related
 
-- [ADR 0045: full-disk encryption with TPM2 and Secure Boot](../../../docs/adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)
+- [ADR 0046: full-disk encryption with TPM2 and Secure Boot](../../../docs/adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md)

@@ -39,7 +39,7 @@ Also from group_vars, shared with the other storage roles: `storage_pool_uuid`, 
 
 ## Notes
 
-- No parity and no mirror on the pool disk. Its data goes into PBS from the storage CT ([ADR 0043](../../../docs/adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md))
+- No parity and no mirror on the pool disk. Its data goes into PBS from the storage CT ([ADR 0044](../../../docs/adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md))
 - A share's `index` is pinned in `samba_shares`, a removed share leaves a gap and the number is never reused. A removed share's folder stays on the disk, nothing here deletes data
 - The share folders are created here, as the real root user, because the unprivileged CT can't chgrp on the host mounts
 - A disk that never reaches idle (a scan, a share in use) stays spinning. A USB bridge without ATA pass-through ignores the spin-down. smartd's config has no check-only mode, so that line isn't validated
@@ -48,6 +48,6 @@ Also from group_vars, shared with the other storage roles: `storage_pool_uuid`, 
 
 ## Related
 
-- [ADR 0043: pool on one disk, PBS on the pool disk](../../../docs/adr/0043-pool-on-one-disk-pbs-on-the-pool-disk.md)
-- [ADR 0044: second backup copy on a mirrored USB bay](../../../docs/adr/0044-second-backup-copy-on-a-mirrored-usb-bay.md)
+- [ADR 0044: pool on one disk, PBS on the pool disk](../../../docs/adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md)
+- [ADR 0045: second backup copy on a mirrored USB bay](../../../docs/adr/0045-second-backup-copy-on-a-mirrored-usb-bay.md)
 - `samba` role (shares the folders), `pve_virtiofs` (the exports), `podman_app` (CIFS mounts on the pod VMs, the fallback), `pbs` (the pool backup from the storage CT)

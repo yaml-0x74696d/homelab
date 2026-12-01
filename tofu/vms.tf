@@ -153,7 +153,7 @@ resource "proxmox_download_file" "rocky9" {
   }
 }
 
-# netbird control plane: the wan-facing vm on rocky linux 9 (ADR 0050). cloud-init like the pod vms,
+# netbird control plane: the wan-facing vm on rocky linux 9 (ADR 0051). cloud-init like the pod vms,
 # vm-preparation.yml + deploy-netbird.yml configure it
 resource "proxmox_virtual_environment_vm" "netbird" {
   name      = "netbird"

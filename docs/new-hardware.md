@@ -66,7 +66,7 @@ The new box takes over the old node's name, IP and guests.
 
 ## Replace pve-3 (the swap)
 
-pve-3 holds the pool, PBS, HAOS, the storage and log LXCs, pod-3 and the claude VM (VM 400, [ADR 0036](adr/0036-ai-assistant-in-a-sandbox.md), not in tofu). The new box is built next to it and takes over its name and IP at a cutover ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)). Commands use the IPs from `network.yml`, `<temp ip>` is a free LAN address for the new box. "(no way back)" marks a step that can't be undone.
+pve-3 holds the pool, PBS, HAOS, the storage and log LXCs, pod-3 and the claude VM (VM 400, [ADR 0036](adr/0036-ai-assistant-in-a-sandbox.md), not in tofu). The new box is built next to it and takes over its name and IP at a cutover ([ADR 0046](adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md)). Commands use the IPs from `network.yml`, `<temp ip>` is a free LAN address for the new box. "(no way back)" marks a step that can't be undone.
 
 The rules of the day:
 - The swap and the pod-3 rebuild (Rocky Linux, the `pod3-rhel` branch) happen on the same weekend. pod-3 is down from the cutover until it is rebuilt from `host/pod-3`, its prerequisites (the branch, the PBS client for it) are ready before the day. Gatus shows red for pod-3 until then, the ntfy topic is muted
@@ -334,7 +334,7 @@ ansible-playbook playbooks/deploy-pbs.yml -l storage               # the pool ba
 
 **Phase C2, pod-3's data (virtiofs)**
 
-pod-3's apps read and write pve-3's disks over virtiofs, not CIFS ([ADR 0052](adr/0052-virtiofs-for-pod-3-data.md)). This phase gives the old share folders their new places and owners. It runs after `deploy-storage.yml -l pve-3` (Phase B step 11, which makes the folders), before pod-3 is rebuilt, with everything on pod-3 off. The data is moved, not copied: pool folders are renames on one filesystem and take no time. The tests that go with it: [virtiofs-tests](virtiofs-tests.md).
+pod-3's apps read and write pve-3's disks over virtiofs, not CIFS ([ADR 0053](adr/0053-virtiofs-for-pod-3-data.md)). This phase gives the old share folders their new places and owners. It runs after `deploy-storage.yml -l pve-3` (Phase B step 11, which makes the folders), before pod-3 is rebuilt, with everything on pod-3 off. The data is moved, not copied: pool folders are renames on one filesystem and take no time. The tests that go with it: [virtiofs-tests](virtiofs-tests.md).
 
 The layout after it, on the pool disk (`/mnt/storage/pool`) and the bay (`/mnt/storage/bay-data`):
 
@@ -470,7 +470,7 @@ ansible-playbook playbooks/aide-accept.yml -l pve-3,storage,log    # after deplo
 
 ## Encrypt pve-1 / pve-2 (one at a time)
 
-After pve-3 runs encrypted, pve-1 and then pve-2 are rebuilt the same way ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md)): Debian 13 with LUKS on the disk, TPM2 unlock bound to Secure Boot, a BIOS password, Proxmox on top, same name and IP, back into the cluster. Their guests run on pve-3 meanwhile (CT 302 on pve-2). A VM moves by offline migration (shut down, copy the local disk, start; no live migration because `cpu = host`), so it is down while it moves, twice. One node at a time, pve-2 only after pve-1 is done and checked.
+After pve-3 runs encrypted, pve-1 and then pve-2 are rebuilt the same way ([ADR 0046](adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md)): Debian 13 with LUKS on the disk, TPM2 unlock bound to Secure Boot, a BIOS password, Proxmox on top, same name and IP, back into the cluster. Their guests run on pve-3 meanwhile (CT 302 on pve-2). A VM moves by offline migration (shut down, copy the local disk, start; no live migration because `cpu = host`), so it is down while it moves, twice. One node at a time, pve-2 only after pve-1 is done and checked.
 
 Who is on which node (`guest_nodes` in `network.yml`) and where it waits:
 
@@ -501,7 +501,7 @@ The encryption steps are in [bootstrap](bootstrap.md#pve-3-debian-with-luks-prox
 
    **Move one small guest each way first** (pod-1 is the least critical, or a throwaway VM): to pve-3 with `--targetstorage vmdata`, start it, check it, then back with `--targetstorage local-lvm`. Nobody has run an offline migrate between LVM-thin and a zpool here, and it may stop with "no common transport format" or a similar storage error. If it does, the fallbacks are:
 
-   - an online migrate, which copies the disks through QEMU: `qm migrate <vmid> <target> --online --with-local-disks --targetstorage <storage>` (the guest keeps running. `cpu = host` ties it to the node's CPU, [ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md), so only try this where the two nodes have the same CPU model, tim checks)
+   - an online migrate, which copies the disks through QEMU: `qm migrate <vmid> <target> --online --with-local-disks --targetstorage <storage>` (the guest keeps running. `cpu = host` ties it to the node's CPU, [ADR 0046](adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md), so only try this where the two nodes have the same CPU model, tim checks)
    - vzdump and restore: dump it into PBS (`vzdump <vmid> --mode stop --storage pbs`), `qm destroy <vmid>` on the old node once the dump is listed, then `qmrestore pbs:backup/vm/<vmid>/<time> <vmid> --storage vmdata` on pve-3 (the MAC is in the dump, so the DHCP pin holds)
 
    Don't start phase 1 before one guest has gone both ways
@@ -625,7 +625,7 @@ move 250 pve-3 "$Z" && ssh root@<pve3_ip> qm start 250
 4. Join the cluster with the same name and IP, over SSH as in the bootstrap step (`pvecm add <pve3_ip> --use_ssh`; the root account has 2FA, and the new node's root key has to be in the cluster's `authorized_keys` first, the bootstrap step says how). The token for OpenTofu, the `pbs` storage, users and firewall options come with the cluster config, nothing in the vault changes
    - If the node's certificate or the SSH trust looks off after the join: `pvecm updatecerts` on the node
    - **Checkpoint:** `pvecm status` shows 3 nodes, quorate. `ssh -o BatchMode=yes root@<node ip> true` works both ways. `pvesm status` shows `local-lvm` on the node
-- **Rollback:** before the delnode, power the node on and migrate the guests back, nothing is lost. After the delnode and before the wipe, the old install still boots but still believes it is in the cluster: boot it with the network cable unplugged, remove its cluster config as in the pve-3 swap ([new-hardware](#replace-pve-3-the-swap), step 5 of phase B), and only then plug it in and join it as it was. Plugged in too early it fights the cluster over its name and IP. After the wipe there is no old install: the forward path is the only way, with the guests on pve-3 and pve-2 and the dumps in PBS. If the TPM unlock never works, the passphrase slot unlocks every volume by hand and the troubleshooting line in bootstrap applies. A TPM that refuses to unlock after a firmware or Secure Boot change means a walk to the box ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md))
+- **Rollback:** before the delnode, power the node on and migrate the guests back, nothing is lost. After the delnode and before the wipe, the old install still boots but still believes it is in the cluster: boot it with the network cable unplugged, remove its cluster config as in the pve-3 swap ([new-hardware](#replace-pve-3-the-swap), step 5 of phase B), and only then plug it in and join it as it was. Plugged in too early it fights the cluster over its name and IP. After the wipe there is no old install: the forward path is the only way, with the guests on pve-3 and pve-2 and the dumps in PBS. If the TPM unlock never works, the passphrase slot unlocks every volume by hand and the troubleshooting line in bootstrap applies. A TPM that refuses to unlock after a firmware or Secure Boot change means a walk to the box ([ADR 0046](adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md))
 
 **Phase 3, host config and guests back**
 
@@ -668,4 +668,4 @@ ansible-playbook playbooks/deploy-pve-thinpool.yml -l <node>
 - `cd ~/homelab/tofu && tofu plan` (default endpoint again). Expected on the rebuilt node: one create, `proxmox_download_file.debian["<node>"]`, because the new install has no Debian image yet. Apply only that: `tofu apply -target='proxmox_download_file.debian["<node>"]'`. Any other diff is a guest on the wrong node or a changed config: fix the guest, don't apply ([ADR 0005](adr/0005-prevent-destroy-on-stateful-vms.md))
 - A PBS snapshot of each pod VM from after the move, then the dump of 200 or 250 may be removed from PBS
 - Semaphore schedules back on, ntfy unmuted
-- Next node: repeat from phase 0. ctl-1 is not part of this, it has no TPM ([ADR 0045](adr/0045-full-disk-encryption-with-tpm2-and-secure-boot.md))
+- Next node: repeat from phase 0. ctl-1 is not part of this, it has no TPM ([ADR 0046](adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md))

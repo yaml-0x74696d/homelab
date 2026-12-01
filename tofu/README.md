@@ -45,7 +45,7 @@ wget -qO- https://github.com/home-assistant/operating-system/releases/download/$
 
 ## 3c. Rocky Linux 10 image (by tofu, on pve-3)
 
-pod-3 runs Rocky Linux 10 ([ADR 0046](../docs/adr/0046-pod-3-on-rocky-linux-10.md)). Tofu downloads the image itself, to pve-3 only (`proxmox_download_file.rocky10`).
+pod-3 runs Rocky Linux 10 ([ADR 0047](../docs/adr/0047-pod-3-on-rocky-linux-10.md)). Tofu downloads the image itself, to pve-3 only (`proxmox_download_file.rocky10`).
 
 - `rocky10_image_url` is a versioned file of the Rocky 10 GenericCloud-Base images on dl.rockylinux.org, `rocky10_image_sha256` is its checksum from the `.CHECKSUM` file next to it. Both go up together, the checksum has no default and goes into `terraform.tfvars`
 - Only read when the disk is created. The VM keeps its disk after that (`ignore_changes` on `import_from` and `url`), so a newer image never touches it
@@ -53,7 +53,7 @@ pod-3 runs Rocky Linux 10 ([ADR 0046](../docs/adr/0046-pod-3-on-rocky-linux-10.m
 
 ## 3d. Rocky image (pve-2, by tofu)
 
-The NetBird VM runs Rocky Linux 9 ([ADR 0050](../docs/adr/0050-netbird-vm-on-rocky-linux-9.md)). Tofu downloads the image itself, to pve-2 only (`proxmox_download_file.rocky9`).
+The NetBird VM runs Rocky Linux 9 ([ADR 0051](../docs/adr/0051-netbird-vm-on-rocky-linux-9.md)). Tofu downloads the image itself, to pve-2 only (`proxmox_download_file.rocky9`).
 
 - `rocky9_image_url` is a versioned file of the Rocky 9 GenericCloud-Base images, `rocky9_image_sha256` is its checksum from the `CHECKSUM` file next to it. Both go up together, the checksum has no default
 - Only read when the disk is created. The VM keeps its disk (`ignore_changes` on `import_from`), so a newer image never touches it

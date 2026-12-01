@@ -1,10 +1,10 @@
-# 51. CrowdSec on the NetBird VM
+# 52. CrowdSec on the NetBird VM
 
 Status: Accepted
 
 ## Context
 
-- The NetBird VM is the one host the WAN reaches. nginx already answers everything but the gRPC paths and `/relay` with `return 444`, and fail2ban bans repeat offenders ([0050](0050-netbird-vm-on-rocky-linux-9.md))
+- The NetBird VM is the one host the WAN reaches. nginx already answers everything but the gRPC paths and `/relay` with `return 444`, and fail2ban bans repeat offenders ([0051](0051-netbird-vm-on-rocky-linux-9.md))
 - CrowdSec adds a community blocklist: addresses other installations saw attacking, dropped before they reach nginx
 - Local detection on this VM mostly repeats what the 444 jail already does
 
@@ -42,4 +42,4 @@ The setup:
 - Accepted: local detection mostly duplicates the 444 jail, it is kept for the logs and the metrics
 - Accepted: the vendor repo is a third-party source for packages, signed by its key
 
-- Related: [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0009](0009-aide-with-manual-accept.md) (AIDE), [0050](0050-netbird-vm-on-rocky-linux-9.md) (NetBird VM)
+- Related: [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0009](0009-aide-with-manual-accept.md) (AIDE), [0051](0051-netbird-vm-on-rocky-linux-9.md) (NetBird VM)

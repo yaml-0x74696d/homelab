@@ -1,6 +1,6 @@
 # virtiofs tests
 
-The 15 checks that decide whether pod-3's data can sit on virtiofs ([ADR 0052](adr/0052-virtiofs-for-pod-3-data.md)). They run on the new pve-3 during its standalone days, before the cutover ([new-hardware](new-hardware.md#replace-pve-3-the-swap)), against a throwaway Rocky Linux 10 VM and dummy data. Each test has the commands and the pass condition. A failed one has a fallback at the end.
+The 15 checks that decide whether pod-3's data can sit on virtiofs ([ADR 0053](adr/0053-virtiofs-for-pod-3-data.md)). They run on the new pve-3 during its standalone days, before the cutover ([new-hardware](new-hardware.md#replace-pve-3-the-swap)), against a throwaway Rocky Linux 10 VM and dummy data. Each test has the commands and the pass condition. A failed one has a fallback at the end.
 
 Not every test can run in that window:
 

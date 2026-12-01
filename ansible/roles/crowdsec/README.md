@@ -1,6 +1,6 @@
 # crowdsec
 
-- CrowdSec's engine and the nftables firewall bouncer on the NetBird VM. The gain is the community blocklist: known bad addresses are dropped before nginx sees them. Why: [ADR 0051](../../../docs/adr/0051-crowdsec-on-the-netbird-vm.md)
+- CrowdSec's engine and the nftables firewall bouncer on the NetBird VM. The gain is the community blocklist: known bad addresses are dropped before nginx sees them. Why: [ADR 0052](../../../docs/adr/0052-crowdsec-on-the-netbird-vm.md)
 - Local detection reads nginx's logs only and is simulated at first: it alerts, it doesn't ban
 
 ## Runs on
@@ -72,5 +72,5 @@ sudo cscli decisions delete --ip <address>
 
 ## Related
 
-- [ADR 0051: CrowdSec on the NetBird VM](../../../docs/adr/0051-crowdsec-on-the-netbird-vm.md)
+- [ADR 0052: CrowdSec on the NetBird VM](../../../docs/adr/0052-crowdsec-on-the-netbird-vm.md)
 - `roles/netbird_server` (nginx, the logs it reads)

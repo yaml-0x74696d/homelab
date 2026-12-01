@@ -224,7 +224,7 @@ resource "proxmox_virtual_environment_container" "iot" {
   }
 }
 
-# egress proxy (ADR 0048), the guests' only way out once locked
+# egress proxy (ADR 0049), the guests' only way out once locked
 resource "proxmox_virtual_environment_container" "squid" {
   node_name     = local.lxcs.squid.node
   vm_id         = local.lxcs.squid.vmid

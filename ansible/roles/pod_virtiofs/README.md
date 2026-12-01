@@ -6,7 +6,7 @@
 ## Runs on
 
 - The pod VMs that set `pod_virtiofs` in `host_vars/` (pod-3), in `vm-preparation.yml` after `podman_base`. With an empty list the role does nothing
-- The VM needs a `qm stop` and `qm start` after the tofu apply that adds the devices ([ADR 0052](../../../docs/adr/0052-virtiofs-for-pod-3-data.md))
+- The VM needs a `qm stop` and `qm start` after the tofu apply that adds the devices ([ADR 0053](../../../docs/adr/0053-virtiofs-for-pod-3-data.md))
 
 ## How it works
 
@@ -41,5 +41,5 @@ Also from group_vars: `storage_data_uids` (`storage.yml`, ocdata's uid), `podman
 
 ## Related
 
-- [ADR 0052: virtiofs for pod-3's data](../../../docs/adr/0052-virtiofs-for-pod-3-data.md)
+- [ADR 0053: virtiofs for pod-3's data](../../../docs/adr/0053-virtiofs-for-pod-3-data.md)
 - `pve_virtiofs` (host side), `podman_app` (`pool`, `data_uid`)

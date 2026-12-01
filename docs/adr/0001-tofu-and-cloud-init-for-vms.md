@@ -17,7 +17,7 @@ Status: Accepted
 
 Tools:
 - OpenTofu `>= 1.6` with the `bpg/proxmox ~> 0.66` provider (`tofu/providers.tf`)
-- cloud-init in create mode: each node imports the Debian 13 genericcloud image itself (`proxmox_download_file`, needs the `import` content type on `local`). pod-3 imports a Rocky Linux 10 cloud image that tofu downloads too (`rocky10_image_url`, [0046](0046-pod-3-on-rocky-linux-10.md))
+- cloud-init in create mode: each node imports the Debian 13 genericcloud image itself (`proxmox_download_file`, needs the `import` content type on `local`). pod-3 imports a Rocky Linux 10 cloud image that tofu downloads too (`rocky10_image_url`, [0047](0047-pod-3-on-rocky-linux-10.md))
 - cloud-init sets the static IP, gateway, DNS, admin user and SSH key
 - Ansible takes over from there
 
@@ -39,7 +39,7 @@ Guest details:
 - The LXCs have no ballooning, they get a small `swap` instead
 - MACs are fixed in `private.yml` (`macs`), which pins the DHCP leases
 - NixOS finds the NetBird VM's network card by that MAC
-- The NetBird VM is a Rocky Linux 9 cloud image ([0050](0050-netbird-vm-on-rocky-linux-9.md))
+- The NetBird VM is a Rocky Linux 9 cloud image ([0051](0051-netbird-vm-on-rocky-linux-9.md))
 - Stateful VMs are protected with `prevent_destroy` ([0005](0005-prevent-destroy-on-stateful-vms.md))
 
 - Enforced by: `tofu plan` shows any drift, and anything changed by hand is reverted on the next apply
@@ -62,4 +62,4 @@ Guest details:
 - Accepted: settings changed by hand get reverted unless they are declared (e.g. discard/ssd, without them the thin pool fills up)
 - Accepted: a `--privsep 0` token has full control of the cluster. It only lives in the git-ignored `terraform.tfvars` and can be revoked
 
-- Related: [0005](0005-prevent-destroy-on-stateful-vms.md) (prevent_destroy), [0007](0007-group-vars-single-source-of-truth.md) (shared vars), [0011](0011-proxmox-as-hypervisor.md) (Proxmox), [0025](0025-debian-guests-until-x86-64-v3.md) (superseded), [0026](0026-ufw-as-guest-firewall.md) (cloud-init vs firewalld), [0050](0050-netbird-vm-on-rocky-linux-9.md) (NetBird VM on Rocky), [0043](0043-pool-on-one-disk-pbs-on-the-pool-disk.md) (pool disk), [0046](0046-pod-3-on-rocky-linux-10.md) (pod-3 on Rocky Linux)
+- Related: [0005](0005-prevent-destroy-on-stateful-vms.md) (prevent_destroy), [0007](0007-group-vars-single-source-of-truth.md) (shared vars), [0011](0011-proxmox-as-hypervisor.md) (Proxmox), [0025](0025-debian-guests-until-x86-64-v3.md) (superseded), [0026](0026-ufw-as-guest-firewall.md) (cloud-init vs firewalld), [0051](0051-netbird-vm-on-rocky-linux-9.md) (NetBird VM on Rocky), [0044](0044-pool-on-one-disk-pbs-on-the-pool-disk.md) (pool disk), [0047](0047-pod-3-on-rocky-linux-10.md) (pod-3 on Rocky Linux)
