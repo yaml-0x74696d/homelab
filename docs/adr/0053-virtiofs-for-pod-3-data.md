@@ -5,7 +5,7 @@ Status: Accepted
 ## Context
 
 - pod-3's apps (Jellyfin, Paperless, Immich, and OpenCloud next) keep their bulk data on pve-3's disks. [0017](0017-smb-shares-to-docker-vms.md) mounted Samba shares from the storage LXC over CIFS
-- pod-3 and the disks are on the same host now: pve-3 with the pool disk and the bay ([0044](0044-pool-on-one-disk-pbs-on-the-pool-disk.md), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md)), and the apps are pinned there
+- pod-3 and the disks are on the same host now: pve-3 with the pool disk and the bay ([0044](0044-pool-on-one-disk-pbs-on-the-ssd.md), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md)), and the apps are pinned there
 - OpenCloud (posix storage driver) keeps its spaces as plain folders with `user.oc.*` xattrs, creates every file `0600` and every folder `0700` as its own uid, and uses `rename` for uploads. Group sharing can't work on that (the mode caps the ACL mask), so Jellyfin, Paperless and anything else that touches its files has to act as the same uid on the disk
 - CIFS can't carry those xattrs and modes properly, and a file changed over Samba raises no event for OpenCloud's watcher
 - Nextcloud is retired (OpenCloud replaces it, its few files move by hand), so no app needs Samba's `force user` any more
@@ -56,6 +56,6 @@ Samba and the data:
 - Accepted: the three apps share one inotify watch budget, it is a dial (`pod_virtiofs_inotify_watches`)
 - Accepted: a write that lands on the host side raises no inotify event in the guest. Nothing writes there from the host in normal operation, Paperless polls (`paperless_consumer_polling`)
 - Accepted: `cache=auto` (about one second for metadata) over `never`, unless the tests show stale listings
-- Accepted: the media has no backup, as before ([0044](0044-pool-on-one-disk-pbs-on-the-pool-disk.md))
+- Accepted: the media has no backup, as before ([0044](0044-pool-on-one-disk-pbs-on-the-ssd.md))
 
-- Related: [0017](0017-smb-shares-to-docker-vms.md) (the CIFS design, superseded for pod-3's data, still the picture of Samba on the LAN), [0021](0021-podman-quadlets.md) (mount gate), [0044](0044-pool-on-one-disk-pbs-on-the-pool-disk.md), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md), [0047](0047-pod-3-on-rocky-linux-10.md) (SELinux on pod-3)
+- Related: [0017](0017-smb-shares-to-docker-vms.md) (the CIFS design, superseded for pod-3's data, still the picture of Samba on the LAN), [0021](0021-podman-quadlets.md) (mount gate), [0044](0044-pool-on-one-disk-pbs-on-the-ssd.md), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md), [0047](0047-pod-3-on-rocky-linux-10.md) (SELinux on pod-3)

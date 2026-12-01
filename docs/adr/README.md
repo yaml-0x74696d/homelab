@@ -53,7 +53,7 @@ Format: status, context, decision, consequences.
 - [41. Grafana dashboards as code, provisioned by Ansible](0041-grafana-dashboards-as-code.md)
 - [42. AIDE accepts package upgrades by itself, after checking them](0042-aide-auto-accept-after-package-upgrades.md)
 - [43. Central logging with rsyslog over RELP, and Loki for searching it](0043-central-logging-and-loki.md)
-- [44. Pool on one disk, PBS on the pool disk](0044-pool-on-one-disk-pbs-on-the-pool-disk.md)
+- [44. Pool on one disk, PBS on the SSD](0044-pool-on-one-disk-pbs-on-the-ssd.md)
 - [45. Second backup copy on a mirrored USB bay](0045-second-backup-copy-on-a-mirrored-usb-bay.md)
 - [46. Full-disk encryption with TPM2 and Secure Boot](0046-full-disk-encryption-with-tpm2-and-secure-boot.md)
 - [47. pod-3 on Rocky Linux 10, the other guests stay Debian](0047-pod-3-on-rocky-linux-10.md)

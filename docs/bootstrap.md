@@ -79,7 +79,7 @@ ansible-playbook playbooks/push-keys.yml -l proxmox
 ansible-playbook playbooks/deploy-storage.yml -l pve-3
 ```
 
-PBS on pve-3 as a host package ([ADR 0013](adr/0013-pbs-file-level-backups.md)), datastore 1 on the pool disk, datastore 2 on the bay mirror ([ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md), [ADR 0045](adr/0045-second-backup-copy-on-a-mirrored-usb-bay.md)). The paths are `pbs_datastore_path` and `pbs_bay_datastore_path` from `storage.yml`:
+PBS on pve-3 as a host package ([ADR 0013](adr/0013-pbs-file-level-backups.md)), datastore 1 on the SATA SSD, datastore 2 on the bay mirror ([ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-ssd.md), [ADR 0045](adr/0045-second-backup-copy-on-a-mirrored-usb-bay.md)). The paths are `pbs_datastore_path` and `pbs_bay_datastore_path` from `storage.yml`:
 
 ```bash
 apt install proxmox-backup-server
@@ -99,7 +99,7 @@ proxmox-backup-manager sync-job create homelab-to-bay --store homelab-bay --remo
   --schedule '23:30' --verified-only true --remove-vanished true
 ```
 
-- The token `backup@pbs!client` is the one every pod VM and the storage CT use, so any host with `/etc/pbs.env` can restore any group, the pool shares too ([ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md))
+- The token `backup@pbs!client` is the one every pod VM and the storage CT use, so any host with `/etc/pbs.env` can restore any group, the pool shares too ([ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-ssd.md))
 - **(hand)** In the PBS UI: retention of datastore 1 (keep 7 daily / 4 weekly / 3 monthly) and daily garbage collection
 - **(hand)** The heartbeats to Gatus from PBS' notifications: a webhook target per message, and a matcher that picks the message. A good sync pushes `gatus_sync_heartbeat`, a good verify pushes `gatus_verify_heartbeat`, a failed verify pushes the same endpoint with `success=false`. A missing push alerts too, like the backup heartbeats. Run `--help` on each command first, the flags differ between PBS versions. The webhook header and secret values are base64 in the API. The token is read without echo, so it isn't in the history. It is on the command line of the webhook commands for a moment, `ps` on that box shows it:
 
@@ -192,19 +192,19 @@ smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd
    ```
 
    - **Pin check:** `dpkg -s proxmox-secure-boot-support` after every `apt full-upgrade`, before the reboot. An upgrade has removed the package once, and the node then failed to boot with Secure Boot on (0x1a)
-8. The SSD becomes a ZFS pool for the guest disks of pve-3 (`vm_zfs_pool`, in `storage.yml`; pve-1 and pve-2 keep their LVM-thin `local-lvm`, [ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md)). ZFS is part of the Proxmox kernel, so this comes after step 6. LUKS first, ZFS on the mapped device. `ashift=12`: 4K sectors, `acltype=posixacl` and `xattr=sa` for the CT subvolumes:
+8. A second LUKS partition on the NVMe becomes a ZFS pool for the guest disks of pve-3 (`vm_zfs_pool`, in `storage.yml`; pve-1 and pve-2 keep their LVM-thin `local-lvm`, [ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-ssd.md)). ZFS is part of the Proxmox kernel, so this comes after step 6. LUKS first, ZFS on the mapped device. `ashift=12`: 4K sectors, `acltype=posixacl` and `xattr=sa` for the CT subvolumes:
 
    ```bash
-   S=/dev/disk/by-id/<ssd id>                    # serial checked against lsblk
-   cryptsetup luksFormat --type luks2 "${S}-part1"    # one partition on the disk first
-   cryptsetup open --allow-discards "${S}-part1" ssd
-   zpool create -o ashift=12 -o autotrim=on -O compression=lz4 -O xattr=sa -O acltype=posixacl -O mountpoint=none <vm_zfs_pool> /dev/mapper/ssd
+   V=/dev/disk/by-id/<nvme id>-part<n>           # the free space of the NVMe as a partition, serial checked against lsblk
+   cryptsetup luksFormat --type luks2 "$V"
+   cryptsetup open --allow-discards "$V" vmdata
+   zpool create -o ashift=12 -o autotrim=on -O compression=lz4 -O xattr=sa -O acltype=posixacl -O mountpoint=none <vm_zfs_pool> /dev/mapper/vmdata
    ```
 
-   `/etc/crypttab`, `discard` for the SSD (ZFS imports the pool after the unlock, `zfs-import-cache` waits for `cryptsetup.target`):
+   `/etc/crypttab`, `discard` for the NVMe (ZFS imports the pool after the unlock, `zfs-import-cache` waits for `cryptsetup.target`):
 
    ```
-   ssd  UUID=<luks uuid>  none  luks,discard,tpm2-device=auto
+   vmdata  UUID=<luks uuid>  none  luks,discard,tpm2-device=auto
    ```
 
    The ARC is capped at `zfs_arc_max_gib` (8 GiB of the 64 GB), the guests need the rest. `deploy-pve-zfs.yml` sets it from ctl-0 and keeps it. Until it can run (a swap box on `<temp ip>`), by hand, the same value:
@@ -214,12 +214,12 @@ smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd
    echo $((8 * 1024**3)) > /sys/module/zfs/parameters/zfs_arc_max
    ```
 
-   The storage entry is made once the node is in the cluster (step 12), `storage.cfg` is cluster-wide and replaces the node's own on the join. On a swap, the temporary volume is a dataset with a quota, see [new-hardware](new-hardware.md#replace-pve-3-the-swap)
+   The storage entry is made once the node is in the cluster (step 12), `storage.cfg` is cluster-wide and replaces the node's own on the join. On a swap, the temporary copy goes into `/mnt/ssd/scratch` on the SATA SSD, see [new-hardware](new-hardware.md#replace-pve-3-the-swap)
 
 9. TPM2 unlock for every LUKS volume present (it asks for the passphrase once per volume). The passphrase slot stays as the fallback. The header backups go to `/run` (RAM), off the box, then they are deleted:
 
    ```bash
-   for d in <nvme luks partition> "${S}-part1"; do
+   for d in <nvme root luks partition> "$V"; do
      systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 "$d"
      cryptsetup luksHeaderBackup "$d" --header-backup-file "/run/luks-header-$(basename "$d").img"
    done

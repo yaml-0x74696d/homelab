@@ -1,6 +1,6 @@
 # 4. mergerfs instead of ZFS
 
-Status: Superseded by [0044](0044-pool-on-one-disk-pbs-on-the-pool-disk.md)
+Status: Superseded by [0044](0044-pool-on-one-disk-pbs-on-the-ssd.md)
 
 ## Context
 

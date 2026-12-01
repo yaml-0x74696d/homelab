@@ -30,7 +30,7 @@
     opts: "{{ pool_disk_opts }}"
     state: mounted
 
-# the CT only sees this folder; the pool root (datastore 1 and the data export next to it) stays with root
+# the CT only sees this folder; the pool root (the data export next to it) stays with root
 - name: Samba folder, owned by the container's mapped root
   ansible.builtin.file:
     path: "{{ storage_shares_host }}"

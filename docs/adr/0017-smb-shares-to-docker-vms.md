@@ -4,7 +4,7 @@ Status: Superseded by [0053](0053-virtiofs-for-pod-3-data.md)
 
 ## Context
 
-- The bulk data (media, Nextcloud files, documents, photos) lives on pve-3: the pool disk and the bay mirror ([0044](0044-pool-on-one-disk-pbs-on-the-pool-disk.md), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md))
+- The bulk data (media, Nextcloud files, documents, photos) lives on pve-3: the pool disk and the bay mirror ([0044](0044-pool-on-one-disk-pbs-on-the-ssd.md), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md))
 - The apps run on the pod VMs, mostly pod-3
 - The pool already had Samba shares and scoped users for the LAN (Time Machine, ISO images, admin access)
 - Databases must not live on a network share ([0005](0005-prevent-destroy-on-stateful-vms.md))
@@ -60,4 +60,4 @@ The clients (`cifs` in `apps.yml`, mounted by `roles/podman_app`):
 - Accepted: Immich doesn't officially support its library on CIFS (atomic moves, permissions). Its database stays local, and NFS is the fallback (open issue)
 - Accepted: because of `nofail`, a host still boots when the storage CT is down. But then an app can start on an empty mount point (Podman apps wait for a `findmnt` start gate, [0021](0021-podman-quadlets.md))
 
-- Related: [0004](0004-mergerfs-instead-of-zfs.md) (old pool, superseded), [0005](0005-prevent-destroy-on-stateful-vms.md) (DBs stay local), [0021](0021-podman-quadlets.md) (mount gate), [0044](0044-pool-on-one-disk-pbs-on-the-pool-disk.md) (pool disk), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md) (bay)
+- Related: [0004](0004-mergerfs-instead-of-zfs.md) (old pool, superseded), [0005](0005-prevent-destroy-on-stateful-vms.md) (DBs stay local), [0021](0021-podman-quadlets.md) (mount gate), [0044](0044-pool-on-one-disk-pbs-on-the-ssd.md) (pool disk), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md) (bay)

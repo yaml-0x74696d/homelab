@@ -6,8 +6,8 @@
 
 ## Runs on
 
-- the `pbs_clients` group: pod_vms, the NetBird VM and the storage CT (`playbooks/deploy-pbs.yml`, Gatus expects a heartbeat from each). The storage CT pushes the pool shares, see [ADR 0044](../../../docs/adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md)
-- Target: PBS as a host package on pve-3, datastore `homelab` on the pool disk (`pbs_datastore_path`)
+- the `pbs_clients` group: pod_vms, the NetBird VM and the storage CT (`playbooks/deploy-pbs.yml`, Gatus expects a heartbeat from each). The storage CT pushes the pool shares, see [ADR 0044](../../../docs/adr/0044-pool-on-one-disk-pbs-on-the-ssd.md)
+- Target: PBS as a host package on pve-3, datastore `homelab` on the SATA SSD (`pbs_datastore_path`, ext4 on LUKS at `/mnt/ssd`)
 
 ## How it works
 

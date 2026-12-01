@@ -75,4 +75,4 @@ pve-1 and pve-2 follow once pve-3 runs encrypted, one node at a time ([new-hardw
 - Accepted: a TPM that refuses to unlock means a walk to the box, there is no remote recovery
 - Accepted: with one node out the cluster has two, one more loss stops it
 
-- Related: [0011](0011-proxmox-as-hypervisor.md) (Proxmox), [0016](0016-ansible-vault-for-secrets.md) (secrets), [0044](0044-pool-on-one-disk-pbs-on-the-pool-disk.md) (pool disk), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md) (bay)
+- Related: [0011](0011-proxmox-as-hypervisor.md) (Proxmox), [0016](0016-ansible-vault-for-secrets.md) (secrets), [0044](0044-pool-on-one-disk-pbs-on-the-ssd.md) (pool disk), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md) (bay)

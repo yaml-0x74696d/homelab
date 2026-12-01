@@ -200,7 +200,7 @@ model {
       description "Datasets: timemachine and backups (Samba), data (virtiofs export: archive, iso)"
     }
     pbs = store "Proxmox Backup Server" {
-      technology "PBS datastore 1, pool disk"
+      technology "PBS datastore 1, SATA SSD"
       description "Backups of the pods and the pool data"
     }
     pbs-copy = store "PBS datastore 2" {

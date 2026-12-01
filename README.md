@@ -24,7 +24,7 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 |---|---|---|---|
 | pve-1 | Small form factor PC, encrypted | 8 GB | Running the edge VM, its WiFi card is the IoT AP (in CT 302) |
 | pve-2 | Small form factor PC, encrypted | 8 GB | Running the NetBird VM and routing peer |
-| pve-3 | Small form factor PC, NVMe + SATA SSD + 1 HDD inside, 2-disk USB bay, always on, encrypted | 64 GB | 3 TB pool disk and PBS datastore, ZFS mirror in the bay (second backup copy, rarely used media) |
+| pve-3 | Small form factor PC, NVMe + SATA SSD + 1 HDD inside, 2-disk USB bay, always on, encrypted | 64 GB | 3 TB pool disk, SATA SSD with the PBS datastore, ZFS mirror in the bay (second backup copy, rarely used media) |
 | ctl-1 | Single-board computer (arm64), SD card | little | Not in the cluster: Semaphore, always on, .100 |
 
 ## VM/LXC
@@ -89,7 +89,7 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 ## Decisions
 
 - [docs/adr/](docs/adr/README.md): one record per decision
-- 0001 OpenTofu + cloud-init · 0002 generic app role (superseded by [0021](docs/adr/0021-podman-quadlets.md)) · 0003 NetBird · 0004 mergerfs (superseded by [0044](docs/adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md)) · 0005 prevent_destroy
+- 0001 OpenTofu + cloud-init · 0002 generic app role (superseded by [0021](docs/adr/0021-podman-quadlets.md)) · 0003 NetBird · 0004 mergerfs (superseded by [0044](docs/adr/0044-pool-on-one-disk-pbs-on-the-ssd.md)) · 0005 prevent_destroy
 - 0006 `:latest` + Diun (superseded by [0021](docs/adr/0021-podman-quadlets.md)) · 0007 group_vars as source of truth · 0008 NixOS DMZ (superseded by [0035](docs/adr/0035-nixos-for-netbird-and-edge.md)) · 0009 AIDE · 0010 LAN DNS service IP
 - 0011 Proxmox as hypervisor · 0012 no Kubernetes (superseded by [0033](docs/adr/0033-no-kubernetes.md)) · 0013 PBS file-level backups · 0014 Authentik · 0015 TLS via DNS-01 (superseded by [0034](docs/adr/0034-tls-via-dns-01.md))
 - 0016 Ansible Vault · 0017 SMB to the pod VMs · 0018 DOCKER-USER filtering (superseded by [0026](docs/adr/0026-ufw-as-guest-firewall.md)) · 0019 ntfy alerts · 0020 same checks locally + CI · 0021 Podman quadlets

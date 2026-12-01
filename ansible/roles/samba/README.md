@@ -68,6 +68,6 @@ Also from group_vars and the vault: `samba_shares`, `samba_gid_base` (shared wit
 ## Related
 
 - `pool` role (the disks and the share folders), `podman_app` (the CIFS clients)
-- [ADR 0044: pool on one disk, PBS on the pool disk](../../../docs/adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md)
+- [ADR 0044: pool on one disk, PBS on the SSD](../../../docs/adr/0044-pool-on-one-disk-pbs-on-the-ssd.md)
 - [ADR 0045: second backup copy on a mirrored USB bay](../../../docs/adr/0045-second-backup-copy-on-a-mirrored-usb-bay.md)
 - [ADR 0017: SMB from the storage LXC to the pod VMs](../../../docs/adr/0017-smb-shares-to-docker-vms.md)

@@ -1,7 +1,7 @@
 # pool
 
 - Mounts the pool disk on the pve-3 host, checks the bay datasets, makes the Samba share folders, spins the hard disks down when idle and sets their read-ahead
-- One 3 TB ext4 disk holds the pool: `samba/` (homelab, the Samba shares of the pool), `data/` (the virtiofs export for pod-3, made by `pve_virtiofs`) and `pbs/` (datastore 1). The bay mirror (two disks, ZFS on LUKS) has the datasets `timemachine`, `backups` (the other Samba shares), `data` (the second export, `pve_virtiofs`) and `pbs` (datastore 2)
+- One 3 TB ext4 disk holds the pool: `samba/` (homelab, the Samba shares of the pool) and `data/` (the virtiofs export for pod-3, made by `pve_virtiofs`). PBS datastore 1 is not on it, it sits on the SATA SSD (`pbs_datastore_path`). The bay mirror (two disks, ZFS on LUKS) has the datasets `timemachine`, `backups` (the other Samba shares), `data` (the second export, `pve_virtiofs`) and `pbs` (datastore 2)
 
 ## Runs on
 
@@ -13,7 +13,7 @@
 1. Checks `pool_spindown_minutes` is 0 to 20
 2. While the pool is not mounted, the mountpoint `storage_pool_host` (`/mnt/storage/pool`) belongs to root, so the CT's root can't write to the bare folder
 3. Mounts the disk by UUID (`storage_pool_uuid` in `private/private.yml`) with `pool_disk_opts` (`nofail` and a device timeout, so a missing disk doesn't stop the boot, and `x-systemd.before=` for `pool_mount_before`, so `pve-guests` and the PBS proxy start on the mounted disk, not the bare folder)
-4. Makes the Samba folder `storage_shares_host` (`<pool>/samba`) and hands it to the CT's mapped root user (`pool_ct_root_uid`, `100000`). The pool root itself stays with root: PBS datastore 1 (`<pool>/pbs`) and the export (`<pool>/data`) live next to it and the CT never sees them writable
+4. Makes the Samba folder `storage_shares_host` (`<pool>/samba`) and hands it to the CT's mapped root user (`pool_ct_root_uid`, `100000`). The pool root itself stays with root: the export (`<pool>/data`) lives next to it and the CT never sees it writable
 5. Checks that every share has its own `index`. If a share has `disk: bay`, the bay folder `storage_bay_host` is made root-owned and each `<storage_bay_host>/<share>` has to be a mount point: the ZFS datasets are created and mounted by hand ([bootstrap](../../../docs/bootstrap.md))
 6. Gives every Samba share its folder on its disk (`disk` in `samba_shares`, default `storage_share_disk_default`, the pool ones inside `storage_shares_host`, a bay one is the dataset's own root), setgid `2770`. The group is the mapped root + `samba_gid_base` + the share's `index`
 7. Disk rules: installs `hdparm` and `smartmontools` and writes one udev rule (`pool_udev_file`) for every rotational `sd` disk (the hard disks, the SSD and the NVMe are left alone). It sets the read-ahead (`pool_read_ahead_kb`, for sequential media reads) and runs `hdparm -S` for the spin-down
@@ -39,7 +39,7 @@ Also from group_vars, shared with the other storage roles: `storage_pool_uuid`, 
 
 ## Notes
 
-- No parity and no mirror on the pool disk. Its data goes into PBS from the storage CT ([ADR 0044](../../../docs/adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md))
+- No parity and no mirror on the pool disk. Its data goes into PBS from the storage CT ([ADR 0044](../../../docs/adr/0044-pool-on-one-disk-pbs-on-the-ssd.md))
 - A share's `index` is pinned in `samba_shares`, a removed share leaves a gap and the number is never reused. A removed share's folder stays on the disk, nothing here deletes data
 - The share folders are created here, as the real root user, because the unprivileged CT can't chgrp on the host mounts
 - A disk that never reaches idle (a scan, a share in use) stays spinning. A USB bridge without ATA pass-through ignores the spin-down. smartd's config has no check-only mode, so that line isn't validated
@@ -48,6 +48,6 @@ Also from group_vars, shared with the other storage roles: `storage_pool_uuid`, 
 
 ## Related
 
-- [ADR 0044: pool on one disk, PBS on the pool disk](../../../docs/adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md)
+- [ADR 0044: pool on one disk, PBS on the SSD](../../../docs/adr/0044-pool-on-one-disk-pbs-on-the-ssd.md)
 - [ADR 0045: second backup copy on a mirrored USB bay](../../../docs/adr/0045-second-backup-copy-on-a-mirrored-usb-bay.md)
 - `samba` role (shares the folders), `pve_virtiofs` (the exports), `podman_app` (CIFS mounts on the pod VMs, the fallback), `pbs` (the pool backup from the storage CT)

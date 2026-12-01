@@ -10,10 +10,10 @@ What the lab protects, from whom, and which file or ADR enforces each control. C
 | Documents and files | Paperless (`paperless/`) and OpenCloud (`opencloud/`, user spaces and Scans), folders of the `data` export, and the `homelab` share on the pool disk | Yes, files from the storage CT, databases from pod-3 |
 | Passwords | Vaultwarden on pod-1 (SQLite) | Yes |
 | Logins | Authentik on pod-1 (Postgres) | Yes |
-| Backups | PBS datastore on the pool disk of pve-3, a second copy on the bay mirror | It is the backup ([ADR 0045](adr/0045-second-backup-copy-on-a-mirrored-usb-bay.md)) |
+| Backups | PBS datastore on the SATA SSD of pve-3, a second copy on the bay mirror | It is the backup ([ADR 0045](adr/0045-second-backup-copy-on-a-mirrored-usb-bay.md)) |
 | Config and secrets | this repo (public), the vault, `private.yml`, tfvars and tofu state on the controller | git, an off-site copy of the private folder ([ADR 0016](adr/0016-ansible-vault-for-secrets.md)) |
 
-- Irreplaceable files are also kept outside the lab. The pool disk has no parity, its data except the media goes into PBS and from there onto the bay mirror. The media has no backup (accepted, [ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md))
+- Irreplaceable files are also kept outside the lab. The pool disk has no parity, its data except the media goes into PBS and from there onto the bay mirror. The media has no backup (accepted, [ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-ssd.md))
 - Sensor readings and metrics are low value and not covered here
 
 ## Threat model
@@ -213,7 +213,7 @@ Collected from the ADRs, one line each. The ADR has the reasoning.
 | Anyone on the IoT WiFi can read and fake sensors and trigger a flash, MQTT is plain text | [0028](adr/0028-iot-gateway-lxc.md) |
 | Squid checks TLS by name and doesn't decrypt: domain fronting inside an allowed CDN gets through. Squid down means no apt and no pushes from the locked clients | [0049](adr/0049-squid-egress-proxy.md) |
 | Authentik is a single point of failure for logins | [0014](adr/0014-authentik-as-idp.md) |
-| The media on the pool disk has no parity and no backup | [0044](adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md), [0013](adr/0013-pbs-file-level-backups.md) |
+| The media on the pool disk has no parity and no backup | [0044](adr/0044-pool-on-one-disk-pbs-on-the-ssd.md), [0013](adr/0013-pbs-file-level-backups.md) |
 | The PBS token can't prune, retention is set by hand on the server | [0013](adr/0013-pbs-file-level-backups.md) |
 | edge, the LXCs and ctl-1 have no PBS backup, they are rebuilt from code | [0013](adr/0013-pbs-file-level-backups.md), [0031](adr/0031-semaphore-on-a-single-board-computer.md) |
 | One shared data uid (`ocdata`) for OpenCloud, Jellyfin and Paperless on pod-3: any of the three can read and change what the others keep on the shares | [0053](adr/0053-virtiofs-for-pod-3-data.md) |

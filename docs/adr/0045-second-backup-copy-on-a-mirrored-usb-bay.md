@@ -4,7 +4,7 @@ Status: Accepted
 
 ## Context
 
-- The PBS datastore and the pool data sit on one disk ([0044](0044-pool-on-one-disk-pbs-on-the-pool-disk.md)), so a backup on it dies with it
+- The PBS datastore is on a SATA SSD in the same box as the pool data ([0044](0044-pool-on-one-disk-pbs-on-the-ssd.md)), so a fire, a theft or a power surge takes both
 - Two old 3 TB disks (same batch, many power-on hours) are left over, and they still pass their SMART tests
 - A two-disk USB bay holds them, always plugged in. I want the copy to run without anyone plugging anything in
 - Some media is rarely played and doesn't need the fast disk
@@ -31,7 +31,7 @@ The setup:
 
 ## Consequences
 
-- Easier: a dead pool disk leaves the backups intact on datastore 2
+- Easier: a dead pool disk or SSD leaves the backups intact on datastore 2
 - Easier: rarely used media sits on redundant disks and doesn't wake the fast disk
 - Easier: nothing to plug in, the copy runs on its own
 
@@ -44,4 +44,4 @@ The setup:
 - Accepted: an always-plugged copy doesn't protect against a mistake or malware that deletes through PBS, the sync mirrors what datastore 1 keeps
 - Accepted: the bay shares (`timemachine`, `iso`, `backups`, `media-archive`) are in no backup, the mirror is their only protection
 
-- Related: [0013](0013-pbs-file-level-backups.md) (PBS), [0027](0027-gatus-generated-from-apps-map.md) (heartbeats), [0044](0044-pool-on-one-disk-pbs-on-the-pool-disk.md) (the pool disk), [0046](0046-full-disk-encryption-with-tpm2-and-secure-boot.md) (LUKS)
+- Related: [0013](0013-pbs-file-level-backups.md) (PBS), [0027](0027-gatus-generated-from-apps-map.md) (heartbeats), [0044](0044-pool-on-one-disk-pbs-on-the-ssd.md) (the pool disk), [0046](0046-full-disk-encryption-with-tpm2-and-secure-boot.md) (LUKS)

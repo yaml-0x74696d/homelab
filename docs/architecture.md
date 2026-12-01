@@ -47,9 +47,9 @@ Three Proxmox nodes, each with one pod VM.
 ![](img/pve2.png)
 
 **pve-3**: small form factor PC, 64 GB RAM, always on
-- Disks: NVMe (the Proxmox host only), SATA SSD (VM and CT disks, a ZFS pool on LUKS), one HDD inside (the pool disk), two HDDs in a USB bay (the mirror)
+- Disks: NVMe (the Proxmox host, and the VM and CT disks as a ZFS pool on a second LUKS partition), SATA SSD (PBS datastore 1, ext4 on LUKS), one HDD inside (the pool disk), two HDDs in a USB bay (the mirror)
 - Runs pod-3, the HAOS VM, the storage LXC, the log LXC and the squid LXC
-- Has the pool disk and the bay mirror
+- Has the pool disk, the PBS SSD and the bay mirror
 - PBS is installed directly on the host
 - Every disk is LUKS, unlocked by the TPM while Secure Boot is on ([ADR 0046](adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md))
 
@@ -121,10 +121,11 @@ The bulk storage is on pve-3, shared to the pod VMs over SMB.
 ![](img/storage.png)
 
 The disks:
-- The pool disk: one 3 TB ext4 disk inside, mounted by UUID at `/mnt/storage/pool` (`nofail` and a device timeout, so the node boots without it). It holds three folders: `samba/` (the Samba share `homelab`), `data/` (the virtiofs export for pod-3: `opencloud/`, `paperless/`, `photos/`) and `pbs/` (PBS datastore 1)
+- The pool disk: one 3 TB ext4 disk inside, mounted by UUID at `/mnt/storage/pool` (`nofail` and a device timeout, so the node boots without it). It holds two folders: `samba/` (the Samba share `homelab`) and `data/` (the virtiofs export for pod-3: `opencloud/`, `paperless/`, `photos/`)
 - The bay mirror: two 3 TB disks in a USB bay, always plugged in. LUKS on each, a ZFS mirror (`bay`) on top, with a dataset each for `timemachine` and `backups` (the Samba shares, under `/mnt/storage/bay`), `data` (the second virtiofs export, `opencloud/spaces/archive` and `iso`, `xattr=sa`) and `pbs` (PBS datastore 2)
+- The PBS SSD: ext4 on LUKS at `/mnt/ssd`, with PBS datastore 1 at `/mnt/ssd/pbs`. PBS's random io stays off the hdd, so the hdd can sleep
 - All hard disks spin down after 10 idle minutes (`pool_spindown_minutes`)
-- No parity on the pool disk, the mirror survives one disk ([ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-pool-disk.md), [ADR 0045](adr/0045-second-backup-copy-on-a-mirrored-usb-bay.md))
+- No parity on the pool disk or the SSD, the mirror survives one disk ([ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-ssd.md), [ADR 0045](adr/0045-second-backup-copy-on-a-mirrored-usb-bay.md))
 
 The sharing, two ways:
 - Samba, for the LAN: the storage LXC (CT 300, unprivileged) gets the pool disk's `samba` folder as a bind mount at `/srv/storage` and each bay dataset (`timemachine`, `backups`) below `/srv/storage-bay`. PBS datastore 1 and the `data` export sit next to `samba` on the pool disk, outside the mount (`data` only comes in read-only at `/srv/storage-data`, for the backup). Samba (SMB3, `smb encrypt = desired`) shares out `homelab` (admin only), `timemachine` (admin only, capped at 1 TB) and `backups` (its own service user). `disk: bay` in `samba_shares` puts a share on the mirror, each share has a pinned `index` that sets its group ID and its service user's UID
@@ -227,7 +228,7 @@ PBS backs up the app data. The VMs themselves are rebuilt from code.
 
 Where backups go:
 - PBS runs on the pve-3 host
-- Datastore 1 (`homelab`) is a folder on the pool disk (`pbs_datastore_path`)
+- Datastore 1 (`homelab`) is a folder on the SATA SSD (`pbs_datastore_path`, `/mnt/ssd/pbs`)
 - Datastore 2 is a dataset on the bay mirror (`pbs_bay_datastore_path`). A local sync job copies datastore 1 into it, verified snapshots only. Datastore 1 verifies every snapshot on upload (`verify-new`), so the copy doesn't lag, and a weekly verify job re-checks the old ones. PBS webhooks send a Gatus heartbeat after a good sync and after a good verify, and a failed verify pushes a failure
 
 How a backup runs:

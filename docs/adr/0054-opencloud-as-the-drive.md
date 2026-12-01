@@ -39,4 +39,4 @@ Status: Accepted
 - Accepted: the rolling track has more churn than the production one, each bump is read and done by hand
 - Accepted: the web client only, no desktop or mobile sync
 
-- Related: [0014](0014-authentik-as-idp.md), [0013](0013-pbs-file-level-backups.md), [0044](0044-pool-on-one-disk-pbs-on-the-pool-disk.md), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md), [0053](0053-virtiofs-for-pod-3-data.md)
+- Related: [0014](0014-authentik-as-idp.md), [0013](0013-pbs-file-level-backups.md), [0044](0044-pool-on-one-disk-pbs-on-the-ssd.md), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md), [0053](0053-virtiofs-for-pod-3-data.md)

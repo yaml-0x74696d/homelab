@@ -53,7 +53,7 @@ resource "proxmox_virtual_environment_container" "storage" {
   }
 
   # the samba folder of the pool disk and the bay's samba datasets (roles/pool); all must exist before this mounts.
-  # not the pool disk root: datastore 1 and the data export live next to it and stay out
+  # not the pool disk root: the data export lives next to it and stays out
   mount_point {
     volume = "${local.storage.storage_pool_host}/${local.storage.storage_shares_dir}"
     path   = local.storage.storage_root

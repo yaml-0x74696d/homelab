@@ -123,7 +123,8 @@ aide_excludes_by_group:
     - /etc/issue                    # pvebanner rewrites it at boot
     - /etc/apt/apt.conf.d/76pveproxy   # generated from datacenter.cfg, comes and goes
     - /dev                          # vm disks, isos, usb, corosync shm
-    - "{{ storage_pool_host }}"        # pve-3: pool disk, holds datastore 1
+    - "{{ storage_pool_host }}"        # pve-3: pool disk (data only)
+    - "{{ pbs_datastore_path }}"       # pve-3: datastore 1, on the ssd
     - "{{ storage_bay_host }}"         # pve-3: bay mirror (samba datasets)
     - "{{ storage_bay_data_host }}"    # pve-3: bay export for pod-3
     - "{{ pbs_bay_datastore_path }}"   # pve-3: datastore 2
