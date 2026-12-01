@@ -21,3 +21,7 @@ argument_specs:
       pve_zfs_capacity_metric:
         type: str
         description: Metric name of a pool's capacity percent, Gatus queries the same one
+      pve_zfs_export_pools:
+        type: list
+        elements: str
+        description: Pools on LUKS that are imported by name at boot and exported at shutdown, the guest pool and on pve-3 the `bay` pool. A pool that doesn't exist yet is skipped

@@ -1,0 +1,39 @@
+---
+- name: Keep the current local file
+  ansible.builtin.slurp:
+    src: "/etc/apparmor.d/local/{{ profile.key }}"
+  register: pve_apparmor_old
+  failed_when: false   # no file yet is fine
+
+# a local file can't be checked alone, so write it, then parse the profile that includes it.
+# -Q: no kernel load, -T and -K: no cache. a bad rule puts the old file back
+- name: Write the local rules and check them
+  block:
+    - name: Local apparmor rules
+      ansible.builtin.template:
+        src: local.j2
+        dest: "/etc/apparmor.d/local/{{ profile.key }}"
+        mode: "0644"
+      notify: Reload apparmor profiles
+
+    - name: Check the profile parses
+      ansible.builtin.command: apparmor_parser -Q -T -K /etc/apparmor.d/{{ profile.key }}
+      changed_when: false
+      when: not ansible_check_mode
+  rescue:
+    - name: Put the old local file back
+      ansible.builtin.copy:
+        content: "{{ pve_apparmor_old.content | b64decode }}"
+        dest: "/etc/apparmor.d/local/{{ profile.key }}"
+        mode: "0644"
+      when: pve_apparmor_old.content is defined
+
+    - name: Remove the new local file, there was none
+      ansible.builtin.file:
+        path: "/etc/apparmor.d/local/{{ profile.key }}"
+        state: absent
+      when: pve_apparmor_old.content is not defined
+
+    - name: Stop on the bad rule
+      ansible.builtin.fail:
+        msg: "{{ profile.key }}: the profile doesn't parse with the new rules, the old local file is back"

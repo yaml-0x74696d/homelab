@@ -5,3 +5,5 @@ pve_zfs_interval: "{{ zpool_interval_min }}min"
 pve_zfs_textfile_dir: /var/lib/prometheus/node-exporter   # same dir as roles/pve_thinpool, aide leaves it out
 pve_zfs_file: "{{ zpool_file }}"
 pve_zfs_capacity_metric: "{{ zpool_capacity_metric }}"
+# pools imported by name and exported at shutdown (luks under them). pve-3 adds the bay in host_vars
+pve_zfs_export_pools: ["{{ pve_zfs_pool }}"]

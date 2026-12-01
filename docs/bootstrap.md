@@ -207,8 +207,10 @@ D=/dev/disk/by-id/<ssd id>         # the SATA SSD
 6. The static network, **before** `proxmox-ve`. `proxmox-ve` brings ifupdown2 and its apparmor profile, and `dhclient` is denied its sockets on kernel 7.0.14-31: `networking.service` then waits without a limit, the node answers ping but has no SSH and no login. So no DHCP and no `inet6 auto` here. `/etc/network/interfaces`: the bridge `vmbr0` (`lan_bridge`) on the NIC, address `pve3_ip` (`<temp ip>` while the old box runs), gateway `gateway_ip`:
 
    ```bash
+   apt install bridge-utils                     # plain Debian ifupdown can't make a bridge without it
    ip -br link                                  # the NIC name
    cat /etc/network/interfaces                  # vmbr0 static, bridge-ports <nic>, nothing on dhcp or auto inet6
+   ifup --no-act -a                             # the file parses, before any reboot
    ```
 
 7. Proxmox VE on top. The Proxmox kernel and the Secure Boot package first, then the Debian kernels go, then the rest:
@@ -218,6 +220,9 @@ D=/dev/disk/by-id/<ssd id>         # the SATA SSD
    apt install proxmox-default-kernel proxmox-secure-boot-support         # signed shim, grub and Proxmox kernel
    apt-mark manual proxmox-secure-boot-support
    apt list --installed 'proxmox-kernel-*signed*' 2>/dev/null | grep -c signed          # at least 1
+   k=$(ls /boot/vmlinuz-*-pve | sort -V | tail -1 | sed 's#.*/vmlinuz-##')              # the NEW kernel, not the running one
+   lsinitrd /boot/initrd.img-$k | grep -c libtss2                                       # more than 0
+   lsinitrd -f etc/crypttab /boot/initrd.img-$k | grep tpm2-device
    reboot
    ```
 
@@ -238,6 +243,7 @@ D=/dev/disk/by-id/<ssd id>         # the SATA SSD
 
    ```bash
    sgdisk -n4:0:0 -t4:8309 "$N"                                 # the free space as partition 4 (8309 = Linux LUKS)
+   partx -u "$N" && udevadm settle                              # partition 3 is in use, the kernel has to re-read the table
    cryptsetup luksFormat --type luks2 ${N}-part4
    cryptsetup open --allow-discards ${N}-part4 vmdata
    zpool create -o ashift=12 -o autotrim=on -O compression=lz4 -O xattr=sa -O acltype=posixacl -O mountpoint=none <vm_zfs_pool> /dev/mapper/vmdata
@@ -258,12 +264,14 @@ D=/dev/disk/by-id/<ssd id>         # the SATA SSD
 
    ```
    vmdata  UUID=<luks uuid>  none  luks,discard,tpm2-device=auto
-   ssd     UUID=<luks uuid>  none  luks,discard,tpm2-device=auto
+   ssd     UUID=<luks uuid>  none  luks,discard,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
    ```
 
    ```
-   UUID=<ext4 uuid>  /mnt/ssd  ext4  defaults,noatime,x-systemd.device-timeout=30s  0  2
+   UUID=<ext4 uuid>  /mnt/ssd  ext4  defaults,noatime,nofail,x-systemd.device-timeout=30s,x-systemd.before=proxmox-backup-proxy.service  0  2
    ```
+
+   The SSD may be missing at boot, the node still comes up. PBS starts after the mount, and its datastore path only exists on the mounted SSD, so it can't write to the root disk instead
 
    ```bash
    systemctl daemon-reload && mount /mnt/ssd && mkdir /mnt/ssd/pbs /mnt/ssd/scratch
@@ -271,13 +279,13 @@ D=/dev/disk/by-id/<ssd id>         # the SATA SSD
    ```
 
    `fstrim.timer` is on by default and trims the SSD weekly
-9. The pool is imported by name at boot and exported at shutdown. A pool left imported keeps its LUKS device busy, and the final LUKS close at shutdown then hangs for about 3.5 minutes. `deploy-pve-zfs.yml` sets this up from ctl-0 and also caps the ARC at `zfs_arc_max_gib` (8 GiB of the 64 GB), the guests need the rest. It needs `deploy-pve-thinpool.yml` before it (the textfile dir). Until they can run (a swap box on `<temp ip>`), by hand, the same values:
+9. The pools are imported by name at boot and exported at shutdown (the guest pool now, the bay at its cutover, step 11). A pool left imported keeps its LUKS device busy, and the final LUKS close at shutdown then hangs for about 3.5 minutes. `deploy-pve-zfs.yml` sets this up from ctl-0 and also caps the ARC at `zfs_arc_max_gib` (8 GiB of the 64 GB), the guests need the rest. It needs `deploy-pve-thinpool.yml` before it (the textfile dir). Until they can run (a swap box on `<temp ip>`), by hand, the same values:
 
    ```bash
    systemctl enable zfs-import@<vm_zfs_pool>.service
    zpool set cachefile=none <vm_zfs_pool>
    mkdir -p /etc/systemd/system/zfs-import@<vm_zfs_pool>.service.d
-   printf '[Unit]\nBefore=pve-guests.service\n[Service]\nExecStop=/usr/sbin/zpool export <vm_zfs_pool>\n' > /etc/systemd/system/zfs-import@<vm_zfs_pool>.service.d/export.conf
+   printf '[Unit]\nBefore=pve-guests.service\nConflicts=shutdown.target\nBefore=shutdown.target\n[Service]\nExecStop=/usr/sbin/zpool export <vm_zfs_pool>\n' > /etc/systemd/system/zfs-import@<vm_zfs_pool>.service.d/export.conf
    systemctl daemon-reload
    echo "options zfs zfs_arc_max=$((8 * 1024**3))" > /etc/modprobe.d/zfs.conf
    echo $((8 * 1024**3)) > /sys/module/zfs/parameters/zfs_arc_max
@@ -288,6 +296,7 @@ D=/dev/disk/by-id/<ssd id>         # the SATA SSD
    ```bash
    zpool export <vm_zfs_pool> && systemctl start zfs-import@<vm_zfs_pool>.service
    zpool list                                                  # imported again, by the unit
+   systemctl is-enabled zfs-import-scan                        # should not say enabled, else it races with zfs-import@
    ```
 
    The storage entry is made once the node is in the cluster (step 13), `storage.cfg` is cluster-wide and replaces the node's own on the join. On a swap, the temporary copy goes into `/mnt/ssd/scratch`, see [new-hardware](new-hardware.md#replace-pve-3-the-swap)
@@ -338,6 +347,8 @@ D=/dev/disk/by-id/<ssd id>         # the SATA SSD
     zfs create -o mountpoint=<pbs_bay_datastore_path> bay/pbs
     zfs create -o mountpoint=<storage_bay_data_host> -o xattr=sa bay/data     # the virtiofs export for pod-3, roles/pve_virtiofs makes it too when it is missing
     ```
+
+    The bay gets the same import and export as the guest pool at step 9 (it is in `pve_zfs_export_pools` on pve-3): run `deploy-pve-zfs.yml -l pve-3` now, then `zpool export bay && systemctl start zfs-import@bay.service`. The unit and the drop-in are for `bay`, `cachefile=none` goes on it too
 
 12. The GRUB password, from ctl-0 (the hash is `grub_password_hash` in the vault, the password in Vaultwarden): `ansible-playbook playbooks/deploy-pve-grub.yml -l pve-3 --check --diff`, then without `--check`. It doesn't change PCR 7. The node still boots alone, a boot line can't be edited without the password
 13. Join the cluster. `root@pam` has 2FA, so the join goes over SSH. First the new node's root key into the cluster's keys, on pve-1:

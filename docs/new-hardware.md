@@ -308,7 +308,7 @@ just deploy-app gatus                                              # the heartbe
 ansible-playbook playbooks/deploy-pbs.yml -l storage               # the pool backup timer
 ```
 
-- Semaphore's `known_hosts` is explained in [troubleshooting](troubleshooting.md#a-renamed-vm-keeps-its-old-hostname-or-ssh-keys). `accept-new` trusts the first key it sees and refuses a changed one, so both controllers need the old line gone before the first run
+- Semaphore's `known_hosts` is explained in [troubleshooting](troubleshooting.md#proxmox-opentofu-vms). `accept-new` trusts the first key it sees and refuses a changed one, so both controllers need the old line gone before the first run
 - The storage and log LXCs are created fresh by tofu and Ansible, not restored. The Samba users come from the vault (admin and backup only), the shares and their data are on the disks already. The logs start empty.
 - HAOS and the claude VM come back from the dumps that travelled with the pool, same vmids. The MACs come with the dump, so the DHCP pins hold, no `--unique`:
 
@@ -320,7 +320,7 @@ ansible-playbook playbooks/deploy-pbs.yml -l storage               # the pool ba
   Then `tofu plan -target=proxmox_virtual_environment_vm.haos` has to show no replace. Never apply a replace, fix the state ([ADR 0005](adr/0005-prevent-destroy-on-stateful-vms.md)). Delete the `vzdump` folder once both run (it shows up inside CT 300)
 - pod-3 is not restored. It is rebuilt from `host/pod-3` on datastore 1 the same weekend, with the steps of its own runbook and Phase C2 for its data. Its size (24 GB, balloon floor 16 GB, `tofu/locals.tf`) applies when it is created: `tofu apply -target='proxmox_virtual_environment_vm.pod["pod-3"]'`. `ssh-keygen -R <pod3_ip>` on ctl-0 and in Semaphore first, as for the CTs
 
-**Phase C2, pod-3's data (virtiofs)**
+### Phase C2, pod-3's data (virtiofs)
 
 pod-3's apps read and write pve-3's disks over virtiofs, not CIFS ([ADR 0053](adr/0053-virtiofs-for-pod-3-data.md)). This phase gives the old share folders their new places and owners. It runs after `deploy-storage.yml -l pve-3` (Phase B step 11, which makes the folders), before pod-3 is rebuilt, with everything on pod-3 off. The data is moved, not copied: pool folders are renames on one filesystem and take no time. The tests that go with it: [virtiofs-tests](virtiofs-tests.md).
 

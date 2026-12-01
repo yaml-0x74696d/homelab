@@ -15,7 +15,7 @@ Every `# check:` below is a command or flag that was written from the docs and n
 
 ## Setup
 
-Dummy data on the new box (the pool and bay disks aren't in it yet): a loop-mounted ext4 file for the pool, a ZFS dataset on the SSD pool for the bay, the same property as the real one:
+Dummy data on the new box (the pool and bay disks aren't in it yet): a loop-mounted ext4 file for the pool, a ZFS dataset on the NVMe pool (`vmdata`) for the bay, the same property as the real one:
 
 ```bash
 truncate -s 4G /var/lib/vz/vfs-ext4.img && mkfs.ext4 -q /var/lib/vz/vfs-ext4.img

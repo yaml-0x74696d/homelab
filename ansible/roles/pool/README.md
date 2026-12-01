@@ -12,7 +12,7 @@
 
 1. Checks `pool_spindown_minutes` is 0 to 20
 2. While the pool is not mounted, the mountpoint `storage_pool_host` (`/mnt/storage/pool`) belongs to root, so the CT's root can't write to the bare folder
-3. Mounts the disk by UUID (`storage_pool_uuid` in `private/private.yml`) with `pool_disk_opts` (`nofail` and a device timeout, so a missing disk doesn't stop the boot, and `x-systemd.before=` for `pool_mount_before`, so `pve-guests` and the PBS proxy start on the mounted disk, not the bare folder)
+3. Mounts the disk by UUID (`storage_pool_uuid` in `private/private.yml`) with `pool_disk_opts` (`nofail` and a device timeout, so a missing disk doesn't stop the boot, and `x-systemd.before=` for `pool_mount_before`, so `pve-guests` starts on the mounted disk, not the bare folder)
 4. Makes the Samba folder `storage_shares_host` (`<pool>/samba`) and hands it to the CT's mapped root user (`pool_ct_root_uid`, `100000`). The pool root itself stays with root: the export (`<pool>/data`) lives next to it and the CT never sees it writable
 5. Checks that every share has its own `index`. If a share has `disk: bay`, the bay folder `storage_bay_host` is made root-owned and each `<storage_bay_host>/<share>` has to be a mount point: the ZFS datasets are created and mounted by hand ([bootstrap](../../../docs/bootstrap.md))
 6. Gives every Samba share its folder on its disk (`disk` in `samba_shares`, default `storage_share_disk_default`, the pool ones inside `storage_shares_host`, a bay one is the dataset's own root), setgid `2770`. The group is the mapped root + `samba_gid_base` + the share's `index`
@@ -25,7 +25,7 @@
 | Variable | Default | What |
 |---|---|---|
 | `pool_device_timeout` | `30s` | How long the boot waits for the pool disk before it goes on without it |
-| `pool_mount_before` | `[pve-guests.service, proxmox-backup-proxy.service]` | Units that start only after the pool disk is mounted |
+| `pool_mount_before` | `[pve-guests.service]` | Units that start only after the pool disk is mounted |
 | `pool_disk_opts` | see `defaults/main.yml` | Mount options of the pool disk |
 | `pool_ct_root_uid` | `100000` | The storage CT's root user, as seen from the host |
 | `pool_spindown_minutes` | `10` | Idle minutes before the rotational disks spin down, 0 = off, at most 20 |

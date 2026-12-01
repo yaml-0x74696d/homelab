@@ -2,7 +2,7 @@
 # the pool disk: missing at boot = the node still boots, the mount gives up after the timeout
 pool_device_timeout: 30s
 # mounted before these start, or they come up on the bare folder
-pool_mount_before: [pve-guests.service, proxmox-backup-proxy.service]
+pool_mount_before: [pve-guests.service]
 pool_disk_opts: "defaults,noatime,nofail,x-systemd.device-timeout={{ pool_device_timeout }},\
   {{ pool_mount_before | map('regex_replace', '^', 'x-systemd.before=') | join(',') }}"
 

@@ -1,19 +1,7 @@
 ---
-- name: Local apparmor rules
-  ansible.builtin.template:
-    src: local.j2
-    dest: "/etc/apparmor.d/local/{{ item.key }}"
-    mode: "0644"
+- name: One profile at a time
+  ansible.builtin.include_tasks: profile.yml
   loop: "{{ pve_apparmor_local_rules | dict2items }}"
   loop_control:
-    label: "{{ item.key }}"
-  notify: Reload apparmor profiles
-
-# a local file can't be checked alone, so parse the profile that includes it. -Q: no kernel load, -T and -K: no cache
-- name: Check the profiles parse
-  ansible.builtin.command: apparmor_parser -Q -T -K /etc/apparmor.d/{{ item.key }}
-  loop: "{{ pve_apparmor_local_rules | dict2items }}"
-  loop_control:
-    label: "{{ item.key }}"
-  changed_when: false
-  when: not ansible_check_mode
+    loop_var: profile
+    label: "{{ profile.key }}"

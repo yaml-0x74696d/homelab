@@ -15,7 +15,7 @@ Status: Accepted
   - ZFS on the single pool disk (why not: RAM overhead and no redundancy to show for it, the SSD gets it for replication, below)
   - SnapRAID (why not: needs a parity disk and sync jobs)
   - Keep the old disks in the pool (why not: old, mixed sizes, one already failing)
-  - LVM-thin for the guest SSD, as on pve-1 and pve-2 (why not: no replication between nodes)
+  - LVM-thin for the guest pool, as on pve-1 and pve-2 (why not: no replication between nodes)
 - Why: one plain ext4 disk is the smallest thing that works, and the data gets a real backup instead of a union
 
 ## Decision

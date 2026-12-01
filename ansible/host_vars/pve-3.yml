@@ -1,0 +1,3 @@
+---
+# the bay pool is made at the swap cutover, the role skips a pool that isn't there yet
+pve_zfs_export_pools: ["{{ vm_zfs_pool }}", bay]

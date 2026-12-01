@@ -7,7 +7,7 @@
 ## Runs on
 
 - The storage LXC (CT 300), in the second play of `deploy-storage.yml`, after `pool` on pve-3
-- The pool disk's samba folder (`storage_shares_host`, `<pool>/samba`) reaches the CT as a bind mount at `storage_root` (`/srv/storage`), each bay dataset (`timemachine`, `backups`) as its own bind mount below `storage_bay_root` (`/srv/storage-bay`). PBS datastore 1 (`<pool>/pbs`) isn't visible in the CT, the data export (`<pool>/data`) only read-only at `storage_data_root` for the backup
+- The pool disk's samba folder (`storage_shares_host`, `<pool>/samba`) reaches the CT as a bind mount at `storage_root` (`/srv/storage`), each bay dataset (`timemachine`, `backups`) as its own bind mount below `storage_bay_root` (`/srv/storage-bay`). The data export (`<pool>/data`) is only there read-only at `storage_data_root` for the backup
 
 ## How it works
 

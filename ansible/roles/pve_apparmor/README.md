@@ -10,8 +10,8 @@
 
 ## How it works
 
-1. For each profile in `pve_apparmor_local_rules`, `/etc/apparmor.d/local/<profile>` gets the rules, with the reason as a header comment. The shipped profile includes that file
-2. Checks every profile still parses (`apparmor_parser -Q -T -K`, nothing is loaded)
+1. For each profile in `pve_apparmor_local_rules`, the current `/etc/apparmor.d/local/<profile>` is kept in memory, then the file gets the rules, with the reason as a header comment. The shipped profile includes that file
+2. Checks the profile still parses (`apparmor_parser -Q -T -K`, nothing is loaded). If it doesn't, the old file is put back (or the new one removed if there was none) and the run fails
 3. If a file changed, a handler reloads the profiles with `apparmor_parser -r -T -W`. `-T` matters: without it the cached profile is loaded and nothing changes
 4. Then it restarts `pve_apparmor_restart_services` (`chrony`), so they run under the new rules
 5. More profiles: another key in `pve_apparmor_local_rules`

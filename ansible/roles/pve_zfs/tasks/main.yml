@@ -54,33 +54,50 @@
     daemon_reload: "{{ pve_zfs_units is changed }}"
   ignore_errors: "{{ ansible_check_mode }}"   # --check writes no unit files
 
-# the pool sits on luks. import by name at boot, export at shutdown (drop-in), no cache file
-- name: Drop-in dir of the import unit
-  ansible.builtin.file:
-    path: "/etc/systemd/system/zfs-import@{{ pve_zfs_pool }}.service.d"
-    state: directory
-    mode: '0755'
-
-- name: Export the guest pool at shutdown
-  ansible.builtin.template:
-    src: zfs-import-export.conf.j2
-    dest: "/etc/systemd/system/zfs-import@{{ pve_zfs_pool }}.service.d/export.conf"
-    mode: '0644'
-  notify: Reload systemd
-
-- name: Import the guest pool by name
-  ansible.builtin.systemd:
-    name: "zfs-import@{{ pve_zfs_pool }}.service"
-    enabled: true
-  ignore_errors: "{{ ansible_check_mode }}"   # --check writes no unit files
-
-- name: Look at the cachefile of the guest pool
-  ansible.builtin.command: zpool get -H -o value cachefile {{ pve_zfs_pool }}
+# the pools sit on luks. import by name at boot, export at shutdown (drop-in), no cache file
+- name: Look at the cachefile of the pools
+  ansible.builtin.command: zpool get -H -o value cachefile {{ item }}
+  loop: "{{ pve_zfs_export_pools }}"
   register: pve_zfs_cachefile
   changed_when: false
-  failed_when: false   # no pool yet = bootstrap step 8 isn't done
+  failed_when: false   # no pool yet (the bay comes at the cutover) = skipped below, run again later
+  check_mode: false
 
-- name: No cachefile on the guest pool
-  ansible.builtin.command: zpool set cachefile=none {{ pve_zfs_pool }}
-  when: pve_zfs_cachefile.rc == 0 and pve_zfs_cachefile.stdout | trim != 'none'
+- name: Drop-in dir of the import units
+  ansible.builtin.file:
+    path: "/etc/systemd/system/zfs-import@{{ item.item }}.service.d"
+    state: directory
+    mode: '0755'
+  loop: "{{ pve_zfs_cachefile.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.rc == 0
+
+- name: Export the pools at shutdown
+  ansible.builtin.template:
+    src: zfs-import-export.conf.j2
+    dest: "/etc/systemd/system/zfs-import@{{ item.item }}.service.d/export.conf"
+    mode: '0644'
+  loop: "{{ pve_zfs_cachefile.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.rc == 0
+  notify: Reload systemd
+
+- name: Import the pools by name
+  ansible.builtin.systemd:
+    name: "zfs-import@{{ item.item }}.service"
+    enabled: true
+  loop: "{{ pve_zfs_cachefile.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.rc == 0
+  ignore_errors: "{{ ansible_check_mode }}"   # --check writes no unit files
+
+- name: No cachefile on the pools
+  ansible.builtin.command: zpool set cachefile=none {{ item.item }}
+  loop: "{{ pve_zfs_cachefile.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.rc == 0 and item.stdout | trim != 'none'
   changed_when: true   # the unit imports by name, the cache would import it a second time
