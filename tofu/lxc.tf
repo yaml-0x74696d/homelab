@@ -141,10 +141,10 @@ resource "proxmox_virtual_environment_container" "log" {
 
   # loki's data on its own volume (roles/loki checks for the mount). not backed up: it is an index of the rsyslog files.
   # a new mount_point on an existing ct is ForceNew (bpg 0.111.1): apply would replace the ct and lose the logs.
-  # add the volume by hand first: pct set 301 -mp0 <vm_datastore>:16,mp=/var/lib/loki,backup=0, restart the ct,
+  # add the volume by hand first: pct set 301 -mp0 <the node's datastore>:16,mp=/var/lib/loki,backup=0, restart the ct,
   # and apply only when tofu plan shows no replacement of the log ct (deploy-loki.yml has the steps)
   mount_point {
-    volume = var.vm_datastore
+    volume = local.datastore[local.lxcs.log.node]
     size   = local.lxcs.log.loki_disk
     path   = "/var/lib/loki"
     backup = false
