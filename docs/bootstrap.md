@@ -246,7 +246,7 @@ D=/dev/disk/by-id/<ssd id>         # the SATA SSD
    partx -u "$N" && udevadm settle                              # partition 3 is in use, the kernel has to re-read the table
    cryptsetup luksFormat --type luks2 ${N}-part4
    cryptsetup open --allow-discards ${N}-part4 vmdata
-   zpool create -o ashift=12 -o autotrim=on -O compression=lz4 -O xattr=sa -O acltype=posixacl -O mountpoint=none <vm_zfs_pool> /dev/mapper/vmdata
+   zpool create -o ashift=12 -o autotrim=on -O compression=lz4 -O xattr=sa -O acltype=posixacl -O mountpoint=/<vm_zfs_pool> <vm_zfs_pool> /dev/mapper/vmdata   # lxc disks are datasets and mount below it, vm disks are zvols
    ```
 
    The SATA SSD is LUKS with ext4, mounted at `/mnt/ssd`: PBS datastore 1 is `/mnt/ssd/pbs` (`pbs_datastore_path`), `/mnt/ssd/scratch` holds the temporary copy of a data move. ext4, not ZFS: PBS checksums its chunks and the weekly verify re-reads them. A used SSD is discarded first, that also trims the previous owner's data. `-m 1`: the default 5 % root reserve is wasted on a data disk:
