@@ -30,3 +30,24 @@
   ansible.builtin.command: "grep -q -- '--unrestricted' {{ pve_grub_linux_script }}"
   changed_when: false
   when: not ansible_check_mode
+
+# grub-mkconfig reads /etc/default/grub.d/*.cfg after /etc/default/grub
+- name: Extra kernel parameters
+  ansible.builtin.copy:
+    content: |
+      # pve_grub_cmdline_extra (ansible)
+      GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT {{ pve_grub_cmdline_extra | join(' ') }}"
+    dest: "{{ pve_grub_cmdline_file }}"
+    owner: root
+    group: root
+    mode: '0644'
+    validate: bash -n %s   # grub-mkconfig sources it as shell
+  when: pve_grub_cmdline_extra | length > 0
+  notify: Update grub
+
+- name: No extra kernel parameters
+  ansible.builtin.file:
+    path: "{{ pve_grub_cmdline_file }}"
+    state: absent
+  when: pve_grub_cmdline_extra | length == 0
+  notify: Update grub

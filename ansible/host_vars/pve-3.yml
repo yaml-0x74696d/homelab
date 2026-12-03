@@ -1,3 +1,9 @@
 ---
 # the bay pool is made at the swap cutover, the role skips a pool that isn't there yet
 pve_zfs_export_pools: ["{{ vm_zfs_pool }}", bay]
+
+# the bay's usb bridges: plain usb-storage instead of uas (u) and no link power management (k), else a write
+# to a disk the enclosure put to sleep resets the bridge and suspends the pool. the bridge id is in private.yml
+pve_grub_cmdline_extra:
+  - "usb-storage.quirks={{ bay_usb_bridge_id }}:u"
+  - "usbcore.quirks={{ bay_usb_bridge_id }}:k"

@@ -33,6 +33,9 @@ macs:
 # ext4 uuid of the pool disk (blkid on pve-3)
 storage_pool_uuid: "CHANGE_ME-pool-uuid"
 
+# vid:pid of the bay's usb bridges (lsusb on pve-3), for the kernel quirks in host_vars/pve-3.yml
+bay_usb_bridge_id: "CHANGE_ME-vid:pid"
+
 # authentik client id of the connector in netbird's embedded idp (the secret is vault_netbird_oidc_client_secret), not a secret
 netbird_oidc_client_id: "CHANGE_ME-authentik-client-id"
 

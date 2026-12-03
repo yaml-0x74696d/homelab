@@ -6,3 +6,7 @@ pve_grub_password_hash: "{{ grub_password_hash | default('') }}"
 pve_grub_users_file: /etc/grub.d/01_users
 # dpkg's menu script, its CLASS line gets --unrestricted
 pve_grub_linux_script: /etc/grub.d/10_linux
+
+# extra kernel parameters of this node, appended to the default line by a grub.d drop-in. empty = no drop-in
+pve_grub_cmdline_extra: []
+pve_grub_cmdline_file: /etc/default/grub.d/homelab.cfg

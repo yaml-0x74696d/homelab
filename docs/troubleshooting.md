@@ -325,12 +325,16 @@ Commands run on the host being backed up.
 - Cause: the USB bridge reset or the disk went to sleep and didn't come back. One disk gone = DEGRADED and the shares keep working. Both gone, or the bridge down = SUSPENDED and every access hangs
 - Fix: check `dmesg | grep -i usb`, replug the bay, `cryptsetup open` the missing disk if its mapping is gone, then `zpool online bay <device>` and `zpool clear bay`. A long `zpool scrub bay` afterwards. A dead disk: `zpool replace bay <old> <new>` with a LUKS volume on the new disk first (`autoexpand` grows the mirror once both are bigger)
 
+**The bay suspends when something writes after a quiet time, dmesg shows uas resets**
+- Cause: the enclosures put the disks to sleep on their own timer. Over uas the bridge answers the first write to a sleeping disk with an error, the reset that follows drops the disk and the pool suspends
+- Fix: the kernel quirks in `host_vars/pve-3.yml` (`pve_grub_cmdline_extra`, bridge id `bay_usb_bridge_id` in `private.yml`, `deploy-pve-grub.yml`, reboot). `cat /proc/cmdline` shows them, `lsusb -t` says `usb-storage` instead of `uas` for the bay. Then the `DEGRADED or SUSPENDED` steps above
+
 **`zpool status bay` shows checksum errors on one disk**
 - Cause: a bad cable or bridge first, an ageing disk second (both are old, same batch)
 - Fix: `zpool clear bay`, scrub, and watch `smartctl -a` on both. If the count comes back, replace that disk
 
 **A bay disk never spins down, or `hdparm -C` says `unknown`**
-- Cause: the USB bridge ignores ATA power commands, or something reads the disk (a scan, a share in use)
+- Cause: the USB bridge ignores ATA power commands, or something reads the disk (a scan, a share in use). Some bridges reject `hdparm -S` and sleep on their own timer instead, `pool_spindown_minutes` does nothing there
 - Fix: `hdparm -C /dev/sdX`, `fuser -vm /mnt/storage/bay`. The rule is in `/etc/udev/rules.d/60-pool-disks.rules` (`pool_spindown_minutes`)
 
 **Gatus `sync-bay` heartbeat is red**

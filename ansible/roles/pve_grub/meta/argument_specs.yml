@@ -1,7 +1,7 @@
 ---
 argument_specs:
   main:
-    short_description: GRUB superuser password on the pve nodes, boot entries stay unrestricted
+    short_description: GRUB superuser password on the pve nodes, boot entries stay unrestricted, extra kernel parameters per node
     options:
       pve_grub_user:
         type: str
@@ -16,3 +16,10 @@ argument_specs:
       pve_grub_linux_script:
         type: str
         description: The grub.d script that writes the Linux entries
+      pve_grub_cmdline_extra:
+        type: list
+        elements: str
+        description: Extra kernel parameters of this node, empty = none
+      pve_grub_cmdline_file:
+        type: str
+        description: The grub.d drop-in that appends them to the default kernel line
