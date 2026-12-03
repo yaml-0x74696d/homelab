@@ -14,9 +14,9 @@ netbird_token = ""
 # rocky 9 image of the netbird vm: sha256 from the CHECKSUM file next to rocky9_image_url (variables.tf)
 rocky9_image_sha256 = "CHANGE_ME"
 
-# only needed to (re)create the storage lxc (bind mounts), the api denies that for tokens.
-# fill + temporarily disable 2fa for that run, then blank it again. blank for everything else.
-# pve_password = "CHANGE_ME"
+# stays blank: the storage lxc's bind mounts and hookscript need root@pam, they go through a root ticket
+# (tofu/README.md step 1, adr 0057), not a password here
+# pve_password = ""
 
 # optional overrides (defaults in variables.tf):
 # pve_endpoint     = "https://192.168.178.101:8006/"
