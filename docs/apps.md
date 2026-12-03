@@ -66,17 +66,7 @@ An app that is removed from `apps.yml` is only in git history, there is no switc
 
 ## Authentik groups
 
-Groups that decide who gets into an app and with which role. Made by hand in Authentik (Directory, Groups), like the providers. An app that maps groups to roles lists them here, so the whole picture is in one place.
-
-| Group | App | Gives | Members |
-|---|---|---|---|
-| `opencloud-admins` | OpenCloud | `opencloudAdmin`: users, spaces, settings | the admin user |
-| `opencloud-space-admins` | OpenCloud | `opencloudSpaceAdmin`: makes and manages spaces | nobody yet |
-| `opencloud-users` | OpenCloud | `opencloudUser`: own space, shares | the household |
-
-- A role is mapped from the group by a scope mapping on the provider (OpenCloud: `opencloud roles`). A user in none of an app's groups can't log in there
-- One group per role is enough: OpenCloud takes the highest role it finds, the admin needs no second membership in `opencloud-users`
-- A new app with roles: its groups as `<app>-<role>`, a line in this table
+Moved to [authentik.md](authentik.md#authentik-groups), the one table of groups and roles.
 
 ## OpenCloud
 
@@ -90,30 +80,7 @@ The drive, at `drive.<domain>` ([ADR 0054](adr/0054-opencloud-as-the-drive.md)).
 
 ### Authentik provider (by hand, like every provider here)
 
-Per the [official guide](https://integrations.goauthentik.io/chat-communication-collaboration/opencloud/), web only (no desktop or mobile clients):
-
-1. Groups `opencloud-admins`, `opencloud-space-admins` and `opencloud-users` ([Authentik groups](#authentik-groups)). A user in none of them can't log in
-2. Customization, Property mappings, a scope mapping: name `opencloud roles`, scope name `roles`, expression:
-
-   ```python
-   names = [g.name for g in request.user.ak_groups.all()]
-   roles = []
-   if "opencloud-admins" in names:
-       roles.append("opencloudAdmin")
-   if "opencloud-space-admins" in names:
-       roles.append("opencloudSpaceAdmin")
-   if "opencloud-users" in names:
-       roles.append("opencloudUser")
-   return {"roles": roles}
-   ```
-
-   OpenCloud takes the first match in its own order (admin, space admin, user), so a user in several groups gets the highest
-3. Applications, New: name OpenCloud, slug `opencloud` (`opencloud_oidc_slug`), provider type OAuth2/OpenID
-   - Client type **Public**, client ID `web`
-   - Redirect URIs, all `Strict`: `https://drive.<domain>/oidc-callback.html`, `https://drive.<domain>/oidc-silent-redirect.html`, `https://drive.<domain>/`
-   - Scopes: `openid`, `profile`, `email` and the mapping `opencloud roles` (`opencloud_oidc_scopes` names the same four)
-   - Advanced protocol settings: Logout URI `https://drive.<domain>/backchannel_logout`, method Back-channel
-4. Check: `curl -s https://auth.<domain>/application/o/opencloud/.well-known/openid-configuration | grep -c issuer` is not 0. Then the tests: [virtiofs-tests 14](virtiofs-tests.md#14-login-role-mapping-sharing-opencloud-branch)
+The steps are in [authentik.md](authentik.md#opencloud-provider): groups, the `opencloud roles` scope mapping, a public client `web`, bindings, the CORS check. Then the tests: [virtiofs-tests 14](virtiofs-tests.md#14-login-role-mapping-sharing-opencloud-branch)
 
 ### WebDAV mounts on ctl-0
 
