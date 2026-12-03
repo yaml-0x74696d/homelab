@@ -259,14 +259,7 @@ sudo chown svc-grafana:svc-grafana /srv/apps/grafana/data   # the dir itself sta
 
 ### Podman with Postgres
 
-No Podman app has a Postgres database yet. When one does, the dump goes in as the svc user, into a db container started alone:
-
-```bash
-sudo systemctl --user -M svc-<app>@ start <app>-db
-sudo -u svc-<app> XDG_RUNTIME_DIR=/run/user/<uid> podman exec -i <app>-db \
-  sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' < $R/<host>/dumps/<app>.sql
-sudo systemctl --user -M svc-<app>@ start <app>-pod
-```
+Not rehearsed here, done for real on the pod-3 rebuild: [bootstrap step 7](bootstrap.md#7-restore-the-data). A unit of the pod starts the whole pod, so the app's server migrates the empty database before the import. The steps there stop the server after the db is up and drop and create the database from the maintenance db first.
 
 
 ## 5. Compose app: Immich
