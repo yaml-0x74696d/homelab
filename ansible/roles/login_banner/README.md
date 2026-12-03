@@ -18,7 +18,7 @@
    - `backup`: last good run of `login_banner_backup_unit`, only where that unit exists. systemd only keeps the last run, so the script keeps the last good one in `/var/lib/login-status/backup-ok`. `never` before the first, `, last run failed` after a failed one
    - `guests` and `quorum`, on the pve nodes: `qm list` and `pct list` running/all, `pvecm status`
    - A check that fails leaves its line out, the rest is still written
-3. `/etc/fastfetch/config.jsonc` (the system-wide path, no `-c` needed) is rendered per host: the disk line shows `login_banner_disk_folders`, the nodes get the zpool line, and each status line `sed`s its key from the file. A key that isn't there prints nothing, fastfetch then skips the line. The containers line (`pgrep -xc conmon`) and SELinux (`getenforce`) run live, both work without root
+3. `/etc/fastfetch/config.jsonc` (the system-wide path, no `-c` needed) is rendered per host: the disk line shows `login_banner_disk_folders`, the nodes get a zpool line (`zpool list`, the zpool module prints nothing there), users come from `loginctl` (Debian 13 writes no utmp, the users module stays empty), and each status line `sed`s its key from the file. A key that isn't there prints nothing, fastfetch then skips the line. The containers line (`pgrep -xc conmon`) and SELinux (`getenforce`) run live, both work without root
 4. A status file older than `login_banner_stale_min` (or none) shows up as its own line, so a broken timer doesn't look like a clean host
 5. `/etc/profile.d/fastfetch.sh` runs fastfetch on interactive logins only, scp/rsync/sftp stay quiet
 

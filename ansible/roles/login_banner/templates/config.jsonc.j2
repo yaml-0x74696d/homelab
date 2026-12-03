@@ -4,17 +4,21 @@
 {{ {'type': 'command', 'key': label, 'text': "sed -n 's/^" ~ key ~ "=//p' " ~ login_banner_status_file} | to_json }}
 {%- endmacro %}
 {% set podman = group_names | intersect(login_banner_podman_groups) | length > 0 %}
+{# zpool and users modules print nothing on the nodes (libzfs version, debian 13 writes no utmp), so commands.
+   zpool list reads the kernel's state, no disk wakes #}
 {% set modules = [
      {'type': 'title', 'fqdn': false} | to_json,
      '"separator"', '"os"', '"kernel"', '"uptime"',
-     {'type': 'loadavg', 'compact': true} | to_json,
+     {'type': 'loadavg', 'key': 'Load', 'compact': true} | to_json,
      '"memory"',
      {'type': 'disk', 'folders': login_banner_disk_folders | join(':')} | to_json,
    ]
-   + (['"zpool"'] if 'proxmox' in group_names else [])
+   + ([{'type': 'command', 'key': 'Zpools', 'text': "zpool list -H -o name,health,cap | awk '{printf \"%s%s %s %s\", (NR > 1 ? \", \" : \"\"), $1, $2, $3} END {print \"\"}'"} | to_json]
+      if 'proxmox' in group_names else [])
    + [
      {'type': 'localip', 'defaultRouteOnly': true, 'showPrefixLen': true} | to_json,
-     {'type': 'users', 'compact': true} | to_json,
+     {'type': 'command', 'key': 'Users',
+      'text': "loginctl list-sessions --no-legend | awk '!/manager/ {print $3}' | sort -u | paste -sd, -"} | to_json,
      status('failed', 'Failed units'),
      status('updates', 'Updates'),
      {'type': 'command', 'key': 'Reboot', 'text': 'grep -qx reboot=yes ' ~ login_banner_status_file ~ ' && echo needed'} | to_json,
