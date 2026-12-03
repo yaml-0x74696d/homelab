@@ -9,7 +9,22 @@
 ## 1. Login and storage
 
 - The provider logs in with an API token for `root@pam` that is exempt from 2FA
-- One exception: API tokens can't set bind mounts, so creating the storage LXC needs `pve_password`, with 2FA turned off for that run
+- One exception: API tokens can't set bind mounts or a hookscript, only `root@pam` can. The storage CT has both, so an apply that creates it or changes them runs with a short-lived root ticket, and 2FA stays on ([ADR 0057](../docs/adr/0057-root-api-calls-with-a-root-ticket.md)):
+
+```bash
+pve=https://<pve-3>:8006/api2/json/access/ticket
+# 1. password -> tfa challenge
+t1=$(curl -sk -d username=root@pam --data-urlencode "password=$TF_VAR_pve_password" $pve | jq -r .data.ticket)
+# 2. challenge + totp code -> ticket (lives 2 h)
+r=$(curl -sk -d username=root@pam --data-urlencode "tfa-challenge=$t1" --data-urlencode "password=totp:<code>" $pve)
+export PROXMOX_VE_AUTH_TICKET=$(jq -r .data.ticket <<<"$r") PROXMOX_VE_CSRF_PREVENTION_TOKEN=$(jq -r .data.CSRFPreventionToken <<<"$r")
+unset TF_VAR_pve_password
+# 3. empty token, so the provider takes the ticket. no saved plan file, it clashes with -var
+tofu apply -target=proxmox_virtual_environment_container.storage -var 'pve_api_token='
+unset PROXMOX_VE_AUTH_TICKET PROXMOX_VE_CSRF_PREVENTION_TOKEN
+```
+
+- On ctl-0 (fish) use `set -x` / `set -e` for the exports. Check the ticket isn't `null` before the apply, an expired code gives none
 - LXC feature flags are root-only too: on an existing CT, set them on the node (`pct set <vmid> --features nesting=1`), then `tofu plan` shows no diff
 - Turn on the **import** content type on the `local` datastore, it's needed for the cloud image (Datacenter → Storage → local → Content → Import)
 - Run `ssh-add` with your root key, the provider also uses SSH (for the disk import)

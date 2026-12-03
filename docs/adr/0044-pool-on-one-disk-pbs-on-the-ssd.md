@@ -1,6 +1,6 @@
 # 44. Pool on one disk, PBS on the SSD
 
-Status: Accepted
+Status: Superseded by [0055](0055-pool-on-the-old-sata-ssd.md)
 
 ## Context
 

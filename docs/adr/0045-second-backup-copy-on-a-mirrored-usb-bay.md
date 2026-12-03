@@ -1,6 +1,6 @@
 # 45. Second backup copy on a mirrored USB bay
 
-Status: Accepted
+Status: Superseded by [0056](0056-usb-bay-sleeps-on-its-own.md)
 
 ## Context
 
