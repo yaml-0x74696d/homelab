@@ -64,3 +64,4 @@ Format: status, context, decision, consequences.
 - [52. CrowdSec on the NetBird VM](0052-crowdsec-on-the-netbird-vm.md)
 - [53. virtiofs for pod-3's data instead of CIFS](0053-virtiofs-for-pod-3-data.md)
 - [54. OpenCloud as the drive](0054-opencloud-as-the-drive.md)
+- [58. Access to apps through Authentik groups and application bindings](0058-access-through-authentik-groups-and-bindings.md)
