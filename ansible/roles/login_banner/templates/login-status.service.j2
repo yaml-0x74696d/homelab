@@ -1,0 +1,9 @@
+# managed by ansible (roles/login_banner)
+[Unit]
+Description=status lines for the login banner
+
+[Service]
+Type=oneshot
+StateDirectory=login-status
+Nice=10
+ExecStart=/usr/local/sbin/login-status {{ login_banner_status_file }} {{ login_banner_svc_prefix }} {{ login_banner_backup_unit }}

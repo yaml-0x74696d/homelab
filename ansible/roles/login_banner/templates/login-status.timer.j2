@@ -1,0 +1,10 @@
+# managed by ansible (roles/login_banner)
+[Unit]
+Description=status lines for the login banner
+
+[Timer]
+OnBootSec={{ login_banner_boot_delay }}
+OnUnitActiveSec={{ login_banner_interval_min }}min
+
+[Install]
+WantedBy=timers.target

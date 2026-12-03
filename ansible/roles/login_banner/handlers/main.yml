@@ -1,0 +1,7 @@
+---
+# the first file, before anyone logs in
+- name: Run login-status once
+  ansible.builtin.systemd:
+    name: login-status.service
+    state: started
+  ignore_errors: "{{ ansible_check_mode }}"

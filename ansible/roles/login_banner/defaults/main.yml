@@ -1,0 +1,21 @@
+---
+login_banner_status_file: /run/login-status
+login_banner_interval_min: 15
+login_banner_boot_delay: 2min
+# older than this, the banner says so (3 missed runs)
+login_banner_stale_min: "{{ login_banner_interval_min * 3 }}"
+login_banner_backup_unit: pbs-backup.service   # roles/pbs
+login_banner_svc_prefix: "{{ podman_svc_prefix }}"
+# groups whose hosts run podman, they get the containers line
+login_banner_podman_groups: [pod_vms, podman_hosts, netbird_server]
+# #ee0000 (homelab accent) as an ansi truecolor code, fastfetch 2.40 takes no hex. or a name like red
+login_banner_color: "38;2;238;0;0"
+login_banner_logo: auto   # auto = the distro logo, small, none
+# mount points on the disk line. the nodes' ssd and pool disk (skipped where they don't exist),
+# pod-3's virtiofs shares, the storage CT's bind mounts
+login_banner_disk_folders: >-
+  {{ ['/']
+     + ([pbs_datastore_path | dirname, storage_pool_host] if 'proxmox' in group_names else [])
+     + (pod_virtiofs_mounts | default([]) | map(attribute='path') | list)
+     + ([storage_root] + samba_shares | selectattr('disk', 'defined') | selectattr('disk', 'eq', 'bay') | map(attribute='name')
+          | map('regex_replace', '^', storage_bay_root ~ '/') | list if inventory_hostname == 'storage' else []) }}
