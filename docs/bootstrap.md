@@ -523,7 +523,7 @@ Podman app with Postgres. `start <app>-db` alone isn't enough: a unit of the pod
 ```bash
 u="systemctl --user -M svc-<app>@"
 sudo $u stop <app>-pod
-sudo rsync -a --delete ${R:?}/podman-apps/<app>/ /srv/apps/<app>/   # numeric owners come back with it
+sudo rsync -a --delete --exclude /<db dir> ${R:?}/podman-apps/<app>/ /srv/apps/<app>/   # <db dir>: postgres (immich), database (paperless)
 sudo $u start <app>-db && sudo $u stop <app>                        # <app>: the server unit, the rest of the pod stays
 sudo -u svc-<app> XDG_RUNTIME_DIR=/run/user/<uid> podman exec <app>-db \
   sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -c "drop database \"$POSTGRES_DB\" with (force)" -c "create database \"$POSTGRES_DB\""'
@@ -532,7 +532,7 @@ sudo -u svc-<app> XDG_RUNTIME_DIR=/run/user/<uid> podman exec -i <app>-db \
 sudo $u start <app>-pod
 ```
 
-- The Postgres data dir is excluded from the backup, there is nothing to rsync for it, the deploy made it. The app folder in `podman-apps` may be empty (Immich)
+- The Postgres data dir is excluded from the backup, there is nothing to rsync for it, the deploy made it. Without the `--exclude`, `--delete` would remove it and the db container fails on its missing mount. The app folder in `podman-apps` may be empty (Immich)
 - Immich: the dump goes through the `search_path` sed of [restore-rehearsal](restore-rehearsal.md#5-compose-app-immich) into `psql` instead of the `<`, Paperless needs none
 - SQLite apps (Linkding, Memos, Jellyfin): stop, folder back, the dump in with the owner of the data dir, start. `--exclude` the dirs that aren't in the backup but must exist, the exclude also keeps `--delete` off them (Jellyfin: `--exclude /cache --exclude /config/transcodes`):
 
