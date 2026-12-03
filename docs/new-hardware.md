@@ -74,17 +74,18 @@ The rules of the day:
 - Every disk is named by `/dev/disk/by-id/...`, never `sdX` (the names move, the USB bay shuffles them), and its serial is checked before anything is wiped or formatted
 
 The disks:
-- The new box has a new SATA SSD: LUKS and ext4 at `/mnt/ssd`, with PBS datastore 1 (`pbs_datastore_path`) and a scratch folder. The old SSD stays in the old box until pod-3 is rebuilt. The NVMe holds Proxmox and the guest pool
-- Old box: a mergerfs union of four ext4 disks. `sdb` (new 3 TB, becomes the LUKS pool disk), `sdc` and `sdd` (old 3 TB, become the bay mirror) and `sde` (2 TB, failing: never a target, wiped and thrown out at the very end)
-- The pool data is copied over the network into the scratch folder (`/mnt/ssd/scratch`, `<temp mount>`) on the new SSD while the old box runs. `sdb` is wiped only after the scratch folder holds everything and is proven. Then everything goes onto `sdb`, and `sdc` and `sdd` are wiped only after `sdb` is proven
+- The new box has a new SATA SSD: LUKS and ext4 at `/mnt/ssd`, with PBS datastore 1 (`pbs_datastore_path`) and a scratch folder. The NVMe holds Proxmox and the guest pool
+- The old box's SATA system SSD (its root, guests and the old PBS datastore) moves into the new box and becomes the pool disk (LUKS and ext4). It is an SSD: no spin-down, `discard` on its LUKS line ([ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-ssd.md))
+- Old box: a mergerfs union of four ext4 disks. `sdb` (3 TB) and `sdc` (old 3 TB) become the bay mirror, `sdd` (old 3 TB) is the bay's cold spare, `sde` (2 TB, failing: never a target, wiped and thrown out at the very end)
+- The pool data is copied over the network into the scratch folder (`/mnt/ssd/scratch`, `<temp mount>`) on the new SSD while the old box runs. The old SSD is wiped only after the scratch folder holds everything and is proven and the old PBS history is imported from it. Then everything goes onto it, and `sdb` and `sdc` are wiped only after the pool disk is proven
 - The scratch folder goes last: only after the first host and pool snapshots exist on datastore 2 and are verified
 
 **Phase 0, before the day**
 1. Live USB checks on the new box: 64 GB and a memtest86+ pass, `avx2` and `x86-64-v3`, TPM 2.0 present and on, `smartctl` on the NVMe and the new SSD ([bootstrap](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top))
 2. `just check` green on the branch, a copy of this page on a machine that stays up. The branch is checked out on ctl-0
 3. The LUKS passphrase is chosen and in secure storage. The GRUB password is in Vaultwarden and its hash (`grub-mkpasswd-pbkdf2`) is `grub_password_hash` in the vault
-4. Sizes, old box: `du -sh /mnt/storage/pool/*`, the disk sizes of the VMs that get a vzdump (`qm config 210; qm config 400`) and the pod-3 data (`ansible pod-3 -b -a 'du -sh /srv/apps'`). The scratch folder is the sum of the three, plus 10 percent. **Checkpoint:** the new SSD has that much free next to datastore 1, and the pool without the dumps fits on `sdb`
-5. Old box: `pvesm status`. A PVE `cifs` storage on `iso` is removed in any case (the share is gone, `pvesm remove <id>`, the storage config is cluster-wide). One on `backups` that nothing uses is removed too, one that is used keeps its server address and the share name (`backups` stays a Samba share)
+4. Sizes, old box: `du -sh /mnt/storage/pool/*`, the disk sizes of the VMs that get a vzdump (`qm config 210; qm config 400`) and the pod-3 data (`ansible pod-3 -b -a 'du -sh /srv/apps'`). The scratch folder is the sum of the three, plus 10 percent. **Checkpoint:** the new SSD has that much free next to datastore 1, and the pool without the dumps fits on the old SSD
+5. Old box: `pvesm status`. A PVE `cifs` storage on `iso` is removed in any case (the share is gone, `pvesm remove <id>`, the storage config is cluster-wide). One on `backups` that nothing uses is removed too, one that is used keeps its server address and the share name (`backups` stays a Samba share). `local` is a node's own folder: if `grep -A5 '^dir: local$' /etc/pve/storage.cfg` shows `shared 1`, `pvesm set local --shared 0`
 6. Pod-3 rebuild ready (its branch, the PBS client), and the household told
 
 **Phase A, new box next to the old one (old box keeps running)**
@@ -110,6 +111,7 @@ The disks:
 
    ```bash
    apt install proxmox-backup-server && systemctl stop proxmox-backup-proxy proxmox-backup
+   grep -H Enabled /etc/apt/sources.list.d/pbs-enterprise.sources  # the install adds it enabled: "Enabled: false" in it, else apt update fails with 401
    tar xzf etc-pbs.tgz -C /                                        # owners stay backup:backup
    install -d -o backup -g backup <pbs_datastore_path>
    systemctl start proxmox-backup proxmox-backup-proxy
@@ -195,11 +197,12 @@ The disks:
 4. Old box: shred what must not stay on it, then off:
 
    ```bash
-   shred -u -r /root/swap /root/.ssh/swap_key           # the copies are in secure storage and on the new box
+   # the copies are in secure storage and on the new box. shred has no -r
+   find /root/swap -type f -exec shred -u {} + && rm -r /root/swap && shred -u /root/.ssh/swap_key
    shutdown -h now
    ```
 
-   From here nothing of it is touched. Its old SSD (guests, old PBS datastore) and `sde` stay in it. The data now lives in the scratch folder on the new SSD and on the old disks `sdb`, `sdc`, `sdd` (as shards)
+   From here it is only a source of disks. `sde` stays in it. The data now lives in the scratch folder on the new SSD and on the old disks `sdb`, `sdc`, `sdd` (as shards), the old PBS history on the old SSD
 5. pve-1: take the node out (no way back)
 
    ```bash
@@ -211,16 +214,27 @@ The disks:
    ```
 
    - The old box must never come back on the LAN with its cluster config. If it has to be used again: unplug the network, remove the cluster config (`systemctl stop pve-cluster corosync; pmxcfs -l; rm -rf /etc/corosync/*; rm /etc/pve/corosync.conf; killall pmxcfs; systemctl start pve-cluster`), then join it like the new box
-6. Move the disks: `sdb` into the new box (inside), `sdc` and `sdd` into the USB bay. `sde` stays in the old box. Then, on the new box, the ids and the serials:
+6. Move the disks: the old SSD into the new box (inside, SATA), `sdb` and `sdc` into the USB bay. `sdd` goes on the shelf, `sde` stays in the old box.
+
+   **Warning, before the first boot with the old SSD in:** it carries the volume group `pve` of the old install, the same name as the new box's root. With two VGs called `pve` the boot can mount the old root and stop in emergency mode. At the emergency shell (root password), rename the old one by its UUID, then reboot:
+
+   ```bash
+   vgs -o vg_name,vg_uuid,pv_name                       # two "pve": the old one sits on the old SSD's partition
+   vgrename <uuid of the old one> pve-old && reboot
+   uname -r; findmnt /; vgs                             # the new kernel, root from the NVMe, pve and pve-old
+   ```
+
+   Then, on the new box, the ids and the serials:
 
    ```bash
    ls -l /dev/disk/by-id/ | grep -v part                # compare with by-id.txt from the old box
-   SDB=/dev/disk/by-id/<sdb id>; SDC=/dev/disk/by-id/<sdc id>; SDD=/dev/disk/by-id/<sdd id>
-   for d in $SDB $SDC $SDD; do echo "$d $(smartctl -i -d sat "$d" | grep -i 'serial number')"; done    # equal to serials.txt, line by line
-   hdparm -C $SDC $SDD                                  # active/idle or standby, not "unknown"
+   dmesg | grep -E 'ata[0-9]+: SATA link up'            # 6.0 Gbps for each SSD
+   POOL=/dev/disk/by-id/<old ssd id>; BA=/dev/disk/by-id/<sdb id>; BB=/dev/disk/by-id/<sdc id>
+   for d in $POOL $BA $BB; do echo "$d $(smartctl -i -d sat "$d" | grep -i 'serial number')"; done    # equal to serials.txt, line by line
+   hdparm -C $BA $BB                                    # active/idle or standby, not "unknown"
    ```
 
-   - A bay that doesn't answer `smartctl -d sat` or `hdparm -C` ignores ATA commands: the spin-down won't work there and the disks stay spinning. The mirror still works
+   - A bay that doesn't answer `smartctl -d sat` or `hdparm -C` ignores ATA commands. Some bridges answer but reject `hdparm -S` and sleep on their own timer, and need kernel quirks so a write to a sleeping disk doesn't reset them ([troubleshooting](troubleshooting.md#storage-pool-disk-and-bay)). The mirror still works
 7. New box, the old identity and the cluster:
 
    ```bash
@@ -232,32 +246,52 @@ The disks:
    Then the join over SSH, as in [bootstrap step 13](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top): the new node's root key into `/etc/pve/priv/authorized_keys` on pve-1, then `pvecm add <pve1_ip> --use_ssh` (`root@pam` has 2FA, the password join fails). An empty node, no guests. Then the storage entries from the same step: the ZFS storage for pve-3, `local-lvm` limited to pve-1 and pve-2
    - **Checkpoint:** `pvecm status` shows 3 nodes, quorate. `ssh -o BatchMode=yes root@<pve1_ip> true` works both ways
    - The hostname never changed and the PBS certificate stays, so its fingerprint and `pbs_fingerprint` stay too. Nothing in the vault changes. The PBS UI is on `pve3_ip` now, the certificate already lists that IP
-8. The pool disk. `sdb` is the only disk wiped before its data is proven elsewhere: the complete copy is the scratch folder, plus the old shards on `sdc` and `sdd` (and `sde`). Everything goes onto it, the bay shares too, into one staging folder `samba/` that the data move of Phase C2 sorts out. Check the serial first:
+8. The old PBS history, then the pool disk. The old SSD holds the old datastore 1, the snapshots from before the cutover. They come into the new datastore 1 first, a local sync, no remote. A sync skips snapshots older than the newest one of a group in the target, and `host/pod-3` already has the newest (step 3), so pod-3's older ones go into a namespace `old-box`:
 
    ```bash
-   smartctl -i -d sat $SDB | grep -i 'serial number'          # the serial of sdb in serials.txt
-   wipefs -a ${SDB}-part* "$SDB"                               # the old ext4 shard goes now
-   sgdisk -n1:0:0 -t1:8309 "$SDB"
-   cryptsetup luksFormat --type luks2 ${SDB}-part1 && cryptsetup open ${SDB}-part1 pool
+   lvchange -ay pve-old/data pve-old/pbs                       # pbs is a thin volume, its pool first
+   mkdir -p /mnt/old-pbs && mount /dev/pve-old/pbs /mnt/old-pbs  # read-write: PBS writes a lock file even to read
+   proxmox-backup-manager datastore create old /mnt/old-pbs --reuse-datastore true
+   proxmox-backup-manager acl update /datastore/old DatastoreReader --auth-id backup@pbs
+   proxmox-backup-manager acl update /datastore/old DatastoreReader --auth-id 'backup@pbs!client'   # the sync owner reads the source
+   proxmox-backup-manager sync-job create import-old --store homelab --remote-store old --owner 'backup@pbs!client' --remove-vanished false
+   proxmox-backup-manager sync-job run import-old
+   proxmox-backup-debug api create /admin/datastore/homelab/namespace --name old-box
+   proxmox-backup-manager sync-job create import-pod3 --store homelab --ns old-box --remote-store old --group-filter group:host/pod-3 --owner 'backup@pbs!client' --remove-vanished false
+   proxmox-backup-manager sync-job run import-pod3
+   for s in /mnt/old-pbs /mnt/ssd/pbs /mnt/ssd/pbs/ns/old-box; do echo "$s $(ls -d $s/*/*/20* | wc -l) snapshots"; done
+   ```
+
+   - **Checkpoint:** the root namespace plus `old-box` hold every old snapshot. Run a verify of datastore 1 in the PBS UI (or wait for `homelab-verify`)
+   - Then the source goes: `proxmox-backup-manager datastore remove old` (without `--keep-job-configs`, so the two jobs and the ACLs go with it), `umount /mnt/old-pbs`, `vgchange -an pve-old`
+   - A restore from `old-box` is like any other, with the namespace picked (`--ns old-box`)
+
+   Now the pool disk. The old SSD is the only disk wiped before its data is proven elsewhere: the complete copy is the scratch folder, plus the old shards on `sdb`, `sdc`, `sdd` (and `sde`), the old guests are in the vzdumps and the old PBS history is in datastore 1. Everything goes onto it, the bay shares too, into one staging folder `samba/` that the data move of Phase C2 sorts out. Check the serial first:
+
+   ```bash
+   smartctl -i -d sat $POOL | grep -i 'serial number'         # the serial of the old SSD in serials.txt
+   blkdiscard -f "$POOL"                                       # an SSD: trims everything, the old root and datastore go now
+   sgdisk -n1:0:0 -t1:8309 "$POOL" && partx -u "$POOL" && udevadm settle
+   cryptsetup luksFormat --type luks2 ${POOL}-part1 && cryptsetup open --allow-discards ${POOL}-part1 pool
    mkfs.ext4 -L pool /dev/mapper/pool && mkdir -p /mnt/pool-new && mount /dev/mapper/pool /mnt/pool-new
-   mkdir /mnt/pool-new/samba /mnt/pool-new/data /mnt/pool-new/pbs
+   mkdir /mnt/pool-new/samba /mnt/pool-new/data
    rsync -aHAX --numeric-ids --info=progress2 <temp mount>/pool/ /mnt/pool-new/samba/
    ```
 
-9. **Checkpoint, the proof on `sdb`:**
+9. **Checkpoint, the proof on the pool disk:**
 
    ```bash
    rsync -aHAXn --checksum --numeric-ids -i <temp mount>/pool/ /mnt/pool-new/samba/ | grep -v '^\.d'
    ```
 
-   - No files listed: `sdb` holds the whole pool. `blkid -s UUID -o value /dev/mapper/pool` is `storage_pool_uuid` in `private.yml`. `crypttab` line, TPM enrollment and the header backup as in [bootstrap step 11](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top), then `umount /mnt/pool-new`
-   - Only now `sdc` and `sdd` may be wiped
-10. The bay. Serials checked, wiped, LUKS and a ZFS mirror (ZFS comes with the Proxmox kernel, so Proxmox has to be installed first, it is), then the bay datasets and the bay shares that stay on Samba come from the scratch folder, the second copy next to the one on `sdb` (`iso` goes into the bay export, it is an OpenCloud space later):
+   - No files listed: the pool disk holds the whole pool. `blkid -s UUID -o value /dev/mapper/pool` is `storage_pool_uuid` in `private.yml`. `crypttab` line (with `discard`), TPM enrollment and the header backup as in [bootstrap step 11](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top), then `umount /mnt/pool-new`
+   - Only now `sdb` and `sdc` may be wiped
+10. The bay. Serials checked, wiped, LUKS and a ZFS mirror (ZFS comes with the Proxmox kernel, so Proxmox has to be installed first, it is), then the bay datasets and the bay shares that stay on Samba come from the scratch folder, the second copy next to the one on the pool disk (`iso` goes into the bay export, it is an OpenCloud space later):
 
     ```bash
-    for d in $SDC $SDD; do smartctl -i -d sat $d | grep -i 'serial number'; done      # serials.txt
-    for d in $SDC $SDD; do wipefs -a ${d}-part* "$d"; sgdisk -n1:0:0 -t1:8309 "$d"; cryptsetup luksFormat --type luks2 ${d}-part1; done
-    cryptsetup open ${SDC}-part1 bay-a && cryptsetup open ${SDD}-part1 bay-b
+    for d in $BA $BB; do smartctl -i -d sat $d | grep -i 'serial number'; done      # serials.txt
+    for d in $BA $BB; do wipefs -a ${d}-part* "$d"; sgdisk -n1:0:0 -t1:8309 "$d"; cryptsetup luksFormat --type luks2 ${d}-part1; done
+    cryptsetup open ${BA}-part1 bay-a && cryptsetup open ${BB}-part1 bay-b
     zpool create -o ashift=12 -o autoexpand=on -O compression=lz4 -O mountpoint=none bay mirror /dev/mapper/bay-a /dev/mapper/bay-b
     zfs create -o mountpoint=<storage_bay_host>/timemachine bay/timemachine
     zfs create -o mountpoint=<storage_bay_host>/backups bay/backups
@@ -270,13 +304,14 @@ The disks:
     ```
 
     - **Checkpoint:** no files listed for any share. The `archive` folder of the bay export starts empty (it was `media-archive`), files move into it by hand later. `crypttab` lines, TPM enrollment and header backups for both disks as in [bootstrap step 11](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top). `zpool status bay` after the next reboot shows both disks
+    - The bay's import and export come from `deploy-pve-zfs.yml -l pve-3` (the import waits for both unlocks, PBS for the import), and that needs node_exporter and `deploy-pve-thinpool.yml` first (the textfile dir). On the node, the listen address as on pve-1: `apt install prometheus-node-exporter`, `scp -3 pve-1:/etc/default/prometheus-node-exporter root@<pve3_ip>:/etc/default/` from ctl-0, `systemctl restart prometheus-node-exporter`. Then from ctl-0 `deploy-pve-apparmor.yml`, `deploy-pve-thinpool.yml` and `deploy-pve-zfs.yml`, each `-l pve-3`, and `zpool export bay && systemctl start zfs-import@bay.service` as in [bootstrap step 11](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top)
 11. Mount the pool disk through the role. ctl-0, `storage_pool_uuid` is set:
 
     ```bash
     cd ~/homelab/ansible && ansible-playbook playbooks/deploy-storage.yml -l pve-3 --check --diff && ansible-playbook playbooks/deploy-storage.yml -l pve-3
     ```
 
-    The play mounts `sdb` at `storage_pool_host`, makes the `samba` folder, the `data` export with its folders and the bay export's, and sets the spin-down, read-ahead and smartd. **Checkpoint:** `ls -ln /mnt/storage/pool/samba` shows the owner 100000 and the share gids, `ls -ln /mnt/storage/pool/data` the folders with owner 102900 (`photos` 2080), `hdparm -C <ids>` says `standby` after ten idle minutes. The bay copies are still on `sdb` as a second copy, they leave it now that the bay copy is proven (step 10):
+    The play mounts the pool disk at `storage_pool_host`, makes the `samba` folder, the `data` export with its folders and the bay export's, copies the storage CT's start gate (`storage-gate`) into the `local` snippets, and sets spin-down, read-ahead and smartd for the rotational disks (the bay; the pool is an SSD and is left alone). **Checkpoint:** `ls -ln /mnt/storage/pool/samba` shows the owner 100000 and the share gids, `ls -ln /mnt/storage/pool/data` the folders with owner 102900 (`photos` 2080). The bay copies are still on the pool disk as a second copy, they leave it now that the bay copy is proven (step 10):
 
     ```bash
     mountpoint -q /mnt/storage/pool || { echo "pool not mounted"; exit 1; }
@@ -289,36 +324,39 @@ The disks:
 
 ```bash
 cd ~/homelab/ansible
-ansible-playbook playbooks/deploy-pve-firewall.yml -l pve-3        # host.fw went with the node dir
 ansible-playbook playbooks/deploy-login-notify.yml -l pve-3
 ansible-playbook playbooks/journald.yml -l pve-3
 ansible-playbook playbooks/login-banner.yml -l pve-3
-ansible-playbook playbooks/deploy-pve-grub.yml -l pve-3            # grub password, entries stay open
+ansible-playbook playbooks/deploy-pve-grub.yml -l pve-3            # grub password + the bay's usb quirks, entries stay open
 cd ../tofu
-tofu plan -out=log.plan -target=proxmox_virtual_environment_container.log && tofu apply log.plan
-tofu plan -out=storage.plan -target=proxmox_virtual_environment_container.storage    # the bind mounts (samba, one per bay dataset, data ro): needs pve_password, 2FA off for the run
-tofu apply storage.plan; rm -f log.plan storage.plan
+ssh root@<pve3_ip> pveam download local <lxc_template>             # the template isn't in tofu, a new node has none
+tofu plan -out=log.plan -target=proxmox_virtual_environment_container.log && tofu apply log.plan; rm -f log.plan
+# storage CT: bind mounts and hookscript need root@pam, the root ticket in the env (tofu/README.md, ADR 57). No saved plan, it clashes with -var
+tofu apply -target=proxmox_virtual_environment_container.storage -var pve_api_token=
 cd ..
-ssh-keygen -R <storage_ip>; ssh-keygen -R <log_ip>                 # the rebuilt CTs have new host keys
-ssh ctl-1 'sudo -u svc-semaphore XDG_RUNTIME_DIR=/run/user/2060 podman exec semaphore ssh-keygen -R <storage_ip> -f /var/lib/semaphore/known_hosts'   # and the same for <log_ip>
+ssh-keygen -R <storage_ip>; ssh-keygen -R storage; ssh-keygen -R <log_ip>; ssh-keygen -R log      # the rebuilt CTs have new host keys, by IP and by name
+ssh -t ctl-1 'cd / && sudo -u svc-semaphore XDG_RUNTIME_DIR=/run/user/2060 podman exec semaphore ssh-keygen -R <storage_ip> -f /var/lib/semaphore/known_hosts'   # and the same for <log_ip>; -t: sudo asks for a password
 cd ansible
 ansible-playbook playbooks/base.yml -l log,storage
 ansible-playbook playbooks/deploy-storage.yml -l storage
-just deploy-app gatus                                              # the heartbeat endpoints first, then the pool backup pushes to them
+ansible-playbook playbooks/deploy-app.yml -e app=gatus             # the heartbeat endpoints, and its ufw lets storage and pve-3 in. Then the pool backup pushes to them
 ansible-playbook playbooks/deploy-pbs.yml -l storage               # the pool backup timer
 ```
 
+- The PVE firewall: `host.fw` went with the node dir. The full `deploy-pve-firewall.yml` only after the NetBird cutover, before it the role rewrites `250.fw` without the coturn rules. Until then `host.fw` by hand, the content the role renders (`--check --diff` shows it), into `/etc/pve/nodes/pve-3/host.fw`
+- `deploy-pve-grub.yml` needs `grub_password_hash` in the vault and `bay_usb_bridge_id` in `private.yml`. Quirks put into `/etc/default/grub` by hand earlier come out of `GRUB_CMDLINE_LINUX_DEFAULT` first, else they are on the kernel line twice. Reboot after it, `cat /proc/cmdline` shows them
+- The storage CT apply: `deploy-storage.yml -l pve-3` has run (Phase B step 11), so the hookscript is in the snippets. `<lxc_template>` is the file name of `lxc_template` in `tofu/variables.tf`, without `local:vztmpl/`
 - Semaphore's `known_hosts` is explained in [troubleshooting](troubleshooting.md#proxmox-opentofu-vms). `accept-new` trusts the first key it sees and refuses a changed one, so both controllers need the old line gone before the first run
 - The storage and log LXCs are created fresh by tofu and Ansible, not restored. The Samba users come from the vault (admin and backup only), the shares and their data are on the disks already. The logs start empty.
-- HAOS and the claude VM come back from the dumps that travelled with the pool, same vmids. The MACs come with the dump, so the DHCP pins hold, no `--unique`:
+- HAOS and the claude VM come back from the dumps that travelled with the pool, same vmids. The dumps are plain `.vma`, `vzdump --dumpdir` doesn't compress without `--compress`. The MACs come with the dump, so the DHCP pins hold, no `--unique`:
 
   ```bash
-  qmrestore /mnt/storage/pool/samba/vzdump/vzdump-qemu-210-<time>.vma.zst 210 --storage <vm_zfs_storage_id> && qm start 210
-  qmrestore /mnt/storage/pool/samba/vzdump/vzdump-qemu-400-<time>.vma.zst 400 --storage <vm_zfs_storage_id> && qm start 400
+  qmrestore /mnt/storage/pool/samba/vzdump/vzdump-qemu-210-<time>.vma 210 --storage <vm_zfs_storage_id> && qm start 210
+  qmrestore /mnt/storage/pool/samba/vzdump/vzdump-qemu-400-<time>.vma 400 --storage <vm_zfs_storage_id> && qm start 400
   ```
 
   Then `tofu plan -target=proxmox_virtual_environment_vm.haos` has to show no replace. Never apply a replace, fix the state ([ADR 0005](adr/0005-prevent-destroy-on-stateful-vms.md)). Delete the `vzdump` folder once both run (it shows up inside CT 300)
-- pod-3 is not restored. It is rebuilt from `host/pod-3` on datastore 1 the same weekend, with the steps of its own runbook and Phase C2 for its data. Its size (24 GB, balloon floor 16 GB, `tofu/locals.tf`) applies when it is created: `tofu apply -target='proxmox_virtual_environment_vm.pod["pod-3"]'`. `ssh-keygen -R <pod3_ip>` on ctl-0 and in Semaphore first, as for the CTs
+- pod-3 is not restored. It is rebuilt from `host/pod-3` on datastore 1 the same weekend, with the steps of its own runbook and Phase C2 for its data. Its size (24 GB, balloon floor 16 GB, `tofu/locals.tf`) applies when it is created: `tofu apply -target='proxmox_virtual_environment_vm.pod["pod-3"]'`. `ssh-keygen -R <pod3_ip>` and `ssh-keygen -R pod-3` on ctl-0 and in Semaphore first, as for the CTs. The plan on the new node also wants the Debian image again ("file does not exist in datastore, must be recreated": the state had the old box's file), a harmless re-download
 
 ### Phase C2, pod-3's data (virtiofs)
 
@@ -381,22 +419,19 @@ The layout after it, on the pool disk (`/mnt/storage/pool`) and the bay (`/mnt/s
 5. **pod-3 after its restore** ([bootstrap step 7](bootstrap.md#7-restore-the-data)): `ansible-playbook playbooks/vm-preparation.yml -l pod-3` (the `pod_virtiofs` role mounts `/srv/data` and `/srv/archive`, makes `ocdata`, sets the inotify watches), then the apps, except Jellyfin and Paperless: they mount space folders that don't exist before step 6, so they come after it. The restored app folders carry their old owners, the data-uid apps need the shared one:
 
    ```bash
-   ansible pod-3 -b -a 'chown -R 102900:102900 /srv/apps/jellyfin /srv/apps/paperless/data'
+   ansible pod-3 -b -a 'chown -R 102900:102900 /srv/apps/jellyfin/config /srv/apps/jellyfin/cache /srv/apps/paperless/data'
    ```
 
-   Jellyfin's database and cache and Paperless' `data` were `svc-jellyfin` and `svc-paperless`, they are `ocdata` now (the container's uid 1000 is mapped onto it).
+   Jellyfin's database and cache and Paperless' `data` were `svc-jellyfin` and `svc-paperless`, they are `ocdata` now (the container's uid 1000 is mapped onto it). Only `config` and `cache` for Jellyfin, not its app dir itself: that stays the svc user's, the next deploy would flip it back.
 
-   Paperless' Postgres dir does not keep its owner. Under `UIDMap=+1000:@102900:1` container uid `k` below 1000 is host `S + k - 1` (`S` = the start of `svc-paperless` in `/etc/subuid`, 137625600), so Postgres (70) is `S + 69`. The backup carries the keep-id era owner, `S + 70`, and Postgres refuses a data dir it doesn't own. Re-own it by numeric id, the same value `podman_app` gives the dir itself:
+   Paperless' Postgres dir needs nothing: the database dirs aren't in the backup (`data_dir` is excluded), the deploy makes them fresh with the right owner and the dump fills them. If the restore ran before the deploy, deploy first so the users and the `/etc/subuid` lines exist. OpenCloud comes first, with the Archive and ISO binds off (step 6 explains why) and after the Authentik provider exists ([apps.md](apps.md#opencloud)): `ansible-playbook playbooks/deploy-app.yml -e app=opencloud -e opencloud_bay_binds=false`. On the first build after the swap OpenCloud isn't in pod-3's backup (new app), it starts fresh.
 
-   ```bash
-   ansible pod-3 -b -a 'chown -R 137625669:137625669 /srv/apps/paperless/database'    # S + 69, S from grep svc-paperless /etc/subuid
-   ```
-
-   `podman unshare chown -R 70:70` as `svc-paperless` would use the default map, which has the data user's line in it too and probably ends one lower (`S + 68`), so use the numbers. The same rule applies to any restored `owner:` dir of a `data_uid` app. check: not run, [virtiofs-tests](virtiofs-tests.md) test 3 shows the ids podman really uses. If the restore ran before the deploy, deploy first so the users and the `/etc/subuid` lines exist. OpenCloud comes first, with the Archive and ISO binds off (step 6 explains why) and after the Authentik provider exists ([apps.md](apps.md#opencloud)): `ansible-playbook playbooks/deploy-app.yml -e app=opencloud -e opencloud_bay_binds=false`. Nextcloud's remains from the restore go: `ansible pod-3 -b -a 'userdel -r svc-nextcloud'` and `rm -rf /srv/apps/nextcloud`, then the `svc-nextcloud` lines out of `/etc/subuid` and `/etc/subgid`
+   - `drive.<domain>` is a new route: edge needs a rebuild from the branch for its Traefik route and the DNS rewrite (`nixos/update.sh edge`, [nixos-layout](nixos-layout.md#deploy)). edge builds nightly from `main`, so the route goes again overnight until the branch is merged: `ssh root@<edge_ip> systemctl stop nixos-upgrade.timer` until then, `start` after the merge (a reboot or any switch arms it again too)
+   - Nextcloud's remains: on a rebuilt pod-3 it was never deployed, so there is no `svc-nextcloud`, and its folder from the backup isn't restored. On a pod-3 that kept its disk: `ansible pod-3 -b -a 'userdel -r svc-nextcloud'` and `rm -rf /srv/apps/nextcloud`, then the `svc-nextcloud` lines out of `/etc/subuid` and `/etc/subgid`
 6. **OpenCloud's spaces.** Log in to `https://drive.<domain>` as the admin (the first login creates the account). Check first: `ansible pod-3 -b -a 'ls -ln /srv/data/opencloud'` shows the folder owned by 102900 and empty or with `users` only. OpenCloud makes the space folders itself, so each space is created empty and the data moves in afterwards:
 
    1. In the web UI, Spaces, create **Media**, **Scans**, **Archive** and **ISO**. The folder name is the lower-case space name (`spaces/media`, ...). Look: `ansible pod-3 -b -a 'ls -ln /srv/data/opencloud/spaces'` shows four folders owned by 102900, and `getfattr -d -m user.oc /srv/data/opencloud/spaces/media` (in the container: `podman exec opencloud getfattr -d -m user.oc /storage/spaces/media`) the `user.oc.*` attributes
-   2. Stop it, as `svc-opencloud` on pod-3 (uid 2230, `apps.opencloud.uid`): `sudo -u svc-opencloud XDG_RUNTIME_DIR=/run/user/2230 systemctl --user stop opencloud`
+   2. Stop it, as `svc-opencloud` on pod-3 (uid 2230, `apps.opencloud.uid`): `cd /tmp && sudo -u svc-opencloud XDG_RUNTIME_DIR=/run/user/2230 systemctl --user stop opencloud`
    3. Media and Scans, on the pve-3 host (same filesystem, renames, instant). Hidden files included, the space folder itself and its attributes stay:
 
       ```bash
@@ -409,21 +444,24 @@ The layout after it, on the pool disk (`/mnt/storage/pool`) and the bay (`/mnt/s
 
       ```bash
       D=/mnt/storage/pool/data; B=/mnt/storage/bay-data/opencloud/spaces
+      command -v getfattr || apt install attr      # not on a fresh pve node, without it the check compares empty to empty
       for s in archive iso; do
-        rsync -aHAX --numeric-ids $D/opencloud/spaces/$s/ $B/$s/ \
-        && diff -rq $D/opencloud/spaces/$s $B/$s \
-        && diff <(getfattr -d -m user.oc -e hex $D/opencloud/spaces/$s | grep -v '^# file') <(getfattr -d -m user.oc -e hex $B/$s | grep -v '^# file') \
-        && echo "$s same" \
-        && rm -rf $D/opencloud/spaces/$s \
-        && install -d -o 102900 -g 102900 -m 0700 $D/opencloud/spaces/$s \
-        || echo "$s: copy or check failed, pool side left as it is, stop here"
+        a=$(getfattr -d -m user.oc -e hex $D/opencloud/spaces/$s | grep -v '^# file') &&
+        [ -n "$a" ] &&
+        rsync -aHAX --numeric-ids $D/opencloud/spaces/$s/ $B/$s/ &&
+        diff -rq $D/opencloud/spaces/$s $B/$s &&
+        [ "$a" = "$(getfattr -d -m user.oc -e hex $B/$s | grep -v '^# file')" ] &&
+        echo "$s same" &&
+        rm -rf $D/opencloud/spaces/$s &&
+        install -d -o 102900 -g 102900 -m 0700 $D/opencloud/spaces/$s ||
+        echo "$s: copy or check failed, pool side left as it is, stop here"
       done
       ```
 
-      The pool-side folder is only removed for a space whose copy and both diffs passed. A space that prints the last line keeps its pool folder and is the only copy of its `user.oc.*` identity: don't go on, look at the diff first
+      The pool-side folder is only removed for a space whose attributes were read (not empty), whose copy and both checks passed. The lines end in `&&` and `||`, no `\` continuations: a trailing space after a `\` breaks the pasted loop. A space that prints the last line keeps its pool folder and is the only copy of its `user.oc.*` identity: don't go on, look at the diff first
 
-   5. Start it with the binds on, `opencloud_bay_binds` is `true` by default: `ansible-playbook playbooks/deploy-app.yml -e app=opencloud` (the unit changes, the app starts). The start scans the tree and takes in the moved files, the media takes hours (test 13 of [virtiofs-tests](virtiofs-tests.md)). Follow it: `sudo -u svc-opencloud XDG_RUNTIME_DIR=/run/user/2230 journalctl --user -u opencloud -f`. Watch for a restart loop: the unit is `Notify=healthy` with `HealthOnFailure=kill`, so if the proxy doesn't answer `/` while the first scan runs, podman kills the container once `HealthStartPeriod` is over and systemd retries it from the start (`unhealthy`, `Failed with result 'timeout'` or `'exit-code'`, the counter in `systemctl --user status opencloud` climbing). The first scan of the whole library can take hours, longer than the defaults (`opencloud_health_start_period` 3m, `start_timeout` 10min in `apps.yml`). For that run raise both: `-e opencloud_health_start_period=6h` and `start_timeout: 6h` on the opencloud entry in `apps.yml` (a local edit on ctl-0, not committed), deploy again, and set both back after the first scan finished. check: not known whether the proxy answers during the scan, the image wasn't run
-   6. **Checkpoint:** the four spaces list their files in the UI, and `sudo -u svc-opencloud XDG_RUNTIME_DIR=/run/user/2230 podman exec opencloud findmnt /storage/spaces/archive` shows the bind. If a moved space doesn't list its files, stop the app and scan it: `podman exec` can't, the container isn't running then, so `podman run --rm` the same image with the same mounts and `opencloud posixfs scan <space root>` (check: the subcommand and its flags in 9.2.0, `opencloud posixfs --help`)
+   5. Start it with the binds on, `opencloud_bay_binds` is `true` by default: `ansible-playbook playbooks/deploy-app.yml -e app=opencloud` (the unit changes, the app starts). The start scans the tree and takes in the moved files, the media takes hours (test 13 of [virtiofs-tests](virtiofs-tests.md)). Follow it: `sudo journalctl --user-unit opencloud -f` (as the svc user `journalctl --user` finds no files, the journal is in RAM and has no per-user files; `sudo journalctl _UID=2230` also shows podman's own errors). Watch for a restart loop: the unit is `Notify=healthy` with `HealthOnFailure=kill`, so if the proxy doesn't answer `/` while the first scan runs, podman kills the container once `HealthStartPeriod` is over and systemd retries it from the start (`unhealthy`, `Failed with result 'timeout'` or `'exit-code'`, the counter in `systemctl --user status opencloud` climbing). The first scan of the whole library can take hours, longer than the defaults (`opencloud_health_start_period` 3m, `start_timeout` 10min in `apps.yml`). For that run raise both: `-e opencloud_health_start_period=6h` and `start_timeout: 6h` on the opencloud entry in `apps.yml` (a local edit on ctl-0, not committed), deploy again, and set both back after the first scan finished. check: not known whether the proxy answers during the scan, the image wasn't run
+   6. **Checkpoint:** the four spaces list their files in the UI, and `cd /tmp && sudo -u svc-opencloud XDG_RUNTIME_DIR=/run/user/2230 podman exec opencloud grep spaces /proc/mounts` shows the binds (the image has no `findmnt`). If a moved space doesn't list its files, stop the app and scan it: `podman exec` can't, the container isn't running then, so `podman run --rm` the same image with the same mounts and `opencloud posixfs scan <space root>` (check: the subcommand and its flags in 9.2.0, `opencloud posixfs --help`)
    7. Now Jellyfin and Paperless: `just deploy-app jellyfin`, `just deploy-app paperless`. Their binds (`spaces/media`, `spaces/archive`, `spaces/scans`) exist from here on. Before that they fail to start and retry
    - Never create an Archive or ISO space while the bind is on: the mountpoint exists, the creation fails. A fresh space of another name later is a normal UI action (a pool space, no bind)
    - **Rollback:** nothing was deleted before step 4's last line. The data of Media and Scans can be moved back out of `spaces/<name>` into `import/`
@@ -433,13 +471,12 @@ The layout after it, on the pool disk (`/mnt/storage/pool`) and the bay (`/mnt/s
 **Phase D, the rest**
 
 ```bash
-ansible-playbook playbooks/deploy-pve-thinpool.yml -l pve-3
-ansible-playbook playbooks/deploy-pve-zfs.yml -l pve-3             # arc cap and zpool metrics
+ansible-playbook playbooks/deploy-pve-zfs.yml -l pve-3             # again, if it ran before the bay existed (Phase B step 10)
 ansible-playbook playbooks/aide.yml -l pve-3,storage,log           # baselines for the node and the rebuilt CTs
 ansible-playbook playbooks/aide-accept.yml -l pve-3,storage,log    # after deploy-pbs, which changed files since
 ```
 
-- node_exporter on pve-3 by hand as on pve-1 (Prometheus scrapes `pve3_ip`)
+- node_exporter and the thin pool metrics are on pve-3 since Phase B step 10 (Prometheus scrapes `pve3_ip`)
 - The first pool backup reads the whole pool and takes hours, `pbs_timeout` for the storage CT is 12h. Start it detached and follow it: `ansible storage -b -a 'systemctl start --no-block pbs-backup.service'`, `ansible storage -b -a 'journalctl -u pbs-backup -n 20 --no-pager'`. A host backup of every pod VM too (`ansible pbs_clients -b -a 'systemctl start pbs-backup.service'`, `pbs_clients` is the pod VMs and the storage CT)
 - Semaphore schedules back on, ntfy unmuted. Check the PBS UI (`host/pool`), the sync to datastore 2 (run `homelab-to-bay` by hand if it isn't night) and the Gatus heartbeats
 - **Checkpoint, before any cleanup:** the first `host/pool` snapshot and the pod-3 snapshot are on datastore 2 and verified:
@@ -451,10 +488,10 @@ ansible-playbook playbooks/aide-accept.yml -l pve-3,storage,log    # after deplo
 
 **Cleanup, in this order**
 1. The scratch folder, only after the checkpoint above: `mountpoint -q /mnt/ssd && rm -r /mnt/ssd/scratch` (the guard keeps `rm` off the root disk if the SSD is not mounted)
-2. The temporary root key: remove its line from `/root/.ssh/authorized_keys` on the new box (the private half was shredded in phase B)
-3. `/root/swap` copies on any machine other than secure storage: `shred -u -r`. The LUKS header backups were deleted from `/run` at the bootstrap steps, they only exist in secure storage
+2. The temporary root key: remove its line from `/root/.ssh/authorized_keys` on the new box (the private half was shredded in phase B). The old box's root key out of the cluster's `/etc/pve/priv/authorized_keys` (`grep -n 'root@pve-3'` shows two, the one that isn't `/root/.ssh/id_ed25519.pub` of the new node goes), and `ssh-keygen -R <temp ip>` on ctl-0
+3. `/root/swap` copies on any machine other than secure storage: `find <dir> -type f -exec shred -u {} + && rm -r <dir>` (shred has no `-r`). The LUKS header backups were deleted from `/run` at the bootstrap steps, they only exist in secure storage
 4. `sde`: `wipefs -a /dev/disk/by-id/<sde id>`, then `shred -v -n1` on it if it still reads (it held shards of the pool), and it goes in the bin
-5. The old SSD stays on the shelf until pod-3 is rebuilt and has made its first backup. Then it and the old box's system disk (if that is another disk) are erased before they are shelved or binned, from a live USB: `blkdiscard -f /dev/disk/by-id/<id>` for a SATA SSD, `nvme format -s 1 /dev/nvme0n1` for an NVMe (or `hdparm --security-erase` when the drive supports it). Check with `lsblk -f`: nothing left
+5. `sdd`, the bay's cold spare: it still holds shards of the old pool, so the same wipe as `sde` before it goes on the shelf. The old SSD was discarded when it became the pool disk (Phase B step 8). Any other disk of the old box is erased before it is shelved or binned, from a live USB: `blkdiscard -f /dev/disk/by-id/<id>` for a SATA SSD, `nvme format -s 1 /dev/nvme0n1` for an NVMe (or `hdparm --security-erase` when the drive supports it). Check with `lsblk -f`: nothing left
 
 ## Encrypt pve-1 / pve-2 (one at a time)
 
