@@ -64,6 +64,20 @@ An app that is removed from `apps.yml` is only in git history, there is no switc
 - **Nextcloud** went with the move to virtiofs ([ADR 0053](adr/0053-virtiofs-for-pod-3-data.md)): its entry, units, `cloud.` route, Gatus check, Homepage tile, vault keys and Samba share are gone. Its few files are exported before the swap and put into OpenCloud's personal space by hand ([new-hardware](new-hardware.md#phase-c2-pod-3s-data-virtiofs))
 - **`cloud.`** is gone with it, nothing points at that name any more. The drive is `drive.` ([OpenCloud](#opencloud))
 
+## Authentik groups
+
+Groups that decide who gets into an app and with which role. Made by hand in Authentik (Directory, Groups), like the providers. An app that maps groups to roles lists them here, so the whole picture is in one place.
+
+| Group | App | Gives | Members |
+|---|---|---|---|
+| `opencloud-admins` | OpenCloud | `opencloudAdmin`: users, spaces, settings | the admin user |
+| `opencloud-space-admins` | OpenCloud | `opencloudSpaceAdmin`: makes and manages spaces | nobody yet |
+| `opencloud-users` | OpenCloud | `opencloudUser`: own space, shares | the household |
+
+- A role is mapped from the group by a scope mapping on the provider (OpenCloud: `opencloud roles`). A user in none of an app's groups can't log in there
+- One group per role is enough: OpenCloud takes the highest role it finds, the admin needs no second membership in `opencloud-users`
+- A new app with roles: its groups as `<app>-<role>`, a line in this table
+
 ## OpenCloud
 
 The drive, at `drive.<domain>` ([ADR 0054](adr/0054-opencloud-as-the-drive.md)). One container on pod-3, image `docker.io/opencloudeu/opencloud-rolling` pinned in `apps.yml`.
@@ -78,7 +92,7 @@ The drive, at `drive.<domain>` ([ADR 0054](adr/0054-opencloud-as-the-drive.md)).
 
 Per the [official guide](https://integrations.goauthentik.io/chat-communication-collaboration/opencloud/), web only (no desktop or mobile clients):
 
-1. Groups `opencloud-admins`, `opencloud-space-admins` and `opencloud-users`, members as wanted. A user in none of them can't log in
+1. Groups `opencloud-admins`, `opencloud-space-admins` and `opencloud-users` ([Authentik groups](#authentik-groups)). A user in none of them can't log in
 2. Customization, Property mappings, a scope mapping: name `opencloud roles`, scope name `roles`, expression:
 
    ```python
