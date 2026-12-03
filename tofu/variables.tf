@@ -21,7 +21,7 @@ variable "pve_password" {
   type        = string
   sensitive   = true
   default     = ""
-  description = "root@pam password; only for lxc bind-mount ops the api denies tokens. blank for normal runs (2fa blocks it anyway)"
+  description = "root@pam password, keep blank: 2fa blocks it. root-only calls (lxc bind mounts, hookscript) use a root@pam ticket, adr 0057"
 }
 
 variable "vm_password" {
