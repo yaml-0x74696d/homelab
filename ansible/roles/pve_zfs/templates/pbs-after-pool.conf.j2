@@ -1,0 +1,4 @@
+# managed by ansible (roles/pve_zfs). a pbs datastore sits on this pool: pbs starts after the import
+# and stops before the export at shutdown, else the export fails (busy). no Wants=, pbs still starts without it
+[Unit]
+After=zfs-import@{{ item.1 }}.service

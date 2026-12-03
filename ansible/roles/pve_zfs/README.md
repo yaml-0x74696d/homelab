@@ -18,8 +18,10 @@
 5. Prometheus' `pve-hosts` job scrapes it with the rest, the textfile collector is already on from `pve_thinpool`
 6. Gatus (`apps/gatus/config.yaml.j2`): per ZFS node `<node> zpool capacity` (pool `vm_zfs_pool`) and `<node> zpool metrics fresh`. The fresh check is `time() - node_textfile_mtime_seconds` of the file against `gatus_zpool_stale_max`. Gatus compares values as integers, so 80.9 passes a limit of 80
 7. Every pool in `pve_zfs_export_pools` (the guest pool, on pve-3 also `bay`, set in `host_vars/pve-3.yml`) is imported by `zfs-import@<pool>.service` (enabled), with a drop-in `export.conf`: `Before=pve-guests.service` and `ExecStop=zpool export <pool>`. The unit has no default dependencies, so the drop-in also has `Conflicts=` and `Before=shutdown.target`, or its stop might not run at shutdown. A handler reloads systemd
-8. `cachefile=none` on each pool (checked first, set only if it differs), so nothing imports it from the cache a second time
-9. A pool that doesn't exist yet is skipped. The bay is made at the swap cutover, so the playbook runs again then and it gets the same
+8. A pool in `pve_zfs_luks_members` gets a second drop-in `crypt.conf`: `Wants=` and `After=` the `systemd-cryptsetup@<volume>` unit of each LUKS volume under it. Those volumes are `nofail`, so `cryptsetup.target` doesn't wait for them, and the import would otherwise find half the mirror and come up degraded
+9. For a pool in `pve_zfs_pbs_pools`, the PBS units (`pve_zfs_pbs_units`) get a drop-in `<pool>.conf` with `After=zfs-import@<pool>`: PBS starts after the import and stops before the export at shutdown, else the export fails (busy). No `Wants=`, PBS still starts without the pool
+10. `cachefile=none` on each pool (checked first, set only if it differs), so nothing imports it from the cache a second time
+11. A pool that doesn't exist yet is skipped. The bay is made at the swap cutover, so the playbook runs again then and it gets the same
 
 ## Settings
 
@@ -33,6 +35,9 @@
 | `pve_zfs_file` | `zpool_file` | File name in that dir (`zpool.prom`), the fresh check matches it |
 | `pve_zfs_capacity_metric` | `zpool_capacity_metric` | Metric name of a pool's capacity percent, Gatus queries the same one |
 | `pve_zfs_export_pools` | `['{{ pve_zfs_pool }}']` | Pools on LUKS that are imported by name at boot and exported at shutdown, the guest pool and on pve-3 the `bay` pool. A pool that doesn't exist yet is skipped |
+| `pve_zfs_luks_members` | `{}` | Per pool, the crypttab names of the LUKS volumes under it. Its import waits for their unlock (nofail volumes aren't in cryptsetup.target) |
+| `pve_zfs_pbs_pools` | `[]` | Pools that hold a PBS datastore, PBS starts after their import and stops before the export |
+| `pve_zfs_pbs_units` | `['proxmox-backup', 'proxmox-backup-proxy']` | The PBS units ordered after those pools |
 <!-- settings:end -->
 
 Also from group_vars (app_settings.yml): `gatus_zpool_max_pct` (limit per node), `gatus_zpool_stale_max` (seconds before the file counts as stale, 3 x the interval), `gatus_zpool_interval` (check interval).

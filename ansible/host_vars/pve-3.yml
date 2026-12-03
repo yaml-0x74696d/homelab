@@ -1,6 +1,9 @@
 ---
 # the bay pool is made at the swap cutover, the role skips a pool that isn't there yet
 pve_zfs_export_pools: ["{{ vm_zfs_pool }}", bay]
+# the bay's luks volumes are nofail, the import waits for both. datastore 2 lives on it
+pve_zfs_luks_members: { bay: [bay-a, bay-b] }
+pve_zfs_pbs_pools: [bay]
 
 # the bay's usb bridges: plain usb-storage instead of uas (u) and no link power management (k), else a write
 # to a disk the enclosure put to sleep resets the bridge and suspends the pool. the bridge id is in private.yml
