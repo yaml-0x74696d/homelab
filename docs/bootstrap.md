@@ -384,7 +384,7 @@ D=/dev/disk/by-id/<ssd id>         # the SATA SSD
 - LXC template and HAOS image: [tofu/README.md](../tofu/README.md), steps 3 and 3b
 - Rocky 9 image for the NetBird VM: [tofu/README.md](../tofu/README.md#3d-rocky-image-pve-2-by-tofu), tofu downloads it on pve-2
 - A fresh guest has no guest agent yet: `agent { enabled = false }` for the first apply, back to `true` after step 3 (pod VMs, the NetBird VM) and step 4 (edge), see step 5 there
-- The storage CT's bind mounts and hookscript need `root@pam`, a token can't set them: a root ticket in the environment, 2FA stays on (step 1 there, ADR 57). That apply runs without a saved plan, a plan file clashes with `-var`. `deploy-storage.yml -l pve-3` first, it copies the hookscript
+- The storage CT's bind mounts and hookscript need `root@pam`, a token can't set them: a root ticket in the environment, 2FA stays on (step 1 there, [ADR 0057](adr/0057-root-api-calls-with-a-root-ticket.md)). That apply runs without a saved plan, a plan file clashes with `-var`. `deploy-storage.yml -l pve-3` first, it copies the hookscript
 - A new node has no LXC template, tofu doesn't download it: `pveam download local <file name of lxc_template>` on the node before its CTs
 - Applied guest by guest, the log LXC first, since every other host ships its logs there:
 

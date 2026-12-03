@@ -75,7 +75,7 @@ The rules of the day:
 
 The disks:
 - The new box has a new SATA SSD: LUKS and ext4 at `/mnt/ssd`, with PBS datastore 1 (`pbs_datastore_path`) and a scratch folder. The NVMe holds Proxmox and the guest pool
-- The old box's SATA system SSD (its root, guests and the old PBS datastore) moves into the new box and becomes the pool disk (LUKS and ext4). It is an SSD: no spin-down, `discard` on its LUKS line ([ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-ssd.md))
+- The old box's SATA system SSD (its root, guests and the old PBS datastore) moves into the new box and becomes the pool disk (LUKS and ext4). It is an SSD: no spin-down, `discard` on its LUKS line ([ADR 0055](adr/0055-pool-on-the-old-sata-ssd.md))
 - Old box: a mergerfs union of four ext4 disks. `sdb` (3 TB) and `sdc` (old 3 TB) become the bay mirror, `sdd` (old 3 TB) is the bay's cold spare, `sde` (2 TB, failing: never a target, wiped and thrown out at the very end)
 - The pool data is copied over the network into the scratch folder (`/mnt/ssd/scratch`, `<temp mount>`) on the new SSD while the old box runs. The old SSD is wiped only after the scratch folder holds everything and is proven and the old PBS history is imported from it. Then everything goes onto it, and `sdb` and `sdc` are wiped only after the pool disk is proven
 - The scratch folder goes last: only after the first host and pool snapshots exist on datastore 2 and are verified
@@ -331,7 +331,7 @@ ansible-playbook playbooks/deploy-pve-grub.yml -l pve-3            # grub passwo
 cd ../tofu
 ssh root@<pve3_ip> pveam download local <lxc_template>             # the template isn't in tofu, a new node has none
 tofu plan -out=log.plan -target=proxmox_virtual_environment_container.log && tofu apply log.plan; rm -f log.plan
-# storage CT: bind mounts and hookscript need root@pam, the root ticket in the env (tofu/README.md, ADR 57). No saved plan, it clashes with -var
+# storage CT: bind mounts and hookscript need root@pam, the root ticket in the env (tofu/README.md, ADR 0057). No saved plan, it clashes with -var
 tofu apply -target=proxmox_virtual_environment_container.storage -var pve_api_token=
 cd ..
 ssh-keygen -R <storage_ip>; ssh-keygen -R storage; ssh-keygen -R <log_ip>; ssh-keygen -R log      # the rebuilt CTs have new host keys, by IP and by name
@@ -345,7 +345,7 @@ ansible-playbook playbooks/deploy-pbs.yml -l storage               # the pool ba
 
 - The PVE firewall: `host.fw` went with the node dir. The full `deploy-pve-firewall.yml` only after the NetBird cutover, before it the role rewrites `250.fw` without the coturn rules. Until then `host.fw` by hand, the content the role renders (`--check --diff` shows it), into `/etc/pve/nodes/pve-3/host.fw`
 - `deploy-pve-grub.yml` needs `grub_password_hash` in the vault and `bay_usb_bridge_id` in `private.yml`. Quirks put into `/etc/default/grub` by hand earlier come out of `GRUB_CMDLINE_LINUX_DEFAULT` first, else they are on the kernel line twice. Reboot after it, `cat /proc/cmdline` shows them
-- The storage CT apply: `deploy-storage.yml -l pve-3` has run (Phase B step 11), so the hookscript is in the snippets. `<lxc_template>` is the file name of `lxc_template` in `tofu/variables.tf`, without `local:vztmpl/`
+- The storage CT apply: `deploy-storage.yml -l pve-3` has run (Phase B step 11), so the hookscript is in the snippets. The root ticket: [tofu/README.md](../tofu/README.md) step 1, [ADR 0057](adr/0057-root-api-calls-with-a-root-ticket.md), 2FA stays on. `<lxc_template>` is the file name of `lxc_template` in `tofu/variables.tf`, without `local:vztmpl/`
 - Semaphore's `known_hosts` is explained in [troubleshooting](troubleshooting.md#proxmox-opentofu-vms). `accept-new` trusts the first key it sees and refuses a changed one, so both controllers need the old line gone before the first run
 - The storage and log LXCs are created fresh by tofu and Ansible, not restored. The Samba users come from the vault (admin and backup only), the shares and their data are on the disks already. The logs start empty.
 - HAOS and the claude VM come back from the dumps that travelled with the pool, same vmids. The dumps are plain `.vma`, `vzdump --dumpdir` doesn't compress without `--compress`. The MACs come with the dump, so the DHCP pins hold, no `--unique`:

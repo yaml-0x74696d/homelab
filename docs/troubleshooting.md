@@ -37,7 +37,7 @@ Commands run on the pod VM (`ssh pod-1 ...`), edits in `ansible/`.
 **OpenCloud: the login hangs after the redirect to Authentik**
 - Cause: the browser misses the CORS header on Authentik's `.well-known`. Authentik only sends it for an origin that is in the provider's redirect URIs, and a provider half saved by the wizard has none
 - Check: `curl -s -D - -o /dev/null -H 'Origin: https://drive.<domain>' https://auth.<domain>/application/o/<slug>/.well-known/openid-configuration | grep -i access-control`
-- Fix: the redirect URIs in the provider ([authentik.md](authentik.md)). A CSP `default-src 'none'` message on the login URL in the console is noise
+- Fix: the redirect URIs in the provider, then the check in [authentik.md](authentik.md#cors-check). A CSP `default-src 'none'` message on the login URL in the console is noise
 
 **A unit fails to start, the journal says `unhealthy` three times, then exit 137**
 - Cause: `HealthOnFailure=kill` (`roles/podman_app`, house rules) counts failed checks from the first second. A slow first start (migrations on an empty database) dies before it answers
