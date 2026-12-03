@@ -22,7 +22,7 @@ Every app is an entry in `ansible/group_vars/all/apps.yml` plus a folder `ansibl
 7. **Check, render, commit**: `just check`. It validates the entry against the schema, the wiring (ports, uids, tiles, pbs jobs, units) and renders the example into `rendered_config/example/<name>/` for review
 8. **Deploy**: `just deploy-app <name>`
 9. **Edge**: the new route and its DNS rewrite come from `apps.yml`. Edge builds from the default branch every night, or now: `nixos/update.sh edge`
-10. **Afterwards**: Gatus and Homepage pick the app up from `apps.yml` on their next deploy (`just deploy-app gatus`, `just deploy-app homepage`). OIDC: a provider and application in Authentik, the client ID and secret into the vault (a public client like OpenCloud's has no secret, see [OpenCloud](#opencloud)). AIDE accept on the host: `ansible-playbook playbooks/aide-accept.yml -l <host>`
+10. **Afterwards**: Gatus and Homepage pick the app up from `apps.yml` on their next deploy (`just deploy-app gatus`, `just deploy-app homepage`). OIDC: a provider and application in Authentik ([adding a provider](authentik.md#adding-a-provider)), the client ID and secret into the vault (a public client like OpenCloud's has no secret, see [OpenCloud](#opencloud)). AIDE accept on the host: `ansible-playbook playbooks/aide-accept.yml -l <host>`
 
 What `just deploy-app` does (step 8):
 

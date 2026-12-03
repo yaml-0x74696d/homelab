@@ -88,7 +88,7 @@ Groups that decide who gets into an app and with which role. Made by hand in Aut
 
 ## OpenCloud provider
 
-The worked example, done 2026-12-03. The app side: [apps.md](apps.md#opencloud). Per the [official guide](https://integrations.goauthentik.io/chat-communication-collaboration/opencloud/), web only (no desktop or mobile clients):
+The worked example. The app side: [apps.md](apps.md#opencloud). Per the [official guide](https://integrations.goauthentik.io/chat-communication-collaboration/opencloud/), web only (no desktop or mobile clients):
 
 1. Groups `opencloud-admins`, `opencloud-space-admins` and `opencloud-users` ([Authentik groups](#authentik-groups)). A user in none of them can't log in
 2. Customization, Property mappings, a scope mapping: name `opencloud roles`, scope name `roles`, expression:
@@ -112,17 +112,17 @@ The worked example, done 2026-12-03. The app side: [apps.md](apps.md#opencloud).
    - Scopes: `openid`, `profile`, `email` and the mapping `opencloud roles` (`opencloud_oidc_scopes` names the same four)
    - Grant types: Authorization Code and Refresh Token only
    - Advanced protocol settings: Logout URI `https://drive.<domain>/backchannel_logout`, method Back-channel
-4. Verify after the wizard (it hung on "Saving application..." here but had saved): reload, no duplicate in Applications or Providers, the three redirect URIs are in the provider
+4. Verify after the wizard (it can hang on "Saving application..." after it saved): reload, no duplicate in Applications or Providers, the three redirect URIs are in the provider
 5. Bindings on the application: the three groups, policy engine mode `any`
 6. Checks:
    - `curl -s https://auth.<domain>/application/o/opencloud/.well-known/openid-configuration | grep -c issuer` is not 0
-   - the [CORS check](#cors-check) with `Origin: https://drive.<domain>` shows the header. The first login hung on exactly this: the hung wizard hadn't saved the redirect URIs, fixed in the provider's edit form
+   - the [CORS check](#cors-check) with `Origin: https://drive.<domain>` shows the header. A wizard that hung may not have saved the redirect URIs: fix them in the provider's edit form
    - then the tests: [virtiofs-tests 14](virtiofs-tests.md#14-login-role-mapping-sharing-opencloud-branch)
 
 ## Backup and restore
 
 - In pod-1's PBS job: Postgres is dumped first (`pg_dump`), then `/srv/apps` is pushed ([security](security.md#backup-and-recovery), [`roles/pbs`](../ansible/roles/pbs/README.md))
-- Restore: deploy, stop the pod, restore the files, load the dump into `authentik-db`, start. The same pattern as Paperless ([restore-rehearsal](restore-rehearsal.md))
+- Restore: deploy, restore the files, then the database as in [bootstrap step 7](bootstrap.md#7-restore-the-data): start the db, stop the server units (starting the db brings up the whole pod), drop and create the db, load the dump into `authentik-db`, start
 - It is restored before any app that logs in through it
 
 ## Break-glass
