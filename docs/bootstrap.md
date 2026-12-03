@@ -65,7 +65,7 @@ pvecm add <pve1_ip> --use_ssh
 
 # any node: the token for OpenTofu, its secret goes into terraform.tfvars
 pveum user token add root@pam terraform --privsep 0
-pvesm set local --content iso,vztmpl,backup,snippets,import
+pvesm set local --content iso,vztmpl,backup,snippets,import --shared 0   # local is each node's own folder, never shared
 ```
 
 - The token has to be exempt from 2FA, more in [tofu/README.md](../tofu/README.md), step 1
@@ -83,6 +83,9 @@ PBS on pve-3 as a host package ([ADR 0013](adr/0013-pbs-file-level-backups.md)),
 
 ```bash
 apt install proxmox-backup-server
+# the install adds pbs-enterprise.sources enabled, apt update then fails with 401
+E=/etc/apt/sources.list.d/pbs-enterprise.sources
+grep -q '^Enabled:' $E && sed -i 's/^Enabled: .*/Enabled: false/' $E || echo 'Enabled: false' >> $E
 install -d -o backup -g backup <pbs_datastore_path> <pbs_bay_datastore_path>   # the mount roots belong to root or the CT
 # verify-new: a snapshot is verified right after its upload, so the copy to datastore 2 doesn't wait for the weekly job
 proxmox-backup-manager datastore create homelab <pbs_datastore_path> --verify-new true --notification-mode notification-system
@@ -134,13 +137,13 @@ free -g                                                        # 64 GB; memtest8
 grep -m1 -o -w avx2 /proc/cpuinfo                              # must print avx2
 /lib64/ld-linux-x86-64.so.2 --help | grep x86-64-v3            # must say "supported"
 cat /sys/class/tpm/tpm0/tpm_version_major                      # 2, so the TPM is present and on
-smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd; the hdds get a long test later
+smartctl -a /dev/nvme0n1; smartctl -a /dev/sdX                 # nvme + sata ssd; the bay disks get a long test later
 ```
 
 - BIOS: UEFI only, legacy option ROMs off, AHCI, VT-x and VT-d on, TPM on, power recovery "on" (the node is always on). Secure Boot and the BIOS password come at step 10, once everything boots
 - pve-2 shows no TPM on its old BIOS: update the BIOS and turn the TPM on before its rebuild ([new-hardware](new-hardware.md#encrypt-pve-1--pve-2-one-at-a-time))
 
-**(hand)** Install. On a swap, the new box is built next to the running old pve-3: only the NVMe and the SATA SSD are in it, it gets a temporary IP (`<temp ip>`) and doesn't join the cluster yet. The SSD is the new SATA SSD (the old one stays in the old box). Steps 11 (hard disks) and 13 (join) then happen at the cutover ([new-hardware](new-hardware.md#replace-pve-3-the-swap)). Disks are always named by `/dev/disk/by-id/...` with the serial checked (`lsblk -o NAME,SIZE,SERIAL`), the `sdX` names move, especially with the USB bay. The shell variables below hold the by-id paths, the serials stay out of this page:
+**(hand)** Install. On a swap, the new box is built next to the running old pve-3: only the NVMe and the SATA SSD are in it, it gets a temporary IP (`<temp ip>`) and doesn't join the cluster yet. The SSD is the new SATA SSD (the old one moves in at the cutover and becomes the pool disk). Steps 11 (pool and bay disks) and 13 (join) then happen at the cutover ([new-hardware](new-hardware.md#replace-pve-3-the-swap)). Disks are always named by `/dev/disk/by-id/...` with the serial checked (`lsblk -o NAME,SIZE,SERIAL`), the `sdX` names move, especially with the USB bay. The shell variables below hold the by-id paths, the serials stay out of this page:
 
 ```bash
 N=/dev/disk/by-id/<nvme id>        # the NVMe
@@ -165,7 +168,7 @@ D=/dev/disk/by-id/<ssd id>         # the SATA SSD
    - The clock. A used box can run its RTC on local time with no NTP, so it is an hour off: `apt install chrony util-linux-extra` (`hwclock` lives in the second one in Debian 13), wait for a sync, `chronyc makestep && hwclock --systohc`
    - The hostname and `/etc/hosts`: `hostnamectl set-hostname pve-3`, and the `127.0.1.1` line becomes `<pve3_ip or temp ip> pve-3.<domain> pve-3`. The installer's domain may be wrong. `pve-3` has to resolve to its LAN IP, not 127.0.1.1
    - SSH host keys, on a replaced node: the old `ssh_host_*` files back into `/etc/ssh`, `systemctl restart ssh`
-3. The Proxmox apt sources and keyring, copied from a running node so the repo and major version are the same as on pve-1 (`pveversion -v` there). From ctl-0, `-3` sends it through the controller. `pve-enterprise.sources` stays as it is (commented out, answer N when dpkg asks later):
+3. The Proxmox apt sources and keyring, copied from a running node so the repo and major version are the same as on pve-1 (`pveversion -v` there). From ctl-0, `-3` sends it through the controller. `pve-enterprise.sources` stays as it is (commented out, answer N when dpkg asks later). The PBS install adds its own `pbs-enterprise.sources`, enabled ([section 1](#1-proxmox-nodes) turns it off):
 
    ```bash
    scp -3 'pve-1:/etc/apt/sources.list.d/*.sources' root@<temp ip>:/etc/apt/sources.list.d/
@@ -279,7 +282,7 @@ D=/dev/disk/by-id/<ssd id>         # the SATA SSD
    ```
 
    `fstrim.timer` is on by default and trims the SSD weekly
-9. The pools are imported by name at boot and exported at shutdown (the guest pool now, the bay at its cutover, step 11). A pool left imported keeps its LUKS device busy, and the final LUKS close at shutdown then hangs for about 3.5 minutes. `deploy-pve-zfs.yml` sets this up from ctl-0 and also caps the ARC at `zfs_arc_max_gib` (8 GiB of the 64 GB), the guests need the rest. It needs `deploy-pve-thinpool.yml` before it (the textfile dir). Until they can run (a swap box on `<temp ip>`), by hand, the same values:
+9. The pools are imported by name at boot and exported at shutdown (the guest pool now, the bay at its cutover, step 11). A pool left imported keeps its LUKS device busy, and the final LUKS close at shutdown then hangs for about 3.5 minutes. `deploy-pve-zfs.yml` sets this up from ctl-0 and also caps the ARC at `zfs_arc_max_gib` (8 GiB of the 64 GB), the guests need the rest. It needs `deploy-pve-thinpool.yml` before it (the textfile dir), and that needs node_exporter on the node (`apt install prometheus-node-exporter`, the listen address in `/etc/default/prometheus-node-exporter` as on pve-1). Until they can run (a swap box on `<temp ip>`), by hand, the same values:
 
    ```bash
    systemctl enable zfs-import@<vm_zfs_pool>.service
@@ -323,17 +326,17 @@ D=/dev/disk/by-id/<ssd id>         # the SATA SSD
     ```
 
     `quiet` goes out of `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub` for good (`update-grub`), so a hang shows where it stops
-11. The hard disks (at the cutover on a swap, [new-hardware](new-hardware.md#replace-pve-3-the-swap)): the pool disk and the bay disks, one LUKS volume each, `crypttab` line with `tpm2-device=auto` and `nofail` (a missing disk doesn't stop the boot), the timeout caps the wait, then `systemd-cryptenroll` and the header backups as in step 10:
+11. The pool disk (a SATA SSD) and the bay disks (at the cutover on a swap, [new-hardware](new-hardware.md#replace-pve-3-the-swap)): one LUKS volume each, `crypttab` line with `tpm2-device=auto` and `nofail` (a missing disk doesn't stop the boot), the timeout caps the wait, then `systemd-cryptenroll` and the header backups as in step 10:
 
     ```
-    pool   UUID=<luks uuid>  none  luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
+    pool   UUID=<luks uuid>  none  luks,discard,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
     bay-a  UUID=<luks uuid>  none  luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
     bay-b  UUID=<luks uuid>  none  luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
     ```
 
     ```bash
-    P=/dev/disk/by-id/<pool disk id>-part1
-    cryptsetup luksFormat --type luks2 "$P" && cryptsetup open "$P" pool
+    P=/dev/disk/by-id/<pool disk id>-part1                     # blkdiscard -f on the whole disk first, it is an SSD
+    cryptsetup luksFormat --type luks2 "$P" && cryptsetup open --allow-discards "$P" pool
     mkfs.ext4 -L pool /dev/mapper/pool && blkid -s UUID -o value /dev/mapper/pool     # = storage_pool_uuid
     ```
 
@@ -381,14 +384,14 @@ D=/dev/disk/by-id/<ssd id>         # the SATA SSD
 - LXC template and HAOS image: [tofu/README.md](../tofu/README.md), steps 3 and 3b
 - Rocky 9 image for the NetBird VM: [tofu/README.md](../tofu/README.md#3d-rocky-image-pve-2-by-tofu), tofu downloads it on pve-2
 - A fresh guest has no guest agent yet: `agent { enabled = false }` for the first apply, back to `true` after step 3 (pod VMs, the NetBird VM) and step 4 (edge), see step 5 there
-- The storage CT needs `pve_password` with 2FA off for its run (bind mounts), see step 1 there
+- The storage CT's bind mounts and hookscript need `root@pam`, a token can't set them: a root ticket in the environment, 2FA stays on (step 1 there, ADR 57). That apply runs without a saved plan, a plan file clashes with `-var`. `deploy-storage.yml -l pve-3` first, it copies the hookscript
+- A new node has no LXC template, tofu doesn't download it: `pveam download local <file name of lxc_template>` on the node before its CTs
 - Applied guest by guest, the log LXC first, since every other host ships its logs there:
 
 ```bash
 cd ~/homelab/tofu
 tofu init
 for t in 'proxmox_virtual_environment_container.log' \
-         'proxmox_virtual_environment_container.storage' \
          'proxmox_virtual_environment_container.iot' \
          'proxmox_virtual_environment_vm.pod["pod-1"]' \
          'proxmox_virtual_environment_vm.pod["pod-2"]' \
@@ -398,6 +401,8 @@ for t in 'proxmox_virtual_environment_container.log' \
          'proxmox_virtual_environment_vm.haos'; do
   tofu plan -target="$t" -out=g.plan && tofu apply g.plan; rm -f g.plan
 done
+# the storage CT with the root ticket in the env, no saved plan (tofu/README.md)
+tofu apply -target=proxmox_virtual_environment_container.storage -var pve_api_token=
 ```
 
 - `tofu apply` asks nothing with a saved plan, so read each plan as it goes by, or run the targets one at a time
@@ -506,24 +511,42 @@ On the target host:
 pbc() { sudo bash -c 'export PATH=/usr/local/bin:$PATH; set -a; . /etc/pbs.env; set +a; exec proxmox-backup-client "$@"' pbc "$@"; }   # pod-3: the wrapper in /usr/local/bin
 pbc snapshot list host/<host>                  # pick the newest <time>
 R=/var/tmp/restore
-pbc restore host/<host>/<time> dumps.pxar        $R/dumps
-pbc restore host/<host>/<time> podman-apps.pxar  $R/podman-apps
+pbc restore host/<host>/<time> dumps.pxar        ${R:?}/dumps
+pbc restore host/<host>/<time> podman-apps.pxar  ${R:?}/podman-apps
+cd /tmp                                        # sudo -u svc-<app> from the admin's home says "cannot chdir"
 ```
 
-Podman app with Postgres, as its svc user:
+- `pbc` and `R` live in this shell only. A new shell or tmux window needs both again, `${R:?}` stops a command when `R` is empty instead of letting `rsync` or `install` do nothing (or the wrong thing)
+
+Podman app with Postgres. `start <app>-db` alone isn't enough: a unit of the pod starts the whole pod (`podman pod start` starts every container), the app's server then migrates the empty database before the import. So the db comes up, the server stops, the database is made empty again from the maintenance db, then the import:
 
 ```bash
-sudo systemctl --user -M svc-<app>@ stop <app>-pod
-sudo rsync -a --delete $R/podman-apps/<app>/ /srv/apps/<app>/   # numeric owners come back with it
-sudo systemctl --user -M svc-<app>@ start <app>-db
+u="systemctl --user -M svc-<app>@"
+sudo $u stop <app>-pod
+sudo rsync -a --delete ${R:?}/podman-apps/<app>/ /srv/apps/<app>/   # numeric owners come back with it
+sudo $u start <app>-db && sudo $u stop <app>                        # <app>: the server unit, the rest of the pod stays
+sudo -u svc-<app> XDG_RUNTIME_DIR=/run/user/<uid> podman exec <app>-db \
+  sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -c "drop database \"$POSTGRES_DB\" with (force)" -c "create database \"$POSTGRES_DB\""'
 sudo -u svc-<app> XDG_RUNTIME_DIR=/run/user/<uid> podman exec -i <app>-db \
-  sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' < $R/dumps/<app>.sql
-sudo systemctl --user -M svc-<app>@ start <app>-pod
+  sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' < ${R:?}/dumps/<app>.sql
+sudo $u start <app>-pod
 ```
 
-- A single-container app (no db) only needs the stop, the `rsync` and a start of `<app>`
+- The Postgres data dir is excluded from the backup, there is nothing to rsync for it, the deploy made it. The app folder in `podman-apps` may be empty (Immich)
+- Immich: the dump goes through the `search_path` sed of [restore-rehearsal](restore-rehearsal.md#5-compose-app-immich) into `psql` instead of the `<`, Paperless needs none
+- SQLite apps (Linkding, Memos, Jellyfin): stop, folder back, the dump in with the owner of the data dir, start. `--exclude` the dirs that aren't in the backup but must exist, the exclude also keeps `--delete` off them (Jellyfin: `--exclude /cache --exclude /config/transcodes`):
+
+  ```bash
+  sudo $u stop <app>
+  sudo rsync -a --delete [--exclude ...] ${R:?}/podman-apps/<app>/ /srv/apps/<app>/
+  d=<data dir of the db>; sudo install -m 0644 -o $(sudo stat -c %u $d) -g $(sudo stat -c %g $d) ${R:?}/dumps/<app>.db $d/<db file>
+  sudo $u start <app>
+  ```
+
+- A unit that fails: `sudo journalctl --user-unit <app> -f` as root. `sudo -u svc-<app> journalctl --user` finds no files (the journal is in RAM, no per-user files). Podman's own errors (exit 125, a bad mount option) are in `sudo journalctl _UID=$(id -u svc-<app>)`
+- A single-container app without a database only needs the stop, the `rsync` and a start of `<app>`
 - Pool data: stop the apps that use it, then on the storage CT (it has `data/` read-only, so restore on the pve-3 host or mount it writable by hand for the restore) `pbc restore host/pool/<time> photos.pxar <data dir>/photos`, then `chown -R 2080:2080` and the modes of [Phase C2](new-hardware.md#phase-c2-pod-3s-data-virtiofs) (same `pbc` helper, `/etc/pbs.env` is there too)
-- OpenCloud: its local state (idm with the users, `etc` with the secrets) is in pod-3's `podman-apps` snapshot, restored like any app. The space data is `opencloud.pxar` of `host/pool` (Media's content isn't in it, only the folder). Restore it onto `data/opencloud` on the pve-3 host like the photos (`chown -R 102900:102900`), and the bay's Archive and ISO spaces come from nowhere (the bay is the second copy, not backed up). NATS, search and thumbnails aren't backed up: start OpenCloud once, the scan rebuilds them (test 11 in [virtiofs-tests](virtiofs-tests.md))
+- OpenCloud: its local state (idm with the users, `etc` with the secrets) is in pod-3's `podman-apps` snapshot, restored like any app (not on the first build after the swap: it wasn't in the backup yet, it starts fresh). The space data is `opencloud.pxar` of `host/pool` (Media's content isn't in it, only the folder). Restore it onto `data/opencloud` on the pve-3 host like the photos (`chown -R 102900:102900`), and the bay's Archive and ISO spaces come from nowhere (the bay is the second copy, not backed up). NATS, search and thumbnails aren't backed up: start OpenCloud once, the scan rebuilds them (test 11 in [virtiofs-tests](virtiofs-tests.md))
 - **(hand)** HAOS: restore VM 210 from its vzdump in the PVE UI, then add the vzdump job again (Datacenter, Backup, first Saturday 15:00, [ADR 0030](adr/0030-haos-vm-on-pve-3.md)). HA's trusted proxies come back with it
 - When every app is back, the backup timer: `ansible-playbook playbooks/deploy-pbs.yml --tags pbs_timer`
 
@@ -576,13 +599,13 @@ Before (hand steps and checks, all ready before the swap starts):
 - Check the EPEL names: `dnf --enablerepo=epel info node-exporter` (`vm_base_packages` in `roles/vm_base/vars/RedHat.yml`: package `node-exporter`, unit `node_exporter`) and `dnf info catatonit`
 
 Steps:
-1. `tofu plan -target='proxmox_virtual_environment_vm.pod["pod-3"]'`, then apply the plan: one VM to add. The image is downloaded on the first apply and only counts when the disk is created. If the image has no guest agent, set `agent { enabled = false }` for this apply (see the guest agent note in [tofu/README.md](../tofu/README.md))
-2. `ssh-keygen -R <pod3_ip>` on ctl-0 (and in Semaphore's `known_hosts`)
+1. `tofu plan -target='proxmox_virtual_environment_vm.pod["pod-3"]'`, then apply the plan: one VM to add. The image is downloaded on the first apply and only counts when the disk is created. If the image has no guest agent, set `agent { enabled = false }` for this apply (see the guest agent note in [tofu/README.md](../tofu/README.md)). On a new pve-3 the plan also re-downloads the Debian image ("file does not exist in datastore, must be recreated", the state had the old box's file): harmless. The token is enough here, the virtiofs mappings need no root ticket. Then `qm stop 203` and `qm start 203`, virtiofs needs a cold start
+2. `ssh-keygen -R <pod3_ip>` and `ssh-keygen -R pod-3` on ctl-0, and in Semaphore's `known_hosts` (`ssh -t ctl-1 ...`, sudo asks for a password, the command is in [troubleshooting](troubleshooting.md#proxmox-opentofu-vms))
 3. `ansible-playbook playbooks/vm-preparation.yml -l pod-3`, twice. The second run must show `changed=0`. It enables CRB and EPEL (no registration), sets up firewalld, and fails if `getenforce` is not `Enforcing`
 4. `base.yml`, `login-banner.yml` and `push-keys.yml` with `-l pod-3`
 5. `deploy-pbs.yml -l pod-3`: installs podman, builds the client image and installs the wrapper `/usr/local/bin/proxmox-backup-client`. Then `systemctl stop pbs-backup.timer` on pod-3, so no empty snapshot is pushed before the restore
-6. The apps as in 6 and 7 (`vm-preparation.yml` has mounted the virtiofs shares, the data move is [Phase C2](new-hardware.md#phase-c2-pod-3s-data-virtiofs)): deploy, stop, restore from `host/pod-3` with the `pbc` helper (it runs the container, the restore target is mounted read-write), start. The svc uids come from `apps.yml`, so the numeric owners in the archive fit. Restored files land as `var_t`, the first start relabels them (`:Z`)
-7. `systemctl start pbs-backup.service`, check the snapshot in the PBS UI, then `systemctl start pbs-backup.timer`
+6. The apps as in 6 and 7 (`vm-preparation.yml` has mounted the virtiofs shares, the data move, the owners and OpenCloud's spaces are [Phase C2](new-hardware.md#phase-c2-pod-3s-data-virtiofs) steps 5 and 6): deploy, stop, restore from `host/pod-3` with the `pbc` helper (it runs the container, the restore target is mounted read-write), start. The svc uids come from `apps.yml`, so the numeric owners in the archive fit. Restored files land as `var_t`, the first start relabels them (`:Z`)
+7. `systemctl start pbs-backup.service`, check the snapshot in the PBS UI, then `systemctl start pbs-backup.timer`. The timer is `Persistent=`, it catches up the missed run right after its start: expect a second snapshot a minute later
 8. `aide.yml -l pod-3`, then `aide-accept.yml -l pod-3`
 
 Checks:
