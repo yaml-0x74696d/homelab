@@ -310,9 +310,9 @@ Commands run on the host being backed up.
 
 ## Storage (pool disk and bay)
 
-**The shares are down after a boot, `/mnt/storage/pool` is empty**
-- Cause: the pool disk didn't unlock or appear in time (`nofail` let the node boot without it), so the mountpoint is the bare root-owned folder
-- Fix: `systemctl status cryptsetup@pool`, `lsblk`. Unlock by hand if the TPM refused (`cryptsetup open <partition> pool`), `mount /mnt/storage/pool`. The CT also binds the bay datasets: `zpool status bay` has to show ONLINE and `mountpoint /mnt/storage/bay/timemachine` and `/mnt/storage/bay/backups` have to answer before `pct reboot 300`, or the CT comes up without them. Don't `mkdir` or copy into the bare folder
+**The shares are down after a boot, CT 300 is stopped**
+- Cause: the pool disk didn't unlock or appear in time (`nofail` let the node boot without it), or the bay is missing. A bind source of the CT then sits on the root disk, and its hookscript (`storage-gate`, roles/pool) refuses the start. The start task log says which folder
+- Fix: `systemctl status cryptsetup@pool`, `lsblk`. Unlock by hand if the TPM refused (`cryptsetup open <partition> pool`), `mount /mnt/storage/pool`. The CT also binds the bay datasets: `zpool status bay` has to show ONLINE and `mountpoint /mnt/storage/bay/timemachine` and `/mnt/storage/bay/backups` have to answer, then `pct start 300`. Don't `mkdir` or copy into the bare folder
 
 **pod-3's apps wait or its virtiofs mount hangs**
 - Cause 1: a disk was missing when pod-3 started. pod-3 booted on the stub folder, the marker `.pool-ok` isn't there, and the app units retry on `ExecStartPre=` (`systemctl --user -M svc-<app>@ status <app>` says activating, auto-restart). No app ever starts on an empty folder

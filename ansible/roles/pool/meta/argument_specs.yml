@@ -1,7 +1,7 @@
 ---
 argument_specs:
   main:
-    short_description: Mount the pool disk, check the bay datasets, make the Samba share folders, spin the hdds down and set their read-ahead
+    short_description: Mount the pool disk, check the bay datasets, make the Samba share folders, keep the storage CT down while a disk is missing, spin the hdds down and set their read-ahead
     options:
       pool_device_timeout:
         type: str
@@ -13,6 +13,9 @@ argument_specs:
       pool_disk_opts:
         type: str
         description: Mount options of the pool disk
+      pool_snippets_dir:
+        type: str
+        description: Snippets folder of the `local` storage, where the storage CT's start gate goes
       pool_ct_root_uid:
         type: int
         description: The storage CT's root user, as seen from the host

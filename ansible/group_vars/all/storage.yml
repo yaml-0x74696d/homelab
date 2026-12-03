@@ -16,6 +16,7 @@ storage_virtiofs_tags: { pool: data, bay: archive }
 storage_virtiofs_mounts: { pool: /srv/data, bay: /srv/archive }   # in pod-3
 storage_data_marker: .pool-ok                   # written on the real disk, absent on the stub dir: the apps' mount gate
 storage_data_root: /srv/storage-data            # data/ inside the storage CT, read-only, for the pool backup only
+storage_ct_hookscript: storage-gate             # the storage CT's hookscript in local:snippets (roles/pool), no start without its disks
 
 # the shared data user: owns what opencloud, jellyfin and paperless touch. host uid, the storage CT sees it as 2900
 storage_data_uids: { ocdata: 102900 }

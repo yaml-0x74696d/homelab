@@ -6,6 +6,9 @@ pool_mount_before: [pve-guests.service]
 pool_disk_opts: "defaults,noatime,nofail,x-systemd.device-timeout={{ pool_device_timeout }},\
   {{ pool_mount_before | map('regex_replace', '^', 'x-systemd.before=') | join(',') }}"
 
+# the `local` storage's snippets folder (content snippets, bootstrap), where pve looks for hookscripts
+pool_snippets_dir: /var/lib/vz/snippets
+
 # CT 300 maps root to host uid 100000
 pool_ct_root_uid: 100000
 

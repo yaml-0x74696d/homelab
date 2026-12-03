@@ -78,6 +78,15 @@
   loop_control:
     label: "{{ item.name }}"
 
+# hookscript of the storage ct (tofu sets it): no start while a bind source sits on the root disk
+- name: Storage ct start gate
+  ansible.builtin.copy:
+    src: storage-gate
+    dest: "{{ pool_snippets_dir }}/{{ storage_ct_hookscript }}"
+    owner: root
+    group: root
+    mode: '0755'
+
 - name: Install hdparm and smartmontools
   ansible.builtin.apt:
     name: [hdparm, smartmontools]

@@ -4,6 +4,9 @@ resource "proxmox_virtual_environment_container" "storage" {
   unprivileged  = true
   start_on_boot = true
 
+  # no start while the pool disk or the bay is missing (roles/pool): samba would serve the bare mountpoint folders
+  hook_script_file_id = "local:snippets/${local.storage.storage_ct_hookscript}"
+
   cpu {
     cores = local.lxcs.storage.cores
   }
