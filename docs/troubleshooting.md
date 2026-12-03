@@ -26,6 +26,19 @@ Commands run on the pod VM (`ssh pod-1 ...`), edits in `ansible/`.
 - Cause: the svc user can't read the admin's home, where the command starts
 - Fix: `cd /` first
 
+**`sudo -u svc-<app> journalctl --user -u <app>` says no journal files were found or insufficient permissions**
+- Cause: journald keeps the journal in RAM (`roles/journald`), there are no per-user journal files the svc user could read
+- Fix: as root: `sudo journalctl --user-unit <app> -f`
+
+**A unit fails at once with exit 125, its own journal lines say nothing**
+- Cause: podman itself refused to start the container (a bad mount option, a missing bind source), before the app ran
+- Fix: `sudo journalctl _UID=$(id -u svc-<app>) -n 50` shows podman's own error. Example: `unknown mount option` for `uid=` on a `--tmpfs`, podman doesn't take it there
+
+**OpenCloud: the login hangs after the redirect to Authentik**
+- Cause: the browser misses the CORS header on Authentik's `.well-known`. Authentik only sends it for an origin that is in the provider's redirect URIs, and a provider half saved by the wizard has none
+- Check: `curl -s -D - -o /dev/null -H 'Origin: https://drive.<domain>' https://auth.<domain>/application/o/<slug>/.well-known/openid-configuration | grep -i access-control`
+- Fix: the redirect URIs in the provider ([authentik.md](authentik.md)). A CSP `default-src 'none'` message on the login URL in the console is noise
+
 **A unit fails to start, the journal says `unhealthy` three times, then exit 137**
 - Cause: `HealthOnFailure=kill` (`roles/podman_app`, house rules) counts failed checks from the first second. A slow first start (migrations on an empty database) dies before it answers
 - Fix: `HealthStartPeriod=` in the container template, long enough for the migrations (Authentik `10m`; Immich, Jellyfin and Paperless `3m`). Raise `start_timeout` in `apps.yml` too when the start takes longer than `podman_app_start_timeout` (5 min)
@@ -187,8 +200,8 @@ Commands run in `tofu/` on the controller, `qm` on the Proxmox node.
 **A renamed VM keeps its old hostname or SSH keys**
 - Cause: cloud-init only runs again on a new instance-id, which needs a cold stop and start, not a reboot
 - Fix: `qm stop <vmid> && qm start <vmid>`. New SSH host keys follow, and a changed key fails the run on both controllers (AIDE accept on that host too):
-  - ctl-0: `ssh-keygen -R <ip>`
-  - Semaphore, its `known_hosts` is in the container: `ssh ctl-1 'cd / && sudo -u svc-semaphore XDG_RUNTIME_DIR=/run/user/2060 podman exec semaphore ssh-keygen -R <ip> -f /var/lib/semaphore/known_hosts'`
+  - ctl-0: `ssh-keygen -R <ip>` and `ssh-keygen -R <name>`, both are in `known_hosts`
+  - Semaphore, its `known_hosts` is in the container (`-t`: sudo asks for a password): `ssh -t ctl-1 'cd / && sudo -u svc-semaphore XDG_RUNTIME_DIR=/run/user/2060 podman exec semaphore ssh-keygen -R <ip> -f /var/lib/semaphore/known_hosts'`
 - PBS starts a new backup group `host/<new name>`, delete the old one in the PBS UI once it's not needed
 
 **`qm reboot` hangs**
@@ -226,6 +239,14 @@ Seen on the install of the new pve-3 ([bootstrap](bootstrap.md#pve-3-debian-with
 - Cause: the live image's installer copies the live system and leaves no signed shim. The firmware lists `debian` and finds nothing to boot
 - Fix: boot the live stick, `apt install cryptsetup lvm2`, open the LUKS volume **with its crypttab name**, mount root, `/boot` and the ESP, bind `dev`, `proc`, `sys`, `run`, `chroot`. Then `apt install shim-signed grub-efi-amd64-signed cryptsetup-initramfs openssh-server`, `grub-install --bootloader-id=debian`, `grub-install --removable`, `update-initramfs -u -k all`, `update-grub`
 - Prevention: the netinst iso, not the live one. Later `proxmox-ve` asks to keep the removable copy updated: `echo 'grub-efi-amd64 grub2/force_efi_extra_removable boolean true' | debconf-set-selections -v -u`, then `apt install --reinstall grub-efi-amd64`
+
+**The boot stops in emergency mode after a disk of an old node went in**
+- Cause: the old Proxmox system disk carries its own volume group `pve`. Two VGs with the same name, and the boot can mount the old root (`findmnt /` and `uname -r` show the old system)
+- Fix: at the emergency shell `vgs -o vg_name,vg_uuid,pv_name`, then `vgrename <uuid of the old one> pve-old` (by UUID, the names are the same) and reboot. Its volumes stay reachable as `pve-old/...` ([new-hardware](new-hardware.md#replace-pve-3-the-swap), Phase B step 6)
+
+**`apt update` fails with 401 on `enterprise.proxmox.com` after the PBS install**
+- Cause: `proxmox-backup-server` adds `/etc/apt/sources.list.d/pbs-enterprise.sources`, enabled, and there is no subscription
+- Fix: `Enabled: false` in that file ([bootstrap step 1](bootstrap.md#1-proxmox-nodes))
 
 **A boot hangs and there is no ssh**
 - Fix: in GRUB press `e`, remove `quiet` from the linux line and add `systemd.debug-shell=1`, boot with Ctrl-x. Alt+F9 is a root shell. `dmesg -n 1` stops the kernel messages on the screen, `kill -SIGRTMIN+21 1` turns systemd's status lines off. `systemctl list-jobs` shows what it waits for
@@ -328,6 +349,14 @@ Commands run on the host being backed up.
 **The bay suspends when something writes after a quiet time, dmesg shows uas resets**
 - Cause: the enclosures put the disks to sleep on their own timer. Over uas the bridge answers the first write to a sleeping disk with an error, the reset that follows drops the disk and the pool suspends
 - Fix: the kernel quirks in `host_vars/pve-3.yml` (`pve_grub_cmdline_extra`, bridge id `bay_usb_bridge_id` in `private.yml`, `deploy-pve-grub.yml`, reboot). `cat /proc/cmdline` shows them, `lsusb -t` says `usb-storage` instead of `uas` for the bay. Then the `DEGRADED or SUSPENDED` steps above
+
+**The bay is DEGRADED after a boot, the other disk was fine before**
+- Cause: `zfs-import@bay` ran before the second LUKS volume was open. The bay volumes are `nofail`, so `cryptsetup.target` doesn't wait for them
+- Fix: `zpool online bay <device>`, then `zpool status bay`. For good: `deploy-pve-zfs.yml -l pve-3`, its `crypt.conf` drop-in orders the import after both unlocks (`systemctl show zfs-import@bay -p After` lists both `systemd-cryptsetup@bay\x2d...`)
+
+**The shutdown waits on the bay export, `zpool export` says busy**
+- Cause: PBS holds datastore 2 on the bay and still runs when the export comes
+- Fix: `deploy-pve-zfs.yml -l pve-3`, the PBS units get `After=zfs-import@bay` (`pve_zfs_pbs_pools`), so they stop before the export
 
 **`zpool status bay` shows checksum errors on one disk**
 - Cause: a bad cable or bridge first, an ageing disk second (both are old, same batch)
