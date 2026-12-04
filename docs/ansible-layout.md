@@ -88,6 +88,7 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`. File, Hosts and Roles 
 | `deploy-iot.yml` | `proxmox`, `iot` | `iot_node`, `lxc_base`, `iot_ap`, `mosquitto`, `mqtt_exporter`, `ota_server` | Wi-Fi card into the IoT LXC, broker, exporter, firmware server | by hand, from `site.yml` |
 | `deploy-squid.yml` | `lxc_containers`, `pod_vms`, `squid` | `squid`, `squid_client` | egress proxy (CT 303) and its clients, after the tofu apply, `deploy-pve-firewall.yml` and `base.yml -l squid` | by hand |
 | `deploy-storage.yml` | `storage`, `pve-3` | `pool`, `pve_virtiofs`, `samba` | pool disk and bay, the virtiofs exports for pod-3, Samba shares | by hand, from `site.yml` |
+| `docs-hub.yml` | `localhost` | `docs_hub` | the docs hub (graph, docs, adrs) as a page on web.<domain>/hub/, built on the controller | by hand |
 | `deploy-loki.yml` | `log` | `loki` | Loki and Alloy on the log LXC | by hand, from `site.yml` |
 | `deploy-pbs.yml` | `pbs_clients` | `pbs` | PBS backup client and timer | by hand, from `site.yml` |
 | `deploy-pve-firewall.yml` | `proxmox` | `pve_firewall` | Proxmox firewall files | by hand |

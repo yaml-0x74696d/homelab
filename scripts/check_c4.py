@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Check architecture/*.c4 against the house style and the config. Usage: check_c4.py [repo-or-architecture-dir]
+"""Check architecture/*.c4 against the house style and the config. Usage: check_c4.py [--write-json] [repo-or-architecture-dir]
 
 Runs `likec4 export json` and checks the parsed model, so syntax errors surface
 from likec4 itself. Run `likec4 validate` first.
 Drift: every app in apps.yml has an element (id's last segment, or metadata app), deployed on the
 hosts apps.yml names, and every guest in guest_nodes sits on that node. C4 ids drop the dash (pod1 = pod-1).
+docs/generated/c4.json: the slice of the export docgen reads (it has no node for likec4). The check fails when it's
+stale, --write-json only rewrites it (the commit hook) and skips the checks.
 """
 import json
 import re
@@ -14,6 +16,9 @@ import tempfile
 from pathlib import Path
 
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "docgen"))
+from extract import C4_JSON, c4_digest  # noqa: E402
 
 LIKEC4 = "likec4"
 EXPORT_TIMEOUT_S = 120
@@ -55,10 +60,56 @@ def text(v):
     return v.get("txt", v.get("md", "")) if isinstance(v, dict) else (v or "")
 
 
+def slim(p, repo):
+    """what docgen needs: elements, where they're deployed, relations with kinds, the views they're in. sorted"""
+    views = {}
+    for vid, v in p["views"].items():
+        for n in v["nodes"]:
+            ref = n.get("modelRef") or n.get("deploymentRef")
+            if ref:
+                views.setdefault(ref, set()).add(vid)
+    elements = {}
+    for eid, e in sorted(p["elements"].items()):
+        x = {"kind": e["kind"], "title": e.get("title", "")}
+        if e.get("tags"):
+            x["tags"] = sorted(e["tags"])
+        if (e.get("metadata") or {}).get("app"):
+            x["app"] = e["metadata"]["app"]
+        if views.get(eid):
+            x["views"] = sorted(views[eid])
+        elements[eid] = x
+    nodes, instances = {}, {}
+    for did, d in sorted(p["deployments"]["elements"].items()):
+        if "element" in d:
+            instances[did] = d["element"]
+        else:
+            nodes[did] = {"kind": d.get("kind", ""), "title": d.get("title", "")}
+            if views.get(did):
+                nodes[did]["views"] = sorted(views[did])
+    relations = sorted(({"from": r["source"]["model"], "to": r["target"]["model"], "kind": r.get("kind") or "",
+                         "title": r.get("title") or ""} for r in p["relations"].values()),
+                       key=lambda r: (r["from"], r["to"], r["kind"], r["title"]))
+    views_meta = {vid: {"type": v["_type"], "title": v.get("title") or vid} for vid, v in sorted(p["views"].items())}
+    return json.dumps({"digest": c4_digest(repo), "elements": elements, "nodes": nodes, "instances": instances,
+                       "relations": relations, "views": views_meta}, indent=1, sort_keys=True) + "\n"
+
+
 def main():
-    root = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    root = Path(args[0] if args else ".").resolve()
     arch = root if (root / "likec4.config.json").exists() else root / "architecture"
+    repo = root if arch != root else root.parent
     p = load(arch)
+    out = repo / C4_JSON
+    want = slim(p, repo)
+    if "--write-json" in sys.argv:
+        if not out.exists() or out.read_text() != want:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(want)
+            print(f"wrote {C4_JSON}")
+        return
+    if not out.exists() or out.read_text() != want:
+        err(C4_JSON, "stale, run python3 scripts/check_c4.py --write-json")
     els, rels = p["elements"], p["relations"]
     tags = {k: set(v.get("tags") or []) for k, v in els.items()}
 
@@ -106,7 +157,7 @@ def main():
             if not n["children"] and not n["inEdges"] and not n["outEdges"]:
                 warn(f"view {vid}", f"'{n['id']}' has no edges in this view")
 
-    drift(p, root if arch != root else root.parent)
+    drift(p, repo)
 
     for line in errors:
         print(f"ERROR {line}")

@@ -55,6 +55,8 @@ apps:
     dirs:
       - path: versions   # roles/app_versions writes it
         mode: "0755"     # nginx workers run on a subuid
+      - path: hub        # roles/docs_hub writes it
+        mode: "0755"
     containers:
       - name: nginx
         image: docker.io/library/nginx

@@ -3,6 +3,8 @@
 Never opens a gitignored file (vault, private.yml, tfvars, state) and never renders Jinja:
 a value like "{{ domain }}" stays text.
 """
+import hashlib
+import json
 import re
 from pathlib import Path
 
@@ -16,14 +18,20 @@ APP_SETTINGS = "ansible/group_vars/all/app_settings.yml"
 NETWORK = "ansible/group_vars/all/network.yml"
 HOST_VARS = "ansible/host_vars"
 PLAYBOOKS = "ansible/playbooks"
+PBS_KEYS = ("pbs_jobs", "pbs_archives")
 ADR_DIR = "docs/adr"
 APPS_DIR = "ansible/apps"
+ARCH_DIR = "architecture"
+C4_JSON = "docs/generated/c4.json"   # written by scripts/check_c4.py --write-json, docgen has no node for likec4
+UNIT_SUFFIXES = (".container.j2", ".pod.j2")   # quadlet unit templates
 TASK_LISTS = ("pre_tasks", "roles", "tasks", "post_tasks")   # the order a play runs them in
 ROLE_TASKS = {f"{p}{k}_role" for p in ("", "ansible.builtin.") for k in ("include", "import")}
 NO_HOST = {"localhost"}
 
 ADR_TITLE_RE = re.compile(r"^# (\d+)\. (.+)$")
 ADR_STATUS_RE = re.compile(r"^Status: (\S+)(?: by \[\d+\]\(([^)]+)\))?", re.M)
+VAR_RE = re.compile(r"^\{\{\s*(\w+)\s*\}\}$")
+ADDHOST_RE = re.compile(r"^AddHost=([a-z0-9-]+)\.", re.M)
 
 
 def load(repo, rel):
@@ -41,9 +49,12 @@ def inventory(m, repo):
     def walk(name, body):
         g = m.groups.setdefault(name, Group(name))
         body = body or {}
-        for h in body.get("hosts") or {}:
+        for h, hv in (body.get("hosts") or {}).items():
             if h not in g.hosts:
                 g.hosts.append(h)
+            v = VAR_RE.match(str((hv or {}).get("ansible_host", "")))
+            if v:
+                host(m, h).ip_var = v.group(1)
             host(m, h)
         for c, sub in (body.get("children") or {}).items():
             children.setdefault(name, set()).add(c)
@@ -85,15 +96,31 @@ def apps(m, repo):
             allow_from=list(a.get("allow_from") or []),
             secrets=[s["name"] for s in a.get("secrets") or []],
             containers=[c["name"] for c in a.get("containers") or []],
+            images={c["name"]: c.get("image", "") for c in a.get("containers") or []},
+            extra_ports=bool(a.get("extra_ports")),
+            tier=a.get("tier"),
+            addhosts=addhosts(repo / APPS_DIR / name),
         )
-    m.sources = set((load(repo, APP_SETTINGS).get("app_sources") or {}).keys())
+    m.settings = load(repo, APP_SETTINGS)
+    srcs = m.settings.get("app_sources") or {}
+    m.sources = set(srcs)
+    m.source_vars = {k: v.group(1) for k, val in srcs.items() if (v := VAR_RE.match(str(val)))}
+
+
+def addhosts(d):
+    """subdomains an app pins with AddHost=, the oidc marker. AddHost={{ h }}. is templated, left out"""
+    out = []
+    for f in sorted(d.rglob("*")) if d.is_dir() else []:
+        if f.name.endswith(UNIT_SUFFIXES):
+            out += [s for s in ADDHOST_RE.findall(f.read_text()) if s not in out]
+    return out
 
 
 def pbs(m, repo):
     """pbs_jobs (dumps, sqlite) and pbs_archives (folders) per host. app: wins, else the job's name"""
     for f in sorted((repo / HOST_VARS).glob("*.yml")):
         hv = yaml.safe_load(f.read_text()) or {}
-        for j in (hv.get("pbs_jobs") or []) + (hv.get("pbs_archives") or []):
+        for j in [j for k in PBS_KEYS for j in hv.get(k) or []]:
             app = j.get("app")
             by_name = app is None and j["name"] in m.apps
             m.jobs.append(BackupJob(j["name"], f.stem, app or (j["name"] if by_name else None), by_name))
@@ -170,6 +197,24 @@ def adrs(m, repo):
         m.adrs[int(t.group(1))] = Adr(int(t.group(1)), t.group(2), f.name, s.group(1), s.group(2), text)
 
 
+def c4_digest(repo):
+    """sha256 over the .c4 sources, the stale check for c4.json without likec4"""
+    h = hashlib.sha256()
+    for f in sorted((repo / ARCH_DIR).rglob("*.c4")):
+        h.update(f"{f.relative_to(repo)}\0".encode() + f.read_bytes() + b"\0")
+    return h.hexdigest()
+
+
+def c4(m, repo):
+    """the c4 export docgen can read; missing = a gap later, stale = an error"""
+    f = repo / C4_JSON
+    if not f.exists():
+        return
+    m.c4 = json.loads(f.read_text())
+    if m.c4.get("digest") != c4_digest(repo):
+        m.errors.append(f"{C4_JSON}: stale, architecture/*.c4 changed. run python3 scripts/check_c4.py --write-json")
+
+
 def extract(repo):
     m = Model()
     inventory(m, repo)
@@ -178,4 +223,5 @@ def extract(repo):
     pbs(m, repo)
     playbooks(m, repo)
     adrs(m, repo)
+    c4(m, repo)
     return m

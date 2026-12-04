@@ -29,6 +29,9 @@ homepage_tabs:
 nginx_pages:
   - {path: /versions/, label: versions}
   - {path: /graph/, label: graph}
+  - {path: /hub/, label: hub}
+# the public likec4 site (github pages), the docs hub on nginx links its c4 elements there (scripts/docgen --site)
+docs_hub_c4_url: https://yaml-0x74696d.github.io/homelab/
 
 # authentik can't skip a release series or downgrade; deploy-authentik.yml enforces both.
 # the tag lives in apps.yml: raise it one series, deploy, repeat

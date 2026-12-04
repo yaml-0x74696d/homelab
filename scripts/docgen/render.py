@@ -254,11 +254,11 @@ def pages(m):
     return out
 
 
-def sync(repo, files, check):
-    """write the whole files that differ, delete what's in GEN_DIR but not in files. returns the stale paths"""
+def sync(repo, files, check, keep=()):
+    """write the whole files that differ, delete what's in GEN_DIR but not in files or keep. returns the stale paths"""
     stale = []
     gen = repo / GEN_DIR
-    have = {str(f.relative_to(repo)) for f in gen.rglob("*") if f.is_file()}
+    have = {str(f.relative_to(repo)) for f in gen.rglob("*") if f.is_file()} - set(keep)
     for rel in sorted(set(files) | have):
         path = repo / rel
         if rel not in files:

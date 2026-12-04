@@ -15,6 +15,7 @@ class Host:
     name: str
     groups: list = field(default_factory=list)
     node: object = None        # Node, None for bare metal and the nodes themselves
+    ip_var: str = ""           # the var in its inventory ansible_host, "{{ pod1_ip }}" -> pod1_ip
     apps: list = field(default_factory=list)
     jobs: list = field(default_factory=list)
 
@@ -42,6 +43,10 @@ class App:
     allow_from: list = field(default_factory=list)   # App, Host or a source name from app_sources
     secrets: list = field(default_factory=list)      # names only, never values
     containers: list = field(default_factory=list)
+    images: dict = field(default_factory=dict)       # container -> image
+    extra_ports: bool = False
+    tier: object = None
+    addhosts: list = field(default_factory=list)     # AddHost=<sub>. in its unit templates, templated ones left out
     jobs: list = field(default_factory=list)
 
 
@@ -85,6 +90,9 @@ class Model:
     groups: dict = field(default_factory=dict)
     apps: dict = field(default_factory=dict)
     sources: set = field(default_factory=set)   # app_sources keys, firewall source names
+    source_vars: dict = field(default_factory=dict)   # source -> the var its value names, "{{ edge_ip }}" -> edge_ip
+    c4: dict = None                             # docs/generated/c4.json, None when it isn't there
+    settings: dict = field(default_factory=dict)      # app_settings.yml, unrendered
     jobs: list = field(default_factory=list)
     playbooks: dict = field(default_factory=dict)
     adrs: dict = field(default_factory=dict)

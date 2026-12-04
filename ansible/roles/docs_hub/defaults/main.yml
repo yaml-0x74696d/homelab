@@ -1,0 +1,6 @@
+---
+docs_hub_web_host: "{{ apps.nginx.host }}"
+docs_hub_web_dir: "{{ podman_apps_root }}/nginx/hub"   # apps.yml nginx dirs, mounted at /hub/
+docs_hub_repo: "{{ playbook_dir | dirname | dirname }}"   # the checkout the playbook runs from
+# the real one on the controller fills <domain> into the links. only hub.VALUE_KEYS are read from it
+docs_hub_values: "{{ docs_hub_repo }}/ansible/group_vars/all/private/private.yml"

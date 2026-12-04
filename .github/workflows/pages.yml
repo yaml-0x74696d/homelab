@@ -4,7 +4,18 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: [architecture/**]
+    # the likec4 site plus what the docs hub reads (scripts/docgen --site)
+    paths:
+      - architecture/**
+      - docs/**
+      - web/**
+      - scripts/docgen/**
+      - ansible/group_vars/**
+      - ansible/playbooks/**
+      - ansible/inventory.yml
+      - ansible/host_vars/**
+      - ansible/apps/**   # unit templates: the oidc marker
+      - README.md
   workflow_dispatch:
 
 # each job gets only what it needs
@@ -46,6 +57,13 @@ jobs:
           --base "$BASE_PATH/"
           --use-hash-history
           --title Homelab
+
+      # the docs hub at <pages>/hub/, example values (private.yml.example), c4 links relative.
+      # a venv: the runner's python is externally managed. same pyyaml as the pre-commit hooks
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyyaml==6.0.2
+          "$RUNNER_TEMP/venv/bin/python" scripts/docgen --site architecture/dist --pages
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

@@ -1003,6 +1003,12 @@
    "parent": null
   },
   {
+   "id": "playbook:docs-hub.yml",
+   "kind": "playbook",
+   "name": "docs-hub.yml",
+   "parent": null
+  },
+  {
    "id": "playbook:journald.yml",
    "kind": "playbook",
    "name": "journald.yml",
@@ -1108,6 +1114,12 @@
    "id": "role:ctl_base",
    "kind": "role",
    "name": "ctl_base",
+   "parent": null
+  },
+  {
+   "id": "role:docs_hub",
+   "kind": "role",
+   "name": "docs_hub",
    "parent": null
   },
   {
@@ -3178,6 +3190,11 @@
   {
    "from": "playbook:deploy-storage.yml",
    "to": "role:samba",
+   "kind": "applies"
+  },
+  {
+   "from": "playbook:docs-hub.yml",
+   "to": "role:docs_hub",
    "kind": "applies"
   },
   {

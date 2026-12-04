@@ -1,0 +1,17 @@
+---
+argument_specs:
+  main:
+    short_description: Builds the docs hub with scripts/docgen --site on the controller and copies it to nginx
+    options:
+      docs_hub_web_host:
+        type: str
+        description: Host whose nginx serves the hub
+      docs_hub_web_dir:
+        type: str
+        description: Dir the hub is copied to, nginx mounts it at /hub/
+      docs_hub_repo:
+        type: str
+        description: Repo checkout docgen builds from
+      docs_hub_values:
+        type: str
+        description: private.yml whose allowlisted keys (domain) fill the placeholders in the links
