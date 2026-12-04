@@ -112,6 +112,7 @@ model {
     pdfcraft = ui "PDFCraft" { technology "pdf tools, wasm" }
     linkding = container "linkding" { technology "bookmarks, sqlite" }
     memos = container "Memos" { technology "notes, sqlite" }
+    nginx = container "Web pages" { technology "nginx, static"; description "web.<domain>: landing page and the app versions page" }
     excalidraw = ui "Excalidraw" { technology "whiteboard, local-only csp" }
   }
 
@@ -150,7 +151,7 @@ model {
     homeassistant = container "Home Assistant" { technology "HAOS" }
     mosquitto = container "Mosquitto" { technology "MQTT broker" }
     mqtt-exporter = container "mqtt-exporter"
-    ota = container "nginx" {
+    ota = container "OTA files" {
       technology "firmware downloads"
       description "Serves the sensors' .bin files, IoT leg only"
     }
@@ -271,6 +272,7 @@ model {
   edge.traefik -[http]-> apps.gitea "routes"
   edge.traefik -[http]-> apps.searxng.web "routes"
   edge.traefik -[http]-> apps.homepage "routes"
+  edge.traefik -[http]-> apps.nginx "routes"
   edge.traefik -[http]-> apps.pdfcraft "routes"
   edge.traefik -[http]-> apps.linkding "routes"
   edge.traefik -[http]-> apps.memos "routes"
@@ -294,7 +296,7 @@ model {
   remote.netbird.mgmt -[oidc]-> identity.authentik.server "login"
   remote.netbird -> cloudflare "ACME DNS-01"
   remote.router-peer -[wg]-> remote.netbird.signal "registers"
-  router -> remote.netbird "forwards 443, STUN + the TURN relay range"
+  router -> remote.netbird "forwards 443 and STUN (3478/udp)"
   apps.searxng.vpn -[wg]-> mullvad "all search traffic"
 
   // sso

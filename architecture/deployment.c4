@@ -3,6 +3,7 @@ deployment {
     pve1 = node "pve-1" {
       description "Gateway node, 4c / 7.5G"
       instanceOf observability.rsyslog
+      instanceOf observability.node-exporter
       pod1 = vm "pod-1" {
         instanceOf identity.authentik
         instanceOf apps.vaultwarden
@@ -45,10 +46,12 @@ deployment {
     pve2 = node "pve-2" {
       description "Monitoring node, 4c / 7.5G"
       instanceOf observability.rsyslog
+      instanceOf observability.node-exporter
       pod2 = vm "pod-2" {
         instanceOf edge.relay
         instanceOf observability.prometheus
         instanceOf observability.grafana
+        instanceOf apps.nginx
         instanceOf observability.gatus
         instanceOf media.actual
         instanceOf edge.ddns
@@ -66,6 +69,7 @@ deployment {
           description "Rocky Linux 9, internet-facing"
           instanceOf remote.netbird
           instanceOf observability.node-exporter
+          instanceOf storage.pbs-client
           instanceOf observability.rsyslog
           instanceOf ops.chrony
         }
@@ -75,6 +79,7 @@ deployment {
     pve3 = node "pve-3" {
       description "Storage and cloud node, always on, encrypted, 64G"
       instanceOf observability.rsyslog
+      instanceOf observability.node-exporter
       pod3 = vm "pod-3" {
         description "Rocky Linux 10, SELinux + firewalld"
         instanceOf media.immich

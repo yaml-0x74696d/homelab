@@ -206,7 +206,7 @@ Collected from the ADRs, one line each. The ADR has the reasoning.
 | edge allows SSH local forwarding, a jump host for admin keys | [0032](adr/0032-edge-vm-traefik-adguard-on-nixos.md) |
 | Anyone who knows the ntfy topic can read and post, login alerts include user and source IP | [0019](adr/0019-ntfy-single-alert-channel.md) |
 | One Gatus push token is shared, any pod VM can fake a heartbeat | [0027](adr/0027-gatus-generated-from-apps-map.md) |
-| pod-1, pod-3, the storage CT and pve-3 reach Gatus directly, without Authentik | [0027](adr/0027-gatus-generated-from-apps-map.md) |
+| pod-1, pod-3, the storage CT, pve-3 and the NetBird VM reach Gatus directly, without Authentik | [0027](adr/0027-gatus-generated-from-apps-map.md) |
 | Logs cross the LAN in plain text, the log LXC is a single copy | [0043](adr/0043-central-logging-and-loki.md) |
 | Loki has no login: anything on Grafana's or Gatus' host can read every log and push fake lines | [0043](adr/0043-central-logging-and-loki.md) |
 | The ntfy topic is stored in Grafana's database, the log alert rules only run while Grafana does | [0043](adr/0043-central-logging-and-loki.md) |

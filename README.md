@@ -78,7 +78,7 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 
 ## Stack
 
-- Proxmox (3 nodes) · OpenTofu (bpg/proxmox + netbirdio/netbird) · Ansible · Podman (rootless quadlets) · NixOS (NetBird VM, edge) · PBS · NetBird · Traefik · AdGuard Home · Authentik
+- Proxmox (3 nodes) · OpenTofu (bpg/proxmox + netbirdio/netbird) · Ansible · Podman (rootless quadlets) · NixOS (edge) · Rocky Linux (pod-3, NetBird VM) · PBS · NetBird · Traefik · AdGuard Home · Authentik
 
 ## Security
 
@@ -112,7 +112,7 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 - Ansible: `vm-preparation.yml`, then `site.yml` or one `deploy-<app>.yml`
 - ctl-1: admin user by hand (`roles/ctl_base/README.md`), then `ctl-preparation.yml`, `base.yml`, `deploy-app.yml -e app=semaphore`
 - Plain `ansible-playbook` is the main path; for an EE run copy `ansible-navigator.yml.example` → `ansible-navigator.yml` and mount the private folder
-- NixOS: nixos-anywhere once per VM, then `nixos/update.sh <netbird|edge>`. `nix flake check` needs builds (facts.nix), `--no-build` fails
+- NixOS: nixos-anywhere once per VM, then `nixos/update.sh edge`. `nix flake check` needs builds (facts.nix), `--no-build` fails
 
 ## File layout
 

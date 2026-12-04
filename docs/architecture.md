@@ -84,11 +84,11 @@ Each node runs one pod VM, grouped by what the apps need. Ingress and LAN DNS ru
 
 ![](img/media.png)
 
-- Every app runs as a rootless Podman quadlet, no Docker. The three pod VMs run the PBS client and AIDE, the storage LXC runs the PBS client for the pool shares
+- Every app runs as a rootless Podman quadlet, no Docker. The three pod VMs run the PBS client and AIDE, the NetBird VM the PBS client too, the storage LXC runs the PBS client for the pool shares
 - SearXNG runs with a gluetun container in its pod, so every search leaves through a Mullvad tunnel and the pod has no other way out to the internet ([ADR 0048](adr/0048-searxng-egress-through-mullvad.md))
 - The squid LXC (CT 303 on pve-3) is the egress proxy for the IoT gateway and the log LXC: apt and ntfy by name, TLS spliced and never decrypted, no cache, an access log that stays local for 7 days ([ADR 0049](adr/0049-squid-egress-proxy.md))
 - Home Assistant runs as HAOS, an appliance VM on pve-3 (VM 210, `haos_ip`): it updates and configures itself inside, Ansible never logs in. It's down whenever pve-3 is
-- pod-3 runs the heavy services (24 GB, balloon floor 16 GB), pve-3 has the most RAM (64 GB, next to HAOS, the claude VM and two LXCs)
+- pod-3 runs the heavy services (24 GB, balloon floor 16 GB), pve-3 has the most RAM (64 GB, next to HAOS, the claude VM and three LXCs)
 - Jellyfin on pod-3 has no memory cap and transcodes on a tmpfs, the page cache holds what it reads from the pool ([apps.md](apps.md#jellyfin-and-pod-3s-ram))
 - The full per-node picture is in the deployment views under [Nodes](#nodes)
 
@@ -116,7 +116,7 @@ How an app is deployed:
 
 ## Storage
 
-The bulk storage is on pve-3, shared to the pod VMs over SMB.
+The bulk storage is on pve-3, shared to pod-3 over virtiofs and to the LAN over SMB.
 
 ![](img/storage.png)
 
@@ -232,8 +232,8 @@ Where backups go:
 - Datastore 2 is a dataset on the bay mirror (`pbs_bay_datastore_path`). A local sync job copies datastore 1 into it, verified snapshots only. Datastore 1 verifies every snapshot on upload (`verify-new`), so the copy doesn't lag, and a weekly verify job re-checks the old ones. PBS webhooks send a Gatus heartbeat after a good sync and after a good verify, and a failed verify pushes a failure
 
 How a backup runs:
-- Every pod VM has the PBS client (`roles/pbs`), started by a timer every evening at 20:00
-- The storage LXC has it too and pushes `paperless`, `homelab` and `photos` from the pool disk at 22:00 (`pbs_pool_backup_time`), in `metadata` change-detection mode
+- Every pod VM and the NetBird VM have the PBS client (`roles/pbs`), started by a timer every evening at 20:00
+- The storage LXC has it too and pushes `paperless`, `homelab`, `photos` and `opencloud` from the pool disk at 22:00 (`pbs_pool_backup_time`), in `metadata` change-detection mode
 - A random delay keeps the hosts from starting at the same time
 - First the databases are dumped (Postgres, SQLite `.backup`)
 - Then `/srv/apps` (`podman_apps_root`) goes up as one archive
@@ -261,7 +261,7 @@ Prometheus for metrics, ntfy for alerts.
 - Grafana shows dashboards on top of it: hosts, PVE and thin pools, sensors, lab health and security logs, as JSON in `apps/grafana/config/provisioning/dashboards/` ([ADR 0041](adr/0041-grafana-dashboards-as-code.md)). UI edits to them are reset by the next deploy
 - Loki on the log LXC is Grafana's second datasource: the security dashboard `lab-security` (ssh logins, failed logins by source IP, sudo commands, bans) and four alert rules read it ([ADR 0043](adr/0043-central-logging-and-loki.md))
 - Gatus checks every route, host and PVE node and has a status page. Its checks are generated from `apps.yml` and the inventory
-- Gatus also takes pushed heartbeats: each backup host and the Semaphore runs of repo-pull, aide and update report in after a good run, and a missing one alerts. It queries Prometheus per PVE node for the thin pool or zpool fill and for the freshness of that data
+- Gatus also takes pushed heartbeats: each backup host and the Semaphore runs of repo-pull, aide, aide-auto-accept and update report in after a good run, and a missing one alerts. It queries Prometheus per PVE node for the thin pool or zpool fill and for the freshness of that data
 - Homepage is the start page: Gatus' summary on top, Proxmox stats for nodes, VMs and LXCs, and a tile per app generated from the apps map (`homepage:` block), with an up badge where the map has the app's port
 
 Alerts:
