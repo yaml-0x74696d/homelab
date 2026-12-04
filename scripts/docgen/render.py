@@ -121,19 +121,27 @@ def what_runs_warnings(m, readme):
     return out
 
 
-def graph(m):
-    """nodes and edges for a viewer, ids '<kind>:<name>'"""
-    nodes, edges = [], []
+ROOT = "homelab"
 
-    def n(kind, name, **attrs):
-        nodes.append({"id": f"{kind}:{name}", "kind": kind, "name": name, **attrs})
+
+def graph(m):
+    """nodes and edges for a viewer, ids '<kind>:<name>'.
+    parent = the place in the tree the viewer draws in rings: homelab -> pve node -> guest -> app -> container,
+    bare metal under homelab, backups under their host. groups, sources, playbooks, roles, adrs have no parent
+    (null), they only take part through edges"""
+    nodes, edges = [], []
+    nodes.append({"id": ROOT, "kind": "root", "name": ROOT, "parent": None})
+
+    def n(kind, name, parent=None, **attrs):
+        nodes.append({"id": f"{kind}:{name}", "kind": kind, "name": name, "parent": parent, **attrs})
 
     def e(a, b, kind):
         edges.append({"from": a, "to": b, "kind": kind})
 
     ref = lambda o: f"app:{o.name}" if isinstance(o, App) else f"group:{o.name}" if isinstance(o, Group) else f"host:{o.name}" if isinstance(o, Host) else f"source:{o}"
     for x in sorted(m.hosts.values(), key=lambda h: h.name):
-        n("host", x.name, node=x.node.name if x.node else None)
+        role = "node" if x.name in m.nodes else "guest" if x.node else "bare"
+        n("host", x.name, f"host:{x.node.name}" if x.node else ROOT, role=role, groups=sorted(x.groups))
         if x.node:
             e(f"host:{x.name}", f"host:{x.node.name}", "placed_on")
     for g in sorted(m.groups.values(), key=lambda g: g.name):
@@ -143,13 +151,17 @@ def graph(m):
     for s in sorted(m.sources):
         n("source", s)
     for a in sorted(m.apps.values(), key=lambda a: a.name):
-        n("app", a.name, routes=[r.host + r.path for r in a.routes], secrets=a.secrets, containers=a.containers)
+        n("app", a.name, f"host:{a.hosts[0].name}" if a.hosts else ROOT,
+          routes=[r.host + r.path for r in a.routes], sso=any("authentik" in r.middlewares for r in a.routes),
+          secrets=a.secrets)
+        for c in a.containers:
+            n("container", f"{a.name}/{c}", f"app:{a.name}")
         for h in a.hosts:
             e(f"app:{a.name}", f"host:{h.name}", "runs_on")
         for f in a.allow_from:
             e(ref(f), f"app:{a.name}", "allowed_to")
     for j in m.jobs:
-        n("backup", f"{j.host.name}/{j.name}")
+        n("backup", f"{j.host.name}/{j.name}", f"host:{j.host.name}")
         e(f"backup:{j.host.name}/{j.name}", f"host:{j.host.name}", "runs_on")
         if j.app:
             e(f"app:{j.app.name}", f"backup:{j.host.name}/{j.name}", "backed_up_by")
