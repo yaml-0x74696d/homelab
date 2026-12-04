@@ -35,25 +35,42 @@ def cells(row):
     return [c.strip() for c in CELL_RE.split(row.strip())[1:-1]]
 
 
-def hosts_cell(pb):
+def hosts_cell(m, pb):
+    """groups first in inventory order, then single hosts, so rows compare at a glance"""
     if not pb.plays:
         return "the imported ones"
-    names, excluded = [], []
+    rank = {g: i for i, g in enumerate(m.groups)}
+    rank.update({h: len(m.groups) + i for i, h in enumerate(m.hosts)})
+    names, excluded = set(), []
     for play in pb.plays:
-        for h in play.hosts:
-            if h.name not in names:
-                names.append(h.name)
+        names |= {h.name for h in play.hosts}
         excluded += [x for x in play.excluded if x not in excluded]
     if not names:
         return "`localhost`"
-    if names == ["all"] and excluded:
+    if names == {"all"} and excluded:
         return "all but " + ", ".join(f"`{x}`" for x in excluded)
-    return ", ".join(f"`{n}`" for n in names)
+    return ", ".join(f"`{n}`" for n in sorted(names, key=rank.get))
+
+
+def place(order, f):
+    """index for a new row: after the known row that shares the longest name prefix with it
+    (deploy-squid.yml next to the other deploy-*), the alphabetically closest of those"""
+    def common(a):
+        n = 0
+        while n < min(len(a), len(f)) and a[n] == f[n]:
+            n += 1
+        return n
+    if not order:
+        return 0
+    best = max(common(a) for a in order)
+    near = [i for i, a in enumerate(order) if common(a) == best]
+    before = [i for i in near if order[i] < f]
+    return (max(before, key=lambda i: order[i]) + 1) if before else min(near, key=lambda i: order[i])
 
 
 def playbook_table(m, old, describe):
     """File and Hosts come from the playbooks, What and How stay hand-written.
-    Known rows keep their order, new playbooks go at the end with their first comment line"""
+    Known rows keep their order, a new playbook goes next to its name neighbours with its first comment line"""
     rows, order = {}, []
     for line in (old or "").splitlines():
         c = cells(line) if line.startswith("|") else []
@@ -61,10 +78,13 @@ def playbook_table(m, old, describe):
             f = c[0].strip("`")
             rows[f] = c
             order.append(f)
+    order = [f for f in order if f in m.playbooks]
+    for f in sorted(set(m.playbooks) - set(order)):
+        order.insert(place(order, f), f)
     out = [PLAYBOOK_HEAD]
-    for f in [f for f in order if f in m.playbooks] + sorted(set(m.playbooks) - set(order)):
+    for f in order:
         what, how = (rows[f][2], rows[f][3]) if f in rows else (describe(f), NEW_ROW_HOW)
-        out.append(f"| `{f}` | {hosts_cell(m.playbooks[f])} | {what} | {how} |")
+        out.append(f"| `{f}` | {hosts_cell(m, m.playbooks[f])} | {what} | {how} |")
     return "\n".join(out)
 
 

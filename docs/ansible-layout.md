@@ -82,37 +82,37 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`. File and Hosts are gen
 | `site.yml` | the imported ones | `base.yml`, every app, authentik, iot, storage, `deploy-pbs.yml`, in order | by hand |
 | `vm-preparation.yml` | `pod_vms`, `netbird_server` | `vm_base`, `podman_base`, `pod_virtiofs` (pod-3), ufw, AIDE | by hand, once per VM |
 | `ctl-preparation.yml` | `podman_hosts` | `vm_base`, `podman_base`, `ctl_base`, AIDE for ctl-1 | by hand, once |
-| `base.yml` | `pod_vms`, `podman_hosts`, `netbird_server`, `lxc_containers`, `proxmox` | cron, journald, rsyslog, chrony, LXC hardening (the PVE nodes get rsyslog only) | by hand, from `site.yml` |
+| `base.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | cron, journald, rsyslog, chrony, LXC hardening (the PVE nodes get rsyslog only) | by hand, from `site.yml` |
 | `deploy-app.yml` | `pod_vms`, `podman_hosts` | one Podman app, `-e app=<name>` | by hand, `just deploy-app` |
 | `deploy-authentik.yml` | `pod-1` | Authentik with guards: no skipped release series, no downgrade | by hand, from `site.yml` |
 | `deploy-iot.yml` | `proxmox`, `iot` | Wi-Fi card into the IoT LXC, broker, exporter, firmware server | by hand, from `site.yml` |
-| `deploy-storage.yml` | `pve-3`, `storage` | pool disk and bay, the virtiofs exports for pod-3, Samba shares | by hand, from `site.yml` |
+| `deploy-squid.yml` | `lxc_containers`, `pod_vms`, `squid` | egress proxy (CT 303) and its clients, after the tofu apply, `deploy-pve-firewall.yml` and `base.yml -l squid` | by hand |
+| `deploy-storage.yml` | `storage`, `pve-3` | pool disk and bay, the virtiofs exports for pod-3, Samba shares | by hand, from `site.yml` |
 | `deploy-loki.yml` | `log` | Loki and Alloy on the log LXC | by hand, from `site.yml` |
 | `deploy-pbs.yml` | `pbs_clients` | PBS backup client and timer | by hand, from `site.yml` |
 | `deploy-pve-firewall.yml` | `proxmox` | Proxmox firewall files | by hand |
+| `deploy-pve-grub.yml` | `proxmox` | GRUB superuser password and kernel cmdline extras, not in `site.yml` | by hand |
 | `deploy-pve-thinpool.yml` | `proxmox` | thin pool metrics for node-exporter | by hand |
 | `deploy-pve-fail2ban.yml` | `proxmox` | fail2ban sshd jail | by hand |
 | `deploy-pve-apparmor.yml` | `proxmox` | local apparmor rules (chronyd) | by hand |
 | `deploy-pve-zfs.yml` | `proxmox` | ARC cap and zpool metrics for node-exporter | by hand |
 | `deploy-login-notify.yml` | `proxmox`, `netbird_server` | ntfy alert on SSH and PVE web logins | by hand |
 | `deploy-netbird-agent.yml` | `netbird_agent` | NetBird peer on the LAN routing host | by hand |
+| `deploy-netbird.yml` | `netbird_server` | the NetBird VM: Podman, the NetBird containers, nginx + certs, CrowdSec | by hand |
 | `journald.yml` | `proxmox` | journal size cap | by hand |
 | `login-banner.yml` | all but `appliances` | fastfetch login banner | by hand |
+| `nixos-secrets.yml` | `localhost` | edge's `/var/lib/secrets` from the vault, for `nixos-anywhere --extra-files` (bootstrap step 4) | by hand |
 | `push-keys.yml` | all but `appliances` | admin and Semaphore keys into `authorized_keys` | by hand |
-| `aide.yml` | `pod_vms`, `podman_hosts`, `netbird_server`, `proxmox`, `lxc_containers` | AIDE install, baseline, daily check, hash verify | by hand, Semaphore (daily) |
-| `aide-accept.yml` | `pod_vms`, `podman_hosts`, `netbird_server`, `proxmox`, `lxc_containers` | review and accept changes, one host at a time | by hand, Semaphore with `aide_accept=yes` |
-| `aide-auto-accept.yml` | `pod_vms`, `podman_hosts`, `netbird_server`, `proxmox`, `lxc_containers` | accepts the AIDE changes that package upgrades explain and that verify clean, the rest waits | Semaphore (daily) |
-| `update.yml` | `lxc_containers`, `pod_vms`, `podman_hosts`, `netbird_server`, `proxmox` | OS updates one host at a time, no reboot, summary | Semaphore (weekly), by hand |
-| `reboot.yml` | `lxc_containers`, `pod_vms`, `proxmox` | reboots the hosts that need one: LXCs and pod VMs, then the PVE nodes, one at a time, stops at the first failure | Semaphore (no schedule), by hand |
+| `aide.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | AIDE install, baseline, daily check, hash verify | by hand, Semaphore (daily) |
+| `aide-accept.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | review and accept changes, one host at a time | by hand, Semaphore with `aide_accept=yes` |
+| `aide-auto-accept.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | accepts the AIDE changes that package upgrades explain and that verify clean, the rest waits | Semaphore (daily) |
+| `update.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | OS updates one host at a time, no reboot, summary | Semaphore (weekly), by hand |
+| `reboot.yml` | `lxc_containers`, `proxmox`, `pod_vms` | reboots the hosts that need one: LXCs and pod VMs, then the PVE nodes, one at a time, stops at the first failure | Semaphore (no schedule), by hand |
 | `postgres-major.yml` | `pod_vms`, `podman_hosts` | one app's Postgres to a higher major: dump, swap the data dir, import, `-e app=<name>` | by hand |
 | `repo-pull.yml` | `podman_hosts` | pulls Semaphore's checkout on ctl-1 | Semaphore (daily) |
 | `app-versions.yml` | `pod_vms`, `podman_hosts` | running and newest version of every app image, page on `web.<domain>/versions/` | Semaphore (daily), by hand |
-| `render-podman.yml` | `pod_vms`, `podman_hosts`, `netbird_server` | renders every app with example values, touches no host | `just render` |
+| `render-podman.yml` | `pod_vms`, `netbird_server`, `podman_hosts` | renders every app with example values, touches no host | `just render` |
 | `ci-validate-apps.yml` | `localhost` | `apps.yml` against the `podman_app` argument spec | pre-commit hook `apps-schema` |
-| `deploy-netbird.yml` | `netbird_server` | the NetBird VM: Podman, the NetBird containers, nginx + certs, CrowdSec | by hand |
-| `deploy-pve-grub.yml` | `proxmox` | GRUB superuser password and kernel cmdline extras, not in `site.yml` | by hand |
-| `deploy-squid.yml` | `squid`, `lxc_containers`, `pod_vms` | egress proxy (CT 303) and its clients, after the tofu apply, `deploy-pve-firewall.yml` and `base.yml -l squid` | by hand |
-| `nixos-secrets.yml` | `localhost` | edge's `/var/lib/secrets` from the vault, for `nixos-anywhere --extra-files` (bootstrap step 4) | by hand |
 <!-- gen:playbooks:end -->
 
 ## group_vars/all

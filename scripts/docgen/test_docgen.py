@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from extract import extract, pattern  # noqa: E402
 from link import link  # noqa: E402
-from render import adr_lines, graph, playbook_table, what_runs_warnings  # noqa: E402
+from render import adr_lines, graph, place, playbook_table, what_runs_warnings  # noqa: E402
 
 SECRET = "s3cr3t-value-never-in-output"
 
@@ -160,9 +160,20 @@ class Render(unittest.TestCase):
     def test_playbook_table_keeps_hand_cells_and_order(self):
         rows = playbook_table(model(), self.OLD, lambda f: f"from {f}").splitlines()[2:]
         self.assertEqual(rows[0], "| `site.yml` | the imported ones | the lot | by hand |")
-        self.assertEqual(rows[1], "| `one.yml` | `pod_vms` | hand text | Semaphore |")
-        self.assertEqual(rows[2], "| `banner.yml` | `all`, `pod_vms` | from banner.yml | by hand |")
+        # new row, no shared prefix and first by name: in front of the closest known row
+        self.assertEqual(rows[1], "| `banner.yml` | `all`, `pod_vms` | from banner.yml | by hand |")
+        self.assertEqual(rows[2], "| `one.yml` | `pod_vms` | hand text | Semaphore |")
         self.assertNotIn("gone.yml", "\n".join(rows))
+
+    def test_new_row_next_to_its_name_neighbours(self):
+        order = ["site.yml", "deploy-app.yml", "deploy-pve-firewall.yml", "deploy-pve-zfs.yml", "aide.yml"]
+        self.assertEqual(place(order, "deploy-pve-grub.yml"), 3)
+        self.assertEqual(place(order, "deploy-pve-apparmor.yml"), 2)
+        self.assertEqual(place(order, "aide-accept.yml"), 4)   # "-" sorts before "."
+
+    def test_hosts_in_inventory_order(self):
+        m = model({"ansible/playbooks/one.yml": "- hosts: storage:pod_vms:lxc_containers\n"})
+        self.assertIn("| `one.yml` | `pod_vms`, `lxc_containers`, `storage` |", playbook_table(m, "", str))
 
     def test_all_but(self):
         m = model({"ansible/playbooks/banner.yml": "- hosts: all:!appliances\n"})
