@@ -49,6 +49,7 @@ Stage: commit = on every commit and `just lint`. push = on `git push`, only the 
 | `gen-role-settings-check` | the Settings tables are up to date, nothing is written | `scripts/gen_role_settings.py --check` | manual |
 | `docgen` | writes the docs sections between `<!-- gen:NAME:start -->` and `<!-- gen:NAME:end -->`: the playbook table in `docs/ansible-layout.md` (File and Hosts, What and How stay hand-written) and the Decisions list in the README. Public files only, no Jinja, no vault. Fails on a name that points nowhere (a host, group, app or ADR that does not exist). If a file changed: `git add` it and commit again | `scripts/docgen/` | commit |
 | `docgen-check` | the generated sections are up to date and every name resolves, nothing is written | `python3 scripts/docgen --check` | manual |
+| `docgen-test` | the generator against a small fake repo: group merging, name resolution, hand cells kept, no private value in the output | `python3 -m unittest discover -s scripts/docgen` | manual |
 | `apps-schema` | every Podman entry in `apps.yml` against `podman_app`'s argument_specs | `playbooks/ci-validate-apps.yml` | manual |
 | `nix-flake-check` | `nix flake check` in `nixos/` | | manual |
 | `likec4-validate` | the LikeC4 model parses | | manual |
