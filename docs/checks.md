@@ -47,13 +47,13 @@ Stage: commit = on every commit and `just lint`. push = on `git push`, only the 
 | `render-podman-check` | `rendered_config/example` matches what the templates render, nothing is written to git | `scripts/render_podman.sh check` | manual |
 | `gen-role-settings` | writes the Settings table of every role README from `meta/argument_specs.yml` and `defaults/main.yml`. If a README changed, the hook fails: `git add` it and commit again | `scripts/gen_role_settings.py` | commit |
 | `gen-role-settings-check` | the Settings tables are up to date, nothing is written | `scripts/gen_role_settings.py --check` | manual |
-| `docgen` | writes the docs sections between `<!-- gen:NAME:start -->` and `<!-- gen:NAME:end -->`: the playbook table in `docs/ansible-layout.md` (File and Hosts, What and How stay hand-written) and the Decisions list in the README. Public files only, no Jinja, no vault. Fails on a name that points nowhere (a host, group, app or ADR that does not exist). If a file changed: `git add` it and commit again | `scripts/docgen/` | commit |
-| `docgen-check` | the generated sections are up to date and every name resolves, nothing is written | `python3 scripts/docgen --check` | manual |
-| `docgen-test` | the generator against a small fake repo: group merging, name resolution, hand cells kept, no private value in the output | `python3 -m unittest discover -s scripts/docgen` | manual |
+| `docgen` | writes the docs sections between `<!-- gen:NAME:start -->` and `<!-- gen:NAME:end -->`: the playbook table in `docs/ansible-layout.md` (File, Hosts and Roles; What and How stay hand-written), the Host cell of the README's What runs rows that are `apps.yml` apps, and the README's Decisions list. Writes whole files: one page per app and per host with an index each in `docs/generated/` (deletes the ones that shouldn't exist any more) and `graph.json` for the graph page in `ansible/apps/nginx/config/html/graph/`. Public files only, no Jinja, no vault. Fails on a name that points nowhere (a host, group, app or ADR that does not exist). If a file changed: `git add` it and commit again | `scripts/docgen/` | commit |
+| `docgen-check` | the generated sections, `docs/generated/` and `graph.json` are up to date (an extra file in `docs/generated/` counts as stale) and every name resolves, nothing is written | `python3 scripts/docgen --check` | manual |
+| `docgen-test` | the generator against a small fake repo: group merging, name resolution, hand cells kept, roles, What runs hosts, the app and host pages, stale files, no private value in the output | `python3 -m unittest discover -s scripts/docgen` | manual |
 | `apps-schema` | every Podman entry in `apps.yml` against `podman_app`'s argument_specs | `playbooks/ci-validate-apps.yml` | manual |
 | `nix-flake-check` | `nix flake check` in `nixos/` | | manual |
 | `likec4-validate` | the LikeC4 model parses | | manual |
-| `check-c4` | C4 house style: ids, labels, descriptions | `scripts/check_c4.py` | manual |
+| `check-c4` | C4 house style: ids, labels, descriptions. Drift against the config: every `apps.yml` app has a C4 element (id's last segment or `metadata { app '<key>' }`) deployed on the hosts `apps.yml` says, every guest sits on the node `guest_nodes` says | `scripts/check_c4.py` | manual |
 | `check-adr` | ADR structure: file names and numbering, status line, required sections, the index, links | `scripts/check_adr.py` | commit |
 
 ## One hook

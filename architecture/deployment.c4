@@ -27,7 +27,7 @@ deployment {
         instanceOf observability.rsyslog
         instanceOf ops.chrony
       }
-      gateway = lxc "iot" {
+      iot = lxc "iot" {
         #iot
         description "IoT gateway: LAN leg + the node's wifi card"
         instanceOf automation.ap
@@ -37,7 +37,7 @@ deployment {
         instanceOf observability.node-exporter
         instanceOf observability.rsyslog
       }
-      iot = zone "IoT wifi" {
+      iotwifi = zone "IoT wifi" {
         #iot
         instanceOf automation.sensor
       }

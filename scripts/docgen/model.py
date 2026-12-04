@@ -36,6 +36,8 @@ class Route:
 class App:
     name: str
     hosts: list                # Host
+    runtime: str = "podman"
+    dir: str = ""              # ansible/apps/<app> when it exists
     routes: list = field(default_factory=list)
     allow_from: list = field(default_factory=list)   # App, Host or a source name from app_sources
     secrets: list = field(default_factory=list)      # names only, never values
@@ -55,7 +57,7 @@ class BackupJob:
 class Play:
     hosts: list                # Group or Host, from the hosts: pattern
     excluded: list = field(default_factory=list)
-    roles: list = field(default_factory=list)
+    roles: list = field(default_factory=list)       # roles: and include_role/import_role, in run order
 
 
 @dataclass(eq=False)
@@ -63,6 +65,7 @@ class Playbook:
     name: str
     plays: list = field(default_factory=list)
     imports: list = field(default_factory=list)
+    import_apps: list = field(default_factory=list)  # vars.app of the imports (site.yml -> deploy-app.yml)
 
 
 @dataclass(eq=False)
@@ -72,6 +75,7 @@ class Adr:
     file: str
     status: str
     superseded_by: object = None   # Adr
+    text: str = ""                 # for the word match on app names
 
 
 @dataclass

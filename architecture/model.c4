@@ -42,9 +42,13 @@ model {
       description "Wildcard cert via ACME DNS-01, routers built from apps.yml"
       style { icon tech:traefik-proxy }
     }
-    ddns = container "cloudflare-ddns" { description "Keeps the public A and AAAA records current" }
+    ddns = container "cloudflare-ddns" {
+      description "Keeps the public A and AAAA records current"
+      metadata { app 'cloudflare-ddns' }
+    }
     relay = container "dns-relay" {
       technology "CoreDNS"
+      metadata { app 'dns-relay' }
       description "DNS for VPN clients on pod-2's overlay ip, forwards to the LAN DNS"
     }
     adguard = container "AdGuard Home" {
@@ -112,7 +116,7 @@ model {
     pdfcraft = ui "PDFCraft" { technology "pdf tools, wasm" }
     linkding = container "linkding" { technology "bookmarks, sqlite" }
     memos = container "Memos" { technology "notes, sqlite" }
-    nginx = container "Web pages" { technology "nginx, static"; description "web.<domain>: landing page and the app versions page" }
+    nginx = container "Web pages" { technology "nginx, static"; description "Static site on web.<domain>: landing page, app versions, the graph" }
     excalidraw = ui "Excalidraw" { technology "whiteboard, local-only csp" }
   }
 

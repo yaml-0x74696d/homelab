@@ -17,6 +17,9 @@ NETWORK = "ansible/group_vars/all/network.yml"
 HOST_VARS = "ansible/host_vars"
 PLAYBOOKS = "ansible/playbooks"
 ADR_DIR = "docs/adr"
+APPS_DIR = "ansible/apps"
+TASK_LISTS = ("pre_tasks", "roles", "tasks", "post_tasks")   # the order a play runs them in
+ROLE_TASKS = {f"{p}{k}_role" for p in ("", "ansible.builtin.") for k in ("include", "import")}
 NO_HOST = {"localhost"}
 
 ADR_TITLE_RE = re.compile(r"^# (\d+)\. (.+)$")
@@ -76,6 +79,8 @@ def apps(m, repo):
         m.apps[name] = App(
             name=name,
             hosts=list(hosts),
+            runtime=a.get("runtime", "podman"),
+            dir=f"{APPS_DIR}/{name}" if (repo / APPS_DIR / name).is_dir() else "",
             routes=[Route(r["host"], r.get("path", ""), list(r.get("middlewares") or [])) for r in a.get("routes") or []],
             allow_from=list(a.get("allow_from") or []),
             secrets=[s["name"] for s in a.get("secrets") or []],
@@ -105,16 +110,42 @@ def pattern(p):
     return names, excluded
 
 
+def task_roles(tasks):
+    """include_role/import_role names in a task list, blocks walked. a templated name is left out"""
+    out = []
+    for t in tasks or []:
+        for k in ("block", "rescue", "always"):
+            out += task_roles(t.get(k))
+        for k in ROLE_TASKS & set(t):
+            name = t[k].get("name", "") if isinstance(t[k], dict) else ""
+            if name and "{{" not in name:
+                out.append(name)
+    return out
+
+
+def play_roles(play):
+    out = []
+    for k in TASK_LISTS:
+        if k == "roles":
+            names = [r if isinstance(r, str) else r.get("role") or r.get("name") for r in play.get("roles") or []]
+        else:
+            names = task_roles(play.get(k))
+        out += [r for r in names if r not in out]
+    return out
+
+
 def playbooks(m, repo):
     for f in sorted((repo / PLAYBOOKS).glob("*.yml")):
         pb = Playbook(f.name)
         for play in yaml.safe_load(f.read_text()) or []:
             if "import_playbook" in play:
                 pb.imports.append(play["import_playbook"])
+                app = (play.get("vars") or {}).get("app")
+                if app and app not in pb.import_apps:
+                    pb.import_apps.append(app)
                 continue
             names, excluded = pattern(play.get("hosts", ""))
-            roles = [r if isinstance(r, str) else r.get("role") for r in play.get("roles") or []]
-            pb.plays.append(Play(names, excluded, roles))
+            pb.plays.append(Play(names, excluded, play_roles(play)))
         m.playbooks[f.name] = pb
 
 
@@ -136,7 +167,7 @@ def adrs(m, repo):
         if not (t and s):
             m.errors.append(f"{ADR_DIR}/{f.name}: no '# N. Title' or 'Status:' line")
             continue
-        m.adrs[int(t.group(1))] = Adr(int(t.group(1)), t.group(2), f.name, s.group(1), s.group(2))
+        m.adrs[int(t.group(1))] = Adr(int(t.group(1)), t.group(2), f.name, s.group(1), s.group(2), text)
 
 
 def extract(repo):

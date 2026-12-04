@@ -32,15 +32,15 @@ views {
     include home.pve2 with { navigateTo pve2 }
     include home.pve3 with { navigateTo pve3 }
     style home.pve2.dmz { color red }
-    style home.pve1.iot { color amber }
+    style home.pve1.iotwifi { color amber }
   }
 }
 
 views "Deployment" {
   deployment view pve1 {
     title "pve-1: what runs where"
-    include home.pve1, home.pve1.*, home.pve1.pod1.*, home.pve1.gateway.*, home.pve1.iot.*
-    style home.pve1.iot { color amber }
+    include home.pve1, home.pve1.*, home.pve1.pod1.*, home.pve1.iot.*, home.pve1.iotwifi.*
+    style home.pve1.iotwifi { color amber }
   }
   deployment view pve2 {
     title "pve-2: what runs where"

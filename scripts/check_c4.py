@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Check architecture/*.c4 against the house style. Usage: check_c4.py [repo-or-architecture-dir]
+"""Check architecture/*.c4 against the house style and the config. Usage: check_c4.py [repo-or-architecture-dir]
 
 Runs `likec4 export json` and checks the parsed model, so syntax errors surface
 from likec4 itself. Run `likec4 validate` first.
+Drift: every app in apps.yml has an element (id's last segment, or metadata app), deployed on the
+hosts apps.yml names, and every guest in guest_nodes sits on that node. C4 ids drop the dash (pod1 = pod-1).
 """
 import json
 import re
@@ -10,6 +12,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import yaml
 
 LIKEC4 = "likec4"
 EXPORT_TIMEOUT_S = 120
@@ -19,6 +23,10 @@ DEPLOYABLE = {"container", "ui", "db", "cache", "store", "app"}
 SKIP_TAGS = {"parked"}
 # whole system is abstract plumbing (controller, proxmox api, ...)
 ABSTRACT_SYSTEM_TAG = "ops"
+APPS_MAP = "ansible/group_vars/all/apps.yml"
+NETWORK = "ansible/group_vars/all/network.yml"
+GUEST_KINDS = {"vm", "lxc"}
+NODE_KIND = "node"
 
 errors, warnings = [], []
 
@@ -98,12 +106,51 @@ def main():
             if not n["children"] and not n["inEdges"] and not n["outEdges"]:
                 warn(f"view {vid}", f"'{n['id']}' has no edges in this view")
 
+    drift(p, root if arch != root else root.parent)
+
     for line in errors:
         print(f"ERROR {line}")
     for line in warnings:
         print(f"WARN  {line}")
     print(f"{len(els)} elements, {len(rels)} relations, {len(errors)} errors, {len(warnings)} warnings")
     sys.exit(1 if errors else 0)
+
+
+def short(eid):
+    """last id segment, dashes dropped: home.pve1.pod1 and pod-1 both give pod1"""
+    return eid.rsplit(".", 1)[-1].replace("-", "")
+
+
+def drift(p, repo):
+    """deployment vs apps.yml and guest_nodes"""
+    apps = (yaml.safe_load((repo / APPS_MAP).read_text()) or {}).get("apps") or {}
+    guest_nodes = (yaml.safe_load((repo / NETWORK).read_text()) or {}).get("guest_nodes") or {}
+    els, deps = p["elements"], p["deployments"]["elements"]
+
+    for name, a in apps.items():
+        meta = [k for k, e in els.items() if (e.get("metadata") or {}).get("app") == name]
+        ids = meta or [k for k in els if k.rsplit(".", 1)[-1] == name]
+        if not ids:
+            err(f"apps.yml {name}", "no C4 element (id ending in the app key, or metadata { app '%s' })" % name)
+            continue
+        want = {h.replace("-", "") for h in a.get("hosts") or [a["host"]]}
+        on = {short(parent(d)) for d, inst in deps.items() if inst.get("element") in ids}
+        for h in sorted(want - on):
+            err(f"apps.yml {name}", f"runs on {h}, no instance of {', '.join(ids)} there")
+        for h in sorted(on - want):
+            err(f"apps.yml {name}", f"C4 deploys {', '.join(ids)} on {h}, apps.yml doesn't")
+
+    guests = {short(d): d for d, n in deps.items() if n.get("kind") in GUEST_KINDS}
+    for g, node in guest_nodes.items():
+        d = guests.pop(g.replace("-", ""), None)
+        if d is None:
+            err(f"guest_nodes {g}", "no vm or lxc deployment node for it")
+            continue
+        up = [a for a in ancestors(d) if deps.get(a, {}).get("kind") == NODE_KIND]
+        if not up or short(up[-1]) != node.replace("-", ""):
+            err(d, f"guest_nodes puts {g} on {node}, C4 on {short(up[-1]) if up else 'no node'}")
+    for s, d in sorted(guests.items()):
+        err(d, "vm or lxc not in guest_nodes")
 
 
 def err(where, msg):

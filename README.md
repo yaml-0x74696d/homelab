@@ -46,6 +46,9 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 
 ## What runs
 
+Host comes from `apps.yml` for the rows that are apps there (`scripts/docgen`), the other cells are hand-written. An app without a row gets one with `?` to fill in.
+
+<!-- gen:whatruns:start -->
 | Group | App | Host | Purpose |
 |---|---|---|---|
 | Ingress & DNS | Traefik + AdGuard Home | edge (NixOS) | Reverse proxy (TLS via Cloudflare DNS-01) and LAN DNS + ad blocking, routers and rewrites built from `apps.yml` |
@@ -58,7 +61,7 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 | Home cloud | Jellyfin | pod-3 | Video |
 | Home cloud | Paperless | pod-3 | Documents |
 | Home cloud | Actual Budget | pod-2 | Budget, login through Authentik only |
-| Home automation | Home Assistant | haos (VM on pve-3) | Home automation, HAOS appliance |
+| Home automation | Home Assistant | haos | Home automation, HAOS appliance |
 | Home automation | Mosquitto | iot (CT 302) | MQTT broker, from Debian |
 | Home automation | mqtt-exporter | iot (CT 302) | MQTT → Prometheus, from Debian |
 | Home automation | nginx | iot (CT 302) | Firmware downloads for the sensors, from Debian |
@@ -76,6 +79,7 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 | Apps | Excalidraw | pod-3 | Whiteboard, behind Authentik, a CSP keeps it off excalidraw.com |
 | Apps | nginx | pod-2 | Landing page linking its subpages (`nginx_pages`), app versions (`/versions/`) |
 | Operations | Semaphore | ctl-1 | Playbook runs on a schedule + run history, from a git clone of `semaphore_repo_version` |
+<!-- gen:whatruns:end -->
 
 ## Stack
 
@@ -103,6 +107,7 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 
 - Where things go and which value wins: [Ansible](docs/ansible-layout.md), [OpenTofu](docs/tofu-layout.md), [Podman](docs/podman-layout.md), [NixOS](docs/nixos-layout.md)
 - Running it: [updates](docs/updates.md), [adding and removing apps](docs/apps.md), [troubleshooting](docs/troubleshooting.md), [new hardware](docs/new-hardware.md), [security](docs/security.md), [authentik](docs/authentik.md), [netbird](docs/netbird.md), [checks](docs/checks.md), from bare hardware: [bootstrap](docs/bootstrap.md)
+- Generated from the config, one page each: [apps](docs/generated/apps/README.md), [hosts](docs/generated/hosts/README.md) (`scripts/docgen`, don't edit by hand)
 
 ## Deployment
 
