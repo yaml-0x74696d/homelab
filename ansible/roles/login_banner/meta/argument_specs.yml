@@ -27,7 +27,7 @@ argument_specs:
         description: Groups whose hosts run podman, they get the containers line
       login_banner_color:
         type: str
-        description: Color of the keys and the title, a fastfetch color name or an ansi code
+        description: Color of the keys and the title, a fastfetch color name or an ansi code. Empty follows the logo
       login_banner_logo:
         type: str
         description: fastfetch logo type, `auto` is the distro logo

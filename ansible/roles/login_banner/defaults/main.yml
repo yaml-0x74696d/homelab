@@ -8,8 +8,8 @@ login_banner_backup_unit: pbs-backup.service   # roles/pbs
 login_banner_svc_prefix: "{{ podman_svc_prefix }}"
 # groups whose hosts run podman, they get the containers line
 login_banner_podman_groups: [pod_vms, podman_hosts, netbird_server]
-# #ee0000 (homelab accent) as an ansi truecolor code, fastfetch 2.40 takes no hex. or a name like red
-login_banner_color: "38;2;238;0;0"
+# empty = keys and title in the logo's color. else a name like red or an ansi code ("38;2;238;0;0" = #ee0000)
+login_banner_color: ""
 login_banner_logo: auto   # auto = the distro logo, small, none
 # mount points on the disk line. the nodes' ssd and pool disk (skipped where they don't exist),
 # pod-3's virtiofs shares, the storage CT's bind mounts

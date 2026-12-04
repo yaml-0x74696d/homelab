@@ -37,7 +37,7 @@
 | `pve_zfs_export_pools` | `['{{ pve_zfs_pool }}']` | Pools on LUKS that are imported by name at boot and exported at shutdown, the guest pool and on pve-3 the `bay` pool. A pool that doesn't exist yet is skipped |
 | `pve_zfs_luks_members` | `{}` | Per pool, the crypttab names of the LUKS volumes under it. Its import waits for their unlock (nofail volumes aren't in cryptsetup.target) |
 | `pve_zfs_pbs_pools` | `[]` | Pools that hold a PBS datastore, PBS starts after their import and stops before the export |
-| `pve_zfs_pbs_units` | `['proxmox-backup', 'proxmox-backup-proxy']` | The PBS units ordered after those pools |
+| `pve_zfs_pbs_units` | `[proxmox-backup, proxmox-backup-proxy]` | The PBS units ordered after those pools |
 <!-- settings:end -->
 
 Also from group_vars (app_settings.yml): `gatus_zpool_max_pct` (limit per node), `gatus_zpool_stale_max` (seconds before the file counts as stale, 3 x the interval), `gatus_zpool_interval` (check interval).

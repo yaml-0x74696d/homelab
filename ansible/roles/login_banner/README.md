@@ -30,11 +30,11 @@
 | `login_banner_status_file` | `/run/login-status` | File the timer writes and the banner reads, key=value lines |
 | `login_banner_interval_min` | `15` | How often the timer writes it, in minutes |
 | `login_banner_boot_delay` | `2min` | First run after boot (systemd time span) |
-| `login_banner_stale_min` | `{{ login_banner_interval_min * 3 }}` | Older than this many minutes, the banner says the file is stale. 3 x the interval |
+| `login_banner_stale_min` | `login_banner_interval_min * 3` | Older than this many minutes, the banner says the file is stale. 3 x the interval |
 | `login_banner_backup_unit` | `pbs-backup.service` | The backup unit whose last good run is shown, only on hosts that have it |
-| `login_banner_svc_prefix` | `{{ podman_svc_prefix }}` | Users with this prefix get their failed user units counted, `podman_svc_prefix` |
+| `login_banner_svc_prefix` | `podman_svc_prefix` | Users with this prefix get their failed user units counted, `podman_svc_prefix` |
 | `login_banner_podman_groups` | `[pod_vms, podman_hosts, netbird_server]` | Groups whose hosts run podman, they get the containers line |
-| `login_banner_color` | `38;2;238;0;0` | Color of the keys and the title, a fastfetch color name or an ansi code |
+| `login_banner_color` | `""` | Color of the keys and the title, a fastfetch color name or an ansi code. Empty follows the logo |
 | `login_banner_logo` | `auto` | fastfetch logo type, `auto` is the distro logo |
 | `login_banner_disk_folders` | see `defaults/main.yml` | Mount points on the disk line, per host type. A missing one is skipped |
 <!-- settings:end -->

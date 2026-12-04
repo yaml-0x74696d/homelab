@@ -33,9 +33,11 @@
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/2.40.0/doc/json_schema.json",
   "logo": { "type": {{ login_banner_logo | to_json }} },
+{% if login_banner_color %}
   "display": {
     "color": { "keys": {{ login_banner_color | to_json }}, "title": {{ login_banner_color | to_json }} }
   },
+{% endif %}
   "modules": [
     {{ modules | join(',\n    ') }}
   ]
