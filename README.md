@@ -73,7 +73,7 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 | Apps | linkding | pod-3 | Bookmarks, login through Authentik only |
 | Apps | Memos | pod-3 | Notes |
 | Apps | Excalidraw | pod-3 | Whiteboard, behind Authentik, a CSP keeps it off excalidraw.com |
-| Apps | nginx | pod-2 | Website, app versions page (`/versions/`) |
+| Apps | nginx | pod-2 | Landing page linking its subpages (`nginx_pages`), app versions (`/versions/`) |
 | Operations | Semaphore | ctl-1 | Playbook runs on a schedule + run history, from a git clone of `semaphore_repo_version` |
 
 ## Stack

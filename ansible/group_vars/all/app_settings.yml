@@ -25,6 +25,10 @@ homepage_tabs:
   Home: [Status, Homecloud, Tools, Bookmarks]   # tab order and group order in it
   Infra: [Admin, Servers, VMs, LXCs]
 
+# web.<domain> (apps/nginx): the landing page links these subpages, add one per new page
+nginx_pages:
+  - {path: /versions/, label: versions, desc: "image tags of every app, what's behind (roles/app_versions, nightly)"}
+
 # authentik can't skip a release series or downgrade; deploy-authentik.yml enforces both.
 # the tag lives in apps.yml: raise it one series, deploy, repeat
 authentik_series: ["2024.2", "2024.4", "2024.6", "2024.8", "2024.10", "2024.12", "2025.2", "2025.4",
