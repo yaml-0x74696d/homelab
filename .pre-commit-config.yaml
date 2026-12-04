@@ -131,6 +131,25 @@ repos:
         pass_filenames: false
         stages: [manual]
 
+      # docs sections between <!-- gen:NAME --> markers, from the playbooks and adrs (public files only)
+      - id: docgen
+        name: generated docs sections
+        language: python
+        additional_dependencies: [pyyaml==6.0.2]
+        entry: python3 scripts/docgen
+        files: ^(ansible/(playbooks|inventory|group_vars|host_vars)/|ansible/inventory\.yml|docs/|README\.md|scripts/docgen/)
+        pass_filenames: false
+        stages: [pre-commit]
+
+      - id: docgen-check
+        name: generated docs sections up to date
+        language: python
+        additional_dependencies: [pyyaml==6.0.2]
+        entry: python3 scripts/docgen --check
+        files: ^(ansible/(playbooks|inventory|group_vars|host_vars)/|ansible/inventory\.yml|docs/|README\.md|scripts/docgen/)
+        pass_filenames: false
+        stages: [manual]
+
       # every podman entry in apps.yml against podman_app's argument_specs
       - id: apps-schema
         name: apps.yml against the podman_app schema
