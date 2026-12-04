@@ -101,7 +101,7 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`. File and Hosts are gen
 | `push-keys.yml` | all but `appliances` | admin and Semaphore keys into `authorized_keys` | by hand |
 | `aide.yml` | `pod_vms`, `podman_hosts`, `netbird_server`, `proxmox`, `lxc_containers` | AIDE install, baseline, daily check, hash verify | by hand, Semaphore (daily) |
 | `aide-accept.yml` | `pod_vms`, `podman_hosts`, `netbird_server`, `proxmox`, `lxc_containers` | review and accept changes, one host at a time | by hand, Semaphore with `aide_accept=yes` |
-| `aide-auto-accept.yml` | `pod_vms`, `podman_hosts`, `proxmox`, `lxc_containers` | accepts the AIDE changes that package upgrades explain and that verify clean, the rest waits | Semaphore (daily) |
+| `aide-auto-accept.yml` | `pod_vms`, `podman_hosts`, `netbird_server`, `proxmox`, `lxc_containers` | accepts the AIDE changes that package upgrades explain and that verify clean, the rest waits | Semaphore (daily) |
 | `update.yml` | `lxc_containers`, `pod_vms`, `podman_hosts`, `netbird_server`, `proxmox` | OS updates one host at a time, no reboot, summary | Semaphore (weekly), by hand |
 | `reboot.yml` | `lxc_containers`, `pod_vms`, `proxmox` | reboots the hosts that need one: LXCs and pod VMs, then the PVE nodes, one at a time, stops at the first failure | Semaphore (no schedule), by hand |
 | `postgres-major.yml` | `pod_vms`, `podman_hosts` | one app's Postgres to a higher major: dump, swap the data dir, import, `-e app=<name>` | by hand |
