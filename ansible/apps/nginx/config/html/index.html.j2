@@ -6,28 +6,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>homelab</title>
   <style>
-    body { margin: 0; padding: 1.5rem 1rem; background: #141414; color: #cccccc;
-           font-family: system-ui, sans-serif; }
-    main { max-width: 40rem; }
-    h1 { color: #ee0000; font-weight: 600; margin: 0 0 .25rem; }
-    p { margin: 0 0 1rem; color: #888888; }
-    ul { list-style: none; margin: 0; padding: 0; }
-    li { border-top: 1px solid #2b2b2b; padding: .6rem 0; }
-    li:last-child { border-bottom: 1px solid #2b2b2b; }
-    a { color: #ff4d4d; text-decoration: none; font-family: "JetBrains Mono", monospace; }
-    a:hover { text-decoration: underline; }
-    span { display: block; color: #9d9d9d; font-size: .9rem; margin-top: .15rem; }
+    body { margin: 0; padding: 1.5rem 1rem; background: #141414; color: #cccccc; font-family: system-ui, sans-serif; }
+    h1 { color: #ee0000; font-weight: 600; margin: 0 0 1rem; }
+    a { display: block; color: #ff4d4d; margin: .3rem 0; }
   </style>
 </head>
 <body>
-  <main>
-    <h1>homelab</h1>
-    <p>static pages served by nginx on {{ apps.nginx.host }}</p>
-    <ul>
+  <h1>homelab</h1>
 {% for p in nginx_pages %}
-      <li><a href="{{ p.path }}">{{ p.label }}</a><span>{{ p.desc }}</span></li>
+  <a href="{{ p.path }}">{{ p.label }}</a>
 {% endfor %}
-    </ul>
-  </main>
 </body>
 </html>
