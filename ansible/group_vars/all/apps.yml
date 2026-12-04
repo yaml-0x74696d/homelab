@@ -59,7 +59,7 @@ apps:
       - name: nginx
         image: docker.io/library/nginx
         tag: alpine
-    homepage: {group: Tools, icon: sh-nginx, label: Versions, path: /versions/}
+    homepage: {group: Tools, icon: sh-nginx, label: Pages, path: /}
     routes:
       - host: web
 
