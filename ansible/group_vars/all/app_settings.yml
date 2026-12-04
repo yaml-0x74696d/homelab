@@ -28,6 +28,7 @@ homepage_tabs:
 # web.<domain> (apps/nginx): the landing page links these subpages, add one per new page
 nginx_pages:
   - {path: /versions/, label: versions}
+  - {path: /graph/, label: graph}
 
 # authentik can't skip a release series or downgrade; deploy-authentik.yml enforces both.
 # the tag lives in apps.yml: raise it one series, deploy, repeat
