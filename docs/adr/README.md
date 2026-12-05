@@ -9,6 +9,7 @@ Format: status, context, decision, consequences.
 - An accepted ADR is a frozen record. It isn't rewritten to refresh wording
 - A changed decision gets a new ADR that supersedes the old one, the old one gets `Status: Superseded by` plus a link to the new one
 - The docs carry the current state, the ADRs carry why it was chosen
+- `Touches:` under the status line lists the graph ids the decision is about (`app:paperless, role:pool`), or `none`. It's metadata for the docs hub, not part of the record: it follows renames, and the hub build fails on an id that doesn't exist
 
 - [1. OpenTofu and cloud-init for VMs](0001-tofu-and-cloud-init-for-vms.md)
 - [2. One generic role for all apps](0002-generic-docker-app-role.md) (superseded by 21)
