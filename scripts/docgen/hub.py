@@ -4,7 +4,9 @@ graph v2: hosts, apps, and the services the c4 deployment runs that aren't apps 
 edges go provider -> dependent ("to needs from") with a severity, every app, service and host gets a score:
 what breaks when it dies. classifiers only read data (apps.yml, unit templates, c4.json), a missing piece
 is a gap, never a guess.
-site: hub/index.html, hub/v*/ and hub/vendor/ from web/, hub/data/graph.json + docs.json, hub/docs/ copies of the md.
+site: hub/index.html, hub/v*/ and hub/vendor/ from web/, hub/data/graph.json + docs.json + c4-views.json (with graph_id)
++ sources.json, hub/docs/ copies of the md, hub/src/ the playbooks and their roles. pages also gets an example
+data/versions.json, the lab's comes from roles/app_versions.
 """
 import hashlib
 import html
@@ -15,16 +17,26 @@ import subprocess
 
 import yaml
 
-from extract import ADR_STATUS_RE, C4_JSON, C4_VIEWS_JSON, PBS_KEYS
+from extract import ADR_DIR, ADR_STATUS_RE, APP_SETTINGS, C4_JSON, C4_VIEWS_JSON, HOST_VARS, INVENTORY, PBS_KEYS, PLAYBOOKS
 from model import App
-from render import GEN_DIR, GEN_HEAD, ROOT
+from render import GEN_DIR, GEN_HEAD, ROOT, deployed_by, pages
 
-SCHEMA = 2
+SCHEMA = 3
 ROOT_NAME = "data center"
-WEIGHTS = {"gone": 3, "access": 2, "read": 0.5}
+WEIGHTS = {"gone": 3, "access": 2, "read": 0.5, "protect": 0}
+ONE_HOP = ("read", "protect")   # these stop at the node they reach
 SEVERITY = {"placed_on": "gone", "runs_on": "gone", "routes": "access", "dns": "access", "sso": "access",
-            "vpn": "access", "reads": "read", "push": "read", "backup": "read"}   # anything else: meta
+            "vpn": "access", "reads": "read", "push": "read", "backup": "read", "stores": "gone", "logs": "protect",
+            "egress": "access"}   # anything else: meta
 META = "meta"
+# c4 relation kinds docgen classifies, a -[kind]-> b. the rest (untyped, oidc, wg, ...) have their own rules or stay gaps
+STORE_KIND = "virtiofs"   # b holds a's data: stores b -> a
+LOG_KIND = "relp"         # a ships its logs to b: logs b -> the hosts running a
+CLIENT_KINDS = ("http", "https", "mqtt", "scrape")   # a calls b: reads b -> a, or egress when b is in the egress system
+EGRESS_SYSTEM = "egress"
+SYSTEM = "system"   # c4 kind: a group of containers, no host of its own
+REPO_URL_KEY = "semaphore_repo_url"   # app_settings.yml, the public repo
+REPO_BRANCH = "main"
 # a person's relation of this kind into a service makes that service the entry for every route
 ENTRY_KINDS = {"https": "routes", "dns": "dns"}
 PEOPLE = {"actor", "device"}
@@ -37,6 +49,11 @@ DB_IMAGES = ("postgres", "mariadb", "mysql", "mongo")
 CACHE_IMAGES = ("redis", "valkey", "memcached", "keydb")
 INFRA_SUFFIX = "-infra"   # podman pod infra container, never shown
 GAPS_PAGE = f"{GEN_DIR}/gaps.md"
+ROLES = "ansible/roles"
+ROLE_DIRS = ("tasks", "handlers", "defaults", "vars", "templates", "meta")   # what the hub's file preview shows
+VAULT_HEAD = "$ANSIBLE_VAULT"
+SECRET_DIRS = ("secrets", "private")
+SOPS_RE = re.compile(r"^sops:|\"sops\":\s*\{|ENC\[AES256_GCM", re.M)
 
 WEB_HUB = "web/hub"
 WEB_VENDOR = "web/vendor"
@@ -69,13 +86,19 @@ def ancestors(eid):
     return [".".join(parts[:i]) for i in range(len(parts) - 1, 0, -1)]
 
 
+def doc_of(gen, path, exists):
+    """the generated page, once docgen has written it"""
+    return {"doc": path} if path in gen and exists(path) else {}
+
+
 def helper_role(image):
     base = image.rsplit("/", 1)[-1]
     return "db" if any(k in base for k in DB_IMAGES) else "cache" if any(k in base for k in CACHE_IMAGES) else "helper"
 
 
-def graph2(m, c4_url="", target=TARGETS[0]):
-    """the v2 graph as a dict: meta, nodes, edges, gaps"""
+def graph2(m, c4_url="", target=TARGETS[0], repo=None, c4_ids=None):
+    """the graph as a dict: meta, nodes, edges, gaps. an app or service on more than one host is one node per host,
+    app:<name>@<host>. repo: paths only when the file is there. c4_ids: filled with c4 element/deployment node -> graph id"""
     nodes, edges, gaps, seen = [], [], [], set()
     c4 = m.c4 or {"elements": {}, "nodes": {}, "instances": {}, "relations": []}
     els, rels = c4["elements"], c4["relations"]
@@ -175,11 +198,33 @@ def graph2(m, c4_url="", target=TARGETS[0]):
         if r["kind"] == VPN_KIND and kind_of(r["from"]) in PEOPLE and o and o.startswith("service:"):
             vpn_hosts.update({h: o for h in hosts_running(r["to"])})
 
+    pbs = f"service:{BACKUP_SERVICE}" if BACKUP_SERVICE in svc_of.values() else None
+    # one node per copy: base id -> the hosts it runs on, when that's more than one
+    multi = {f"app:{a.name}": [h.name for h in a.hosts] for a in m.apps.values() if len(a.hosts) > 1}
+    multi.update({f"service:{s}": [h.name for h in svc_hosts[eid]] for eid, s in svc_of.items() if len(svc_hosts[eid]) > 1})
+
+    def on(bid, host):
+        return f"{bid}@{host}" if bid in multi else bid
+
+    def ids(bid):
+        return [on(bid, h) for h in multi[bid]] if bid in multi else [bid]
+
+    def base(nid):
+        return nid.split("@", 1)[0]
+
     # nodes
     nodes.append({"id": ROOT, "kind": "root", "name": ROOT_NAME, "parent": None})
 
-    def node(kind, name, parent=None, **attrs):
-        nodes.append({"id": f"{kind}:{name}", "kind": kind, "name": name, "parent": parent, **attrs})
+    def node(kind, name, parent=None, nid=None, **attrs):
+        nodes.append({"id": nid or f"{kind}:{name}", "kind": kind, "name": name, "parent": parent, **attrs})
+
+    def exists(path):
+        return repo is None or (repo / path).exists()
+
+    def at(path):
+        return {"path": path} if path and exists(path) else {}
+
+    gen_pages = pages(m)
 
     host_dnode = {}
     for did in c4["nodes"]:
@@ -189,11 +234,12 @@ def graph2(m, c4_url="", target=TARGETS[0]):
         role = "node" if x.name in m.nodes else "guest" if x.node else "bare"
         extra = {"c4": host_dnode[x.name], "c4_views": c4["nodes"][host_dnode[x.name]].get("views", [])} \
             if x.name in host_dnode else {"c4_views": []}
-        node("host", x.name, f"host:{x.node.name}" if x.node else ROOT, role=role, groups=sorted(x.groups), **extra)
+        node("host", x.name, f"host:{x.node.name}" if x.node else ROOT, role=role, groups=sorted(x.groups), **extra,
+             **at(f"{HOST_VARS}/{x.name}.yml"), **doc_of(gen_pages, f"{GEN_DIR}/hosts/{x.name}.md", exists))
         if x.node:
             edge(f"host:{x.node.name}", f"host:{x.name}", "placed_on")
     for g in sorted(m.groups.values(), key=lambda g: g.name):
-        node("group", g.name)
+        node("group", g.name, **at(INVENTORY))
         for h in g.hosts:
             edge(f"host:{h.name}", f"group:{g.name}", "member_of")
 
@@ -228,21 +274,34 @@ def graph2(m, c4_url="", target=TARGETS[0]):
                  "sso_via": sorted(set(via)), "secrets": a.secrets,
                  "helpers": [{"name": c, "role": helper_role(a.images.get(c, ""))} for c in a.containers
                              if c != a.name and not c.endswith(INFRA_SUFFIX)],
-                 "backups": [{"name": j.name, "host": j.host.name} for j in a.jobs]}
+                 "playbooks": [f"playbook:{p}" for p in deployed_by(m, a)]}
         if a.tier is not None:
             attrs["tier"] = a.tier
         attrs["c4_views"] = els[el[0]].get("views", []) if el else []
         if el:
             attrs["c4"] = el[0]
-        node("app", a.name, f"host:{a.hosts[0].name}" if a.hosts else ROOT, **attrs)
+        attrs.update(**at(a.dir), **doc_of(gen_pages, f"{GEN_DIR}/apps/{a.name}.md", exists))
+        bid = f"app:{a.name}"
+
+        def jobs_on(hs):
+            return [{"name": j.name, "host": j.host.name, **({"store": pbs} if pbs else {}),
+                     "containers": [j.container] if j.container else []} for j in a.jobs if j.host.name in hs]
+        if bid in multi:
+            for h in a.hosts:
+                node("app", a.name, f"host:{h.name}", on(bid, h.name), instance_of=bid, **attrs, backups=jobs_on({h.name}))
+        else:
+            node("app", a.name, f"host:{a.hosts[0].name}" if a.hosts else ROOT, **attrs,
+                 backups=jobs_on({h.name for h in a.hosts}))
         for h in a.hosts:
-            edge(f"host:{h.name}", f"app:{a.name}", "runs_on")
+            edge(f"host:{h.name}", on(bid, h.name), "runs_on")
 
     for eid, s in sorted(svc_of.items(), key=lambda x: x[1]):
-        hs = svc_hosts[eid]
-        node("service", s, f"host:{hs[0].name}", title=els[eid].get("title", s), c4=eid, c4_views=els[eid].get("views", []))
+        hs, bid = svc_hosts[eid], f"service:{s}"
+        attrs = {"title": els[eid].get("title", s), "c4": eid, "c4_views": els[eid].get("views", [])}
+        for h in hs if bid in multi else hs[:1]:
+            node("service", s, f"host:{h.name}", on(bid, h.name), **({"instance_of": bid} if bid in multi else {}), **attrs)
         for h in hs:
-            edge(f"host:{h.name}", f"service:{s}", "runs_on")
+            edge(f"host:{h.name}", on(bid, h.name), "runs_on")
 
     # routes, dns: every app with a route. the c4 should agree for routes
     for a in apps_sorted:
@@ -267,7 +326,6 @@ def graph2(m, c4_url="", target=TARGETS[0]):
         name = var.removesuffix("_ip")
         return m.hosts.get(by_flat.get(flat(name)) or "", None) if flat(name) in by_flat else None
 
-    vpn_sources = set()
     for a in apps_sorted:
         for f in a.allow_from:
             if isinstance(f, App):
@@ -281,15 +339,11 @@ def graph2(m, c4_url="", target=TARGETS[0]):
             elif h.name in router_hosts:
                 pass   # the ingress itself, the routes edges carry it
             elif h.name in vpn_hosts:
-                vpn_sources.add((f, vpn_hosts[h.name]))
-                edge(f"source:{f}", f"app:{a.name}", "vpn")
+                edge(vpn_hosts[h.name], f"app:{a.name}", "vpn")
             else:
                 edge(f"app:{a.name}", f"host:{h.name}", "push")
-    for s, o in sorted(vpn_sources):
-        node("source", s, host=source_host(s).name, service=o)
 
     # backups: pbs -> the app of each job
-    pbs = f"service:{BACKUP_SERVICE}" if BACKUP_SERVICE in svc_of.values() else None
     if m.jobs and pbs is None:
         gap(f"no c4 service named {BACKUP_SERVICE} for the backup jobs", "architecture/deployment.c4",
             f"deploy the {BACKUP_SERVICE} element on its host")
@@ -302,7 +356,7 @@ def graph2(m, c4_url="", target=TARGETS[0]):
             gap(f"backup job {j.name} on {j.host.name} matched to app {j.app.name} by its name",
                 f"ansible/host_vars/{j.host.name}.yml", f"app: {j.app.name} on the job")
         if pbs:
-            edge(pbs, f"app:{j.app.name}", "backup")
+            edge(pbs, on(f"app:{j.app.name}", j.host.name), "backup")
 
     # apps with no route need a reason: let in from something besides the ingress, extra ports, or c4 relations
     for a in apps_sorted:
@@ -321,7 +375,7 @@ def graph2(m, c4_url="", target=TARGETS[0]):
     # meta: playbooks, roles, adrs
     ref = {"Group": "group", "Host": "host"}
     for pb in sorted(m.playbooks.values(), key=lambda p: p.name):
-        node("playbook", pb.name)
+        node("playbook", pb.name, **at(f"{PLAYBOOKS}/{pb.name}"))
         for play in pb.plays:
             for h in play.hosts:
                 edge(f"playbook:{pb.name}", f"{ref[type(h).__name__]}:{h.name}", "targets")
@@ -330,33 +384,92 @@ def graph2(m, c4_url="", target=TARGETS[0]):
         for imp in pb.imports:
             edge(f"playbook:{pb.name}", f"playbook:{imp}", "imports")
     for r in sorted({r for pb in m.playbooks.values() for p in pb.plays for r in p.roles}):
-        node("role", r)
+        node("role", r, **at(f"{ROLES}/{r}"))
     for x in sorted(m.adrs.values(), key=lambda x: x.num):
-        node("adr", f"{x.num:04d}", title=x.title, status=x.status)
+        node("adr", f"{x.num:04d}", title=x.title, status=x.status, **at(f"{ADR_DIR}/{x.file}"))
         if x.superseded_by:
             edge(f"adr:{x.num:04d}", f"adr:{x.superseded_by.num:04d}", "superseded_by")
+    loose = [x for x in m.adrs.values() if not x.touches]
+    if loose:
+        gap(f"{len(loose)} of {len(m.adrs)} ADRs have no Touches: line, the hub can only match them by name", ADR_DIR,
+            "Touches: app:<name>, host:<name> under the Status: line")
+
+    # c4 relations by kind. an end that's no app or service (ops plumbing, a whole system) stands for the hosts running it
+    def hosts_under(eid):
+        mine = {eid, *ancestors(eid)}
+        return sorted({f"host:{h.name}" for inst, x in c4["instances"].items() if x in mine or x.startswith(eid + ".")
+                       for h in [dnode_host(inst.rsplit(".", 1)[0])] if h})
+
+    def ends(r, eid):
+        if kind_of(eid) in PEOPLE or eid not in els:
+            return []
+        o = owner(eid)
+        if o is None and kind_of(eid) == SYSTEM:
+            gap(f"c4 {r['from']} -> {r['to']} ({r['kind']}) has a whole system at one end, docgen can't tell which host",
+                "architecture/model.c4", f"start or end it at the container inside {eid}")
+            return []
+        return [o] if o else hosts_under(eid)
+
+    def in_egress(eid):
+        return eid == EGRESS_SYSTEM or eid.startswith(EGRESS_SYSTEM + ".")
+
+    for r in rels:
+        k, a, b = r["kind"], r["from"], r["to"]
+        if k == STORE_KIND:
+            kind = "stores"
+        elif k == LOG_KIND:
+            kind = "logs"
+        elif k in CLIENT_KINDS:
+            if owner(a) in entries.get("routes", []):
+                continue   # traefik -> app, the routes edges carry it
+            kind = "egress" if in_egress(b) and not in_egress(a) else "reads"
+        else:
+            continue
+        for p in ends(r, b):
+            for d in hosts_under(a) if k == LOG_KIND else ends(r, a):
+                if base(p) != base(d):
+                    edge(p, d, kind)
 
     # services with nothing classified but runs_on: c4 says more than docgen understands
-    classified = ({e["from"] for e in edges if e["kind"] != "runs_on"} | {e["to"] for e in edges if e["kind"] != "runs_on"}
-                  | {o for _, o in vpn_sources})
+    classified = {base(x) for e in edges if e["kind"] != "runs_on" for x in (e["from"], e["to"])}
     for eid, s in sorted(svc_of.items()):
         if f"service:{s}" not in classified:
             kinds = sorted({r["kind"] or "untyped" for r in rels if eid in (r["from"], r["to"])})
             gap(f"service {s} ({eid}) has no edge docgen classifies" + (f", c4 kinds: {', '.join(kinds)}" if kinds else ""),
                 "architecture/model.c4", f"metadata {{ app '<key>' }} if it's an app, else a relation kind docgen knows")
 
+    # an edge to an app or service on more than one host goes to every copy, unless it was already made for one
+    out, seen = [], set()
+    for e in edges:
+        for a in ids(e["from"]):
+            for b in ids(e["to"]):
+                if (a, b, e["kind"]) not in seen:
+                    seen.add((a, b, e["kind"]))
+                    out.append({**e, "from": a, "to": b})
+    edges = out
+
     score = scores(edges)
     for n in nodes:
         if n["kind"] in ("app", "service", "host"):
             n["score"] = score.get(n["id"], 0)
     gaps.sort(key=lambda g: (g["where"], g["what"]))
-    return {"meta": {"schema": SCHEMA, "c4_url": c4_url, "target": target, "weights": WEIGHTS},
-            "nodes": nodes, "edges": edges, "gaps": gaps}
+    if c4_ids is not None:
+        c4_ids["element"] = {eid: owner(eid) for eid in sorted(els) if owner(eid)}
+        c4_ids["node"] = {did: f"host:{h}" for h, did in sorted(host_dnode.items())}
+        c4_ids["multi"] = multi
+    meta = {"schema": SCHEMA}
+    url = str(m.settings.get(REPO_URL_KEY, ""))
+    if url and "{{" not in url:
+        meta["repo"] = {"url": url.removesuffix(".git"), "branch": REPO_BRANCH}
+    else:
+        gap("no public repo url, the hub can't link files on github", APP_SETTINGS, f"{REPO_URL_KEY}: the repo's https url")
+    meta.update({"c4_url": c4_url, "target": target, "weights": WEIGHTS})
+    return {"meta": meta, "nodes": nodes, "edges": edges, "gaps": gaps}
 
 
 def scores(edges):
     """per node: the sum, over everything that breaks when it dies, of the weight of the worst severity reaching it.
-    gone and access spread on, a path is as bad as its mildest edge. reads only one hop from the node itself"""
+    gone and access spread on, a path is as bad as its mildest edge. read and protect only one hop from the node itself"""
     out = {}
     for e in edges:
         if e["severity"] in WEIGHTS:
@@ -377,8 +490,8 @@ def scores(edges):
         hit = {t: WEIGHTS["gone"] for t in gone}
         hit.update({t: WEIGHTS["access"] for t in reach(x, {"gone", "access"}) - gone})
         for t, s in out[x]:
-            if s == "read" and t != x:
-                hit.setdefault(t, WEIGHTS["read"])
+            if s in ONE_HOP and t != x:
+                hit.setdefault(t, WEIGHTS[s])
         total = sum(hit.values())
         res[x] = int(total) if total == int(total) else total
     return res
@@ -420,8 +533,20 @@ def doc_entry(repo, f):
     return out
 
 
-def docs_index(repo, files, target=TARGETS[0]):
+def docs_index(repo, files, target=TARGETS[0], m=None, g=None):
+    """the file browser. with the model and graph: nodes, the graph ids a doc is about (generated pages, adr Touches:)"""
     entries = sorted((doc_entry(repo, f) for f in files), key=lambda e: (e["group"], e["path"]))
+    if m is not None and g is not None:
+        about = {}
+        for n in g["nodes"]:
+            if n.get("doc"):
+                about.setdefault(n["doc"], []).append(n["id"])
+        for x in m.adrs.values():
+            if x.touches:
+                about[f"{ADR_DIR}/{x.file}"] = x.touches
+        for e in entries:
+            if e["path"] in about:
+                e["nodes"] = about[e["path"]]
     pages = {"path": VERSIONS_PATH[target], "title": "versions", "group": "pages", "external": True}
     if target == "lab":
         pages["lab_only"] = True
@@ -455,6 +580,93 @@ def versions_example(m):
         "    <tr><th>app</th><th>host</th><th>container</th><th>image</th><th>tag</th><th>running</th><th>built</th>"
         "<th>newest</th><th>status</th></tr>",
         *lines, "  </table>", "  </div>", "</body>", "</html>", ""])
+
+
+def versions_json(m):
+    """data/versions.json for pages, same rows as versions_example. the lab's comes from roles/app_versions"""
+    rows = [{"app": a.name, "hosts": [h.name for h in a.hosts], "container": c, "image": a.images.get(c, ""),
+             "tag": a.tags.get(c, ""), "running": a.tags.get(c, ""), "built": "", "newest": a.tags.get(c, ""),
+             "status": "example"} for a in sorted(m.apps.values(), key=lambda a: a.name) for c in a.containers
+            if not c.endswith(INFRA_SUFFIX)]
+    return {"live": False, "rows": rows}
+
+
+def source_files(repo, m):
+    """playbooks and the roles they apply (tasks, handlers, defaults, vars, templates, meta), no vault or sops file"""
+    out = [f"{PLAYBOOKS}/{p}" for p in sorted(m.playbooks)]
+    for r in sorted({r for pb in m.playbooks.values() for p in pb.plays for r in p.roles}):
+        for sub in ROLE_DIRS:
+            d = repo / ROLES / r / sub
+            out += sorted(str(f.relative_to(repo)) for f in d.rglob("*") if f.is_file()) if d.is_dir() else []
+    return [f for f in out if (repo / f).is_file() and not secret(repo / f)]
+
+
+def secret(path):
+    try:
+        text = path.read_text()
+    except UnicodeDecodeError:
+        return True   # binary, never shown
+    return text.startswith(VAULT_HEAD) or any(x in path.parts for x in SECRET_DIRS) or SOPS_RE.search(text) is not None
+
+
+def c4_views_with_ids(views, c4_ids):
+    """c4-views.json with graph_id on every node: the graph node it stands for, null for people, systems, ops plumbing.
+    an instance of an app on several hosts goes to the copy on its host, the element view to the first copy"""
+    el, dn, multi = c4_ids.get("element", {}), c4_ids.get("node", {}), c4_ids.get("multi", {})
+    for v in views.get("views", []):
+        for n in v.get("nodes", []):
+            gid = dn.get(n["id"]) or dn.get(n.get("ref") or "")
+            if gid is None:
+                gid = el.get(n.get("ref") or n["id"])
+                if gid in multi:
+                    host = next((dn[x] for x in ancestors(n["id"]) if x in dn), None)
+                    gid = f"{gid}@{host.split(':', 1)[1]}" if host and host.split(":", 1)[1] in multi[gid] else \
+                        f"{gid}@{multi[gid][0]}"
+            n["graph_id"] = gid
+    return views
+
+
+def check_graph(g, repo, views=None, c4=None):
+    """the data contract's checks on a built graph. returns errors"""
+    errs, ids = [], {n["id"] for n in g["nodes"]}
+    byid = {n["id"]: n for n in g["nodes"]}
+    for e in g["edges"]:
+        for x in (e["from"], e["to"]):
+            if x not in ids:
+                errs.append(f"edge {e['from']} -> {e['to']} ({e['kind']}): no node {x}")
+        if e["severity"] not in WEIGHTS and e["severity"] != META:
+            errs.append(f"edge {e['from']} -> {e['to']}: severity {e['severity']}")
+        if (e["kind"] in SEVERITY) == (e["severity"] == META):
+            errs.append(f"edge {e['from']} -> {e['to']} ({e['kind']}): severity {e['severity']}")
+    for n in g["nodes"]:
+        if n["kind"] == "root":
+            continue
+        chain, x = set(), n["id"]
+        while x is not None and x not in chain and x in byid:
+            chain.add(x)
+            x = byid[x]["parent"]
+        if n["kind"] in ("host", "app", "service") and x is not None:
+            errs.append(f"{n['id']}: parent chain doesn't end at the root ({x})")
+        for k in ("playbooks", "roles"):
+            errs += [f"{n['id']}: {k} {p} is no node" for p in n.get(k, []) if p not in ids]
+        for k in ("path", "doc"):
+            if n.get(k) and not (repo / n[k]).exists():
+                errs.append(f"{n['id']}: {k} {n[k]} isn't in the repo")
+    runs = {}
+    for e in g["edges"]:
+        if e["kind"] == "runs_on":
+            runs[e["to"]] = runs.get(e["to"], 0) + 1
+    errs += [f"{x}: {c} runs_on edges, one node per copy" for x, c in sorted(runs.items()) if c > 1]
+    if views is not None:
+        vids = {v["id"] for v in views.get("views", [])}
+        errs += [f"{n['id']}: c4 view {v} doesn't exist" for n in g["nodes"] for v in n.get("c4_views", []) if v not in vids]
+    if c4 is not None:
+        errs += [f"{n['id']}: c4 {n['c4']} isn't in {C4_JSON}" for n in g["nodes"]
+                 if n.get("c4") and n["c4"] not in c4["elements"] and n["c4"] not in c4["nodes"]]
+    want = scores(g["edges"])
+    errs += [f"{n['id']}: score {n['score']} isn't {want.get(n['id'], 0)}" for n in g["nodes"]
+             if "score" in n and n["score"] != want.get(n["id"], 0)]
+    return errs
 
 
 def versions(repo):
@@ -524,14 +736,31 @@ def site(repo, m, out, c4_url, target, values):
         shutil.copytree(repo / WEB_HUB / v.name, hub / v.name)
     shutil.copytree(repo / WEB_VENDOR, hub / "vendor")
     (hub / "data").mkdir()
-    (hub / "data" / "graph.json").write_text(fill(json.dumps(graph2(m, c4_url, target), indent=1), values, True) + "\n")
+    c4_ids = {}
+    g = graph2(m, c4_url, target, repo, c4_ids)
+    views = json.loads((repo / C4_VIEWS_JSON).read_text()) if (repo / C4_VIEWS_JSON).exists() else None
+    bad = check_graph(g, repo, views, m.c4)
+    if bad:
+        raise SystemExit("\n".join(f"error: {x}" for x in bad))
+    (hub / "data" / "graph.json").write_text(fill(json.dumps(g, indent=1), values, True) + "\n")
     files = doc_files(repo)
-    (hub / "data" / "docs.json").write_text(fill(json.dumps(docs_index(repo, files, target), indent=1), values, True) + "\n")
-    if (repo / C4_VIEWS_JSON).exists():
-        shutil.copyfile(repo / C4_VIEWS_JSON, hub / "data" / "c4-views.json")
+    (hub / "data" / "docs.json").write_text(fill(json.dumps(docs_index(repo, files, target, m, g), indent=1), values, True)
+                                            + "\n")
+    ids = {n["id"] for n in g["nodes"]}
+    bad = [f"{ADR_DIR}/{x.file}: Touches: {t} is no graph node" for x in m.adrs.values() for t in x.touches if t not in ids]
+    if bad:
+        raise SystemExit("\n".join(f"error: {x}" for x in bad))
+    if views is not None:
+        (hub / "data" / "c4-views.json").write_text(json.dumps(c4_views_with_ids(views, c4_ids), indent=1) + "\n")
     if target == "pages":
         (hub / "versions").mkdir()
         (hub / "versions" / "index.html").write_text(versions_example(m))
+        (hub / "data" / "versions.json").write_text(json.dumps(versions_json(m), indent=1) + "\n")
+    src = source_files(repo, m)
+    for f in src:
+        (hub / "src" / f).parent.mkdir(parents=True, exist_ok=True)
+        (hub / "src" / f).write_text(fill((repo / f).read_text(), values))
+    (hub / "data" / "sources.json").write_text(json.dumps(src, indent=1) + "\n")
     for f in files:
         (hub / "docs" / f).parent.mkdir(parents=True, exist_ok=True)
         (hub / "docs" / f).write_text(fill((repo / f).read_text(), values))

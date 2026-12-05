@@ -57,6 +57,7 @@ class BackupJob:
     host: object
     app: object = None
     by_name: bool = False      # app guessed from the job name, no app: key
+    container: str = ""        # the container a dump job reads (container: key), "" for files
 
 
 @dataclass(eq=False)
@@ -82,6 +83,7 @@ class Adr:
     status: str
     superseded_by: object = None   # Adr
     text: str = ""                 # for the word match on app names
+    touches: list = field(default_factory=list)   # graph ids from its Touches: line, unchecked here
 
 
 @dataclass

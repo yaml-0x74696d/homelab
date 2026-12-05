@@ -9,7 +9,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from extract import C4_JSON, C4_VIEWS_JSON, c4_digest, extract, pattern  # noqa: E402
-from hub import EXAMPLE_VALUES, GAPS_PAGE, gaps_page, graph2, load_values, site  # noqa: E402
+from hub import (EXAMPLE_VALUES, GAPS_PAGE, c4_views_with_ids, check_graph, gaps_page, graph2, load_values,  # noqa: E402
+                 scores, site)
 from link import link  # noqa: E402
 from render import (GEN_DIR, adr_lines, app_page, graph, host_page, pages, place, playbook_table,  # noqa: E402
                     sync, what_runs)
@@ -338,7 +339,8 @@ app_sources:
   pod-1: "{{ pod1_ip }}"
 docs_hub_c4_url: https://pages.example/
 """,
-    "ansible/host_vars/pod-1.yml": "pbs_jobs:\n  - {name: authentik, app: authentik}\n  - {name: notes}\n  - {name: etc}\n",
+    "ansible/host_vars/pod-1.yml": ("pbs_jobs:\n  - {name: authentik, app: authentik, container: authentik-db}\n  - {name: notes}\n"
+                                   "  - {name: etc}\n"),
     "ansible/apps/notes/notes.container.j2": "[Container]\nAddHost=auth.{{ domain }}:{{ app_sources.edge }}\n",
     "ansible/apps/web/web.container.j2": "[Container]\nAddHost={{ h }}.{{ domain }}:1.2.3.4\n",
     "ansible/group_vars/all/private/private.yml.example": "domain: example.org\nadmin_user: admin\n",
@@ -389,8 +391,8 @@ REAL = "real-lab-domain.test"
 def hub_repo(extra=None, c4=True):
     d = fake_repo({**HUB_FILES, **(extra or {})})
     if c4:
-        (d / C4_JSON).write_text(json.dumps({**C4, "digest": c4_digest(d)}))
-        (d / C4_VIEWS_JSON).write_text(json.dumps({"digest": c4_digest(d), "views": [{"id": "login", "nodes": [], "edges": []}]}))
+        (d / C4_JSON).write_text(json.dumps({**(c4 if isinstance(c4, dict) else C4), "digest": c4_digest(d)}))
+        (d / C4_VIEWS_JSON).write_text(json.dumps({"digest": c4_digest(d), "views": [{"id": v, "nodes": [], "edges": []} for v in ("login", "apps")]}))
     sums = subprocess.run(["sha256sum", "d3.min.js"], cwd=d / "web/vendor", capture_output=True, text=True).stdout
     (d / "web/vendor/SHA256SUMS").write_text(sums)
     return d
@@ -436,16 +438,18 @@ class Hub(unittest.TestCase):
         # homepage is in the others' allow_from: they feed it
         self.assertEqual(self.edges(g, "reads"), {("app:authentik", "app:homepage"), ("app:web", "app:homepage"),
                                                   ("app:notes", "app:homepage")})
-        self.assertEqual(self.edges(g, "vpn"), {("source:netbird", "app:web")})   # pod-2 runs the routing peer
+        # pod-2 runs the routing peer, the vpn edge comes from it, no source node
+        self.assertEqual(self.edges(g, "vpn"), {("service:router-peer", "app:web")})
         self.assertEqual(self.edges(g, "push"), {("app:notes", "host:pod-1")})
-        self.assertEqual([n["id"] for n in g["nodes"] if n["kind"] == "source"], ["source:netbird"])
+        self.assertEqual([n["id"] for n in g["nodes"] if n["kind"] == "source"], [])
 
     def test_pbs_backups_and_helpers(self):
         g = hub_graph()
         self.assertEqual(self.edges(g, "backup"), {("service:pbs", "app:authentik"), ("service:pbs", "app:notes")})
         a = next(n for n in g["nodes"] if n["id"] == "app:authentik")
         self.assertEqual(a["helpers"], [{"name": "authentik-db", "role": "db"}])
-        self.assertEqual(a["backups"], [{"name": "authentik", "host": "pod-1"}])
+        self.assertEqual(a["backups"], [{"name": "authentik", "host": "pod-1", "store": "service:pbs",
+                                         "containers": ["authentik-db"]}])
         self.assertEqual(a["c4"], "apps.authentik")
         n = next(n for n in g["nodes"] if n["id"] == "app:notes")
         self.assertEqual(n["helpers"], [{"name": "notes-redis", "role": "cache"}])
@@ -552,6 +556,90 @@ class C4Views(unittest.TestCase):
         self.assertIn(f"{C4_VIEWS_JSON}: stale", "\n".join(link(extract(d)).errors))
 
 
+# the data contract: copies, c4 relation kinds, paths
+C4_MORE = {**C4,
+           "elements": {**C4["elements"], "storage.samba": {"kind": "store", "title": "Samba"},
+                        "ops.rsyslog": {"kind": "container", "title": "rsyslog", "tags": ["ops"]},
+                        "egress": {"kind": "system", "title": "Egress"},
+                        "egress.squid": {"kind": "container", "title": "Squid"},
+                        "iot": {"kind": "system", "title": "IoT"}},
+           "instances": {**C4["instances"], "home.pve1.pbs.samba": "storage.samba", "home.pve1.pod1.rsyslog": "ops.rsyslog",
+                         "home.pve1.edge.rsyslog": "ops.rsyslog", "home.pve1.pbs.squid": "egress.squid"},
+           "relations": C4["relations"] + [
+               {"from": "apps.notes", "to": "storage.samba", "kind": "virtiofs", "title": "files"},
+               {"from": "ops.rsyslog", "to": "apps.quiet", "kind": "relp", "title": "logs"},
+               {"from": "apps.homepage", "to": "egress.squid", "kind": "https", "title": "icons"},
+               {"from": "apps.homepage", "to": "apps.quiet", "kind": "http", "title": "widget"},
+               {"from": "iot", "to": "egress.squid", "kind": "http", "title": "apt"},
+               {"from": "apps.quiet", "to": "storage.samba", "kind": "", "title": "untyped stays a gap"}]}
+APPS_TWO = HUB_FILES["ansible/group_vars/all/apps.yml"] + "  ddns:\n    hosts: [pod-1, pod-2]\n    allow_from: [homepage]\n"
+
+
+class Contract(unittest.TestCase):
+    def edges(self, g, kind):
+        return {(e["from"], e["to"]) for e in g["edges"] if e["kind"] == kind}
+
+    def graph(self):
+        return graph2(link(extract(hub_repo({"ansible/group_vars/all/apps.yml": APPS_TWO}, c4=C4_MORE))))
+
+    def test_one_node_per_copy(self):
+        g = self.graph()
+        ids = {n["id"] for n in g["nodes"]}
+        self.assertNotIn("app:ddns", ids)
+        for h in ("pod-1", "pod-2"):
+            n = next(n for n in g["nodes"] if n["id"] == f"app:ddns@{h}")
+            self.assertEqual((n["name"], n["parent"], n["instance_of"]), ("ddns", f"host:{h}", "app:ddns"))
+        self.assertEqual({e for e in self.edges(g, "runs_on") if "ddns" in e[1]},
+                         {("host:pod-1", "app:ddns@pod-1"), ("host:pod-2", "app:ddns@pod-2")})
+        # an edge that isn't host bound goes to every copy
+        self.assertTrue({("app:ddns@pod-1", "app:homepage"), ("app:ddns@pod-2", "app:homepage")} <= self.edges(g, "reads"))
+
+    def test_c4_kinds(self):
+        g = self.graph()
+        self.assertEqual(self.edges(g, "stores"), {("service:samba", "app:notes")})
+        # relp from ops plumbing: the hosts running it
+        self.assertEqual(self.edges(g, "logs"), {("app:quiet", "host:pod-1"), ("app:quiet", "host:edge")})
+        self.assertEqual(self.edges(g, "egress"), {("service:squid", "app:homepage")})
+        self.assertIn(("app:quiet", "app:homepage"), self.edges(g, "reads"))
+        sev = {e["kind"]: e["severity"] for e in g["edges"]}
+        self.assertEqual((sev["stores"], sev["logs"], sev["egress"]), ("gone", "protect", "access"))
+        whats = "\n".join(x["what"] for x in g["gaps"])
+        self.assertIn("c4 iot -> egress.squid (http) has a whole system at one end", whats)
+        self.assertNotIn(("service:traefik", "app:web"), self.edges(g, "reads"))   # routes carry traefik's http
+
+    def test_protect_scores_nothing(self):
+        self.assertEqual(scores([{"from": "a", "to": "b", "kind": "logs", "severity": "protect"}]), {"a": 0})
+
+    def test_playbooks_and_paths(self):
+        g = graph2(link(extract(d := hub_repo())), repo=d)
+        web = next(n for n in g["nodes"] if n["id"] == "app:web")
+        self.assertEqual(web["playbooks"], ["playbook:deploy-app.yml", "playbook:site.yml"])
+        pb = next(n for n in g["nodes"] if n["id"] == "playbook:deploy-app.yml")
+        self.assertEqual(pb["path"], "ansible/playbooks/deploy-app.yml")
+        self.assertEqual(check_graph(g, d), [])
+        self.assertEqual(g["meta"]["schema"], 3)
+
+    def test_check_graph_finds_breakage(self):
+        g = hub_graph()
+        g["edges"].append({"from": "app:web", "to": "app:nope", "kind": "reads", "severity": "read"})
+        g["edges"].append({"from": "host:pod-1", "to": "app:web", "kind": "runs_on", "severity": "gone"})
+        g["edges"].append({"from": "app:web", "to": "app:notes", "kind": "targets", "severity": "gone"})
+        errs = "\n".join(check_graph(g, Path(".")))
+        self.assertIn("no node app:nope", errs)
+        self.assertIn("app:web: 2 runs_on edges", errs)
+        self.assertIn("(targets): severity gone", errs)
+        self.assertIn("score", errs)
+
+    def test_c4_views_get_graph_ids(self):
+        ids = {}
+        graph2(link(extract(hub_repo({"ansible/group_vars/all/apps.yml": APPS_TWO}, c4=C4_MORE))), c4_ids=ids)
+        views = {"views": [{"id": "x", "nodes": [{"id": "apps.authentik.pg", "ref": "apps.authentik.pg"},
+                                                  {"id": "household", "ref": "household"},
+                                                  {"id": "home.pve1.pod1", "ref": "home.pve1.pod1"}]}]}
+        got = [n["graph_id"] for n in c4_views_with_ids(views, ids)["views"][0]["nodes"]]
+        self.assertEqual(got, ["app:authentik", None, "host:pod-1"])
+
+
 class Site(unittest.TestCase):
     def build(self, values=None, target="lab"):
         d = hub_repo({
@@ -580,7 +668,7 @@ class Site(unittest.TestCase):
         self.assertIn('href="../graph/"', index)
         self.assertIn('rel="icon" href="data:image/svg+xml', index)
         g = json.loads((out / "hub/data/graph.json").read_text())
-        self.assertEqual(g["meta"]["schema"], 2)
+        self.assertEqual(g["meta"]["schema"], 3)
         self.assertEqual(g["meta"]["c4_url"], "https://pages.example/")
 
     def test_docs_json_sorted_and_gitignored_left_out(self):
@@ -631,6 +719,37 @@ class Site(unittest.TestCase):
     def test_versions_example_only_on_pages(self):
         _, _, files = self.build()
         self.assertNotIn("hub/versions/index.html", files)
+        self.assertNotIn("hub/data/versions.json", files)   # the lab's comes from roles/app_versions
+        _, out, _ = self.build(target="pages")
+        v = json.loads((out / "hub/data/versions.json").read_text())
+        self.assertFalse(v["live"])
+        self.assertIn({"app": "authentik", "hosts": ["pod-1"], "container": "authentik-db", "image": "docker.io/library/postgres",
+                       "tag": "16", "running": "16", "built": "", "newest": "16", "status": "example"}, v["rows"])
+        self.assertNotIn("authentik-infra", [r["container"] for r in v["rows"]])
+
+    def test_sources_ship_without_secrets(self):
+        d = hub_repo({"ansible/roles/podman_app/tasks/main.yml": "- name: x\n  debug:\n",
+                      "ansible/roles/podman_app/vars/vault.yml": "$ANSIBLE_VAULT;1.1;AES256\n6162\n",
+                      "ansible/roles/podman_app/defaults/main.yml": "a: 1\n"})
+        out = Path(tempfile.mkdtemp())
+        files = site(d, link(extract(d)), out, "", "lab", {})
+        src = json.loads((out / "hub/data/sources.json").read_text())
+        self.assertIn("ansible/playbooks/deploy-app.yml", src)
+        self.assertIn("ansible/roles/podman_app/tasks/main.yml", src)
+        self.assertNotIn("ansible/roles/podman_app/vars/vault.yml", src)
+        self.assertNotIn("hub/src/ansible/roles/podman_app/vars/vault.yml", files)
+        self.assertIn("hub/src/ansible/roles/podman_app/defaults/main.yml", files)
+
+    def test_docs_name_their_nodes(self):
+        d = hub_repo({"docs/adr/0002-second.md": "# 2. Second\n\nStatus: Accepted\nTouches: app:web, host:pod-2\n"})
+        out = Path(tempfile.mkdtemp())
+        site(d, link(extract(d)), out, "", "lab", {})
+        docs = {e["path"]: e for e in json.loads((out / "hub/data/docs.json").read_text())}
+        self.assertEqual(docs["docs/adr/0002-second.md"]["nodes"], ["app:web", "host:pod-2"])
+        self.assertNotIn("nodes", docs["docs/adr/0001-first.md"])
+        bad = hub_repo({"docs/adr/0002-second.md": "# 2. Second\n\nStatus: Accepted\nTouches: app:nope\n"})
+        with self.assertRaises(SystemExit):
+            site(bad, link(extract(bad)), Path(tempfile.mkdtemp()), "", "lab", {})
 
     def test_c4_views_copied(self):
         _, out, files = self.build()

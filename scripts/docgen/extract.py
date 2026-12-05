@@ -31,6 +31,7 @@ NO_HOST = {"localhost"}
 
 ADR_TITLE_RE = re.compile(r"^# (\d+)\. (.+)$")
 ADR_STATUS_RE = re.compile(r"^Status: (\S+)(?: by \[\d+\]\(([^)]+)\))?", re.M)
+ADR_TOUCHES_RE = re.compile(r"^Touches: (.+)$", re.M)   # graph ids the adr is about: app:authentik, host:pve-3
 VAR_RE = re.compile(r"^\{\{\s*(\w+)\s*\}\}$")
 ADDHOST_RE = re.compile(r"^AddHost=([a-z0-9-]+)\.", re.M)
 
@@ -125,7 +126,7 @@ def pbs(m, repo):
         for j in [j for k in PBS_KEYS for j in hv.get(k) or []]:
             app = j.get("app")
             by_name = app is None and j["name"] in m.apps
-            m.jobs.append(BackupJob(j["name"], f.stem, app or (j["name"] if by_name else None), by_name))
+            m.jobs.append(BackupJob(j["name"], f.stem, app or (j["name"] if by_name else None), by_name, j.get("container", "")))
 
 
 def pattern(p):
@@ -196,7 +197,9 @@ def adrs(m, repo):
         if not (t and s):
             m.errors.append(f"{ADR_DIR}/{f.name}: no '# N. Title' or 'Status:' line")
             continue
-        m.adrs[int(t.group(1))] = Adr(int(t.group(1)), t.group(2), f.name, s.group(1), s.group(2), text)
+        touches = ADR_TOUCHES_RE.search(text)
+        m.adrs[int(t.group(1))] = Adr(int(t.group(1)), t.group(2), f.name, s.group(1), s.group(2), text,
+                                      [x.strip() for x in touches.group(1).split(",") if x.strip()] if touches else [])
 
 
 def c4_digest(repo):
