@@ -324,8 +324,8 @@ model {
   media.jellyfin -[virtiofs]-> storage.bay "archive, read-only"
   media.paperless.web -[virtiofs]-> storage.samba "originals, scans inbox"
   storage.pbs-client -> storage.pbs "evening backup"
-  storage.pbs-client -> storage.samba "reads the pool data"
-  storage.pbs -> storage.pbs-copy "syncs verified snapshots"
+  storage.pbs-client -[backup]-> storage.samba "reads the pool data"
+  storage.pbs -[copy]-> storage.pbs-copy "syncs verified snapshots"
   storage.pbs -[http]-> observability.gatus "heartbeats after a good sync and a verify"
   storage.pbs-client -> identity.authentik.pg "pg_dump"
   storage.pbs-client -> media.immich.pg "pg_dump"
@@ -356,7 +356,7 @@ model {
   observability.gatus -[http]-> observability.loki "ready check"
   ops.semaphore -[http]-> observability.gatus "heartbeat after a good run"
   observability.rsyslog -[relp]-> observability.log-server "forwards every log line"
-  observability.log-server -> observability.loki "tailed by Alloy"
+  observability.log-server -[file]-> observability.loki "tailed by Alloy"
 
   // egress
   automation -[http]-> egress.squid "iot gateway: apt, ntfy"

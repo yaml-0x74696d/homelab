@@ -1,5 +1,5 @@
 {
- "digest": "4f9bc703a3fe71cc4a708d9a32a132bcf7d89a82e71b97a9aecf4439eed463ef",
+ "digest": "c834051402a89db1bb05695e3a8be168c9179ca94ede482be1ac50242b1c086d",
  "elements": {
   "admin": {
    "kind": "actor",
@@ -1509,7 +1509,7 @@
   },
   {
    "from": "observability.log-server",
-   "kind": "",
+   "kind": "file",
    "title": "tailed by Alloy",
    "to": "observability.loki"
   },
@@ -1665,7 +1665,7 @@
   },
   {
    "from": "storage.pbs",
-   "kind": "",
+   "kind": "copy",
    "title": "syncs verified snapshots",
    "to": "storage.pbs-copy"
   },
@@ -1707,7 +1707,7 @@
   },
   {
    "from": "storage.pbs-client",
-   "kind": "",
+   "kind": "backup",
    "title": "reads the pool data",
    "to": "storage.samba"
   }

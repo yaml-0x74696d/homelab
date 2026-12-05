@@ -562,15 +562,24 @@ C4_MORE = {**C4,
                         "ops.rsyslog": {"kind": "container", "title": "rsyslog", "tags": ["ops"]},
                         "egress": {"kind": "system", "title": "Egress"},
                         "egress.squid": {"kind": "container", "title": "Squid"},
-                        "iot": {"kind": "system", "title": "IoT"}},
+                        "iot": {"kind": "system", "title": "IoT"},
+                        "storage.pbs": {"kind": "store", "title": "PBS"},
+                        "storage.pbs-copy": {"kind": "store", "title": "PBS copy"},
+                        "storage.pbs-client": {"kind": "container", "title": "Backup client", "tags": ["ops"]},
+                        "obs.loki": {"kind": "store", "title": "Loki"}},
            "instances": {**C4["instances"], "home.pve1.pbs.samba": "storage.samba", "home.pve1.pod1.rsyslog": "ops.rsyslog",
-                         "home.pve1.edge.rsyslog": "ops.rsyslog", "home.pve1.pbs.squid": "egress.squid"},
+                         "home.pve1.edge.rsyslog": "ops.rsyslog", "home.pve1.pbs.squid": "egress.squid",
+                         "home.pve1.pbs.pbs": "storage.pbs", "home.pve1.pbs.pbs-copy": "storage.pbs-copy",
+                         "home.pve1.pbs.pbs-client": "storage.pbs-client", "home.pve1.pod1.loki": "obs.loki"},
            "relations": C4["relations"] + [
                {"from": "apps.notes", "to": "storage.samba", "kind": "virtiofs", "title": "files"},
                {"from": "ops.rsyslog", "to": "apps.quiet", "kind": "relp", "title": "logs"},
                {"from": "apps.homepage", "to": "egress.squid", "kind": "https", "title": "icons"},
                {"from": "apps.homepage", "to": "apps.quiet", "kind": "http", "title": "widget"},
                {"from": "iot", "to": "egress.squid", "kind": "http", "title": "apt"},
+               {"from": "storage.pbs-client", "to": "storage.samba", "kind": "backup", "title": "pool data"},
+               {"from": "storage.pbs", "to": "storage.pbs-copy", "kind": "copy", "title": "sync"},
+               {"from": "storage.samba", "to": "obs.loki", "kind": "file", "title": "tailed"},
                {"from": "apps.quiet", "to": "storage.samba", "kind": "", "title": "untyped stays a gap"}]}
 APPS_TWO = HUB_FILES["ansible/group_vars/all/apps.yml"] + "  ddns:\n    hosts: [pod-1, pod-2]\n    allow_from: [homepage]\n"
 
@@ -606,6 +615,17 @@ class Contract(unittest.TestCase):
         whats = "\n".join(x["what"] for x in g["gaps"])
         self.assertIn("c4 iot -> egress.squid (http) has a whole system at one end", whats)
         self.assertNotIn(("service:traefik", "app:web"), self.edges(g, "reads"))   # routes carry traefik's http
+
+    def test_backup_copy_file_kinds(self):
+        g = self.graph()
+        sev = {(e["from"], e["to"], e["kind"]): e["severity"] for e in g["edges"]}
+        self.assertEqual(sev[("service:samba", "service:pbs", "backup")], "read")
+        self.assertEqual(sev[("service:pbs", "service:pbs-copy", "backup")], "protect")
+        self.assertEqual(sev[("service:samba", "service:loki", "reads")], "read")
+
+    def test_vpn_is_remote(self):
+        g = hub_graph()
+        self.assertEqual({e["severity"] for e in g["edges"] if e["kind"] == "vpn"}, {"remote"})
 
     def test_pve_cluster_mesh(self):
         d = hub_repo({"ansible/group_vars/all/network.yml": "guest_nodes:\n  pod-1: pve-1\n  pod-2: pve-2\n  edge: pve-3\n"})

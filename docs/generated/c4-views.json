@@ -1,5 +1,5 @@
 {
- "digest": "4f9bc703a3fe71cc4a708d9a32a132bcf7d89a82e71b97a9aecf4439eed463ef",
+ "digest": "c834051402a89db1bb05695e3a8be168c9179ca94ede482be1ac50242b1c086d",
  "views": [
   {
    "bounds": {
@@ -1362,7 +1362,7 @@
      "target": "storage.pbs"
     },
     {
-     "color": "gray",
+     "color": "amber",
      "head": "normal",
      "id": "step-03",
      "label": "reads the pool data",
@@ -1390,7 +1390,7 @@
      "target": "storage.samba"
     },
     {
-     "color": "gray",
+     "color": "amber",
      "head": "normal",
      "id": "step-04",
      "label": "syncs verified snapshots",
@@ -8692,11 +8692,11 @@
      "target": "automation"
     },
     {
-     "color": "gray",
+     "color": "slate",
      "head": "normal",
      "id": "1mbeecn",
      "label": "tailed by Alloy",
-     "line": "dashed",
+     "line": "dotted",
      "points": [
       [
        2164,
@@ -13047,7 +13047,7 @@
      "target": "home.pve3.pod3.paperless"
     },
     {
-     "color": "gray",
+     "color": "amber",
      "head": "normal",
      "id": "1ctjmr9",
      "label": "reads the pool data",
@@ -13074,7 +13074,7 @@
      "target": "home.pve3.storage.samba"
     },
     {
-     "color": "gray",
+     "color": "amber",
      "head": "normal",
      "id": "1m5dr9w",
      "label": "syncs verified snapshots",
@@ -13152,11 +13152,11 @@
      "target": "home.pve3.storage.samba"
     },
     {
-     "color": "gray",
+     "color": "slate",
      "head": "normal",
      "id": "1puvfxt",
      "label": "tailed by Alloy",
-     "line": "dashed",
+     "line": "dotted",
      "points": [
       [
        6703,
@@ -15818,7 +15818,7 @@
      "target": "ntfy"
     },
     {
-     "color": "gray",
+     "color": "amber",
      "head": "normal",
      "id": "e0tpfm",
      "label": "syncs verified snapshots",
@@ -15935,7 +15935,7 @@
      "target": "observability"
     },
     {
-     "color": "gray",
+     "color": "amber",
      "head": "normal",
      "id": "s2tfb7",
      "label": "reads the pool data",

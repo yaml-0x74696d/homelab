@@ -23,16 +23,19 @@ from render import GEN_DIR, GEN_HEAD, ROOT, deployed_by, pages
 
 SCHEMA = 3
 ROOT_NAME = "data center"
-WEIGHTS = {"gone": 3, "access": 2, "read": 0.5, "protect": 0}
-ONE_HOP = ("read", "protect")   # these stop at the node they reach
+WEIGHTS = {"gone": 3, "access": 2, "remote": 0.5, "read": 0.5, "protect": 0}
+ONE_HOP = ("remote", "read", "protect")   # these stop at the node they reach, remote: only the vpn way in is lost
 SEVERITY = {"placed_on": "gone", "runs_on": "gone", "routes": "access", "dns": "access", "sso": "access",
-            "vpn": "access", "reads": "read", "push": "read", "backup": "read", "stores": "gone", "logs": "protect",
+            "vpn": "remote", "reads": "read", "push": "read", "backup": "read", "stores": "gone", "logs": "protect",
             "egress": "access"}   # anything else: meta
 META = "meta"
 # c4 relation kinds docgen classifies, a -[kind]-> b. the rest (untyped, oidc, wg, ...) have their own rules or stay gaps
 STORE_KIND = "virtiofs"   # b holds a's data: stores b -> a
 LOG_KIND = "relp"         # a ships its logs to b: logs b -> the hosts running a
 CLIENT_KINDS = ("http", "https", "mqtt", "scrape")   # a calls b: reads b -> a, or egress when b is in the egress system
+FILE_KIND = "file"       # b reads a's files: reads a -> b
+BACKUP_KIND = "backup"   # a, the backup client, backs up b: backup b -> pbs
+COPY_KIND = "copy"       # b holds a verified copy of a: backup a -> b, protect
 EGRESS_SYSTEM = "egress"
 SYSTEM = "system"   # c4 kind: a group of containers, no host of its own
 REPO_URL_KEY = "semaphore_repo_url"   # app_settings.yml, the public repo
@@ -108,10 +111,10 @@ def graph2(m, c4_url="", target=TARGETS[0], repo=None, c4_ids=None):
         if g not in gaps:
             gaps.append(g)
 
-    def edge(a, b, kind):
+    def edge(a, b, kind, severity=None):
         if (a, b, kind) not in seen:
             seen.add((a, b, kind))
-            edges.append({"from": a, "to": b, "kind": kind, "severity": SEVERITY.get(kind, META)})
+            edges.append({"from": a, "to": b, "kind": kind, "severity": severity or SEVERITY.get(kind, META)})
 
     if m.c4 is None:
         gap("no c4 export, no services, routes or dns", C4_JSON, "run python3 scripts/check_c4.py --write-json")
@@ -420,6 +423,16 @@ def graph2(m, c4_url="", target=TARGETS[0], repo=None, c4_ids=None):
 
     for r in rels:
         k, a, b = r["kind"], r["from"], r["to"]
+        if k == BACKUP_KIND and pbs:
+            for d in ends(r, b):
+                edge(d, pbs, "backup")
+            continue
+        if k in (FILE_KIND, COPY_KIND):
+            for p in ends(r, a):
+                for d in ends(r, b):
+                    if base(p) != base(d):
+                        edge(p, d, *(("reads",) if k == FILE_KIND else ("backup", "protect")))
+            continue
         if k == STORE_KIND:
             kind = "stores"
         elif k == LOG_KIND:

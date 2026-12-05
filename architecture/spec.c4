@@ -24,6 +24,9 @@ specification {
   relationship relp  { technology "RELP"; line dotted; color slate }
   relationship nts   { technology "NTS"; line dotted; color sky }
   relationship sync  { technology "Syncthing"; line dashed; color secondary }
+  relationship backup { technology "PBS"; line dashed; color amber }
+  relationship copy  { technology "PBS sync"; line dashed; color amber }
+  relationship file  { technology "files"; line dotted; color slate }
 
   tag sso
   tag lan-only
