@@ -1,6 +1,6 @@
 ---
 # what pbs backs up on the netbird vm (see roles/pbs). the store is the only state, the rest is rebuilt from git
 pbs_jobs:
-  - { name: netbird-store, type: sqlite, path: netbird/data/store.db }   # peers, groups, policies, users
-  - { name: netbird-events, type: sqlite, path: netbird/data/events.db }   # activity log
-  - { name: netbird-idp, type: sqlite, path: netbird/data/idp.db }   # embedded idp: connectors, signing keys
+  - { name: netbird-store, type: sqlite, path: netbird/data/store.db, app: netbird }   # peers, groups, policies, users
+  - { name: netbird-events, type: sqlite, path: netbird/data/events.db, app: netbird }   # activity log
+  - { name: netbird-idp, type: sqlite, path: netbird/data/idp.db, app: netbird }   # embedded idp: connectors, signing keys

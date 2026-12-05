@@ -27,7 +27,7 @@ Runtime: podman. Source: [`ansible/apps/gitea/`](../../../ansible/apps/gitea/).
 
 ## Backups
 
-- `gitea` on [pod-1](../hosts/pod-1.md) (by job name)
+- `gitea` on [pod-1](../hosts/pod-1.md)
 
 ## Deployed by
 

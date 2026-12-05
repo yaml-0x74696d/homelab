@@ -30,6 +30,7 @@ Runtime: podman. Source: [`ansible/apps/immich/`](../../../ansible/apps/immich/)
 ## Backups
 
 - `immich` on [pod-3](../hosts/pod-3.md)
+- `photos` on [storage](../hosts/storage.md)
 
 ## Deployed by
 

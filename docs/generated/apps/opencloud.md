@@ -27,7 +27,7 @@ Runtime: podman. Source: [`ansible/apps/opencloud/`](../../../ansible/apps/openc
 
 ## Backups
 
-- `opencloud` on [storage](../hosts/storage.md) (by job name)
+- `opencloud` on [storage](../hosts/storage.md)
 
 ## Deployed by
 

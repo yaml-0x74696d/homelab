@@ -16,7 +16,7 @@ Role: guest, on [pve-3](pve-3.md).
 
 - `paperless`, app [paperless](../apps/paperless.md)
 - `homelab`
-- `photos`
+- `photos`, app [immich](../apps/immich.md)
 - `opencloud`, app [opencloud](../apps/opencloud.md)
 
 ## Playbooks

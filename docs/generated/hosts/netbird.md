@@ -14,9 +14,9 @@ Role: guest, on [pve-2](pve-2.md).
 
 ## Backups
 
-- `netbird-store`
-- `netbird-events`
-- `netbird-idp`
+- `netbird-store`, app [netbird](../apps/netbird.md)
+- `netbird-events`, app [netbird](../apps/netbird.md)
+- `netbird-idp`, app [netbird](../apps/netbird.md)
 
 ## Playbooks
 

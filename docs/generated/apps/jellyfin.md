@@ -27,7 +27,7 @@ Runtime: podman. Source: [`ansible/apps/jellyfin/`](../../../ansible/apps/jellyf
 
 ## Backups
 
-- `jellyfin` on [pod-3](../hosts/pod-3.md) (by job name)
+- `jellyfin` on [pod-3](../hosts/pod-3.md)
 
 ## Deployed by
 

@@ -35,7 +35,7 @@ Runtime: podman. Source: [`ansible/apps/paperless/`](../../../ansible/apps/paper
 ## Backups
 
 - `paperless` on [pod-3](../hosts/pod-3.md)
-- `paperless` on [storage](../hosts/storage.md) (by job name)
+- `paperless` on [storage](../hosts/storage.md)
 
 ## Deployed by
 

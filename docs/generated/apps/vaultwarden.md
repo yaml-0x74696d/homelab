@@ -29,7 +29,7 @@ Runtime: podman. Source: [`ansible/apps/vaultwarden/`](../../../ansible/apps/vau
 
 ## Backups
 
-- `vaultwarden` on [pod-1](../hosts/pod-1.md) (by job name)
+- `vaultwarden` on [pod-1](../hosts/pod-1.md)
 
 ## Deployed by
 

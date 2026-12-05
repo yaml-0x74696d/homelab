@@ -29,7 +29,7 @@ Runtime: podman. Source: [`ansible/apps/grafana/`](../../../ansible/apps/grafana
 
 ## Backups
 
-- `grafana` on [pod-2](../hosts/pod-2.md) (by job name)
+- `grafana` on [pod-2](../hosts/pod-2.md)
 
 ## Deployed by
 

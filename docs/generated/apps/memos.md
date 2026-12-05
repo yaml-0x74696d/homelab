@@ -27,7 +27,7 @@ Runtime: podman. Source: [`ansible/apps/memos/`](../../../ansible/apps/memos/).
 
 ## Backups
 
-- `memos` on [pod-3](../hosts/pod-3.md) (by job name)
+- `memos` on [pod-3](../hosts/pod-3.md)
 
 ## Deployed by
 

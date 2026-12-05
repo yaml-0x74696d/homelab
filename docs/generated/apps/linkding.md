@@ -27,7 +27,7 @@ Runtime: podman. Source: [`ansible/apps/linkding/`](../../../ansible/apps/linkdi
 
 ## Backups
 
-- `linkding` on [pod-3](../hosts/pod-3.md) (by job name)
+- `linkding` on [pod-3](../hosts/pod-3.md)
 
 ## Deployed by
 

@@ -26,7 +26,9 @@ Runtime: podman. Source: [`ansible/apps/netbird/`](../../../ansible/apps/netbird
 
 ## Backups
 
-- none
+- `netbird-store` on [netbird](../hosts/netbird.md)
+- `netbird-events` on [netbird](../hosts/netbird.md)
+- `netbird-idp` on [netbird](../hosts/netbird.md)
 
 ## Deployed by
 

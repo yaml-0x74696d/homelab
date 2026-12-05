@@ -16,6 +16,7 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 ![System landscape](docs/img/index.png)
 
 - Interactive diagrams: [yaml-0x74696d.github.io/homelab](https://yaml-0x74696d.github.io/homelab/), clickable (built by `.github/workflows/pages.yml`)
+- Docs hub: [yaml-0x74696d.github.io/homelab/hub](https://yaml-0x74696d.github.io/homelab/hub/), the graph with blast radius, docs, ADRs and versions in one page (example values, same build)
 - More pictures: [docs/architecture.md](docs/architecture.md) (zones, flows, per-node views); sensors and the IoT gateway: [docs/iot.md](docs/iot.md)
 
 ## Hardware

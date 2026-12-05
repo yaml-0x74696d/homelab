@@ -11,9 +11,9 @@ pbs_jobs:
   - { name: immich, type: postgres, container: immich-db, data_dir: immich/postgres, app: immich }
   - { name: paperless, type: postgres, container: paperless-db, data_dir: paperless/database, app: paperless }
   # jellyfin has no dump tool; .backup its db (everything is in jellyfin.db)
-  - { name: jellyfin, type: sqlite, path: jellyfin/config/data/jellyfin.db }
-  - { name: linkding, type: sqlite, path: linkding/data/db.sqlite3 }
-  - { name: memos, type: sqlite, path: memos/data/memos_prod.db }
+  - { name: jellyfin, type: sqlite, path: jellyfin/config/data/jellyfin.db, app: jellyfin }
+  - { name: linkding, type: sqlite, path: linkding/data/db.sqlite3, app: linkding }
+  - { name: memos, type: sqlite, path: memos/data/memos_prod.db, app: memos }
 
 pbs_exclude:
   - jellyfin/cache

@@ -2438,14 +2438,29 @@
    "kind": "runs_on"
   },
   {
+   "from": "app:netbird",
+   "to": "backup:netbird/netbird-store",
+   "kind": "backed_up_by"
+  },
+  {
    "from": "backup:netbird/netbird-events",
    "to": "host:netbird",
    "kind": "runs_on"
   },
   {
+   "from": "app:netbird",
+   "to": "backup:netbird/netbird-events",
+   "kind": "backed_up_by"
+  },
+  {
    "from": "backup:netbird/netbird-idp",
    "to": "host:netbird",
    "kind": "runs_on"
+  },
+  {
+   "from": "app:netbird",
+   "to": "backup:netbird/netbird-idp",
+   "kind": "backed_up_by"
   },
   {
    "from": "backup:pod-1/authentik",
@@ -2576,6 +2591,11 @@
    "from": "backup:storage/photos",
    "to": "host:storage",
    "kind": "runs_on"
+  },
+  {
+   "from": "app:immich",
+   "to": "backup:storage/photos",
+   "kind": "backed_up_by"
   },
   {
    "from": "backup:storage/opencloud",

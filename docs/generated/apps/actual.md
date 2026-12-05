@@ -27,7 +27,7 @@ Runtime: podman. Source: [`ansible/apps/actual/`](../../../ansible/apps/actual/)
 
 ## Backups
 
-- `actual` on [pod-2](../hosts/pod-2.md) (by job name)
+- `actual` on [pod-2](../hosts/pod-2.md)
 
 ## Deployed by
 

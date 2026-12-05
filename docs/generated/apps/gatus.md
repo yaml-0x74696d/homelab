@@ -32,7 +32,7 @@ Runtime: podman. Source: [`ansible/apps/gatus/`](../../../ansible/apps/gatus/).
 
 ## Backups
 
-- `gatus` on [pod-2](../hosts/pod-2.md) (by job name)
+- `gatus` on [pod-2](../hosts/pod-2.md)
 
 ## Deployed by
 
