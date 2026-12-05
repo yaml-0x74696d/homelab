@@ -607,6 +607,14 @@ class Contract(unittest.TestCase):
         self.assertIn("c4 iot -> egress.squid (http) has a whole system at one end", whats)
         self.assertNotIn(("service:traefik", "app:web"), self.edges(g, "reads"))   # routes carry traefik's http
 
+    def test_pve_cluster_mesh(self):
+        d = hub_repo({"ansible/group_vars/all/network.yml": "guest_nodes:\n  pod-1: pve-1\n  pod-2: pve-2\n  edge: pve-3\n"})
+        g = graph2(link(extract(d)))
+        nodes = sorted(n["id"] for n in g["nodes"] if n.get("role") == "node")
+        want = {(a, b) for i, a in enumerate(nodes) for b in nodes[i + 1:]}
+        self.assertEqual(self.edges(g, "cluster"), want)
+        self.assertEqual({e["severity"] for e in g["edges"] if e["kind"] == "cluster"}, {"meta"})
+
     def test_protect_scores_nothing(self):
         self.assertEqual(scores([{"from": "a", "to": "b", "kind": "logs", "severity": "protect"}]), {"a": 0})
 

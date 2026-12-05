@@ -238,6 +238,11 @@ def graph2(m, c4_url="", target=TARGETS[0], repo=None, c4_ids=None):
              **at(f"{HOST_VARS}/{x.name}.yml"), **doc_of(gen_pages, f"{GEN_DIR}/hosts/{x.name}.md", exists))
         if x.node:
             edge(f"host:{x.node.name}", f"host:{x.name}", "placed_on")
+    # the pve cluster: a mesh between the nodes, one edge per pair. meta, one node down keeps quorum
+    pve = sorted(m.nodes)
+    for i, x in enumerate(pve):
+        for y in pve[i + 1:]:
+            edge(f"host:{x}", f"host:{y}", "cluster")
     for g in sorted(m.groups.values(), key=lambda g: g.name):
         node("group", g.name, **at(INVENTORY))
         for h in g.hosts:
