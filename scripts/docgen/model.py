@@ -44,6 +44,7 @@ class App:
     secrets: list = field(default_factory=list)      # names only, never values
     containers: list = field(default_factory=list)
     images: dict = field(default_factory=dict)       # container -> image
+    tags: dict = field(default_factory=dict)         # container -> tag
     extra_ports: bool = False
     tier: object = None
     addhosts: list = field(default_factory=list)     # AddHost=<sub>. in its unit templates, templated ones left out

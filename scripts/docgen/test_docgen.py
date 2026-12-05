@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from extract import C4_JSON, c4_digest, extract, pattern  # noqa: E402
+from extract import C4_JSON, C4_VIEWS_JSON, c4_digest, extract, pattern  # noqa: E402
 from hub import EXAMPLE_VALUES, GAPS_PAGE, gaps_page, graph2, load_values, site  # noqa: E402
 from link import link  # noqa: E402
 from render import (GEN_DIR, adr_lines, app_page, graph, host_page, pages, place, playbook_table,  # noqa: E402
@@ -311,7 +311,7 @@ apps:
     host: pod-1
     allow_from: [edge, homepage]
     routes: [{host: auth}]
-    containers: [{name: authentik, image: ghcr.io/goauthentik/server}, {name: authentik-db, image: docker.io/library/postgres},
+    containers: [{name: authentik, image: ghcr.io/goauthentik/server}, {name: authentik-db, image: docker.io/library/postgres, tag: 16},
                  {name: authentik-infra, image: x}]
   homepage:
     host: pod-1
@@ -390,6 +390,7 @@ def hub_repo(extra=None, c4=True):
     d = fake_repo({**HUB_FILES, **(extra or {})})
     if c4:
         (d / C4_JSON).write_text(json.dumps({**C4, "digest": c4_digest(d)}))
+        (d / C4_VIEWS_JSON).write_text(json.dumps({"digest": c4_digest(d), "views": [{"id": "login", "nodes": [], "edges": []}]}))
     sums = subprocess.run(["sha256sum", "d3.min.js"], cwd=d / "web/vendor", capture_output=True, text=True).stdout
     (d / "web/vendor/SHA256SUMS").write_text(sums)
     return d
@@ -412,6 +413,9 @@ class Hub(unittest.TestCase):
         self.assertEqual(g["nodes"][0], {"id": "homelab", "kind": "root", "name": "data center", "parent": None})
         self.assertNotIn("container", {n["kind"] for n in g["nodes"]})
         self.assertNotIn("backup", {n["kind"] for n in g["nodes"]})
+        for n in g["nodes"]:
+            if n["kind"] in ("app", "service", "host"):
+                self.assertIsInstance(n["c4_views"], list)
 
     def test_routes_and_dns_from_the_c4_entry(self):
         g = hub_graph()
@@ -487,6 +491,67 @@ class Hub(unittest.TestCase):
         self.assertEqual(GAPS_PAGE, "docs/generated/gaps.md")
 
 
+# likec4 export json with layout, trimmed by check_c4.slim_views
+EXPORT = {"views": {
+    "login": {"_type": "dynamic", "title": "Flows / Login", "description": {"txt": "how a login goes"},
+              "bounds": {"x": 0, "y": 0, "width": 800.4, "height": 300.6},
+              "nodes": [{"id": "household", "parent": None, "title": "Household", "kind": "actor", "shape": "person",
+                         "color": "green", "modelRef": "household", "x": 10.2, "y": 20.7, "width": 100, "height": 80,
+                         "labelBBox": {}, "children": []},
+                        {"id": "edge.traefik", "parent": None, "title": "Traefik", "kind": "container", "shape": "component",
+                         "color": "primary", "technology": "reverse proxy", "modelRef": "edge.traefik",
+                         "x": 300, "y": 20, "width": 120, "height": 80}],
+              "edges": [{"id": "step-02", "source": "edge.traefik", "target": "household", "label": "session",
+                         "points": [[420.4, 60], [110, 60.6]], "color": "gray", "line": "dashed", "head": "normal",
+                         "labelBBox": {}, "relations": []},
+                        {"id": "step-01", "source": "household", "target": "edge.traefik", "label": "opens",
+                         "points": [[110, 50], [300, 50]], "color": "gray", "line": "solid", "head": "normal"},
+                        {"id": "step-03:alt.01:when.01", "source": "household", "target": "edge.traefik", "label": "a",
+                         "points": [], "color": "gray", "line": "solid", "head": "normal"}]},
+    "physical": {"_type": "deployment", "title": "physical", "bounds": {"x": 0, "y": 0, "width": 10, "height": 10},
+                 "nodes": [{"id": "home.pve1", "parent": None, "title": "pve-1", "kind": "node", "shape": "rectangle",
+                            "color": "slate", "deploymentRef": "home.pve1", "x": 0, "y": 0, "width": 10, "height": 10}],
+                 "edges": [{"id": "ab12cd", "source": "home.pve1", "target": "home.pve1", "label": "[...]",
+                            "points": [[1, 2]], "color": "gray", "line": "dashed", "head": "normal"}]},
+}}
+
+
+class C4Views(unittest.TestCase):
+    def views(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        from check_c4 import slim_views
+        d = hub_repo()
+        data = json.loads(slim_views(EXPORT, d))
+        self.assertEqual(data["digest"], c4_digest(d))
+        return {v["id"]: v for v in data["views"]}
+
+    def test_shape(self):
+        v = self.views()
+        self.assertEqual(list(v), ["login", "physical"])
+        login = v["login"]
+        self.assertEqual((login["kind"], login["title"], login["description"]), ("dynamic", "Flows / Login", "how a login goes"))
+        self.assertEqual(login["bounds"], {"x": 0, "y": 0, "width": 800, "height": 301})
+        self.assertEqual(login["nodes"][0], {"id": "edge.traefik", "title": "Traefik", "kind": "container",
+                                             "shape": "component", "color": "primary", "parent": None, "ref": "edge.traefik",
+                                             "technology": "reverse proxy", "x": 300, "y": 20, "width": 120, "height": 80})
+        self.assertEqual(login["nodes"][1]["x"], 10)
+        self.assertEqual(v["physical"]["nodes"][0]["ref"], "home.pve1")   # deploymentRef
+        self.assertNotIn("step", v["physical"]["edges"][0])
+
+    def test_dynamic_steps(self):
+        edges = self.views()["login"]["edges"]
+        self.assertEqual([(e["id"], e["step"]) for e in edges],
+                         [("step-01", 1), ("step-02", 2), ("step-03:alt.01:when.01", 3)])
+        self.assertEqual(edges[1]["points"], [[420, 60], [110, 61]])
+        self.assertEqual(edges[2]["branch"], "alt.01:when.01")
+        self.assertNotIn("labelBBox", edges[1])
+
+    def test_stale_views_is_an_error(self):
+        d = hub_repo()
+        (d / C4_VIEWS_JSON).write_text(json.dumps({"digest": "old", "views": []}))
+        self.assertIn(f"{C4_VIEWS_JSON}: stale", "\n".join(link(extract(d)).errors))
+
+
 class Site(unittest.TestCase):
     def build(self, values=None, target="lab"):
         d = hub_repo({
@@ -521,7 +586,9 @@ class Site(unittest.TestCase):
     def test_docs_json_sorted_and_gitignored_left_out(self):
         _, out, files = self.build()
         docs = json.loads((out / "hub/data/docs.json").read_text())
-        self.assertEqual(docs[-1]["path"], "../versions/")
+        self.assertEqual(docs[-1], {"path": "../../versions/", "title": "versions", "group": "pages", "external": True,
+                                    "lab_only": True})
+        self.assertNotIn("c4-views", json.dumps(docs))
         body = docs[:-1]
         self.assertEqual(body, sorted(body, key=lambda e: (e["group"], e["path"])))
         adr = next(e for e in body if e["path"] == "docs/adr/0001-first.md")
@@ -551,8 +618,24 @@ class Site(unittest.TestCase):
         self.assertNotIn(REAL, committed)
 
     def test_pages_target(self):
-        _, out, _ = self.build(target="pages")
+        _, out, files = self.build(target="pages")
         self.assertNotIn("../graph/", (out / "hub/index.html").read_text())
+        v = (out / "hub/versions/index.html").read_text()
+        self.assertIn("example data", v)
+        self.assertIn('rel="icon"', v)
+        self.assertIn("<td>authentik-db</td><td>docker.io/library/postgres</td><td>16</td><td>16</td><td>-</td>"
+                      "<td>16</td><td class=\"status\">example</td>", v)
+        docs = json.loads((out / "hub/data/docs.json").read_text())
+        self.assertEqual(docs[-1], {"path": "../versions/", "title": "versions", "group": "pages", "external": True})
+
+    def test_versions_example_only_on_pages(self):
+        _, _, files = self.build()
+        self.assertNotIn("hub/versions/index.html", files)
+
+    def test_c4_views_copied(self):
+        _, out, files = self.build()
+        self.assertIn("hub/data/c4-views.json", files)
+        self.assertEqual(json.loads((out / "hub/data/c4-views.json").read_text())["views"][0]["id"], "login")
 
     def test_vendor_hash_mismatch_stops_the_build(self):
         d = hub_repo()

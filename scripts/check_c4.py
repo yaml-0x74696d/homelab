@@ -5,8 +5,9 @@ Runs `likec4 export json` and checks the parsed model, so syntax errors surface
 from likec4 itself. Run `likec4 validate` first.
 Drift: every app in apps.yml has an element (id's last segment, or metadata app), deployed on the
 hosts apps.yml names, and every guest in guest_nodes sits on that node. C4 ids drop the dash (pod1 = pod-1).
-docs/generated/c4.json: the slice of the export docgen reads (it has no node for likec4). The check fails when it's
-stale, --write-json only rewrites it (the commit hook) and skips the checks.
+docs/generated/c4.json: the slice of the export docgen reads (it has no node for likec4), c4-views.json: every view
+laid out, trimmed to what the hub needs to draw it. The check fails when one is stale, --write-json only rewrites
+them (the commit hook) and skips the checks.
 """
 import json
 import re
@@ -18,7 +19,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "docgen"))
-from extract import C4_JSON, c4_digest  # noqa: E402
+from extract import C4_JSON, C4_VIEWS_JSON, c4_digest  # noqa: E402
 
 LIKEC4 = "likec4"
 EXPORT_TIMEOUT_S = 120
@@ -94,22 +95,61 @@ def slim(p, repo):
                        "relations": relations, "views": views_meta}, indent=1, sort_keys=True) + "\n"
 
 
+STEP_RE = re.compile(r"^step-(\d+)(?::(.+))?$")   # dynamic view edges: step-03, step-01:alt.01:when.02
+
+
+def num(v):
+    return round(v) if isinstance(v, (int, float)) else v
+
+
+def slim_views(p, repo):
+    """the laid out views for the hub to draw. numbers rounded, nodes and edges sorted by id.
+    step: a dynamic view's order, from the edge id likec4 gives each step (step-NN), branch: the alt/when part"""
+    out = []
+    for vid, v in sorted(p["views"].items()):
+        nodes = []
+        for n in sorted(v["nodes"], key=lambda n: n["id"]):
+            x = {"id": n["id"], "title": n.get("title", ""), "kind": n.get("kind", ""), "shape": n.get("shape", ""),
+                 "color": n.get("color", ""), "parent": n.get("parent"),
+                 "ref": n.get("modelRef") or n.get("deploymentRef")}
+            x.update({k: num(n[k]) for k in ("x", "y", "width", "height")})
+            if n.get("technology"):
+                x["technology"] = n["technology"]
+            nodes.append(x)
+        edges = []
+        for e in sorted(v["edges"], key=lambda e: e["id"]):
+            x = {"id": e["id"], "source": e["source"], "target": e["target"], "label": e.get("label") or "",
+                 "points": [[num(a), num(b)] for a, b in e.get("points") or []], "color": e.get("color", ""),
+                 "line": e.get("line", ""), "head": e.get("head", "")}
+            st = STEP_RE.match(e["id"]) if v["_type"] == "dynamic" else None
+            if st:
+                x["step"] = int(st.group(1))
+                if st.group(2):
+                    x["branch"] = st.group(2)
+            edges.append(x)
+        out.append({"id": vid, "title": v.get("title") or vid, "kind": v["_type"], "description": text(v.get("description")),
+                    "bounds": {k: num(b) for k, b in (v.get("bounds") or {}).items()}, "nodes": nodes, "edges": edges})
+    return json.dumps({"digest": c4_digest(repo), "views": out}, indent=1, sort_keys=True) + "\n"
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     root = Path(args[0] if args else ".").resolve()
     arch = root if (root / "likec4.config.json").exists() else root / "architecture"
     repo = root if arch != root else root.parent
     p = load(arch)
-    out = repo / C4_JSON
-    want = slim(p, repo)
-    if "--write-json" in sys.argv:
-        if not out.exists() or out.read_text() != want:
+    for rel, want in ((C4_JSON, slim(p, repo)), (C4_VIEWS_JSON, slim_views(p, repo))):
+        out = repo / rel
+        if out.exists() and out.read_text() == want:
+            continue
+        if "--write-json" in sys.argv:
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(want)
-            print(f"wrote {C4_JSON}")
+            print(f"wrote {rel}")
+        else:
+            err(rel, "stale, run python3 scripts/check_c4.py --write-json")
+    if "--write-json" in sys.argv:
         return
-    if not out.exists() or out.read_text() != want:
-        err(C4_JSON, "stale, run python3 scripts/check_c4.py --write-json")
     els, rels = p["elements"], p["relations"]
     tags = {k: set(v.get("tags") or []) for k, v in els.items()}
 

@@ -7,6 +7,7 @@ is a gap, never a guess.
 site: hub/index.html, hub/v*/ and hub/vendor/ from web/, hub/data/graph.json + docs.json, hub/docs/ copies of the md.
 """
 import hashlib
+import html
 import json
 import re
 import shutil
@@ -14,7 +15,7 @@ import subprocess
 
 import yaml
 
-from extract import ADR_STATUS_RE, C4_JSON, PBS_KEYS
+from extract import ADR_STATUS_RE, C4_JSON, C4_VIEWS_JSON, PBS_KEYS
 from model import App
 from render import GEN_DIR, GEN_HEAD, ROOT
 
@@ -43,7 +44,8 @@ SUMS = "SHA256SUMS"
 VERSION_RE = re.compile(r"^v(\d+)$")
 TITLE_RE = re.compile(r"^# (.+)$", re.M)
 DOC_ROOTS = ("README.md", "docs/")
-VERSIONS_ENTRY = {"path": "../versions/", "title": "versions", "group": "pages", "external": True, "lab_only": True}
+# the versions page, paths from a hub/v<N>/ page: the lab's live /versions/, on pages an example next to the hub
+VERSIONS_PATH = {"lab": "../../versions/", "pages": "../versions/"}
 C4_URL_KEY = "docs_hub_c4_url"   # app_settings.yml: the public likec4 site, for the hub on nginx
 PAGES_C4_URL = "../../"          # on pages the hub sits inside the likec4 site, from hub/v1/ that's the root
 TARGETS = ("lab", "pages")
@@ -186,7 +188,7 @@ def graph2(m, c4_url="", target=TARGETS[0]):
     for x in sorted(m.hosts.values(), key=lambda h: h.name):
         role = "node" if x.name in m.nodes else "guest" if x.node else "bare"
         extra = {"c4": host_dnode[x.name], "c4_views": c4["nodes"][host_dnode[x.name]].get("views", [])} \
-            if x.name in host_dnode else {}
+            if x.name in host_dnode else {"c4_views": []}
         node("host", x.name, f"host:{x.node.name}" if x.node else ROOT, role=role, groups=sorted(x.groups), **extra)
         if x.node:
             edge(f"host:{x.node.name}", f"host:{x.name}", "placed_on")
@@ -229,9 +231,9 @@ def graph2(m, c4_url="", target=TARGETS[0]):
                  "backups": [{"name": j.name, "host": j.host.name} for j in a.jobs]}
         if a.tier is not None:
             attrs["tier"] = a.tier
+        attrs["c4_views"] = els[el[0]].get("views", []) if el else []
         if el:
             attrs["c4"] = el[0]
-            attrs["c4_views"] = els[el[0]].get("views", [])
         node("app", a.name, f"host:{a.hosts[0].name}" if a.hosts else ROOT, **attrs)
         for h in a.hosts:
             edge(f"host:{h.name}", f"app:{a.name}", "runs_on")
@@ -418,9 +420,41 @@ def doc_entry(repo, f):
     return out
 
 
-def docs_index(repo, files):
+def docs_index(repo, files, target=TARGETS[0]):
     entries = sorted((doc_entry(repo, f) for f in files), key=lambda e: (e["group"], e["path"]))
-    return entries + [VERSIONS_ENTRY]
+    pages = {"path": VERSIONS_PATH[target], "title": "versions", "group": "pages", "external": True}
+    if target == "lab":
+        pages["lab_only"] = True
+    return entries + [pages]
+
+
+def versions_example(m):
+    """roles/app_versions' page for pages, filled from apps.yml: running = newest = the tag"""
+    e = html.escape
+    rows = [(a.name, ", ".join(h.name for h in a.hosts), c, a.images.get(c, ""), a.tags.get(c, ""))
+            for a in m.apps.values() for c in a.containers]
+    lines = [f"    <tr class=\"example\"><td>{e(a)}</td><td>{e(h)}</td><td>{e(c)}</td><td>{e(i)}</td><td>{e(t)}</td>"
+             f"<td>{e(t)}</td><td>-</td><td>{e(t)}</td><td class=\"status\">example</td></tr>" for a, h, c, i, t in sorted(rows)]
+    return "\n".join([
+        "<!doctype html>", '<html lang="en">', "<head>", '  <meta charset="utf-8">',
+        '  <meta name="viewport" content="width=device-width, initial-scale=1">', "  <title>versions</title>",
+        f'  <link rel="icon" href="{FAVICON}">', "  <style>",
+        "    body { margin: 0; padding: 1.5rem 1rem; background: #141414; color: #cccccc;",
+        "           font-family: system-ui, sans-serif; }",
+        "    h1 { color: #ee0000; font-weight: 600; margin: 0 0 .25rem; }",
+        "    p { margin: 0 0 1rem; color: #888888; }",
+        "    .wrap { overflow-x: auto; }",
+        "    table { border-collapse: collapse; font-variant-numeric: tabular-nums; }",
+        "    th, td { text-align: left; padding: .3rem .9rem .3rem 0; white-space: nowrap; }",
+        "    th { color: #888888; font-weight: 500; border-bottom: 1px solid #333333; }",
+        "    tr.example td.status { color: #888888; }",
+        "  </style>", "</head>", "<body>", "  <h1>versions</h1>",
+        "  <p>example data from apps.yml: running and newest are just the pinned tag. "
+        "the lab page shows the live versions</p>",
+        '  <div class="wrap">', "  <table>",
+        "    <tr><th>app</th><th>host</th><th>container</th><th>image</th><th>tag</th><th>running</th><th>built</th>"
+        "<th>newest</th><th>status</th></tr>",
+        *lines, "  </table>", "  </div>", "</body>", "</html>", ""])
 
 
 def versions(repo):
@@ -492,7 +526,12 @@ def site(repo, m, out, c4_url, target, values):
     (hub / "data").mkdir()
     (hub / "data" / "graph.json").write_text(fill(json.dumps(graph2(m, c4_url, target), indent=1), values, True) + "\n")
     files = doc_files(repo)
-    (hub / "data" / "docs.json").write_text(fill(json.dumps(docs_index(repo, files), indent=1), values, True) + "\n")
+    (hub / "data" / "docs.json").write_text(fill(json.dumps(docs_index(repo, files, target), indent=1), values, True) + "\n")
+    if (repo / C4_VIEWS_JSON).exists():
+        shutil.copyfile(repo / C4_VIEWS_JSON, hub / "data" / "c4-views.json")
+    if target == "pages":
+        (hub / "versions").mkdir()
+        (hub / "versions" / "index.html").write_text(versions_example(m))
     for f in files:
         (hub / "docs" / f).parent.mkdir(parents=True, exist_ok=True)
         (hub / "docs" / f).write_text(fill((repo / f).read_text(), values))

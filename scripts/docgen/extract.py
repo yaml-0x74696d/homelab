@@ -23,6 +23,7 @@ ADR_DIR = "docs/adr"
 APPS_DIR = "ansible/apps"
 ARCH_DIR = "architecture"
 C4_JSON = "docs/generated/c4.json"   # written by scripts/check_c4.py --write-json, docgen has no node for likec4
+C4_VIEWS_JSON = "docs/generated/c4-views.json"   # same, the laid out views for the hub's diagrams
 UNIT_SUFFIXES = (".container.j2", ".pod.j2")   # quadlet unit templates
 TASK_LISTS = ("pre_tasks", "roles", "tasks", "post_tasks")   # the order a play runs them in
 ROLE_TASKS = {f"{p}{k}_role" for p in ("", "ansible.builtin.") for k in ("include", "import")}
@@ -97,6 +98,7 @@ def apps(m, repo):
             secrets=[s["name"] for s in a.get("secrets") or []],
             containers=[c["name"] for c in a.get("containers") or []],
             images={c["name"]: c.get("image", "") for c in a.get("containers") or []},
+            tags={c["name"]: str(c.get("tag", "")) for c in a.get("containers") or []},
             extra_ports=bool(a.get("extra_ports")),
             tier=a.get("tier"),
             addhosts=addhosts(repo / APPS_DIR / name),
@@ -207,12 +209,16 @@ def c4_digest(repo):
 
 def c4(m, repo):
     """the c4 export docgen can read; missing = a gap later, stale = an error"""
-    f = repo / C4_JSON
-    if not f.exists():
-        return
-    m.c4 = json.loads(f.read_text())
-    if m.c4.get("digest") != c4_digest(repo):
-        m.errors.append(f"{C4_JSON}: stale, architecture/*.c4 changed. run python3 scripts/check_c4.py --write-json")
+    digest = c4_digest(repo)
+    for rel in (C4_JSON, C4_VIEWS_JSON):
+        f = repo / rel
+        if not f.exists():
+            continue
+        data = json.loads(f.read_text())
+        if rel == C4_JSON:
+            m.c4 = data
+        if data.get("digest") != digest:
+            m.errors.append(f"{rel}: stale, architecture/*.c4 changed. run python3 scripts/check_c4.py --write-json")
 
 
 def extract(repo):
