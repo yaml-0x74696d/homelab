@@ -1,7 +1,9 @@
 ---
 argument_specs:
   main:
-    short_description: Mount the pool disk, check the bay datasets, make the Samba share folders, keep the storage CT down while a disk is missing, spin the hdds down and set their read-ahead
+    short_description: >-
+      Mount the pool disk, check the bay datasets, make the Samba share folders, keep the storage CT down
+      while a disk is missing, spin the hdds down and set their read-ahead
     options:
       pool_device_timeout:
         type: str

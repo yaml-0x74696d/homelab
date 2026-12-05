@@ -13,7 +13,8 @@ failed_units() {
   sys=$(systemctl list-units --failed --no-legend --plain) || return
   while read -r unit _; do [[ -n $unit ]] && list+=("$unit"); done <<<"$sys"
   while IFS=: read -r u _ uid _; do
-    [[ $u == "$prefix"* ]] && systemctl is-active -q "user@$uid.service" || continue
+    [[ $u == "$prefix"* ]] || continue
+    systemctl is-active -q "user@$uid.service" || continue
     while read -r unit _; do
       [[ -n $unit ]] && list+=("$u: $unit")
     done < <(systemctl --user -M "$u@" list-units --failed --no-legend --plain 2>/dev/null)

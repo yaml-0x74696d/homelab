@@ -788,4 +788,3 @@ def site(repo, m, out, c4_url, target, values):
 
 def c4_url_of(m, target):
     return PAGES_C4_URL if target == "pages" else str(m.settings.get(C4_URL_KEY, ""))
-
