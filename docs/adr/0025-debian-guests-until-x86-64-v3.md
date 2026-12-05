@@ -2,6 +2,8 @@
 
 Status: Superseded by [0047](0047-pod-3-on-rocky-linux-10.md)
 
+Touches: group:pod_vms, group:lxc_containers
+
 ## Context
 
 - The guests are pod-1/2/3 (the pod hosts after the Podman migration) and the storage, log and IoT LXCs

@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: role:crowdsec, host:netbird
+
 ## Context
 
 - The NetBird VM is the one host the WAN reaches. nginx already answers everything but the gRPC paths and `/relay` with `return 444`, and fail2ban bans repeat offenders ([0051](0051-netbird-vm-on-rocky-linux-9.md))

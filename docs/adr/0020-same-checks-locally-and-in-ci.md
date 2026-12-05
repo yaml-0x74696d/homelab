@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: none
+
 ## Context
 
 - One repo with four languages to keep valid: Ansible YAML, OpenTofu, Nix and LikeC4, plus shell scripts and secrets

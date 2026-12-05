@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: service:squid, role:squid, role:squid_client
+
 ## Context
 
 - The IoT gateway and the log LXC reach the internet for apt and ntfy. The IoT gateway's guest firewall already limits it to TCP 80 and 443, but any name on those ports is open, and a camera is planned that must reach one vendor name only

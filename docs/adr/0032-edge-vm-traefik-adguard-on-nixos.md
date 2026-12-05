@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: host:edge, service:traefik, service:adguard
+
 ## Context
 
 - Traefik ran as a container on pod-1, Pi-hole as a container on pod-2 behind `dns_ip` ([0010](0010-lan-dns-on-a-service-ip.md))

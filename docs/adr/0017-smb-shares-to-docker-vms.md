@@ -2,6 +2,8 @@
 
 Status: Superseded by [0053](0053-virtiofs-for-pod-3-data.md)
 
+Touches: role:samba, service:samba, role:podman_app
+
 ## Context
 
 - The bulk data (media, Nextcloud files, documents, photos) lives on pve-3: the pool disk and the bay mirror ([0044](0044-pool-on-one-disk-pbs-on-the-ssd.md), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md))

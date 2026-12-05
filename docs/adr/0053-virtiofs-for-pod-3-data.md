@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: role:pve_virtiofs, role:pod_virtiofs, host:pod-3
+
 ## Context
 
 - pod-3's apps (Jellyfin, Paperless, Immich, and OpenCloud next) keep their bulk data on pve-3's disks. [0017](0017-smb-shares-to-docker-vms.md) mounted Samba shares from the storage LXC over CIFS

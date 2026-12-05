@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: role:chrony
+
 ## Context
 
 - Debian's default `systemd-timesyncd` syncs from the Debian pool over plain NTP

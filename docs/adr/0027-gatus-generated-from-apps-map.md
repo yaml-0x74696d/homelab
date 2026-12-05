@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: app:gatus, role:gatus_push
+
 ## Context
 
 - Uptime Kuma kept its 34 monitors only in its SQLite DB: changes were clicks and drift was invisible. After the Podman move, its pod-2 checks broke without anything in git showing why

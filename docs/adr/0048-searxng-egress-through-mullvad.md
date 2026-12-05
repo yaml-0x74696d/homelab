@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: app:searxng
+
 ## Context
 
 - SearXNG sends every query to the upstream search engines from the home IP, so the engines see one address for all searches in the house

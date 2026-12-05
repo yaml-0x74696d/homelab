@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: host:netbird, app:netbird, role:netbird_server
+
 ## Context
 
 - The NetBird control plane is the only VM that takes inbound WAN traffic ([0003](0003-netbird-instead-of-port-forwards.md))

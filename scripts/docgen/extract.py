@@ -32,6 +32,7 @@ NO_HOST = {"localhost"}
 ADR_TITLE_RE = re.compile(r"^# (\d+)\. (.+)$")
 ADR_STATUS_RE = re.compile(r"^Status: (\S+)(?: by \[\d+\]\(([^)]+)\))?", re.M)
 ADR_TOUCHES_RE = re.compile(r"^Touches: (.+)$", re.M)   # graph ids the adr is about: app:authentik, host:pve-3
+TOUCHES_NONE = "none"   # Touches: none, the adr is about nothing in the graph (a process, tofu)
 VAR_RE = re.compile(r"^\{\{\s*(\w+)\s*\}\}$")
 ADDHOST_RE = re.compile(r"^AddHost=([a-z0-9-]+)\.", re.M)
 

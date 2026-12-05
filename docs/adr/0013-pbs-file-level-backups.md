@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: role:pbs, service:pbs
+
 ## Context
 
 - pod-1/2/3 can be rebuilt from OpenTofu + Ansible, and the app configs live in git

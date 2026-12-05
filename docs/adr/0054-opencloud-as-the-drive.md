@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: app:opencloud
+
 ## Context
 
 - Nextcloud is retired with the move to virtiofs ([0053](0053-virtiofs-for-pod-3-data.md)). The household wants a drive-like web UI for shared and personal files, and ctl-0 wants the same files as folders

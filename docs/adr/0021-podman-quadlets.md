@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: role:podman_app, role:podman_base, group:podman_hosts
+
 ## Context
 
 - 25 apps run as Docker Compose stacks through the `docker_app` role ([0002](0002-generic-docker-app-role.md)), all as root under the Docker daemon

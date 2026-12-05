@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: role:update, playbook:update.yml
+
 ## Context
 
 - The apt hosts are pve-1/2/3, pod-1/2 and the storage, log and IoT LXCs. pod-3 runs Rocky Linux 10 and updates with dnf ([0047](0047-pod-3-on-rocky-linux-10.md))

@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: role:rsyslog, role:journald, service:log-server, service:loki, role:loki
+
 Supersedes [0022](0022-central-logging-relp.md). The RELP decision is unchanged, Loki, the PVE nodes and RFC 3339 are new.
 
 ## Context

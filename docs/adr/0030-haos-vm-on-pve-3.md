@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: app:homeassistant, host:haos, role:pve_firewall
+
 ## Context
 
 - Home Assistant ran as a container on pod-1, so no add-ons (ESPHome compiles the device firmware there) and no Supervisor

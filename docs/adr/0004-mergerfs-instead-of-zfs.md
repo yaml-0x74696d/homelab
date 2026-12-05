@@ -2,6 +2,8 @@
 
 Status: Superseded by [0044](0044-pool-on-one-disk-pbs-on-the-ssd.md)
 
+Touches: role:pool, role:samba, host:storage
+
 ## Context
 
 - pve-3 has 4 data disks of mixed sizes: 3× 3 TB and 1× 2 TB, about 11 TB together

@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: role:aide, playbook:aide.yml, playbook:aide-accept.yml
+
 ## Context
 
 - I wanted to know when files on a server change outside of a deploy

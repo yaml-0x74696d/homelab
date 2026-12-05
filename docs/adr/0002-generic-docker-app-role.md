@@ -2,6 +2,8 @@
 
 Status: Superseded by [0021](0021-podman-quadlets.md)
 
+Touches: none
+
 ## Context
 
 - 25 compose apps across 3 Docker VMs

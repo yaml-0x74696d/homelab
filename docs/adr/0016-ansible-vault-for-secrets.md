@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: none
+
 ## Context
 
 - The secrets: API tokens, database passwords, OIDC client secrets, SMB passwords, the ntfy topic

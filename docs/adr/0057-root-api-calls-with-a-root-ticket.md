@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: none
+
 ## Context
 
 - Tofu logs in to Proxmox with an API token for `root@pam` ([0001](0001-tofu-and-cloud-init-for-vms.md))

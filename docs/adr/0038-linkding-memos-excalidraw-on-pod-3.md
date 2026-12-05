@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: app:linkding, app:memos, app:excalidraw
+
 ## Context
 
 - Bookmarks were a hand-written list in Homepage (`apps/homepage/config/bookmarks.yaml`), quick notes and sketches had no place in the lab

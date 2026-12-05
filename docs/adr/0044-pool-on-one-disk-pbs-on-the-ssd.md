@@ -2,6 +2,8 @@
 
 Status: Superseded by [0055](0055-pool-on-the-old-sata-ssd.md)
 
+Touches: role:pool, role:pve_zfs, service:pbs, host:pve-3
+
 ## Context
 
 - pve-3 moves to a new box, and the four old data disks leave the pool: one threw uncorrectable read errors, the others are old

@@ -2,6 +2,8 @@
 
 Status: Superseded by [0035](0035-nixos-for-netbird-and-edge.md)
 
+Touches: host:netbird, app:netbird
+
 ## Context
 
 - The NetBird control plane is the only VM that takes inbound WAN traffic (443/tcp, 3478/udp and a small TURN relay range). The router's WireGuard is the only other way in

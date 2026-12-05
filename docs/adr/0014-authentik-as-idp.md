@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: app:authentik, playbook:deploy-authentik.yml
+
 ## Context
 
 - Without SSO every web app has its own login, plus the NetBird VPN

@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: app:semaphore, host:ctl-1, playbook:ctl-preparation.yml, role:ctl_base
+
 ## Context
 
 - Every playbook ran by hand from ctl-0, my desktop, which is only on when I use it

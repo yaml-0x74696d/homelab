@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: group:pod_vms, host:netbird, host:edge, host:haos
+
 ## Context
 
 - The app databases (Postgres, SQLite, Redis) live on the VM disks

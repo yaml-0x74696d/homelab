@@ -33,4 +33,4 @@ Runtime: vm.
 
 ## ADRs that mention it
 
-- none
+- [0030](../../adr/0030-haos-vm-on-pve-3.md) Home Assistant as a HAOS VM on pve-3

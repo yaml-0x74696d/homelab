@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: host:edge
+
 ## Context
 
 - edge runs Traefik and AdGuard Home, so every route and the LAN DNS depend on it ([0032](0032-edge-vm-traefik-adguard-on-nixos.md))

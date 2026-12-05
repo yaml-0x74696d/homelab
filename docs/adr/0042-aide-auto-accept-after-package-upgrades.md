@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: role:aide_auto_accept, playbook:aide-auto-accept.yml, role:aide
+
 ## Context
 
 - The pod VMs, ctl-1 and the LXCs install security updates on their own (unattended-upgrades, [0024](0024-ansible-run-os-updates.md)). Every one of them makes the next AIDE check alert, and every alert needs an `aide-accept.yml` run by hand

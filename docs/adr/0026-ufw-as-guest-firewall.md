@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: role:podman_app, playbook:vm-preparation.yml
+
 ## Context
 
 - The Debian guests already run ufw (`vm-preparation.yml`, `roles/samba`)

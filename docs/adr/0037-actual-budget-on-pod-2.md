@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: app:actual
+
 ## Context
 
 - I want one place for the household budget: envelope budgeting, on the phone too, with the data in the lab

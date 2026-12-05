@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: group:proxmox
+
 ## Context
 
 - 3 small nodes: 2 small form factor PCs with 8 GB and 1 desktop PC with 16 GB

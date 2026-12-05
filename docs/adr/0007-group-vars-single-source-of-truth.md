@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: none
+
 ## Context
 
 - Three tools describe the same lab: Ansible (config + apps), OpenTofu (VMs/LXC) and NixOS (the NetBird VM and edge)

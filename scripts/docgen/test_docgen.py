@@ -406,6 +406,26 @@ class Hub(unittest.TestCase):
     def edges(self, g, kind):
         return {(e["from"], e["to"]) for e in g["edges"] if e["kind"] == kind}
 
+    def test_vpn_source_is_the_routing_peer(self):
+        apps = HUB_FILES["ansible/group_vars/all/apps.yml"].replace("  quiet:\n    host: pod-1\n    allow_from: []",
+                                                                    "  quiet:\n    host: pod-1\n    allow_from: [vpn]")
+        sets = HUB_FILES["ansible/group_vars/all/app_settings.yml"].replace("  lan:", '  vpn: "{{ overlay_cidr }}"\n  lan:')
+        g = hub_graph(hub_repo({"ansible/group_vars/all/apps.yml": apps, "ansible/group_vars/all/app_settings.yml": sets}))
+        self.assertIn(("service:router-peer", "app:quiet"), self.edges(g, "vpn"))
+        self.assertNotIn("source vpn", "\n".join(x["what"] for x in g["gaps"]))
+
+    def test_service_only_people_use_is_no_gap(self):
+        c4 = {**C4, "elements": {**C4["elements"], "iot.ap": {"kind": "container", "title": "AP"}},
+              "instances": {**C4["instances"], "home.pve1.edge.ap": "iot.ap"},
+              "relations": C4["relations"] + [{"from": "phone", "to": "iot.ap", "kind": "", "title": "wifi"}]}
+        g = hub_graph(hub_repo(c4=c4))
+        self.assertIn("service:ap", {n["id"] for n in g["nodes"]})
+        self.assertNotIn("service ap", "\n".join(x["what"] for x in g["gaps"]))
+
+    def test_touches_none_is_answered(self):
+        g = hub_graph(hub_repo({"docs/adr/0003-third.md": "# 3. Third thing\n\nStatus: Proposed\n\nTouches: none\n"}))
+        self.assertIn("2 of 3 ADRs have no Touches: line", "\n".join(x["what"] for x in g["gaps"]))
+
     def test_services_from_c4(self):
         g = hub_graph()
         svc = {n["name"]: n["parent"] for n in g["nodes"] if n["kind"] == "service"}

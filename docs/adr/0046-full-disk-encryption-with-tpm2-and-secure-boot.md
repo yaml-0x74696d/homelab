@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: host:pve-3, group:proxmox, role:pve_grub
+
 ## Context
 
 - A stolen pve box holds everything: the PBS datastore with database dumps and SSO secrets, the pool, the SSH host keys

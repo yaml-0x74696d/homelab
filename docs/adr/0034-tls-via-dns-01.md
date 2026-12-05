@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: service:traefik, role:netbird_server, app:cloudflare-ddns@pod-1, app:cloudflare-ddns@pod-2
+
 ## Context
 
 - Every app is LAN / VPN only, but should still get a trusted certificate under `<domain>`

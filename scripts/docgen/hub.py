@@ -17,7 +17,7 @@ import subprocess
 
 import yaml
 
-from extract import ADR_DIR, ADR_STATUS_RE, APP_SETTINGS, C4_JSON, C4_VIEWS_JSON, HOST_VARS, INVENTORY, PBS_KEYS, PLAYBOOKS
+from extract import ADR_DIR, ADR_STATUS_RE, TOUCHES_NONE, APP_SETTINGS, C4_JSON, C4_VIEWS_JSON, HOST_VARS, INVENTORY, PBS_KEYS, PLAYBOOKS
 from model import App
 from render import GEN_DIR, GEN_HEAD, ROOT, deployed_by, pages
 
@@ -44,6 +44,7 @@ REPO_BRANCH = "main"
 ENTRY_KINDS = {"https": "routes", "dns": "dns"}
 PEOPLE = {"actor", "device"}
 VPN_KIND = "wg"        # a person's wg relation into an element: the host it runs on routes vpn traffic
+VPN_SOURCE = "vpn"     # app_sources: the whole overlay, its traffic comes in through the routing peer
 OIDC_KIND = "oidc"
 OPS_TAG = "ops"        # c4 host plumbing (node-exporter, rsyslog, ...), not a service
 SERVICE_KINDS = {"container", "ui", "db", "cache", "store", "app"}   # c4 element kinds that run, check_c4's DEPLOYABLE
@@ -339,6 +340,10 @@ def graph2(m, c4_url="", target=TARGETS[0], repo=None, c4_ids=None):
             if isinstance(f, App):
                 edge(f"app:{a.name}", f"app:{f.name}", "reads")
                 continue
+            if f == VPN_SOURCE and vpn_hosts:
+                for o in sorted(set(vpn_hosts.values())):
+                    edge(o, f"app:{a.name}", "vpn")
+                continue
             h = source_host(f)
             if h is None:
                 users = sorted(x.name for x in m.apps.values() if f in x.allow_from)
@@ -397,7 +402,7 @@ def graph2(m, c4_url="", target=TARGETS[0], repo=None, c4_ids=None):
         node("adr", f"{x.num:04d}", title=x.title, status=x.status, **at(f"{ADR_DIR}/{x.file}"))
         if x.superseded_by:
             edge(f"adr:{x.num:04d}", f"adr:{x.superseded_by.num:04d}", "superseded_by")
-    loose = [x for x in m.adrs.values() if not x.touches]
+    loose = [x for x in m.adrs.values() if not x.touches]   # Touches: none counts as answered
     if loose:
         gap(f"{len(loose)} of {len(m.adrs)} ADRs have no Touches: line, the hub can only match them by name", ADR_DIR,
             "Touches: app:<name>, host:<name> under the Status: line")
@@ -451,6 +456,9 @@ def graph2(m, c4_url="", target=TARGETS[0], repo=None, c4_ids=None):
     # services with nothing classified but runs_on: c4 says more than docgen understands
     classified = {base(x) for e in edges if e["kind"] != "runs_on" for x in (e["from"], e["to"])}
     for eid, s in sorted(svc_of.items()):
+        mine = [r for r in rels if eid in (r["from"], r["to"])]
+        if mine and all(kind_of(r["to"] if r["from"] == eid else r["from"]) in PEOPLE for r in mine):
+            continue   # only people and devices use it (wifi, firmware), the graph leaves those out
         if f"service:{s}" not in classified:
             kinds = sorted({r["kind"] or "untyped" for r in rels if eid in (r["from"], r["to"])})
             gap(f"service {s} ({eid}) has no edge docgen classifies" + (f", c4 kinds: {', '.join(kinds)}" if kinds else ""),
@@ -560,8 +568,8 @@ def docs_index(repo, files, target=TARGETS[0], m=None, g=None):
             if n.get("doc"):
                 about.setdefault(n["doc"], []).append(n["id"])
         for x in m.adrs.values():
-            if x.touches:
-                about[f"{ADR_DIR}/{x.file}"] = x.touches
+            if [t for t in x.touches if t != TOUCHES_NONE]:
+                about[f"{ADR_DIR}/{x.file}"] = [t for t in x.touches if t != TOUCHES_NONE]
         for e in entries:
             if e["path"] in about:
                 e["nodes"] = about[e["path"]]
@@ -765,7 +773,7 @@ def site(repo, m, out, c4_url, target, values):
     (hub / "data" / "docs.json").write_text(fill(json.dumps(docs_index(repo, files, target, m, g), indent=1), values, True)
                                             + "\n")
     ids = {n["id"] for n in g["nodes"]}
-    bad = [f"{ADR_DIR}/{x.file}: Touches: {t} is no graph node" for x in m.adrs.values() for t in x.touches if t not in ids]
+    bad = [f"{ADR_DIR}/{x.file}: Touches: {t} is no graph node" for x in m.adrs.values() for t in x.touches if t not in ids and t != TOUCHES_NONE]
     if bad:
         raise SystemExit("\n".join(f"error: {x}" for x in bad))
     if views is not None:

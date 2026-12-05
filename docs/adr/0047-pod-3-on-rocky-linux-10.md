@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: host:pod-3, role:vm_base, role:pbs
+
 ## Context
 
 - [0025](0025-debian-guests-until-x86-64-v3.md) kept every guest on Debian 13 because EL10 needs x86-64-v3 (AVX2) and the CPUs were x86-64-v2. The guests run `cpu type = host`

@@ -2,6 +2,8 @@
 
 Status: Superseded by [0043](0043-central-logging-and-loki.md)
 
+Touches: role:rsyslog, role:journald, host:log, service:log-server
+
 ## Context
 
 - Every guest kept its logs in its own journal only. A dead or compromised host takes its history with it

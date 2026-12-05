@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: role:pool, host:storage, service:pbs
+
 ## Context
 
 - [0044](0044-pool-on-one-disk-pbs-on-the-ssd.md) put the pool on one new 3 TB hard disk inside pve-3, with spin-down when idle, and PBS datastore 1 on the SATA SSD

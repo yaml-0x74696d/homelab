@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: app:authentik, app:opencloud
+
 ## Context
 
 - Authentik is the login for the apps ([0014](0014-authentik-as-idp.md)). An application without bindings lets every Authentik user log in, and each app decides on its own who it lets in

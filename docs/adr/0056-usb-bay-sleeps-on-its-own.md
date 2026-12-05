@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: service:bay, role:pve_grub, role:pve_zfs, role:pool
+
 ## Context
 
 - [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md) put a ZFS mirror on LUKS into an always-plugged two-disk USB bay, with the disks spun down by `hdparm -S` after `pool_spindown_minutes`

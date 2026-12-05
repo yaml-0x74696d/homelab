@@ -2,6 +2,8 @@
 
 Status: Superseded by [0056](0056-usb-bay-sleeps-on-its-own.md)
 
+Touches: service:bay, service:pbs-copy, service:samba
+
 ## Context
 
 - The PBS datastore is on a SATA SSD in the same box as the pool data ([0044](0044-pool-on-one-disk-pbs-on-the-ssd.md)), so a fire, a theft or a power surge takes both

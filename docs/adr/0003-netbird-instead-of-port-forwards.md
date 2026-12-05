@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: app:netbird, host:netbird, role:netbird_agent, app:dns-relay
+
 ## Context
 
 - I want remote access to the LAN-only apps without exposing them to the internet
