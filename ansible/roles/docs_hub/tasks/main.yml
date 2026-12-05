@@ -22,14 +22,20 @@
       register: docs_hub_built
       check_mode: false
 
-    - name: Copy the hub to the nginx host
-      ansible.builtin.copy:
-        src: "{{ docs_hub_tmp.path }}/hub/"
+    # one tarball, copy goes file by file and src/ alone is hundreds of files
+    - name: Pack the hub
+      community.general.archive:
+        path: "{{ docs_hub_tmp.path }}/hub/*"
+        dest: "{{ docs_hub_tmp.path }}/hub.tgz"
+        mode: "0644"
+      check_mode: false
+
+    - name: Unpack the hub on the nginx host
+      ansible.builtin.unarchive:
+        src: "{{ docs_hub_tmp.path }}/hub.tgz"
         dest: "{{ docs_hub_web_dir }}/"
         owner: root
         group: root
-        mode: u=rwX,go=rX
-        directory_mode: "0755"
       delegate_to: "{{ docs_hub_web_host }}"
 
     - name: List what the nginx host has
