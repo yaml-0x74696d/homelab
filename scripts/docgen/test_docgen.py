@@ -440,7 +440,7 @@ class Hub(unittest.TestCase):
                                                   ("app:notes", "app:homepage")})
         # pod-2 runs the routing peer, the vpn edge comes from it, no source node
         self.assertEqual(self.edges(g, "vpn"), {("service:router-peer", "app:web")})
-        self.assertEqual(self.edges(g, "push"), {("app:notes", "host:pod-1")})
+        self.assertEqual(self.edges(g, "push"), {("host:pod-1", "app:notes")})
         self.assertEqual([n["id"] for n in g["nodes"] if n["kind"] == "source"], [])
 
     def test_pbs_backups_and_helpers(self):

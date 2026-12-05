@@ -346,7 +346,7 @@ def graph2(m, c4_url="", target=TARGETS[0], repo=None, c4_ids=None):
             elif h.name in vpn_hosts:
                 edge(vpn_hosts[h.name], f"app:{a.name}", "vpn")
             else:
-                edge(f"app:{a.name}", f"host:{h.name}", "push")
+                edge(f"host:{h.name}", f"app:{a.name}", "push")   # the host pushes in, a dead host means a lost push
 
     # backups: pbs -> the app of each job
     if m.jobs and pbs is None:
