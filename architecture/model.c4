@@ -297,7 +297,6 @@ model {
   edge.ddns -> cloudflare "keeps A/AAAA records current"
 
   // remote access
-  remote.netbird.mgmt -[oidc]-> identity.authentik.server "login"
   remote.netbird -> cloudflare "ACME DNS-01"
   remote.router-peer -[wg]-> remote.netbird.signal "registers"
   router -> remote.netbird "forwards 443 and STUN (3478/udp)"

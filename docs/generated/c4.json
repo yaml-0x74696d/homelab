@@ -1,5 +1,5 @@
 {
- "digest": "c834051402a89db1bb05695e3a8be168c9179ca94ede482be1ac50242b1c086d",
+ "digest": "ec0ccef2bc87c1a20d8139e3363b31beaf615e76d4415add6b66dd25551221d9",
  "elements": {
   "admin": {
    "kind": "actor",
@@ -322,7 +322,6 @@
     "landscape",
     "media",
     "observability",
-    "remote",
     "storage"
    ]
   },
@@ -693,7 +692,6 @@
    "kind": "system",
    "title": "Remote access",
    "views": [
-    "identity",
     "index",
     "landscape",
     "observability",
@@ -1638,12 +1636,6 @@
    "kind": "",
    "title": "ACME DNS-01",
    "to": "cloudflare"
-  },
-  {
-   "from": "remote.netbird.mgmt",
-   "kind": "oidc",
-   "title": "login",
-   "to": "identity.authentik.server"
   },
   {
    "from": "remote.router-peer",
