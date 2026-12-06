@@ -21,7 +21,7 @@
    - `X-Forwarded-For` is set to the client address, never passed on: the server trusts `127.0.0.1` for it
    - `limit_conn` per WAN address on the gRPC and relay paths (`netbird_server_limit_conn`). LAN clients aren't counted
 5. fail2ban (installed by `vm_base`): defaults `maxretry 3`, `bantime 1h` growing with repeat offenders, and the jail `nginx-lan-only` for a `444` in nginx's access log (5 hits in 10 minutes). The ban action is the EL package default (firewalld)
-6. Kernel args with `grubby` (`slab_nomerge`, `init_on_alloc=1`, `init_on_free=1`, `page_alloc.shuffle=1`, `randomize_kstack_offset=on`, `debugfs=off`). They apply at the next boot
+6. Kernel args with `grubby` (`slab_nomerge`, `init_on_alloc=1`, `init_on_free=1`, `page_alloc.shuffle=1`, `randomize_kstack_offset=on`, `debugfs=off`). They apply at the next boot. kdump is removed and `crashkernel=` dropped ([ADR 0059](../../../docs/adr/0059-no-kdump-on-the-netbird-vm.md)), the reserved memory goes back to the apps
 7. `netbird-reboot.timer`: every night at the start of the reboot window (`netbird_reboot_window` in `schedules.yml`, 03:00 to 04:00) plus a random delay. The script reboots only when `needs-restarting -r` says so and the time is inside the window. `dnf-automatic` (`roles/vm_base`) installs the security updates, this restarts the VM for them
 
 ## Settings
@@ -45,6 +45,8 @@
 | `netbird_server_probe_maxretry` | `5` | Wan hits on lan-only paths before a ban |
 | `netbird_server_probe_findtime` | `10m` | Window for those hits |
 | `netbird_server_kernel_args` | see `defaults/main.yml` | Kernel command line arguments added with grubby |
+| `netbird_server_kdump` | `false` | Keep kdump. false removes its package and the crashkernel reservation |
+| `netbird_server_kdump_package` | `kexec-tools` | The package that brings kdump and resets crashkernel on kernel updates |
 | `netbird_server_reboot_window` | `netbird_reboot_window` | lower and upper (HH:MM), the nightly reboot only happens in between |
 | `netbird_server_reboot_delay` | `45min` | Random delay after the window opens, shorter than the window |
 <!-- settings:end -->

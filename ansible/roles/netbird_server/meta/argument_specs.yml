@@ -53,6 +53,12 @@ argument_specs:
         type: list
         elements: str
         description: Kernel command line arguments added with grubby
+      netbird_server_kdump:
+        type: bool
+        description: Keep kdump. false removes its package and the crashkernel reservation
+      netbird_server_kdump_package:
+        type: str
+        description: The package that brings kdump and resets crashkernel on kernel updates
       netbird_server_reboot_window:
         type: dict
         description: lower and upper (HH:MM), the nightly reboot only happens in between

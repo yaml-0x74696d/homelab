@@ -69,3 +69,4 @@ Format: status, context, decision, consequences.
 - [56. The USB bay sleeps on its own, kernel quirks keep the pool stable](0056-usb-bay-sleeps-on-its-own.md)
 - [57. Root-only API calls from tofu use a short-lived root ticket, 2FA stays on](0057-root-api-calls-with-a-root-ticket.md)
 - [58. Access to apps through Authentik groups and application bindings](0058-access-through-authentik-groups-and-bindings.md)
+- [59. No kdump on the NetBird VM](0059-no-kdump-on-the-netbird-vm.md)

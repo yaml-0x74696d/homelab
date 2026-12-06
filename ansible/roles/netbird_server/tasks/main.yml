@@ -142,6 +142,18 @@
   when: netbird_server_grubby.stdout is not search('args=".*[ \"]' ~ (item | regex_escape) ~ '([ \"]|$)')
   changed_when: true
 
+# without the package no kernel update puts crashkernel back (its kernel-install hook resets it)
+- name: Remove kdump
+  ansible.builtin.dnf:
+    name: "{{ netbird_server_kdump_package }}"
+    state: absent
+  when: not netbird_server_kdump
+
+- name: Drop the crashkernel reservation
+  ansible.builtin.command: grubby --update-kernel=ALL --remove-args=crashkernel
+  when: not netbird_server_kdump and netbird_server_grubby.stdout is search('crashkernel=')
+  changed_when: true
+
 # nightly reboot inside the window, needs-restarting comes with dnf-utils (vm_base)
 - name: Reboot settings
   ansible.builtin.template:

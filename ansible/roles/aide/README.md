@@ -88,7 +88,7 @@
 | `aide_db_path` | `/var/lib/aide/aide.db` | The baseline |
 | `aide_db_new_path` | `/var/lib/aide/aide.db.new` | What --update writes, moved over the baseline on accept |
 | `aide_include_line` | see `defaults/main.yml` | el: the line that pulls in the excludes, @@x_include of the dir from aide 0.17, @@include of the file on 0.16 |
-| `aide_pre_017` | see `defaults/main.yml` | aide older than 0.17 (from `aide --version`): `database=` instead of `database_in=`, no f/d type on a rule |
+| `aide_pre_017` | see `defaults/main.yml` | aide older than 0.17, from `aide --version`: `database=` instead of `database_in=`, no f/d type on a rule |
 | `aide_conf` | `{{ (_aide_os \| default({})).aide_conf \| default('') }}` | aide.conf (vars/\<os_family>.yml) |
 | `aide_conf_d` | `{{ (_aide_os \| default({})).aide_conf_d \| default('') }}` | Dir with our excludes file, included by aide.conf (vars/\<os_family>.yml) |
 | `aide_check_unit_deps` | see `defaults/main.yml` | Unit the check service requires and follows, empty = none (vars/\<os_family>.yml) |

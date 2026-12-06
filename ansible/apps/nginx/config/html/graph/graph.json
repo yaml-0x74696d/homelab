@@ -1795,6 +1795,14 @@
    "parent": null,
    "title": "Access to apps through Authentik groups and application bindings",
    "status": "Accepted"
+  },
+  {
+   "id": "adr:0059",
+   "kind": "adr",
+   "name": "0059",
+   "parent": null,
+   "title": "No kdump on the NetBird VM",
+   "status": "Accepted"
   }
  ],
  "edges": [
