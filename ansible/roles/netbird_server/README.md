@@ -11,7 +11,7 @@
 ## How it works
 
 1. Installs certbot + the Cloudflare plugin (EPEL), `policycoreutils-python-utils`, grubby, and nginx from the AppStream module stream `netbird_server_nginx_stream`
-2. SELinux: `http_port_t` on the two backend ports (`netbird_server_port`, `netbird_dashboard_port`), so nginx may connect to them. No `httpd_can_network_connect`: nginx can reach those two ports and nothing else
+2. SELinux: `http_port_t` on the two backend ports (`netbird_server_port`, `netbird_dashboard_port`), and `httpd_can_network_relay`, without which `httpd_t` may not connect to an `http_port_t` port at all. No `httpd_can_network_connect`: nginx reaches the http, cache and proxy port types, not every port
 3. `/etc/letsencrypt/cloudflare.ini` (mode `0600`, `no_log`) from `cf_token`, then `certbot certonly` with DNS-01 for `nb.<domain>`: no port 80, and it works before the name points at this VM. `certbot-renew.timer` renews, the deploy hook reloads nginx
 4. `/etc/nginx/netbird-forwarded.conf` (the `X-Real-IP` and `X-Forwarded-*` headers, set to `$remote_addr`, included in every proxy location because a location with its own `proxy_set_header` drops the server-level ones), then `/etc/nginx/nginx.conf`, one file, checked with `nginx -t -c` before it lands (the cert has to exist first, hence step 3):
    - `geo $from_lan` on `lan_cidr`. VPN peers arrive masqueraded from pod-2, so they count as LAN

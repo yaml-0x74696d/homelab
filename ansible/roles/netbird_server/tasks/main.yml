@@ -25,6 +25,15 @@
     state: present
   ignore_errors: "{{ ansible_check_mode }}"
 
+# the label alone isn't enough: httpd_t may bind http_port_t but connect to it only with the relay boolean
+# (http, http cache, squid, memcache, ftp, gopher ports). still narrower than httpd_can_network_connect
+- name: Let nginx connect to http ports
+  ansible.posix.seboolean:
+    name: httpd_can_network_relay
+    state: true
+    persistent: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
 # certs. dns-01, so it works before the name points here and without port 80
 - name: Cloudflare credentials
   ansible.builtin.template:
