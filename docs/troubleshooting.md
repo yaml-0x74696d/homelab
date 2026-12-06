@@ -145,6 +145,10 @@ Commands run on the client, `ansible/` for the role changes.
 
 ## NetBird VM, Rocky Linux
 
+**ssh to the NetBird VM says "Connection refused" right after a failed login**
+- Cause: fail2ban's sshd jail (`maxretry 3`, `bantime 1h`, rejects through firewalld). One login as a wrong user is enough, ssh offers every key and each counts. The guest agent can't help, EL disables `guest-exec`
+- Fix: through another LAN host, the key stays on the controller: `ssh -J pve-2 <admin>@<netbird_ip> 'sudo fail2ban-client unban <your ip>'`
+
 **A peer or address is banned and shouldn't be**
 - Cause: CrowdSec (blocklist or a local ban) or the fail2ban jail `nginx-lan-only`
 - Fix: `ssh netbird 'sudo cscli decisions list'`, then `sudo cscli decisions delete --ip <address>`. A blocklist ban returns with the next pull, so allow the address for good: `sudo cscli allowlists add homelab <address>`
