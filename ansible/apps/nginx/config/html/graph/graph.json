@@ -1021,6 +1021,12 @@
    "parent": null
   },
   {
+   "id": "playbook:netbird-idp-files.yml",
+   "kind": "playbook",
+   "name": "netbird-idp-files.yml",
+   "parent": null
+  },
+  {
    "id": "playbook:nixos-secrets.yml",
    "kind": "playbook",
    "name": "nixos-secrets.yml",
@@ -3231,6 +3237,11 @@
    "from": "playbook:login-banner.yml",
    "to": "role:login_banner",
    "kind": "applies"
+  },
+  {
+   "from": "playbook:netbird-idp-files.yml",
+   "to": "host:netbird",
+   "kind": "targets"
   },
   {
    "from": "playbook:postgres-major.yml",

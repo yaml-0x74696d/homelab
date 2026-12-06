@@ -102,6 +102,7 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`. File, Hosts and Roles 
 | `deploy-netbird.yml` | `netbird_server` | `podman_base`, `podman_app`, `netbird_server`, `crowdsec` | the NetBird VM: Podman, the NetBird containers, nginx + certs, CrowdSec | by hand |
 | `journald.yml` | `proxmox` | - | journal size cap | by hand |
 | `login-banner.yml` | all but `appliances` | `login_banner` | fastfetch login banner | by hand |
+| `netbird-idp-files.yml` | `netbird` | - | the two input files of netbird-idp-migrate (cutover step 6), written on the controller from the vault, nothing in shell history. | by hand |
 | `nixos-secrets.yml` | `localhost` | - | edge's `/var/lib/secrets` from the vault, for `nixos-anywhere --extra-files` (bootstrap step 4) | by hand |
 | `push-keys.yml` | all but `appliances` | - | admin and Semaphore keys into `authorized_keys` | by hand |
 | `aide.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `reach`, `aide`, `gatus_push` | AIDE install, baseline, daily check, hash verify | by hand, Semaphore (daily) |
