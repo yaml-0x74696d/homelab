@@ -131,7 +131,7 @@ ansible-playbook playbooks/deploy-netbird.yml
 ```
 
 - The first `deploy-netbird.yml` starts the containers on an empty store, a fresh account. That is only for the dry run
-- On the new VM: `aide --version` (0.16 on EL 9) and `sudo aide --config=/etc/aide.conf --config-check` must both succeed. 0.16 reads `database=` and takes no `f`/`d` type on a rule, the role writes it that way (`aide_pre_017`)
+- On the new VM: `sudo aide --config=/etc/aide.conf --config-check` must succeed. The role reads `aide --version` and writes the 0.16 syntax only for 0.16 (`aide_pre_017`), Rocky 9.9 ships 0.19
 
 ### 4. Dry run with a copy of the store
 
