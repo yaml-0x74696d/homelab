@@ -60,7 +60,7 @@ Group vars of the VM (`group_vars/netbird_server.yml`): login, cockpit off, the 
 | `vault_netbird_relay_secret` | The built-in relay's shared secret. New, the coturn secrets are gone |
 | `vault_netbird_oidc_client_secret` | The Authentik provider's secret. Goes into the connector, see the cutover (`netbird_oidc_client_id` in `private.yml` is the id) |
 | `vault_netbird_session_cookie_key` | Key for the embedded IdP's session cookies |
-| `vault_netbird_owner_hash` | Optional local break-glass admin, with `netbird_owner_email` in `app_settings.yml` |
+| `vault_netbird_owner_hash` | Optional local break-glass admin, with `netbird_owner_email` in `private.yml` |
 
 On the old NixOS VM the secrets are files in `/var/lib/secrets/netbird/`: `datastore-key` is the one to carry over. The `vault_nixos_netbird_*` entries (on `testing`) are renamed to the keys above or dropped: `idp-svc-password` and the turn secrets (`turn-secret`, `turn-password`) have no use any more.
 
@@ -73,7 +73,7 @@ From the NixOS VM (VMID 250, `.250`) to the Rocky VM. The old VM is restored as 
 - Vault: the keys above. `vault_netbird_datastore_key` is `cat /var/lib/secrets/netbird/datastore-key` of the old VM, character for character
 - `private.yml`: `macs.netbird_rocky` (a new MAC). `network.yml`: `netbird_build_ip` is `.251` (it is the default). `terraform.tfvars`: `rocky9_image_sha256`
 - Version: the new server must be the same version as the live one or newer, the store only migrates forward. On the old VM `netbird-mgmt --version`, then `tag` of `apps/netbird` in `apps.yml` (`0.83.2-ubi`) is the same or newer. Raise the tag, never lower it
-- Authentik: a new provider and application `netbird` (confidential client, signing key set, the scopes `openid profile email groups`). Redirect URIs, both strict: `https://nb.<domain>/oauth2/callback` and `https://nb.<domain>/oauth2/logout/callback`. The id goes to `netbird_oidc_client_id`, the secret into the vault. Identity provider setup: NetBird's docs, "Authentik with NetBird Self-Hosted"
+- Authentik: the existing provider and application `netbird`, changed in place (the old dashboard login stops working). Client type confidential, grant types authorization code and refresh token, signing key set, no encryption key, the scopes `openid email profile offline_access`, claims in the id token. Add the redirect URIs, both strict: `https://nb.<domain>/oauth2/callback` and `https://nb.<domain>/oauth2/logout/callback`, the old ones stay for a rollback. The client id stays, it is `netbird_oidc_client_id`, the secret goes into the vault. Identity provider setup: NetBird's docs, "Authentik with NetBird Self-Hosted"
 - `ansible/aide/netbird.sha256` (the NixOS VM's AIDE hash, gitignored) is deleted before the first `vm-preparation.yml` run on the new VM (it is the first to use the hash), or the run stops on a hash mismatch
 - Router: nothing changes yet. Phone and a laptop with the NetBird client on mobile data ready for the checks
 - Remote fallback for the two weeks: the router's WireGuard (independent of the cluster), set up on the phone and a laptop before anything starts. Turn the NetBird client off first when it is used, both route the LAN CIDR and collide ([netbird_agent](../netbird_agent/README.md))
@@ -118,7 +118,7 @@ cd tofu && tofu apply -target=proxmox_download_file.rocky9 -target=proxmox_virtu
 
 - It becomes VM 250 on `netbird_build_ip` (`.251`) with `macs.netbird_rocky`. The agent wait of a fresh VM: [tofu README step 5](../../../tofu/README.md#5-guest-agent-on-a-fresh-build)
 - `deploy-pve-firewall.yml` renders `netbird.fw` for both VMIDs (250 and 259). 259 also keeps coturn's ports (TCP 3478, 5349, the relay range, `pve_firewall_netbird_coturn_vmids`), the new 250 does not. It also lets the log LXC take RELP from both `.250` and the build address
-- For the first login through the dashboard set `netbird_owner_email` (`app_settings.yml`) and `vault_netbird_owner_hash` before the first deploy, step 6 needs that owner
+- For the first login through the dashboard set `netbird_owner_email` (`private.yml`) and `vault_netbird_owner_hash` before the first deploy, step 6 needs that owner
 - Then, from `ansible/`:
 
 ```

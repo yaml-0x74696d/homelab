@@ -23,7 +23,7 @@ server:
       - "https://{{ netbird_fqdn }}/nb-silent-auth"
     cliRedirectURIs:
       - "http://localhost:53000/"
-{% if netbird_owner_email %}
+{% if netbird_owner_email | default("") %}
     owner:
       email: "{{ netbird_owner_email }}"
       password: "{{ vault_netbird_owner_hash }}"
