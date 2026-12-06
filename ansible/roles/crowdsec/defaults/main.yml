@@ -1,0 +1,33 @@
+---
+# packagecloud, the official rpm repo. el major version of the host in the path
+crowdsec_repo_baseurl: "https://packagecloud.io/crowdsec/crowdsec/el/{{ ansible_facts['distribution_major_version'] }}/$basearch"
+crowdsec_repo_key_url: https://packagecloud.io/crowdsec/crowdsec/gpgkey
+crowdsec_engine_package: crowdsec
+crowdsec_bouncer_package: crowdsec-firewall-bouncer-nftables
+crowdsec_collections: [crowdsecurity/nginx, crowdsecurity/linux]
+
+# what it reads: nginx's logs (written by roles/netbird_server)
+crowdsec_nginx_logs: [/var/log/nginx/access.log, /var/log/nginx/error.log]
+
+# never decided on: the lan, the vpn peers (they arrive masqueraded from pod-2, or from 100.64.0.0/10 directly) and the router
+crowdsec_allowlist_name: homelab
+crowdsec_allowlist: ["{{ lan_cidr }}", "{{ netbird_overlay_cidr }}", "{{ gateway_ip }}/32"]
+
+# wan paths netbird peers keep open and retry. the parser drops them before a scenario sees them (s02-enrich)
+crowdsec_whitelist_paths:
+  - /signalexchange.SignalExchange/
+  - /management.ManagementService/
+  - /relay
+
+crowdsec_ban_duration: 4h
+
+# set on the first deploy only: local scenarios are simulated (alerts, no decisions), the community blocklist is enforced from day one.
+# the file stays as it is afterwards, so a later cscli simulation disable --global is not undone by a deploy
+crowdsec_simulation: true
+
+# prometheus endpoint: the port is crowdsec_metrics_port in ports.yml, only prometheus' host may reach it (firewalld, group_vars/netbird_server.yml)
+crowdsec_metrics_listen: "{{ netbird_host_ip }}"   # the vm's own address: netbird_ip, or the build ip until the cutover
+crowdsec_lapi: 127.0.0.1:8080   # the package default, only the bouncer on this vm talks to it
+
+# bouncer: nftables hooks, input only (nothing is routed through this vm)
+crowdsec_bouncer_hooks: [input]

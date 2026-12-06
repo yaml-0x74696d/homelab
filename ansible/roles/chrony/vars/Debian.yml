@@ -1,0 +1,7 @@
+---
+chrony_service: chrony
+chrony_conf: /etc/chrony/chrony.conf
+chrony_keyfile: /etc/chrony/chrony.keys
+chrony_sourcedir: /etc/chrony/sources.d
+chrony_confdir: /etc/chrony/conf.d
+chrony_driftfile: /var/lib/chrony/chrony.drift

@@ -21,7 +21,7 @@ variable "pve_password" {
   type        = string
   sensitive   = true
   default     = ""
-  description = "root@pam password; only for lxc bind-mount ops the api denies tokens. blank for normal runs (2fa blocks it anyway)"
+  description = "root@pam password, keep blank: 2fa blocks it. root-only calls (lxc bind mounts, hookscript) use a root@pam ticket, adr 0057"
 }
 
 variable "vm_password" {
@@ -33,7 +33,7 @@ variable "vm_password" {
 variable "vm_datastore" {
   type        = string
   default     = "local-lvm"
-  description = "datastore for vm/ct disks and cloud-init drives"
+  description = "datastore for vm/ct disks and cloud-init drives on nodes without a zfs pool (the others use vm_zfs_storage_id from storage.yml)"
 }
 
 variable "image_datastore" {
@@ -46,6 +46,40 @@ variable "debian_image_url" {
   type        = string
   default     = "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2"
   description = "debian cloud image (qcow2)"
+}
+
+# check: the file name and the sha256 are not verified, take both from https://dl.rockylinux.org/pub/rocky/9/images/x86_64/ (CHECKSUM file next to the image)
+variable "rocky9_image_url" {
+  type        = string
+  default     = "https://dl.rockylinux.org/pub/rocky/9/images/x86_64/Rocky-9-GenericCloud-Base-9.7-20251123.0.x86_64.qcow2"
+  description = "rocky linux 9 generic cloud image (qcow2), versioned url so the checksum stays valid. downloaded to pve-2 only"
+}
+
+variable "rocky9_image_sha256" {
+  type        = string
+  description = "sha256 of rocky9_image_url, from the CHECKSUM file next to it. no default: bump url and checksum together"
+
+  validation {
+    condition     = can(regex("^[0-9a-f]{64}$", var.rocky9_image_sha256))
+    error_message = "rocky9_image_sha256 must be 64 lowercase hex characters."
+  }
+}
+
+# check: the file name and the sha256 are not verified, take both from https://dl.rockylinux.org/pub/rocky/10/images/x86_64/ (the .CHECKSUM file next to the image)
+variable "rocky10_image_url" {
+  type        = string
+  default     = "https://dl.rockylinux.org/pub/rocky/10/images/x86_64/Rocky-10-GenericCloud-Base-10.1-20251117.0.x86_64.qcow2"
+  description = "rocky linux 10 generic cloud image (qcow2) for the vms with image = \"rocky\", versioned url so the checksum stays valid. downloaded to pod-3's node only"
+}
+
+variable "rocky10_image_sha256" {
+  type        = string
+  description = "sha256 of rocky10_image_url, from the .CHECKSUM file next to it. no default: bump url and checksum together"
+
+  validation {
+    condition     = can(regex("^[0-9a-f]{64}$", var.rocky10_image_sha256))
+    error_message = "rocky10_image_sha256 must be 64 lowercase hex characters."
+  }
 }
 
 variable "lxc_template" {

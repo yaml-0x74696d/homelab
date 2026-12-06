@@ -4,13 +4,16 @@ set -uo pipefail        # not -e: a transient curl/journal hiccup must not kill 
 
 URL="{{ ntfy_url | default('') }}"
 TOKEN="{{ ntfy_token | default('') }}"
+PROXY="{{ squid_proxy_url | default('') }}"
 HOST="$(hostname -s)"
 
 notify() {
   [ -n "$URL" ] || return 0
   local hdr=(-H "Title: login on $HOST" -H "Priority: high" -H "Tags: warning")
   [ -n "$TOKEN" ] && hdr+=(-H "Authorization: Bearer $TOKEN")
-  curl -fsS -m {{ ntfy_timeout }} "${hdr[@]}" -d "$1" "$URL" >/dev/null 2>&1 || true
+  [ -n "$PROXY" ] && hdr+=(-x "$PROXY")
+  # the proxy can be down for a moment, a lost alert is worse than a slow one
+  curl -fsS -m {{ ntfy_timeout }} --retry 5 --retry-delay 20 --retry-connrefused --retry-max-time 120 "${hdr[@]}" -d "$1" "$URL" >/dev/null 2>&1 || true
 }
 
 # new entries only; alert on successful ssh + pve web logins

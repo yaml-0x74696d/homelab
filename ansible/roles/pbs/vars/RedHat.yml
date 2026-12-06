@@ -1,0 +1,3 @@
+---
+# podman runs the client (no rpm upstream), sqlite for the dumps
+pbs_client_packages: [podman, sqlite]

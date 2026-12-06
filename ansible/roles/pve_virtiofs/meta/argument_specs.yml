@@ -1,0 +1,52 @@
+---
+argument_specs:
+  main:
+    short_description: virtiofsd on pve-3 and the two export dirs for pod-3 (pool data, bay data), with the ownership the apps need
+    options:
+      pve_virtiofs_package:
+        type: str
+        description: The package with virtiofsd, pve starts it per share when the vm starts
+      pve_virtiofs_pool_dir:
+        type: str
+        description: Export on the pool disk, `<pool>/data`. tofu maps the same path
+      pve_virtiofs_bay_dir:
+        type: str
+        description: Export on the bay, the mount of the dataset below. tofu maps the same path
+      pve_virtiofs_bay_dataset:
+        type: str
+        description: ZFS dataset of the bay export, made with xattr=sa when it is missing
+      pve_virtiofs_marker:
+        type: str
+        description: Marker file in each export's root, the real disk has it and the stub dir doesn't
+      pve_virtiofs_data_uid:
+        type: int
+        description: Host uid of ocdata, the shared owner of the opencloud, jellyfin and paperless data
+      pve_virtiofs_photos_uid:
+        type: int
+        description: Owner of the photos, the uid of svc-immich on pod-3
+      pve_virtiofs_pool_dirs:
+        type: list
+        elements: dict
+        description: Folders inside the pool export, with owner (uid) and mode
+        options:
+          path: {type: str, required: true}
+          owner: {type: int, required: true}
+          mode: {type: str, required: true}
+      pve_virtiofs_bay_dirs:
+        type: list
+        elements: dict
+        description: Folders inside the bay export, with owner (uid) and mode
+        options:
+          path: {type: str, required: true}
+          owner: {type: int, required: true}
+          mode: {type: str, required: true}
+      pve_virtiofs_guests_after:
+        type: list
+        elements: str
+        description: Units that pve-guests starts after, so the bay's datasets are mounted before pod-3 starts
+      pve_virtiofs_guests_dropin:
+        type: str
+        description: The pve-guests drop-in that sets it
+      pve_virtiofs_stub_mount:
+        type: str
+        description: Temporary mount point of the root fs, to make the stub dirs underneath the real mounts

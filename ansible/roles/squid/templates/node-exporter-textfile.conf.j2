@@ -1,0 +1,4 @@
+# managed by ansible (roles/squid)
+[Service]
+ExecStart=
+ExecStart=/usr/bin/prometheus-node-exporter $ARGS --collector.textfile.directory={{ squid_textfile_dir }}

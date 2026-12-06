@@ -1,0 +1,14 @@
+---
+# egress proxy (CT 303) and who uses it. first: tofu apply (the ct), deploy-pve-firewall.yml, base.yml -l squid.
+# macs.squid in private.yml before any tofu plan. after: aide.yml -l squid,iot,log, deploy-app prometheus + gatus, base.yml -l log.
+# clients start with lock: false, group_vars/all/squid.yml
+- name: Squid
+  hosts: squid
+  roles:
+    - squid
+
+# every host gets the play: clients get the apt drop-in, the rest get it removed (squid_proxy_url is empty there)
+- name: Squid clients
+  hosts: lxc_containers:pod_vms
+  roles:
+    - squid_client

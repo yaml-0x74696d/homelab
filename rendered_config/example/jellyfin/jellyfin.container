@@ -5,8 +5,10 @@ Description=jellyfin
 [Container]
 Volume=/srv/apps/jellyfin/config:/config:Z
 Volume=/srv/apps/jellyfin/cache:/cache:Z
-# media library on the pool, read-only
-Volume=/srv/media:/media:ro
+# libraries (/media on the pool disk, /media-archive on the bay mirror, both read-only): Volume= from the map's pool entries
+# transcodes in ram, jellyfin's default is /cache/transcodes. a tmpfs is root's and podman takes no uid=,
+# so 1777 lets jellyfin (the data user) write it
+Tmpfs=/cache/transcodes:size=6G,mode=1777
 PublishPort=8082:8096
 Environment=TZ=Europe/Berlin
 Environment=JELLYFIN_PublishedServerUrl=https://media.example.org

@@ -7,20 +7,23 @@ What updates itself, what waits for a run, and how the pinned parts move. Times 
 | What | When | How | Reports |
 |---|---|---|---|
 | App images on a floating tag (`latest`, `stable`, ...) and the databases and caches on the tag of their major (`16-alpine`, `8-alpine`) | Sun 13:00 | `podman auto-update` per svc user, rolls back when the new container fails its health check ([ADR 0021](adr/0021-podman-quadlets.md)) | ntfy: updated, rolled back, failed |
-| Security updates, pod VMs, ctl-1 and LXCs | daily | unattended-upgrades, security origins only, no reboot ([ADR 0024](adr/0024-ansible-run-os-updates.md)) | |
+| Security updates, pod VMs, the NetBird VM, ctl-1 and LXCs | daily | unattended-upgrades (`dnf-automatic` on pod-3 and the NetBird VM), security origins only, no reboot ([ADR 0024](adr/0024-ansible-run-os-updates.md)) | |
 | AIDE changes that packages explain | daily 17:00, Semaphore | `aide-auto-accept.yml` accepts a host only if every changed path belongs to a package upgraded since the last accept and verifies clean ([ADR 0042](adr/0042-aide-auto-accept-after-package-upgrades.md)) | ntfy: counts. A host that waits is listed in the run output |
-| NixOS VMs | netbird 03:00, edge 04:00 | `system.autoUpgrade`, reboots only inside their window, one after the other | |
+| edge (NixOS) | 04:00 | `system.autoUpgrade`, reboots only inside its window | |
+| NetBird VM reboot | 03:00 to 04:00 | `netbird-reboot.timer` reboots when `needs-restarting -r` asks for it, only inside the window | |
 | Home Assistant OS | in HA | HA's own updates, Ansible never logs in | HA |
 
-## Debian hosts: `update.yml`
+## Debian and Rocky hosts: `update.yml`
 
-All apt hosts in one run: the LXCs, then the pod VMs and ctl-1, then the PVE nodes, one host at a time. Semaphore runs it on its schedule, by hand:
+All apt hosts, pod-3 and the NetBird VM (dnf) in one run: the LXCs, then the pod VMs, ctl-1 and the NetBird VM, then the PVE nodes, one host at a time. Semaphore runs it on its schedule, by hand:
 
 ```bash
 ansible-playbook playbooks/update.yml
 ```
 
-- `dist-upgrade`, then `needrestart` restarts what runs on old libraries. Nothing reboots
+- Debian: `dist-upgrade`, then `needrestart` restarts what runs on old libraries. pod-3: `dnf upgrade`, then `needs-restarting` lists the services on old libraries and says if a reboot is due, nothing is restarted. Nothing reboots
+- New package configs are `*.dpkg-dist`, `*.dpkg-new`, `*.ucf-dist` on Debian and `*.rpmnew`, `*.rpmsave` on pod-3
+- apt on the IoT gateway and the log LXC goes through the squid LXC (`/etc/apt/apt.conf.d/80squid`), which is first in the LXC order. With squid down their apt fails (the run stops and alerts); pod VMs, the other LXCs and the nodes aren't affected. The ntfy scripts retry for about two minutes, then drop the alert. Bring squid back first, then re-run
 - AIDE is checked before and re-baselined after, so an update needs no accept, unless the host was dirty before
 - The summary at the end (terminal + ntfy) is the to-do list. How to read it: [`roles/update/README.md`](../ansible/roles/update/README.md#reading-the-summary)
 
@@ -51,27 +54,28 @@ Auto-update only refreshes the tag an app pins. Databases and caches update insi
 just deploy-app <app>
 ```
 
+- **OpenCloud** is the one app on a rolling image that is pinned (`9.2.0`, `auto_update: false`): a restart rescans the whole tree, so it doesn't update itself. Read the release notes, change the tag, `just deploy-app opencloud`, about every three weeks to six months as wanted
+
 Images that need more than a tag change:
-- **Postgres major** (`16-alpine` → `17-alpine`): the data dir doesn't open on a new major, so the data goes through a dump. Authentik, Nextcloud and Paperless:
+- **Postgres major** (`16-alpine` → `17-alpine`): the data dir doesn't open on a new major, so the data goes through a dump. Authentik and Paperless:
   1. Raise the db tag in `group_vars/all/apps.yml`, commit it, don't deploy
   2. `ansible-playbook playbooks/postgres-major.yml -e app=<app>` (`--check` first shows the plan)
   - It dumps the running old db with the app stopped, moves the data dir aside, deploys the new tag, imports, starts the app and asks its route. Downtime is the dump plus the import
   - The old data dir and the dump are kept. The run prints the `rm -rf` for them, do it after a few days
   - A fresh PBS dump first is still a good idea: `ssh -t pod-N sudo systemctl start pbs-backup.service`
   - Majors from 18 on are refused until the db template follows the new PGDATA path. [`roles/postgres_major`](../ansible/roles/postgres_major/README.md)
-- **Nextcloud** (`35-apache`): one major at a time, it refuses to skip. `start_timeout: 15min` covers `occ upgrade` on the first start
 - **Authentik**: one release series at a time, never down. Raise the tag on `authentik` and `authentik-worker` in `apps.yml`, add the new series to `authentik_series` in `app_settings.yml`, then `just deploy authentik`. The wrapper refuses skipped series, downgrades and a nearly full thin pool, and waits for ready through edge ([ADR 0014](adr/0014-authentik-as-idp.md))
 - **Immich's Postgres** (vectorchord build): follow the Immich release notes, never plain Postgres
 - **Gotenberg** `8`, **Redis** `8-alpine`, **Valkey** `8-alpine` / `9`: a major bump is a tag change, check the release notes first
 
-## NixOS VMs by hand
+## edge by hand
 
 ```bash
-nixos/update.sh <netbird|edge>
+nixos/update.sh edge
 ```
 
 - Bumps the flake inputs, builds locally (catches option renames before anything is live), switches, lists failed units
-- If the switch over SSH hangs: [troubleshooting](troubleshooting.md#nixos-vms-netbird-edge)
+- If the switch over SSH hangs: [troubleshooting](troubleshooting.md#nixos-vm-edge)
 - After a switch: `nixos/aide-accept.sh <host>`, Syncthing carries the hash to ctl-1 ([troubleshooting, AIDE](troubleshooting.md#aide))
 - Rollback: boot the previous generation, or `switch-to-configuration` of an older system profile
 
@@ -82,13 +86,13 @@ nixos/update.sh <netbird|edge>
 
 ## The next Debian release
 
-- Debian 13 gets security updates until mid-2028. The guests move before that
-- The pod VMs: in place (`dist-upgrade` to the new release, one VM at a time), or rebuilt from OpenTofu with a new image and the data restored. A rebuild needs a restore rehearsal first ([restore-rehearsal.md](restore-rehearsal.md))
+- Debian 13 gets security updates until mid-2028. The Debian guests move before that
+- The Debian pod VMs: in place (`dist-upgrade` to the new release, one VM at a time), or rebuilt from OpenTofu with a new image and the data restored. A rebuild needs a restore rehearsal first ([restore-rehearsal.md](restore-rehearsal.md))
 - The LXCs: a new template (`lxc_template` in `tofu/variables.tf`), rebuilt, `base.yml` again
 - The PVE nodes follow Proxmox's release, not Debian's
-- Before a guest OS change, check the EL10 list in [bootstrap.md](bootstrap.md#guests-on-el10-what-changes) for what else moves with it
+- pod-3 runs Rocky Linux 10: a minor release comes with `dnf-automatic` and `update.yml`, the PBS client image is rebuilt by hand (`-e pbs_client_rebuild=true`) ([bootstrap.md](bootstrap.md#10-pod-3-on-rocky-linux-10))
 
 ## After any update
 
-- AIDE: `update.yml` accepts by itself, `aide-auto-accept.yml` what unattended-upgrades changed. Anything else (a NixOS switch, a manual package) needs `aide-accept.yml -l <host>` or `nixos/aide-accept.sh <host>`
+- AIDE: `update.yml` accepts by itself, `aide-auto-accept.yml` what unattended-upgrades changed. Anything else (an edge switch, a manual package, the NetBird VM) needs `aide-accept.yml -l <host>` or `nixos/aide-accept.sh <host>`
 - Look at Gatus (every route and host) and Homepage once

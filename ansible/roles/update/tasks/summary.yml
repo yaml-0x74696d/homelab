@@ -7,7 +7,6 @@
       {{ update_summary_hosts | map('extract', hostvars) | selectattr('update_result', 'defined')
          | map(attribute='update_result') | list }}
     # from roles/reach, so -l only lists the limited hosts
-    update_skipped: "{{ groups['reach_skipped'] | default([]) }}"
     update_down: "{{ groups['reach_down'] | default([]) }}"
 
 - name: Details per host
@@ -33,11 +32,8 @@
       {% for h in update_down %}
       {{ h }}: DOWN, not updated
       {% endfor %}
-      {% for h in update_skipped %}
-      {{ h }}: off, skipped
-      {% endfor %}
   # nothing to say: the failure alert says it all
-  when: (update_done + update_down + update_skipped) | length > 0
+  when: (update_done + update_down) | length > 0
   block:
     - name: Print summary
       ansible.builtin.debug:

@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: service:adguard, host:edge, app:dns-relay
+
 ## Context
 
 - Every LAN client resolves through one DNS server, the router hands it out as the only IPv4 DNS server. So it has to run 24/7

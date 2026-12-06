@@ -2,6 +2,8 @@
 
 Status: Superseded by [0021](0021-podman-quadlets.md)
 
+Touches: group:pod_vms
+
 ## Context
 
 - Scope: the compose apps (`runtime: compose` in `group_vars/all/apps.yml`). The podman apps update themselves ([0021](0021-podman-quadlets.md))

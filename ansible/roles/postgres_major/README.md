@@ -6,7 +6,7 @@
 
 ## Runs on
 
-- The app's host (`playbooks/postgres-major.yml -e app=<name>`), by hand from the controller. The apps with a plain Postgres: authentik, nextcloud, paperless
+- The app's host (`playbooks/postgres-major.yml -e app=<name>`), by hand from the controller. The apps with a plain Postgres: authentik, paperless
 - `--check` runs the checks and prints the plan, nothing is touched
 
 ## The order

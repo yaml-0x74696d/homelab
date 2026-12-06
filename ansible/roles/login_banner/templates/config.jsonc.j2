@@ -1,0 +1,44 @@
+// managed by ansible (roles/login_banner). a user's ~/.config/fastfetch/config.jsonc wins over this one
+// status lines read {{ login_banner_status_file }} (login-status.timer), a key that isn't there hides its line
+{% macro status(key, label) -%}
+{{ {'type': 'command', 'key': label, 'text': "sed -n 's/^" ~ key ~ "=//p' " ~ login_banner_status_file} | to_json }}
+{%- endmacro %}
+{% set podman = group_names | intersect(login_banner_podman_groups) | length > 0 %}
+{# zpool and users modules print nothing on the nodes (libzfs version, debian 13 writes no utmp), so commands.
+   zpool list reads the kernel's state, no disk wakes #}
+{% set modules = [
+     {'type': 'title', 'fqdn': false} | to_json,
+     '"separator"', '"os"', '"kernel"', '"uptime"',
+     {'type': 'loadavg', 'key': 'Load', 'compact': true} | to_json,
+     '"memory"',
+     {'type': 'disk', 'folders': login_banner_disk_folders | join(':')} | to_json,
+   ]
+   + ([{'type': 'command', 'key': 'Zpools', 'text': "zpool list -H -o name,health,cap | awk '{printf \"%s%s %s %s\", (NR > 1 ? \", \" : \"\"), $1, $2, $3} END {print \"\"}'"} | to_json]
+      if 'proxmox' in group_names else [])
+   + [
+     {'type': 'localip', 'defaultRouteOnly': true, 'showPrefixLen': true} | to_json,
+     {'type': 'command', 'key': 'Users',
+      'text': "loginctl list-sessions --no-legend | awk '!/manager/ {print $3}' | sort -u | paste -sd, -"} | to_json,
+     status('failed', 'Failed units'),
+     status('updates', 'Updates'),
+     {'type': 'command', 'key': 'Reboot', 'text': 'grep -qx reboot=yes ' ~ login_banner_status_file ~ ' && echo needed'} | to_json,
+     status('backup', 'Last backup'),
+   ]
+   + ([status('guests', 'Guests'), status('quorum', 'Quorate')] if 'proxmox' in group_names else [])
+   + ([{'type': 'command', 'key': 'Containers', 'text': 'pgrep -xc conmon'} | to_json] if podman else [])
+   + ([{'type': 'command', 'key': 'SELinux', 'text': 'getenforce'} | to_json] if ansible_facts['os_family'] == 'RedHat' else [])
+   + [{'type': 'command', 'key': 'Status file',
+       'text': 'find ' ~ login_banner_status_file ~ ' -mmin -' ~ login_banner_stale_min ~ ' | grep -q . || echo "old or missing, see login-status.timer"'} | to_json]
+%}
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/2.40.0/doc/json_schema.json",
+  "logo": { "type": {{ login_banner_logo | to_json }} },
+{% if login_banner_color %}
+  "display": {
+    "color": { "keys": {{ login_banner_color | to_json }}, "title": {{ login_banner_color | to_json }} }
+  },
+{% endif %}
+  "modules": [
+    {{ modules | join(',\n    ') }}
+  ]
+}

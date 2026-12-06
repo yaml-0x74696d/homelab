@@ -1,17 +1,6 @@
 ---
-# podman's recommends on trixie are listed explicitly: rootless needs pasta, newuidmap and a user dbus
-podman_base_packages:
-  - podman
-  - crun       # not runc: docker's containerd.io conflicts with debian's runc
-  - passt
-  - uidmap
-  - dbus-user-session
-  - catatonit
-  - systemd-container
-  - acl
-  - jq
-  - bsdextrautils   # column, for `apps ps`
-  - skopeo          # tag lists for the versions page (roles/app_versions)
+# from vars/<os_family>.yml, loaded into _podman_base_os. the default({}) is for the arg spec check, it runs before the load
+podman_base_packages: "{{ (_podman_base_os | default({})).podman_base_packages | default([]) }}"
 
 podman_base_ntfy_env: /etc/podman-ntfy.env   # ntfy settings for the wrapper
 podman_base_wrapper: /usr/local/bin/podman-auto-update-ntfy   # the auto-update wrapper

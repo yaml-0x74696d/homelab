@@ -1,0 +1,43 @@
+# managed by ansible (apps/opencloud). opencloud's default content security policy plus authentik's host:
+# the web ui talks to the idp for the token, the silent refresh and the logout. nothing else widened
+directives:
+  child-src:
+    - '''self'''
+  connect-src:
+    - '''self'''
+    - 'blob:'
+    - 'https://raw.githubusercontent.com/opencloud-eu/awesome-apps/'
+    - 'https://update.opencloud.eu/'
+    - 'https://auth.{{ domain }}/'
+  default-src:
+    - '''none'''
+  font-src:
+    - '''self'''
+  frame-ancestors:
+    - '''self'''
+  frame-src:
+    - '''self'''
+    - 'blob:'
+    - 'https://embed.diagrams.net/'
+    - 'https://auth.{{ domain }}/'
+  img-src:
+    - '''self'''
+    - 'data:'
+    - 'blob:'
+    - 'https://raw.githubusercontent.com/opencloud-eu/awesome-apps/'
+  manifest-src:
+    - '''self'''
+  media-src:
+    - '''self'''
+    - 'blob:'
+  object-src:
+    - '''self'''
+    - 'blob:'
+  script-src:
+    - '''self'''
+    - '''unsafe-inline'''
+    - 'https://auth.{{ domain }}/'
+  style-src:
+    - '''self'''
+    - '''unsafe-inline'''
+    - 'blob:'

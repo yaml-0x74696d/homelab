@@ -1,0 +1,16 @@
+---
+# the shares this vm mounts, set in host_vars/<host>.yml. tag = the pve dir mapping name, path = the mount point
+pod_virtiofs_mounts: []
+
+# every container's selinux label may use s0, and a context= mount stops the guest from writing labels onto the host's files
+pod_virtiofs_context: "system_u:object_r:container_file_t:s0"
+# no noatime (el advises against atime options on virtiofs), no automount: nofail keeps the boot going without the device
+pod_virtiofs_mount_opts: ["context=\"{{ pod_virtiofs_context }}\"", nofail]
+
+# the shared data owner, the same uid as on the host. containers map one of their uids onto it (podman_app data_uid)
+pod_virtiofs_user: ocdata
+pod_virtiofs_uid: "{{ storage_data_uids.ocdata }}"
+
+# inotify watches per uid. opencloud, jellyfin and paperless all run as ocdata and share this budget
+pod_virtiofs_inotify_watches: 524288
+pod_virtiofs_sysctl_file: /etc/sysctl.d/91-pod-virtiofs.conf

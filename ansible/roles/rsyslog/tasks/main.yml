@@ -1,9 +1,27 @@
 ---
-- name: Install rsyslog with relp
+- name: Load the os family's names
+  ansible.builtin.include_vars:
+    file: "{{ ansible_facts['os_family'] }}.yml"
+    name: _rsyslog_os
+
+- name: Refresh the apt cache
   ansible.builtin.apt:
-    name: [rsyslog, rsyslog-relp]
-    state: present
     update_cache: true
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Install rsyslog with relp
+  ansible.builtin.package:
+    name: "{{ rsyslog_packages }}"
+    state: present
+
+# selinux only lets rsyslog use its own ports
+- name: Label the relp port
+  community.general.seport:
+    ports: "{{ rsyslog_relp_port }}"
+    proto: tcp
+    setype: syslogd_port_t
+    state: present
+  when: ansible_facts['os_family'] == 'RedHat'
 
 - name: Create rsyslog work dir
   ansible.builtin.file:
@@ -47,7 +65,16 @@
       ansible.builtin.file:
         path: "{{ rsyslog_remote_dir }}"
         state: directory
+        group: adm
         mode: "0750"
+
+    # dirs made before dirGroup was set are root:root, alloy (group adm) can't enter them. no mode: files stay 0640
+    - name: Host dirs readable by adm
+      ansible.builtin.file:
+        path: "{{ rsyslog_remote_dir }}"
+        state: directory
+        group: adm
+        recurse: true
 
     - name: Host lookup table
       ansible.builtin.template:

@@ -1,0 +1,60 @@
+---
+# the pod's own pbs job must never read the shares: they are pve-3's disks, the storage CT backs them up
+- name: Check the pbs archives stay off the virtiofs mounts
+  ansible.builtin.assert:
+    that: >-
+      (pbs_archives | default([{'path': podman_apps_root}])) | map(attribute='path')
+      | select('match', '^(' ~ (pod_virtiofs_mounts | map(attribute='path') | map('regex_escape') | join('|')) ~ ')(/|$)') | list | length == 0
+    fail_msg: "pbs_archives names a path on a virtiofs mount, the pod VM must not back those up"
+    quiet: true
+  when: pod_virtiofs_mounts | length > 0
+
+- name: Group {{ pod_virtiofs_user }}
+  ansible.builtin.group:
+    name: "{{ pod_virtiofs_user }}"
+    gid: "{{ pod_virtiofs_uid }}"
+  when: pod_virtiofs_mounts | length > 0
+
+# owns the data on the shares. nobody logs in as it: containers map one of their uids onto it
+- name: User {{ pod_virtiofs_user }}
+  ansible.builtin.user:
+    name: "{{ pod_virtiofs_user }}"
+    uid: "{{ pod_virtiofs_uid }}"
+    group: "{{ pod_virtiofs_user }}"
+    shell: /usr/sbin/nologin
+    create_home: false
+    password: '!'
+    password_lock: true
+  when: pod_virtiofs_mounts | length > 0
+
+- name: Mount points
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop: "{{ pod_virtiofs_mounts }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+# fails when the vm was never stopped and started after the device was added (tofu apply): the tag isn't there yet
+- name: Mount the virtiofs shares
+  ansible.posix.mount:
+    path: "{{ item.path }}"
+    src: "{{ item.tag }}"
+    fstype: virtiofs
+    opts: "{{ pod_virtiofs_mount_opts | join(',') }}"
+    state: mounted
+  loop: "{{ pod_virtiofs_mounts }}"
+  loop_control:
+    label: "{{ item.tag }}"
+
+- name: Raise the inotify watches
+  ansible.posix.sysctl:
+    name: fs.inotify.max_user_watches
+    value: "{{ pod_virtiofs_inotify_watches }}"
+    sysctl_file: "{{ pod_virtiofs_sysctl_file }}"
+    state: present
+    reload: true
+  when: pod_virtiofs_mounts | length > 0

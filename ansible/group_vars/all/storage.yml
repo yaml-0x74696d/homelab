@@ -1,22 +1,44 @@
 ---
-storage_pool_host: /mnt/storage/pool   # mergerfs pool on the pve-3 host
-storage_root: /srv/storage             # pool bind-mounted into the storage CT
-cifs_mount_root: /srv                   # where the pod vms mount pool shares
-# storage_disks (the pool's disks) lives in private/private.yml
+storage_pool_host: /mnt/storage/pool   # pool disk (ext4) on the pve-3 host
+storage_bay_host: /mnt/storage/bay     # bay mirror (zfs on luks) on the pve-3 host, its samba datasets mount below it (<name>)
+storage_shares_dir: samba              # folder on the pool disk that holds the samba shares (tofu reads this name)
+storage_shares_host: "{{ storage_pool_host }}/{{ storage_shares_dir }}"   # bind-mounted into the storage CT, data/ stays out
+storage_root: /srv/storage             # storage_shares_host inside the storage CT
+storage_bay_root: /srv/storage-bay     # the bay's samba datasets inside the storage CT, one bind mount each
+storage_share_disk_default: pool         # where a share lives when it sets no `disk`
+cifs_mount_root: /srv                   # where the pod vms mount pool shares (cifs: fallback)
 
-# per-share group gid = base + list index (shared by samba role + pool dirs)
+# virtiofs exports of pve-3 for pod-3 (roles/pve_virtiofs, roles/pod_virtiofs, ADR 0053). tofu reads these too, so plain values.
+# key = the `disk` of an apps.yml pool: entry. tag = the pve dir mapping name = what the guest mounts
+storage_data_dir: data                          # pool disk folder next to samba/, the export. the storage CT only gets it read-only
+storage_bay_data_host: /mnt/storage/bay-data    # zfs dataset bay/data (xattr=sa), the second export
+storage_virtiofs_tags: { pool: data, bay: archive }
+storage_virtiofs_mounts: { pool: /srv/data, bay: /srv/archive }   # in pod-3
+storage_data_marker: .pool-ok                   # written on the real disk, absent on the stub dir: the apps' mount gate
+storage_data_root: /srv/storage-data            # data/ inside the storage CT, read-only, for the pool backup only
+storage_ct_hookscript: storage-gate             # the storage CT's hookscript in local:snippets (roles/pool), no start without its disks
+
+# the shared data user: owns what opencloud, jellyfin and paperless touch. host uid, the storage CT sees it as 2900
+storage_data_uids: { ocdata: 102900 }
+
+# guest disks: pve-1/2 keep lvm-thin (local-lvm), the nodes below use a zfs pool on a luks partition of the nvme. tofu reads these too
+vm_zfs_nodes: [pve-3]
+vm_zfs_pool: vmdata              # zpool name, the same on every zfs node (replication needs that)
+vm_zfs_storage_id: vmdata        # proxmox storage id of that pool, tofu's datastore on those nodes
+zfs_arc_max_gib: 8               # arc cap on a zfs node, pve-3 has 64 GB
+# storage_pool_uuid (the pool disk) lives in private/private.yml
+
+# per-share group gid = base + the share's index (shared by samba role + pool dirs)
 samba_gid_base: 3001
 
-pbs_datastore_path: /mnt/pbs           # pbs datastore on the pve-3 host
+pbs_datastore_path: /mnt/ssd/pbs   # datastore 1, on the sata ssd (ext4 on luks, /mnt/ssd, bootstrap)
+pbs_bay_datastore_path: /mnt/storage/bay-pbs        # datastore 2, its own zfs dataset on the bay
 
-# admin_user = full access; each service user is scoped to its share
+# admin_user = full access; each service user is scoped to its share.
+# disk: bay = a zfs dataset of the usb bay mirror (bay/<name>), no `disk` = a folder of the pool disk (storage_share_disk_default)
+# index sets the gid (samba_gid_base + index) and the service user's uid (samba_svc_uid_base + index): pinned, never reused,
+# the shares that moved to virtiofs (media, documents, photos, nextcloud, iso, media-archive) left gaps on purpose
 samba_shares:
-  - { name: backups, service_user: backup }
-  - { name: iso, service_user: pve }
-  - { name: media, service_user: media }
-  - { name: nextcloud, service_user: nextcloud }
-  - { name: documents, service_user: paperless }
-  - { name: homelab }
-  - { name: photos, service_user: immich }
-  # append-only below: index sets the gid, so don't reorder
-  - { name: timemachine, time_machine: true, tm_size: "1T" }   # admin only
+  - { name: backups, index: 0, service_user: backup, disk: bay }   # who writes it is open, stays until tim has checked
+  - { name: homelab, index: 5 }
+  - { name: timemachine, index: 7, time_machine: true, tm_size: "1T", disk: bay }   # admin only

@@ -7,7 +7,8 @@
       - podman_app_entry.runtime | default('podman') == 'podman'
       - podman_app_entry.state | default('present') == 'present'
       - inventory_hostname in podman_app_entry.hosts | default([podman_app_entry.host])
-    fail_msg: "{{ podman_app_name }}: runtime vm, state absent/purged or wrong host"
+      - podman_app_entry.data_uid is undefined or (podman_app_entry.data_uid in podman_app_data_uids and podman_app_entry.container_uid | default(0) != 0)
+    fail_msg: "{{ podman_app_name }}: runtime vm, state absent/purged, wrong host, or a data_uid that isn't in storage_data_uids or has no container_uid"
     quiet: true
 
 # a missing overlay would swap private files for public ones and drop the private-only ones as stale
@@ -40,10 +41,13 @@
       - item.name == podman_app_name or item.name is match(podman_app_name ~ '-')
       - item.after | default([]) | difference(podman_app_entry.containers | map(attribute='name')) | length == 0
       - item.name not in item.after | default([])
+      - item.binds_to | default([]) | difference(podman_app_entry.containers | map(attribute='name')) | length == 0
+      - item.name not in item.binds_to | default([])
       - item.cifs | default([]) | difference(podman_app_entry.cifs | default([]) | map(attribute='path')) | length == 0
+      - item.pool | default([]) | difference(podman_app_entry.pool | default([]) | map(attribute='path')) | length == 0
       - podman_app_entry.container_uid | default(0) == 0 or item.user is defined
-    fail_msg: "{{ podman_app_name }}/{{ item.name }}: duplicate name, no container named like the app, not <app>-<role>, after/cifs naming
-      something the entry doesn't have, or keep-id without user"
+    fail_msg: "{{ podman_app_name }}/{{ item.name }}: duplicate name, no container named like the app, not <app>-<role>, after/binds_to/cifs/pool naming
+      something the entry doesn't have, or keep-id/data_uid without user"
     quiet: true
   loop: "{{ podman_app_entry.containers }}"
   loop_control:
@@ -60,6 +64,22 @@
       isn't a plain relative path or lands in {{ podman_apps_root }}"
     quiet: true
   loop: "{{ podman_app_entry.cifs | default([]) }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+# the volume and the gate come from the entry (50-map.conf.j2), so the paths are checked like the cifs ones
+- name: Check the pool folders of {{ podman_app_name }}
+  ansible.builtin.assert:
+    that:
+      - item.disk in podman_app_pool_mounts
+      - podman_app_entry.pool | map(attribute='path') | select('eq', item.path) | list | length == 1
+      - item.path is not search('^/|\\.\\.')
+      - item.target is match('^/')
+      - (podman_app_pool_mounts[item.disk] ~ '/' ~ item.path) is not match(podman_apps_root ~ '(/|$)')
+    fail_msg: "{{ podman_app_name }}: pool {{ item.path }} is on an unknown disk, is listed twice, isn't a plain relative path,
+      has no absolute target or lands in {{ podman_apps_root }}"
+    quiet: true
+  loop: "{{ podman_app_entry.pool | default([]) }}"
   loop_control:
     label: "{{ item.path }}"
 
@@ -119,18 +139,31 @@
   ansible.builtin.set_fact:
     podman_app_user_new: "{{ podman_app_user_before.rc != 0 }}"
 
-# before the user exists, else useradd adds a second, random range
+# before the user exists, else useradd adds a second, random range. with data_uid there is a second line (the shared
+# data uid, one id) for the same user: the first regexp leaves it alone, so the two don't replace each other
 - name: Reserve the subuid/subgid range of {{ podman_app_user }}
   ansible.builtin.lineinfile:
     path: "/etc/{{ item }}"
-    regexp: "^{{ podman_app_user }}:"
+    regexp: "^{{ podman_app_user }}:{{ ('(?!' ~ podman_app_data_id ~ ':1$)') if podman_app_data_id != '' else '' }}"
     line: "{{ podman_app_user }}:{{ podman_app_entry.uid * podman_app_subid_count }}:{{ podman_app_subid_count }}"
     create: true
     mode: '0644'
   loop: [subuid, subgid]
   register: podman_app_subid
 
-# rootless gets a device only through the svc user's groups (render for /dev/dri)
+# lets the user map the data uid into a container (UIDMap=+<uid>:@<data uid>:1)
+- name: Borrow the data uid for {{ podman_app_user }}
+  ansible.builtin.lineinfile:
+    path: "/etc/{{ item }}"
+    regexp: "^{{ podman_app_user }}:{{ podman_app_data_id }}:1$"
+    line: "{{ podman_app_user }}:{{ podman_app_data_id }}:1"
+    create: true
+    mode: '0644'
+  loop: [subuid, subgid]
+  register: podman_app_subid_data
+  when: podman_app_data_id != ''
+
+# rootless gets a device only through the svc user's groups (render for /dev/dri), never root's (/dev/net/tun)
 - name: Find the device groups of {{ podman_app_name }}
   ansible.builtin.stat:
     path: "{{ item }}"
@@ -148,7 +181,7 @@
     name: "{{ podman_app_user }}"
     uid: "{{ podman_app_entry.uid }}"
     group: "{{ podman_app_user }}"
-    groups: "{{ [podman_svc_group] + podman_app_devices.results | default([]) | map(attribute='stat.gr_name') | unique }}"
+    groups: "{{ [podman_svc_group] + podman_app_devices.results | default([]) | map(attribute='stat.gr_name') | reject('eq', 'root') | unique }}"
     append: true
     home: "{{ podman_app_home }}"
     shell: /usr/sbin/nologin
@@ -160,7 +193,7 @@
   loop: [subuid, subgid]
   register: podman_app_subid_count_out
   changed_when: false
-  failed_when: podman_app_subid_count_out.stdout != '1'
+  failed_when: podman_app_subid_count_out.stdout != ((2 if podman_app_data_id != '' else 1) | string)
 
 - name: User env for {{ podman_app_name }}
   ansible.builtin.set_fact:
@@ -184,7 +217,7 @@
   become: true
   become_user: "{{ podman_app_user }}"
   environment: "{{ podman_app_user_env }}"
-  when: podman_app_subid is changed and not podman_app_user_new
+  when: (podman_app_subid is changed or podman_app_subid_data is changed) and not podman_app_user_new
   changed_when: true
 
 - name: Create the apps root
@@ -195,7 +228,10 @@
 
 # owner = a uid inside the container, mapped to the host id of the svc user's range. the app dir is then
 # passable (0711) so that uid gets through it to its own dir without listing it.
-# keep-id puts container_uid on svc-<name> and shifts the uids above it down by one
+# keep-id puts container_uid on svc-<name> and shifts the uids above it down by one: S+k below it, S+k-1 above (S = subuid start).
+# with data_uid container_uid is the data user's host uid instead, and the `+` gap fill puts the svc user on container 0 and
+# the data line (sorted ahead of the svc range) on intermediate 1: 0 is svc-<name>, 1..cuid-1 is S+k-1, above cuid is S+k-2
+# check: the shift is read from podman's fillIDMap and containers/storage, not run
 - name: Create data dirs for {{ podman_app_name }}
   ansible.builtin.file:
     path: "{{ podman_app_dir }}{{ ('/' + item.path) if item.path else '' }}"
@@ -206,10 +242,14 @@
   vars:
     podman_app_cuid: "{{ podman_app_entry.container_uid | default(0) }}"
     podman_app_dir_uid: "{{ item.owner | default(podman_app_cuid) | int }}"
-    podman_app_dir_owner: "{{ podman_app_user if podman_app_dir_uid | int == podman_app_cuid | int
-                              else podman_app_entry.uid * podman_app_subid_count + podman_app_dir_uid | int
-                                   - (1 if podman_app_dir_uid | int > podman_app_cuid | int else 0) }}"
-  loop: "{{ [{'path': '', 'mode': '0711' if podman_app_entry.dirs | default([]) | selectattr('owner', 'defined') | list | length > 0 else '0750'}]
+    podman_app_subid_shift: "{{ ((1 if podman_app_dir_uid | int < podman_app_cuid | int else 2) if podman_app_data_id != ''
+                                 else (0 if podman_app_dir_uid | int < podman_app_cuid | int else 1)) }}"
+    podman_app_dir_owner: "{{ (podman_app_data_id if podman_app_data_id != '' else podman_app_user)
+                              if podman_app_dir_uid | int == podman_app_cuid | int
+                              else podman_app_user if podman_app_data_id != '' and podman_app_dir_uid | int == 0
+                              else podman_app_entry.uid * podman_app_subid_count + podman_app_dir_uid | int - podman_app_subid_shift | int }}"
+  loop: "{{ [{'path': '', 'mode': '0711' if podman_app_entry.dirs | default([]) | selectattr('owner', 'defined') | list | length > 0
+                                       or podman_app_data_id != '' else '0750'}]
             + podman_app_entry.dirs | default([]) }}"
   loop_control:
     label: "{{ item.path or '.' }}"
@@ -217,7 +257,7 @@
 
 # host mounts, not podman cifs volumes: rootless can't mount cifs. the creds file stays on the host for fstab
 - name: Install cifs-utils for {{ podman_app_name }}
-  ansible.builtin.apt:
+  ansible.builtin.package:
     name: cifs-utils
     state: present
   when: podman_app_entry.cifs | default([]) | length > 0
@@ -243,6 +283,7 @@
   diff: false
 
 # uid/gid = svc-<name>: root in the container, or container_uid with keep-id.
+# el: context= labels the whole mount for containers, a :Z on a cifs volume can't relabel it
 # present, not mounted: x-systemd.automount mounts it on first access, and again after a drop
 - name: Pool shares in fstab for {{ podman_app_name }}
   ansible.posix.mount:
@@ -253,6 +294,9 @@
                 'uid=' ~ podman_app_entry.uid, 'gid=' ~ podman_app_entry.uid,
                 'file_mode=' ~ item.file_mode | default('0660'), 'dir_mode=' ~ item.dir_mode | default('0770'),
                 'vers=' ~ podman_app_cifs_vers, 'mfsymlinks', 'nofail', '_netdev', 'x-systemd.automount']
+               + (['rsize=' ~ jellyfin_cifs_rsize, 'rasize=' ~ jellyfin_cifs_rasize] if item.readahead | default(false) else [])
+               + (['seal'] if podman_app_cifs_seal else [])
+               + (['context=' ~ podman_app_cifs_context] if ansible_facts['os_family'] == 'RedHat' else [])
                + item.opts | default([])) | join(',') }}"
     state: present
   loop: "{{ podman_app_entry.cifs | default([]) }}"
@@ -361,6 +405,8 @@
 
 # apps/<name>/config/ mirrors <app dir>/config/. root-owned so the app can't rewrite it, world-readable
 # because workers often run as a non-root uid (lands on a subuid = "other"). secrets go into podman secrets
+# setype: a bind mount of a root-owned file can't be relabelled by rootless podman (:Z needs the owner), so the file carries a type
+# containers can read. ignored where selinux is off. chcon-style, a restorecon puts it back until the next deploy
 - name: Mirror the config dirs of {{ podman_app_name }}
   ansible.builtin.file:
     path: "{{ podman_app_dir }}/config/{{ item.path }}"
@@ -380,6 +426,7 @@
     owner: root
     group: root
     mode: '0644'
+    setype: container_file_t
   loop: "{{ podman_app_config_own | selectattr('state', 'eq', 'file') | rejectattr('path', 'search', '\\.j2$') }}"
   loop_control:
     label: "{{ item.path }}"
@@ -394,6 +441,7 @@
     owner: root
     group: root
     mode: '0644'
+    setype: container_file_t
   loop: "{{ podman_app_config_private | selectattr('state', 'eq', 'file') }}"
   loop_control:
     label: "{{ item.path }}"
@@ -408,6 +456,7 @@
     owner: root
     group: root
     mode: '0644'
+    setype: container_file_t
   loop: "{{ podman_app_config_own | selectattr('state', 'eq', 'file') | selectattr('path', 'search', '\\.j2$') }}"
   loop_control:
     label: "{{ item.path }}"
@@ -434,34 +483,69 @@
   notify: Restart app
   when: podman_app_config | length > 0
 
-- name: Read the ufw rules
-  ansible.builtin.command: ufw status
-  register: podman_app_ufw_status
-  changed_when: false
-  check_mode: false
+- name: Open the ufw rules of {{ podman_app_name }}
+  when: ansible_facts['os_family'] == 'Debian'
+  block:
+    - name: Read the ufw rules
+      ansible.builtin.command: ufw status
+      register: podman_app_ufw_status
+      changed_when: false
+      check_mode: false
 
-# rules this app had before (comment 'podman <app>') that aren't wanted anymore
-- name: Find stale ufw rules of {{ podman_app_name }}
-  ansible.builtin.set_fact:
-    podman_app_ufw_stale: "{{ lookup('ansible.builtin.template', 'ufw-stale.j2') | from_yaml or [] }}"
+    # rules this app had before (comment 'podman <app>') that aren't wanted anymore
+    - name: Find stale ufw rules of {{ podman_app_name }}
+      ansible.builtin.set_fact:
+        podman_app_ufw_stale: "{{ lookup('ansible.builtin.template', 'ufw-stale.j2') | from_yaml or [] }}"
 
-- name: Drop stale ufw rules of {{ podman_app_name }}
-  community.general.ufw:
-    rule: allow
-    port: "{{ item.port | string }}"
-    proto: "{{ item.proto }}"
-    from_ip: "{{ item.src }}"
-    delete: true
-  loop: "{{ podman_app_ufw_stale }}"
+    - name: Drop stale ufw rules of {{ podman_app_name }}
+      community.general.ufw:
+        rule: allow
+        port: "{{ item.port | string }}"
+        proto: "{{ item.proto }}"
+        from_ip: "{{ item.src }}"
+        delete: true
+      loop: "{{ podman_app_ufw_stale }}"
 
-- name: Allow ports in ufw for {{ podman_app_name }}
-  community.general.ufw:
-    rule: allow
-    port: "{{ item.port | string }}"
-    proto: "{{ item.proto }}"
-    from_ip: "{{ item.src }}"
-    comment: "podman {{ podman_app_name }}"
-  loop: "{{ podman_app_rules }}"
+    - name: Allow ports in ufw for {{ podman_app_name }}
+      community.general.ufw:
+        rule: allow
+        port: "{{ item.port | string }}"
+        proto: "{{ item.proto }}"
+        from_ip: "{{ item.src }}"
+        comment: "podman {{ podman_app_name }}"
+      loop: "{{ podman_app_rules }}"
+
+# same ports and sources as ufw. stale = a rich rule on one of this app's ports that isn't wanted anymore
+- name: Open the firewalld rules of {{ podman_app_name }}
+  when: ansible_facts['os_family'] == 'RedHat'
+  block:
+    - name: Read the rich rules
+      ansible.builtin.command: firewall-cmd --permanent --list-rich-rules
+      register: podman_app_fw_rules
+      changed_when: false
+      check_mode: false
+
+    - name: Find stale rich rules of {{ podman_app_name }}
+      ansible.builtin.set_fact:
+        podman_app_fw_stale: "{{ lookup('ansible.builtin.template', 'firewalld-stale.j2') | from_yaml or [] }}"
+
+    - name: Drop stale rich rules of {{ podman_app_name }}
+      ansible.posix.firewalld:
+        rich_rule: "{{ item }}"
+        permanent: true
+        immediate: true
+        state: disabled
+      loop: "{{ podman_app_fw_stale }}"
+
+    - name: Allow ports in firewalld for {{ podman_app_name }}
+      ansible.posix.firewalld:
+        rich_rule: >-
+          rule family="ipv4" source address="{{ item.src }}"
+          port port="{{ item.port }}" protocol="{{ item.proto }}" accept
+        permanent: true
+        immediate: true
+        state: enabled
+      loop: "{{ podman_app_rules }}"
 
 - name: Render the secrets of {{ podman_app_name }}
   ansible.builtin.set_fact:

@@ -1,14 +1,23 @@
 ---
-- name: Install cronie
+- name: Load the os family's names
+  ansible.builtin.include_vars:
+    file: "{{ ansible_facts['os_family'] }}.yml"
+    name: _cronie_os
+
+- name: Refresh the apt cache
   ansible.builtin.apt:
+    update_cache: true
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Install cronie
+  ansible.builtin.package:
     name: cronie
     state: present
-    update_cache: true
 
 # --check doesn't install the package, so the unit doesn't exist yet
 - name: Enable cronie
   ansible.builtin.systemd:
-    name: cronie
+    name: "{{ cronie_service }}"
     state: started
     enabled: true
   ignore_errors: "{{ ansible_check_mode }}"

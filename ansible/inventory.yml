@@ -2,6 +2,8 @@ all:
   children:
     lxc_containers:
       hosts:
+        squid:   # first, update.yml runs the lxcs in this order and the others fetch through it
+          ansible_host: "{{ squid_ip }}"
         storage:
           ansible_host: "{{ storage_ip }}"
         log:
@@ -23,6 +25,13 @@ all:
       # members stay in their primary group (pod_vms/proxmox) for connection vars.
       hosts:
         pod-2:   # routing peer
+    pbs_clients:
+      # every host with a pbs backup timer (roles/pbs), gatus expects a heartbeat from each
+      children:
+        pod_vms:
+      hosts:
+        storage:
+        netbird:
     pod_vms:
       # the app vms, rootless podman only
       hosts:
@@ -32,6 +41,12 @@ all:
           ansible_host: "{{ pod2_ip }}"
         pod-3:
           ansible_host: "{{ pod3_ip }}"
+    netbird_server:
+      # the wan-facing vm (rocky linux 9): rootless podman for the netbird server, nginx, crowdsec.
+      # the build ip while the old vm still has .250, then netbird_ip (netbird_host_ip in network.yml)
+      hosts:
+        netbird:
+          ansible_host: "{{ netbird_host_ip }}"
     podman_hosts:
       # podman on bare metal, outside tofu
       hosts:

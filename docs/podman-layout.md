@@ -9,7 +9,7 @@ Where a Podman app is described in the repo, where its files land on the host, a
 | host (or `hosts:` for one copy per host), uid, port, image + tag, secrets, dirs, who may reach it | `group_vars/all/apps.yml` |
 | what a container mounts, publishes, checks | `apps/<app>/<container>.container.j2` |
 | a pod's ports and hosts (more than one container) | `apps/<app>/<app>.pod.j2` |
-| pool shares, start order, keep-id, devices | `group_vars/all/apps.yml` (`cifs`, `after`, `container_uid`, `devices`) |
+| pool folders (virtiofs), the shared data uid, start order, keep-id, devices | `group_vars/all/apps.yml` (`pool`, `data_uid`, `after`, `container_uid`, `devices`; `cifs` is the old fallback) |
 | an app's config files | `apps/<app>/config/` (`*.j2` rendered, the rest copied) |
 | a config file that isn't public | `<private_dir>/apps/<app>/config/` |
 | a secret's value | `group_vars/all/vault.yml` or a template in `apps/<app>/` |
@@ -43,13 +43,14 @@ rendered_config/example/<app>/   what the role writes, with example values
 ├── container.d/10-homelab.conf        house rules, every container of the app
 ├── <container>.container.d/50-map.conf  from the apps.yml entry
 ├── <app>.pod                          a pod, from apps/<app>/<app>.pod.j2
-└── <app>.pod.d/50-map.conf            PodName=, keep-id
+└── <app>.pod.d/50-map.conf            PodName=, keep-id or UIDMap=/GIDMap=
 /srv/apps/<app>/
 ├── config/                            root-owned, mounted :ro
 └── <dirs>                             data, owned by svc-<app>
-/srv/<path>                            pool share (cifs), automount, owned by svc-<app>
+/srv/data, /srv/archive                virtiofs shares of pve-3 (pod_virtiofs), `pool` entries bind folders of them, owned by ocdata
+/srv/<path>                            pool share (cifs fallback), automount, owned by svc-<app>
 /etc/cifs/<share>.creds                its samba login, root 0600
-/etc/subuid, /etc/subgid               svc-<app>:<uid*65536>:65536
+/etc/subuid, /etc/subgid               svc-<app>:<uid*65536>:65536, plus svc-<app>:102900:1 with data_uid
 ```
 
 - One Linux user per app, rootless. `podman ps` as the admin shows nothing

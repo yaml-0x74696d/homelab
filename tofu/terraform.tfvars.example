@@ -5,15 +5,23 @@
 pve_api_token = "root@pam!terraform=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 vm_password   = "CHANGE_ME"   # must equal the ansible vault sudo_pass
 
+# rocky 10 image of pod-3: sha256 from the .CHECKSUM file next to rocky10_image_url (variables.tf)
+rocky10_image_sha256 = "CHANGE_ME"
+
 # PAT of the netbird service user "tofu" (dashboard, Team > Service Users), see README
 netbird_token = ""
 
-# only needed to (re)create the storage lxc (bind mounts), the api denies that for tokens.
-# fill + temporarily disable 2fa for that run, then blank it again. blank for everything else.
-# pve_password = "CHANGE_ME"
+# rocky 9 image of the netbird vm: sha256 from the CHECKSUM file next to rocky9_image_url (variables.tf)
+rocky9_image_sha256 = "CHANGE_ME"
+
+# stays blank: the storage lxc's bind mounts and hookscript need root@pam, they go through a root ticket
+# (tofu/README.md step 1, adr 0057), not a password here
+# pve_password = ""
 
 # optional overrides (defaults in variables.tf):
 # pve_endpoint     = "https://192.168.178.101:8006/"
-# vm_datastore     = "local-lvm"
+# vm_datastore     = "local-lvm"   # nodes without a zfs pool, pve-3 uses vm_zfs_storage_id
 # debian_image_url = "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2"
+# rocky9_image_url = "https://dl.rockylinux.org/pub/rocky/9/images/x86_64/Rocky-9-GenericCloud-Base-<version>.x86_64.qcow2"
+# rocky10_image_url = "https://dl.rockylinux.org/pub/rocky/10/images/x86_64/Rocky-10-GenericCloud-Base-<version>.x86_64.qcow2"
 # lxc_template     = "local:vztmpl/debian-13-standard_13.6-1_amd64.tar.zst"

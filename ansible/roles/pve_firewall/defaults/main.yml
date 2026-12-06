@@ -6,8 +6,8 @@ pve_firewall_host_enabled: false      # pve host mgmt lockdown (the lockout-risk
 pve_firewall_lan_cidr: "{{ lan_cidr }}"
 pve_firewall_gateway_ip: "{{ gateway_ip }}"
 
-# the netbird routing peers, the netbird vm reaches these in full (turn relay uses
-# arbitrary ports). rest of the lan stays dropped
+# the netbird routing peers, the netbird vm reaches these fully (peer traffic is not limited to known ports).
+# rest of the lan stays dropped.
 pve_firewall_routing_peers: "{{ groups['netbird_agent'] | map('extract', hostvars, 'ansible_host') | list }}"
 
 # lan hosts the netbird vm only needs dns + https on: the ingress (authentik, gitea), edge in the parallel run, the dns service ip
@@ -24,10 +24,17 @@ pve_firewall_ui_hosts: >-
 # cluster mesh (corosync / migration between nodes)
 pve_firewall_node_ips: ["{{ pve1_ip }}", "{{ pve2_ip }}", "{{ pve3_ip }}"]
 
-# the wan-exposed netbird vm
-pve_firewall_netbird_vmid: "{{ vmids.netbird }}"
-pve_firewall_netbird_relay_range: "{{ netbird_relay_ports.min }}:{{ netbird_relay_ports.max }}"
-pve_firewall_netbird_turn_ports: [3478, 5349]          # stun/turn + turns, tcp+udp
+# the wan-exposed netbird vm. both get the same rules while the cutover runs: 259 is the restored nixos vm
+# (roles/netbird_server/README.md), drop it from the list when it is deleted
+pve_firewall_netbird_vmids: ["{{ vmids.netbird }}", 259]
+pve_firewall_netbird_stun_port: "{{ netbird_stun_port }}"   # udp, the server's built-in stun
+# the old nixos vm still runs coturn: it keeps 5349 and the relay range. the rocky vm does not. drop with 259
+pve_firewall_netbird_coturn_vmids: [259]
+pve_firewall_netbird_coturn_tls_port: 5349
+pve_firewall_netbird_coturn_relay_range: "49160:49200"
+pve_firewall_netbird_crowdsec_port: "{{ crowdsec_metrics_port }}"   # prometheus only
+pve_firewall_netbird_pbs_port: "{{ pbs_port }}"   # backup client, to pve-3
+pve_firewall_netbird_pbs_ip: "{{ pve3_ip }}"
 
 # the log lxc: relp in only from these
 pve_firewall_log_vmid: "{{ vmids.log }}"
@@ -39,17 +46,37 @@ pve_firewall_log_sources:
   - "{{ pod3_ip }}"
   - "{{ storage_ip }}"
   - "{{ iot_lan_ip }}"
-  - "{{ netbird_ip }}"
+  - "{{ squid_ip }}"
+  - "{{ netbird_ip }}"          # 259 (the old vm) during the overlap, the vm itself after
+  - "{{ netbird_host_ip }}"     # the build ip while it is set, the template drops the duplicate
   - "{{ edge_ip }}"
   - "{{ ctl1_ip }}"
+  - "{{ pve1_ip }}"
+  - "{{ pve2_ip }}"
+  - "{{ pve3_ip }}"
 
-# who scrapes node-exporter (log + iot lxc) and the mqtt exporter (iot lxc)
+# loki on the log lxc: grafana's host (its datasource) and gatus' host (the /ready check), nobody else
+pve_firewall_loki_port: "{{ loki_port }}"
+pve_firewall_loki_sources: "{{ [grafana_ip, gatus_ip] | unique }}"
+
+# who scrapes node-exporter (log, iot, squid lxc) and the mqtt exporter (iot lxc)
 pve_firewall_prometheus_ip: "{{ prometheus_ip }}"
 
 # the iot gateway lxc, its lan leg: inbound = its ufw (playbooks/deploy-iot.yml), both from app_settings.yml.
 # the iot leg is its wifi card, no veth, so this firewall never sees it
 pve_firewall_iot_vmid: "{{ vmids.iot }}"
 pve_firewall_iot_mqtt_clients: "{{ mqtt_lan_clients }}"
+
+# the squid lxc: its port only from the clients (group_vars/all/squid.yml) and gatus' probe host.
+# a locked client (lock: true) gets out through squid only, no dns: squid resolves the names. a client
+# that isn't in the map is unlocked
+pve_firewall_squid_vmid: "{{ vmids.squid }}"
+pve_firewall_squid_ip: "{{ squid_ip }}"
+pve_firewall_squid_port: "{{ squid_port }}"
+pve_firewall_squid_clients: "{{ squid_clients.keys() | list }}"
+pve_firewall_squid_probe_host: "{{ squid_probe_host }}"
+pve_firewall_iot_locked: "{{ (squid_clients.iot | default({})).lock | default(false) }}"
+pve_firewall_log_locked: "{{ (squid_clients.log | default({})).lock | default(false) }}"
 
 # the haos vm: ha's port only from its callers (traefik follows app_sources.edge to the edge vm), admins also direct + the observer
 pve_firewall_haos_vmid: "{{ vmids.haos }}"

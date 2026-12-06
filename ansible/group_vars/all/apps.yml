@@ -6,7 +6,7 @@ apps:
     host: pod-2
     uid: 2010
     port: 3001
-    allow_from: [edge, netbird, homepage, pod-1, pod-3]   # pod-1/3: backup heartbeats
+    allow_from: [edge, netbird, homepage, pod-1, pod-3, storage, pve-3, netbird-vm]   # heartbeats: backups, pbs sync
     secrets:
       - name: gatus-config
         template: config.yaml.j2
@@ -33,6 +33,8 @@ apps:
         vault: grafana_pass
       - name: grafana-oidc-secret
         vault: grafana_oidc_secret
+      - name: grafana-notifications
+        template: notifications.yaml.j2   # the alert webhook, ntfy_url and ntfy_token from the vault
     dirs:
       - path: data
         mode: "0770"   # grafana runs as 472:0 in the container, gid 0 = svc-grafana's group
@@ -53,11 +55,13 @@ apps:
     dirs:
       - path: versions   # roles/app_versions writes it
         mode: "0755"     # nginx workers run on a subuid
+      - path: hub        # roles/docs_hub writes it
+        mode: "0755"
     containers:
       - name: nginx
         image: docker.io/library/nginx
         tag: alpine
-    homepage: {group: Tools, icon: sh-nginx, label: Versions, path: /versions/}
+    homepage: {group: Tools, icon: sh-nginx, label: Pages, path: /}
     routes:
       - host: web
 
@@ -133,6 +137,32 @@ apps:
         read_only: true
         drop_caps: [ALL]
 
+  # the netbird server (management, signal, relay, stun, embedded idp in one container) + dashboard, on the rocky vm.
+  # hosts: because nothing reaches it through the app firewall: nginx on the vm talks to the loopback ports
+  # (netbird_server_port, netbird_dashboard_port), stun is opened by firewalld in vm-preparation.yml. deploy-netbird.yml
+  netbird:
+    hosts: [netbird]
+    uid: 2220
+    allow_from: []
+    secrets:
+      - name: netbird-config
+        template: config.yaml.j2
+    dirs:
+      - path: data   # store.db, events.db, idp.db
+        owner: 1000   # the ubi image runs as 1000:0
+        mode: "0770"
+    # tags by hand: a store only migrates forward, raise it after a look at the release notes. never below the version the store was last run with
+    containers:
+      - name: netbird
+        image: docker.io/netbirdio/netbird-server
+        tag: 0.83.2-ubi
+        auto_update: false
+        healthcheck: false   # ubi-minimal, nothing known to run a check with. gatus watches /api
+      - name: netbird-dashboard
+        image: docker.io/netbirdio/dashboard
+        tag: v2.99.0
+        auto_update: false
+
   # runs the playbooks on a schedule, from a git clone (roles/ctl_base)
   semaphore:
     host: ctl-1
@@ -160,50 +190,6 @@ apps:
     routes:
       - host: semaphore
 
-  nextcloud:
-    host: pod-3
-    uid: 2070
-    port: 8080
-    allow_from: [edge, netbird, homepage]
-    secrets:
-      - name: nextcloud-db-pass
-        vault: nextcloud_db_pass
-      - name: nextcloud-admin-pass
-        vault: nextcloud_admin_pass
-    container_uid: 33   # apache drops to www-data, keep-id puts it on svc-nextcloud
-    start_timeout: 15min   # occ upgrade runs on start after an image bump
-    dirs:
-      - path: html
-      - path: database
-        owner: 70   # postgres in the alpine image
-        mode: "0700"   # initdb sets it, 0750 would flip back each run
-    cifs:
-      - {share: nextcloud, user: nextcloud, path: nextcloud, opts: [nobrl]}   # smb locking
-      # other apps' shares, external storage inside nextcloud
-      - {share: media, user: media, path: nc-media}
-      - {share: documents, user: paperless, path: nc-documents}
-      - {share: photos, user: immich, path: nc-photos, opts: [ro]}   # immich owns that library
-    # keep-id makes 33 every container's default user, so each one names its own
-    containers:
-      - name: nextcloud
-        image: docker.io/library/nextcloud
-        tag: 35-apache   # nextcloud can't skip a major, bump by hand one at a time
-        user: "0:0"   # apache starts as root, then drops to www-data
-        after: [nextcloud-db, nextcloud-redis]
-        cifs: [nextcloud, nc-media, nc-documents, nc-photos]
-      - name: nextcloud-db
-        image: docker.io/library/postgres
-        tag: 16-alpine
-        user: "70:70"
-      - name: nextcloud-redis
-        image: docker.io/library/redis
-        tag: 8-alpine
-        user: "999:1000"
-    homepage: {group: Homecloud, icon: sh-nextcloud}
-    routes:
-      - host: cloud
-        middlewares: [nextcloud-dav]
-
   immich:
     host: pod-3
     uid: 2080
@@ -216,14 +202,14 @@ apps:
       - path: postgres   # local, the db must not live on a network share
         owner: 999   # postgres in the debian-based image
         mode: "0700"   # initdb sets it, 0750 would flip back each run
-    cifs:
-      - {share: photos, user: immich, path: photos}
+    pool:
+      - {disk: pool, path: photos, target: /data}
     containers:
       - name: immich
         image: ghcr.io/immich-app/immich-server
         tag: release
         after: [immich-db, immich-redis]
-        cifs: [photos]
+        pool: [photos]
       - name: immich-db
         image: ghcr.io/immich-app/postgres
         tag: 14-vectorchord0.4.3-pgvectors0.2.0   # vector-enabled build, never plain postgres
@@ -235,6 +221,33 @@ apps:
     routes:
       - host: photo
 
+  # the drive: web ui, spaces as plain folders on the pool (and two on the bay). login through authentik only (oidc, web client).
+  # rolling image pinned by hand: a restart rescans the whole tree, so no auto-update. the spaces are made in its ui, docs/new-hardware.md
+  opencloud:
+    host: pod-3
+    uid: 2230
+    port: 8091
+    allow_from: [edge, netbird, homepage]
+    secrets: []
+    dirs:
+      - path: data   # idm, nats, search index, thumbnails (OC_BASE_DATA_PATH)
+      - path: etc    # opencloud.yaml with the secrets `opencloud init` makes on the first start
+    container_uid: 1000   # the image's user, mapped onto the shared data user: it owns what it writes (0600), jellyfin and paperless map the same
+    data_uid: ocdata
+    start_timeout: 10min   # the scan at start walks the tree
+    pool:
+      - {disk: pool, path: opencloud, target: /storage}   # the storage root. the bay spaces are bound over it by the unit template
+    containers:
+      - name: opencloud
+        image: docker.io/opencloudeu/opencloud-rolling
+        tag: 9.2.0
+        auto_update: false
+        user: "1000:1000"
+        pool: [opencloud]
+    homepage: {group: Homecloud, icon: sh-opencloud, label: OpenCloud}
+    routes:
+      - host: drive
+
   jellyfin:
     host: pod-3
     uid: 2090
@@ -244,13 +257,17 @@ apps:
     dirs:
       - path: config
       - path: cache
-    cifs:
-      - {share: media, user: media, path: media, opts: [ro]}
+    container_uid: 1000   # runs as the shared data user: reads what opencloud writes (0600, owned by ocdata)
+    data_uid: ocdata
+    pool:
+      - {disk: pool, path: opencloud/spaces/media, target: /media, ro: true}
+      - {disk: bay, path: opencloud/spaces/archive, target: /media-archive, ro: true}
     containers:
       - name: jellyfin
         image: docker.io/jellyfin/jellyfin
         tag: latest
-        cifs: [media]
+        user: "1000:1000"
+        pool: [opencloud/spaces/media, opencloud/spaces/archive]
     homepage: {group: Homecloud, icon: sh-jellyfin}
     routes:
       - host: media
@@ -269,22 +286,24 @@ apps:
         vault: paperless_admin_pass
       - name: paperless-oidc
         template: socialaccount.json.j2
-    container_uid: 1000   # the image drops to 1000, keep-id puts it on svc-paperless
+    container_uid: 1000   # the image drops to 1000, which is the shared data user on the host (data_uid)
+    data_uid: ocdata
     dirs:
       - path: data
       - path: database
         owner: 70   # postgres in the alpine image
         mode: "0700"   # initdb sets it, 0750 would flip back each run
-    cifs:
-      - {share: documents, user: paperless, path: documents}
-    # keep-id makes 1000 every container's default user, so each one names its own
+    pool:
+      - {disk: pool, path: paperless, target: /usr/src/paperless/media}
+      - {disk: pool, path: opencloud/spaces/scans, target: /usr/src/paperless/consume}   # the scans inbox
+    # every container names its own user
     containers:
       - name: paperless
         image: ghcr.io/paperless-ngx/paperless-ngx
         tag: latest
         user: "0:0"   # s6 starts as root, then drops to USERMAP_UID
         after: [paperless-db, paperless-redis]
-        cifs: [documents]
+        pool: [paperless, opencloud/spaces/scans]
       - name: paperless-db
         image: docker.io/library/postgres
         tag: 16-alpine
@@ -393,6 +412,12 @@ apps:
     secrets:
       - name: searxng-secret
         vault: searxng_secret
+      - name: searxng-mullvad-key
+        vault: mullvad_wireguard_private_key
+      - name: searxng-mullvad-address
+        vault: mullvad_wireguard_address
+      - name: searxng-vpn-control
+        template: vpn-control.json.j2   # gluetun control server key, nothing uses it
     dirs:
       - path: valkey   # the limiter's counters, kept across restarts
         owner: 999   # valkey in the alpine image
@@ -401,9 +426,15 @@ apps:
         image: docker.io/searxng/searxng
         tag: latest
         after: [searxng-redis]
+        binds_to: [searxng-vpn]   # never runs without the tunnel's firewall, valkey only listens on 127.0.0.1
       - name: searxng-redis
         image: docker.io/valkey/valkey
         tag: 8-alpine
+      - name: searxng-vpn   # the pod's egress, everything leaves through mullvad
+        image: docker.io/qmcgaw/gluetun
+        tag: v3.41.3
+        add_caps: [NET_ADMIN]
+        devices: [/dev/net/tun]
     homepage: {group: Tools, icon: sh-searxng, label: SearXNG}
     routes:
       - host: search

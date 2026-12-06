@@ -1,0 +1,37 @@
+---
+netbird_server_fqdn: "{{ netbird_fqdn }}"
+netbird_server_lan_cidr: "{{ lan_cidr }}"   # vpn peers arrive snat'd from the routing peer, so this covers them too
+netbird_server_backend_port: "{{ netbird_server_port }}"       # apps/netbird, 127.0.0.1
+netbird_server_dashboard_port: "{{ netbird_dashboard_port }}"
+
+# nginx from appstream. check: the newest stream on rocky 9 (dnf module list nginx), http2 on needs 1.25.1 or newer
+netbird_server_nginx_stream: "1.26"
+
+# certs: certbot with the cloudflare dns-01 plugin (epel), no port 80
+netbird_server_acme_email: "admin@{{ domain }}"
+netbird_server_acme_propagation: 30   # seconds the plugin waits for the txt record
+netbird_server_cf_token: "{{ cf_token }}"   # vault, the ddns token
+netbird_server_cf_ini: /etc/letsencrypt/cloudflare.ini
+
+# connections per wan ip on the grpc and relay paths. a peer holds a few, a nat can hide a household: keep it generous
+netbird_server_limit_conn: true
+netbird_server_limit_conn_max: 100
+
+# fail2ban: global like the nixos box had it, the probe jail on top
+netbird_server_f2b_maxretry: 3
+netbird_server_f2b_bantime: 1h
+netbird_server_probe_maxretry: 5   # wan hits on the lan-only paths (the 444s) before a ban
+netbird_server_probe_findtime: 10m
+
+# kernel hardening, boot args (nixos/base/hardening.nix before it went)
+netbird_server_kernel_args:
+  - slab_nomerge
+  - init_on_alloc=1
+  - init_on_free=1
+  - page_alloc.shuffle=1
+  - randomize_kstack_offset=on
+  - debugfs=off
+
+# nightly: reboot when needs-restarting says so, only inside this window (schedules.yml). the delay must stay inside it
+netbird_server_reboot_window: "{{ netbird_reboot_window }}"
+netbird_server_reboot_delay: 45min

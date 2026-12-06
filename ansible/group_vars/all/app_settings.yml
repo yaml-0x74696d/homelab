@@ -15,6 +15,8 @@ homepage_one_row_max: 7   # more tiles than this split into even rows
 homepage_layout: tabs      # tabs or rows (one page). try the other: ansible-playbook playbooks/deploy-app.yml -e app=homepage -e homepage_layout=rows
 homepage_header_style: boxedWidgets   # boxedWidgets, boxed, underlined or clean
 homepage_metrics_refresh_ms: 30000   # prometheus widgets on the pod tiles
+# the pod tiles' icon follows the vm's os (guest_os in network.yml), names from selfh.st/icons
+homepage_os_icons: {debian: sh-debian, rocky: sh-rocky-linux}
 # ha system monitor sensors for the haos tile, check the ids in ha (settings, entities)
 homepage_haos_disk_entity: sensor.system_monitor_disk_usage
 homepage_haos_boot_entity: sensor.system_monitor_uptime   # system monitor: when the vm booted
@@ -23,6 +25,14 @@ homepage_tabs:
   Home: [Status, Homecloud, Tools, Bookmarks]   # tab order and group order in it
   Infra: [Admin, Servers, VMs, LXCs]
 
+# web.<domain> (apps/nginx): the landing page links these subpages, add one per new page
+nginx_pages:
+  - {path: /versions/, label: versions}
+  - {path: /graph/, label: graph}
+  - {path: /hub/, label: hub}
+# the public likec4 site (github pages), the docs hub on nginx links its c4 elements there (scripts/docgen --site)
+docs_hub_c4_url: https://yaml-0x74696d.github.io/homelab/
+
 # authentik can't skip a release series or downgrade; deploy-authentik.yml enforces both.
 # the tag lives in apps.yml: raise it one series, deploy, repeat
 authentik_series: ["2024.2", "2024.4", "2024.6", "2024.8", "2024.10", "2024.12", "2025.2", "2025.4",
@@ -30,19 +40,44 @@ authentik_series: ["2024.2", "2024.4", "2024.6", "2024.8", "2024.10", "2024.12",
 
 prometheus_scrape_interval: 15s   # apps/prometheus
 paperless_ocr_language: eng+deu   # apps/paperless, tesseract codes joined by +
-nextcloud_php_memory_limit: 1G     # apps/nextcloud
-nextcloud_php_upload_limit: 10G
+# seconds between polls of the scans folder (apps/paperless). 0 = inotify only. files that land on the host side (a write
+# straight onto the disk, not through the guest mount) raise no inotify event in the guest
+paperless_consumer_polling: 60
+
+jellyfin_transcode_size: 6G        # apps/jellyfin, tmpfs for transcodes, counts against pod-3's ram
+# cifs read-ahead for mounts with `readahead: true` in apps.yml (the cifs fallback, no app uses it now). rasize needs 1M..32M (fs/smb/client/fs_context.c)
+jellyfin_cifs_rsize: 4194304
+jellyfin_cifs_rasize: 16777216
+mullvad_server_countries: [Germany]   # apps/searxng, gluetun picks a server in these
+searxng_port: 8080                    # apps/searxng, what searxng listens on in the image: pod publish, gluetun input, health check
 
 mqtt_user: iot                    # shared by sensors, ha and the exporter; password: mqtt_password (vault)
+
+# the netbird server (apps/netbird, roles/netbird_server, roles/crowdsec)
+netbird_fqdn: "nb.{{ domain }}"
+crowdsec_parsed_metric: cs_parser_hits_total   # gatus: nginx lines parsed, has to keep rising. check: the metric name
+crowdsec_parsed_window: 1h
+netbird_owner_email: ""   # a local break-glass admin in the embedded idp (config.yaml owner:), empty = none. needs vault_netbird_owner_hash
 
 # lan callers of the iot gateway, one list for both firewall layers (ufw in deploy-iot.yml, iot.fw)
 # and the node-exporter rules (lxc_base, log.fw)
 prometheus_ip: "{{ hostvars[apps['prometheus'].host].ansible_host }}"
+# who may reach loki on the log lxc (log.fw): grafana queries it, gatus checks /ready. both follow their app when it moves
+grafana_ip: "{{ hostvars[apps['grafana'].host].ansible_host }}"
+gatus_ip: "{{ hostvars[apps['gatus'].host].ansible_host }}"
 mqtt_lan_clients:
   - { ip: "{{ hostvars[apps['homeassistant'].host].ansible_host }}", c: home assistant }   # the haos vm
 
 # what the iot net may open on the gateway, only on its wifi card (ufw on wlan0): the broker + firmware downloads
 iot_net_ports: ["{{ mqtt_port }}", "{{ ota_port }}"]
+
+# security alerts (apps/grafana, ADR 0043): grafana runs the rules on loki, ntfy gets the host and a count
+alert_eval_interval: 5m   # how often grafana runs the rules
+alert_ssh_failed_per_hour: 20   # failed ssh logins on one host within an hour before it alerts
+alert_event_window_min: 10   # minutes. password logins, bans and unknown addresses look this far back: twice the interval, so none is missed
+# ssh logins from any other address alert: ctl-1, the admin_hosts (private.yml, ctl-0 is one), pod-2 (vpn logins arrive masqueraded
+# from it) and the pve nodes
+alert_ssh_trusted_ips: "{{ [ctl1_ip, pod2_ip, pve1_ip, pve2_ip, pve3_ip] + admin_hosts | map(attribute='ip') | list }}"
 
 # gatus (apps/gatus): every check is generated from apps.yml + the inventory
 gatus_interval: 60s
@@ -67,6 +102,9 @@ gatus_push_url: "http://{{ hostvars[apps.gatus.host].ansible_host }}:{{ apps.gat
 gatus_push_group: heartbeats
 gatus_push_path: /api/v1/endpoints/{key}/external?success=true   # {key} = <group>_<name>
 gatus_push_timeout: 10            # seconds per push
+gatus_sync_heartbeat: sync-bay    # endpoint name, pbs' webhook pushes it after the datastore 1 -> 2 sync (docs/bootstrap.md)
+gatus_verify_heartbeat: verify-pbs   # same for the weekly verify job of datastore 1, a failed verify pushes success=false
+gatus_backup_hosts: "{{ groups['pbs_clients'] }}"   # hosts with a backup heartbeat
 gatus_heartbeat_threshold: 1      # missed windows before ntfy, pushes before it resolves
 
 # thin pool fill: roles/pve_thinpool writes the metrics, gatus queries prometheus for them
@@ -77,6 +115,17 @@ thinpool_interval_min: 5          # minutes between runs
 gatus_thinpool_max_pct: 85        # percent, per node
 gatus_thinpool_stale_max: "{{ 3 * thinpool_interval_min * 60 }}"   # seconds, three missed runs
 gatus_thinpool_interval: "{{ thinpool_interval_min }}m"
+
+# zpool fill on the zfs nodes (vm_zfs_nodes), same way: roles/pve_zfs writes the metric, gatus queries prometheus
+zpool_capacity_metric: pve_zpool_capacity_percent
+zpool_file: zpool.prom            # in node-exporter's textfile dir
+zpool_interval_min: 5             # minutes between runs
+gatus_zpool_max_pct: 80           # percent, per node. zfs slows down when it fills up
+gatus_zpool_stale_max: "{{ 3 * zpool_interval_min * 60 }}"   # seconds, three missed runs
+gatus_zpool_interval: "{{ zpool_interval_min }}m"
+
+# egress proxy: a fetch through it, and the deny counter per client (group_vars/all/squid.yml)
+gatus_squid_interval: 5m
 
 # semaphore on ctl-1 (apps/semaphore, roles/ctl_base): a git clone, playbooks/repo-pull.yml updates it
 semaphore_repo_dir: "/home/{{ admin_user }}/homelab"
@@ -111,5 +160,17 @@ app_sources:
   vpn: "{{ netbird_overlay_cidr }}"   # peers that talk to pod-2's overlay ip directly (dns-relay)
   pod-1: "{{ pod1_ip }}"   # pbs pushes its heartbeat to gatus (pod-2 comes in as netbird)
   pod-3: "{{ pod3_ip }}"
+  storage: "{{ storage_ip }}"   # pool backup heartbeat
+  pve-3: "{{ pve3_ip }}"        # pbs webhook, the sync heartbeat
+  netbird-vm: "{{ netbird_host_ip }}"   # the NetBird VM (pod-2 is `netbird` above): its backup heartbeat
 # more ingress ips while two traefiks run side by side (firewall only), empty otherwise
 ingress_extra_sources: []
+
+# opencloud (apps/opencloud)
+opencloud_oidc_slug: opencloud   # slug of the authentik application, part of the issuer url
+opencloud_oidc_scopes: openid profile email roles   # roles = the authentik scope mapping that emits the roles claim
+# bay spaces, bound over the folders of the pool tree. false only for the first deploy, while the spaces are made
+# in the ui (a space can't be created over an existing folder): -e opencloud_bay_binds=false, then docs/new-hardware.md
+opencloud_bay_binds: true
+opencloud_health_start_period: 3m   # failures count after this. raise it (and start_timeout in apps.yml) for the first scan of the whole library
+opencloud_bay_spaces: [archive, iso]   # folder names below opencloud/spaces on the bay export

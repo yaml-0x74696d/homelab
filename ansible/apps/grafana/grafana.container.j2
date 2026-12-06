@@ -5,11 +5,18 @@ Description=grafana
 Volume={{ podman_app_dir }}/data:/var/lib/grafana
 Volume={{ podman_app_dir }}/config/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
 Volume={{ podman_app_dir }}/config/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+# the rules file on its own: a folder bind would be read-only, and the notifications secret below needs its file in the image's own alerting dir
+Volume={{ podman_app_dir }}/config/provisioning/alerting/rules.yaml:/etc/grafana/provisioning/alerting/rules.yaml:ro
+# the contact point, with ntfy's topic (and token) in it, comes as a secret file next to the rules. grafana runs as 472
+# check: uid=472 (grafana in the image) can read it
+Secret=grafana-notifications,type=mount,target=/etc/grafana/provisioning/alerting/notifications.yaml,uid=472,mode=0400
 PublishPort={{ podman_app_entry.port }}:3000
 Secret=grafana-admin-pass,type=env,target=GF_SECURITY_ADMIN_PASSWORD
 Secret=grafana-oidc-secret,type=env,target=GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
 Environment=GF_SERVER_ROOT_URL=https://grafana.{{ domain }}
 Environment=GF_USERS_ALLOW_SIGN_UP=false
+# no background install of the bundled plugins, the image dir is read-only for the container user
+Environment=GF_PLUGINS_PREINSTALL_DISABLED=true
 # oidc via authentik; local login form stays as break-glass
 Environment=GF_AUTH_GENERIC_OAUTH_ENABLED=true
 Environment=GF_AUTH_GENERIC_OAUTH_NAME=Authentik

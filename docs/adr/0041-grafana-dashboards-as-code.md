@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: app:grafana, app:gatus
+
 ## Context
 
 - Grafana's dashboards were made in the UI and lived only in `grafana.db`: a rebuilt pod-2 would have lost them, and a change left no diff

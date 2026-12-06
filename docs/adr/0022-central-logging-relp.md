@@ -1,6 +1,8 @@
 # 22. Central logging with rsyslog over RELP
 
-Status: Accepted
+Status: Superseded by [0043](0043-central-logging-and-loki.md)
+
+Touches: role:rsyslog, role:journald, host:log, service:log-server
 
 ## Context
 
@@ -27,7 +29,7 @@ On every guest (`roles/journald`, `roles/rsyslog`, `playbooks/base.yml`) and the
 - The NixOS VMs take the journal over the syslog socket (the NixOS module's `imuxsock`) and write `messages`, `secure`, `boot.log`
 
 The log LXC (CT 301, `.151`, pve-3):
-- The LXC is separate from the app VMs, so a dead VM's last logs survive. While pve-3 is off, the senders queue on disk and catch up
+- The LXC is separate from the app VMs, so a dead VM's last logs survive. While pve-3 is down, the senders queue on disk and catch up
 - Takes RELP on `log_relp_port` (20514) and writes `/var/log/remote/<host>/<program>.log`
 - The host name comes from the sender's ip through a lookup table built from the inventory, not from what the message claims
 - Keeps 90 days, daily rotation, compressed
@@ -51,4 +53,4 @@ Not included:
 - Accepted: the log LXC is a single copy, a disk loss there loses the central history (the hosts still keep 4 weeks locally)
 - Accepted: on the NixOS VMs, messages sent while rsyslog is down (a `nixos-rebuild` restart) are lost, journald only buffers the socket
 
-- Related: [0007](0007-group-vars-single-source-of-truth.md) (ports, ips), [0019](0019-ntfy-single-alert-channel.md) (alerts stay on ntfy, logs are for looking back), [0032](0032-edge-vm-traefik-adguard-on-nixos.md) (edge), [0035](0035-nixos-for-netbird-and-edge.md) (NixOS VMs)
+- Related: [0007](0007-group-vars-single-source-of-truth.md) (ports, ips), [0019](0019-ntfy-single-alert-channel.md) (alerts stay on ntfy, logs are for looking back), [0032](0032-edge-vm-traefik-adguard-on-nixos.md) (edge), [0050](0050-nixos-for-edge.md) (NixOS VMs), [0047](0047-pod-3-on-rocky-linux-10.md) (pod-3 on Rocky Linux)

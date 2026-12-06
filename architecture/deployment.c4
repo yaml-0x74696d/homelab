@@ -2,6 +2,8 @@ deployment {
   site home "Home" {
     pve1 = node "pve-1" {
       description "Gateway node, 4c / 7.5G"
+      instanceOf observability.rsyslog
+      instanceOf observability.node-exporter
       pod1 = vm "pod-1" {
         instanceOf identity.authentik
         instanceOf apps.vaultwarden
@@ -25,7 +27,7 @@ deployment {
         instanceOf observability.rsyslog
         instanceOf ops.chrony
       }
-      gateway = lxc "iot" {
+      iot = lxc "iot" {
         #iot
         description "IoT gateway: LAN leg + the node's wifi card"
         instanceOf automation.ap
@@ -35,7 +37,7 @@ deployment {
         instanceOf observability.node-exporter
         instanceOf observability.rsyslog
       }
-      iot = zone "IoT wifi" {
+      iotwifi = zone "IoT wifi" {
         #iot
         instanceOf automation.sensor
       }
@@ -43,10 +45,13 @@ deployment {
 
     pve2 = node "pve-2" {
       description "Monitoring node, 4c / 7.5G"
+      instanceOf observability.rsyslog
+      instanceOf observability.node-exporter
       pod2 = vm "pod-2" {
         instanceOf edge.relay
         instanceOf observability.prometheus
         instanceOf observability.grafana
+        instanceOf apps.nginx
         instanceOf observability.gatus
         instanceOf media.actual
         instanceOf edge.ddns
@@ -61,9 +66,10 @@ deployment {
       dmz = zone "DMZ" {
         #dmz
         netbird = vm "netbird" {
-          description "NixOS, internet-facing"
+          description "Rocky Linux 9, internet-facing"
           instanceOf remote.netbird
           instanceOf observability.node-exporter
+          instanceOf storage.pbs-client
           instanceOf observability.rsyslog
           instanceOf ops.chrony
         }
@@ -71,10 +77,13 @@ deployment {
     }
 
     pve3 = node "pve-3" {
-      description "Storage and cloud node, turned off now and then, 6c / 15.5G"
+      description "Storage and cloud node, always on, encrypted, 64G"
+      instanceOf observability.rsyslog
+      instanceOf observability.node-exporter
       pod3 = vm "pod-3" {
-        instanceOf media.nextcloud
+        description "Rocky Linux 10, SELinux + firewalld"
         instanceOf media.immich
+        instanceOf media.opencloud
         instanceOf media.jellyfin
         instanceOf media.paperless
         instanceOf apps.linkding
@@ -93,15 +102,24 @@ deployment {
       }
       storage = lxc "storage" {
         instanceOf storage.samba
+        instanceOf storage.bay
+        instanceOf storage.pbs-client
         instanceOf observability.node-exporter
         instanceOf observability.rsyslog
       }
       log = lxc "log" {
         instanceOf observability.log-server
+        instanceOf observability.loki
         instanceOf observability.node-exporter
+      }
+      squid = lxc "squid" {
+        instanceOf egress.squid
+        instanceOf observability.node-exporter
+        instanceOf observability.rsyslog
       }
       pbs = host "PBS" {
         instanceOf storage.pbs
+        instanceOf storage.pbs-copy
       }
     }
 

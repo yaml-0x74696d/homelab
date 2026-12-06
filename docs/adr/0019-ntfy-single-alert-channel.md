@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: none
+
 ## Context
 
 - Several things need to reach my phone: failed backups, AIDE changes, logins on the PVE hosts, new images
@@ -33,7 +35,7 @@ Who sends:
 | `roles/podman_base` | Updated, rolled back and failed auto-updates, newer tags of pinned images |
 | `roles/update` | The summary of an `update.yml` run, or the host it stopped at |
 | Gatus (`apps/gatus`) | A route, host or scheduled Semaphore run that fails its check, a backup or Semaphore run whose heartbeat stops, a thin pool over its limit, and when it's back |
-| NixOS VMs (netbird, edge) | AIDE results, through `/var/lib/secrets/aide/ntfy.env` |
+| edge (NixOS) | AIDE results, through `/var/lib/secrets/aide/ntfy.env` |
 
 How sending works:
 - Every script sender uses `curl -m ntfy_timeout … || true`, so a failed push never fails the job

@@ -1,0 +1,4 @@
+# managed by ansible (roles/pve_apparmor). {{ profile.value.why }}
+{% for rule in profile.value.rules %}
+{{ rule }}
+{% endfor %}

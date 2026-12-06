@@ -1,7 +1,7 @@
 # pve_thinpool
 
 - Writes the fill of every LVM thin pool on the PVE nodes as node-exporter textfile metrics
-- Gatus asks Prometheus per node and alerts above `gatus_thinpool_max_pct` or when the file goes stale. A full thin pool stops its VMs, and nothing else warns before that
+- Gatus asks Prometheus per node (not on the ZFS nodes in `vm_zfs_nodes`, pve-3 has no thin pool, [pve_zfs](../pve_zfs/README.md) covers it) and alerts above `gatus_thinpool_max_pct` or when the file goes stale. A full thin pool stops its VMs, and nothing else warns before that
 
 ## Runs on
 

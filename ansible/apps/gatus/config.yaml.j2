@@ -121,6 +121,16 @@ endpoints:
     alerts:
       - type: ntfy
 {% endif %}
+{# loki on the log lxc: /ready answers 200 once it is up. grafana's datasource and the security alerts depend on it #}
+  - name: loki
+    group: lxc_containers
+    url: "http://{{ log_ip }}:{{ loki_port }}/ready"
+    interval: {{ gatus_interval }}
+    conditions: ["[STATUS] == 200"]
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+{% endif %}
 {# cloudflare-ddns has no port: check the record it keeps alive, from outside #}
   - name: cloudflare-ddns
     group: external
@@ -134,11 +144,37 @@ endpoints:
     alerts:
       - type: ntfy
 {% endif %}
-{# per pve node, from the node-exporter textfile (roles/pve_thinpool). prometheus labels the node instance="<ip>:<port>".
+{# per pve node, from the node-exporter textfile. the zfs check watches the guest pool only, a full bay isn't a guest disk problem (roles/pve_thinpool, roles/pve_zfs on the zfs nodes). prometheus labels the node instance="<ip>:<port>".
    an empty result = the node or its collector is gone, a stale file = the timer stopped #}
 {% set prom = ('host.containers.internal' if apps.prometheus.host == apps[podman_app_name].host else hostvars[apps.prometheus.host].ansible_host) ~ ':' ~ apps.prometheus.port %}
 {% for h in groups['proxmox'] %}
 {% set node = 'instance="' ~ hostvars[h].ansible_host ~ ':' ~ node_exporter_port ~ '"' %}
+{% if h in vm_zfs_nodes %}
+  - name: "{{ h }} zpool capacity"
+    group: proxmox
+    url: "http://{{ prom }}/api/v1/query?query={{ ('max(' ~ zpool_capacity_metric ~ '{' ~ node ~ ',pool="' ~ vm_zfs_pool ~ '"})') | urlencode }}"
+    interval: {{ gatus_zpool_interval }}
+    conditions:
+      - "[STATUS] == 200"
+      - "len([BODY].data.result) > 0"
+      - "[BODY].data.result[0].value[1] < {{ gatus_zpool_max_pct }}"
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+{% endif %}
+  - name: "{{ h }} zpool metrics fresh"
+    group: proxmox
+    url: "http://{{ prom }}/api/v1/query?query={{ ('time() - max(node_textfile_mtime_seconds{' ~ node ~ ',file=~".*/' ~ (zpool_file | replace('.', '\\\\.')) ~ '"})') | urlencode }}"
+    interval: {{ gatus_zpool_interval }}
+    conditions:
+      - "[STATUS] == 200"
+      - "len([BODY].data.result) > 0"
+      - "[BODY].data.result[0].value[1] < {{ gatus_zpool_stale_max }}"
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+{% endif %}
+{% else %}
 {% for kind, metric in [('data', thinpool_data_metric), ('metadata', thinpool_metadata_metric)] %}
   - name: "{{ h }} thin pool {{ kind }}"
     group: proxmox
@@ -165,13 +201,78 @@ endpoints:
     alerts:
       - type: ntfy
 {% endif %}
+{% endif %}
+{% endfor %}
+{# the netbird vm from the lan, straight to it (AddHost in gatus.container.j2): an answer without a login is a 401, so the proxy, the container and the cert are up.
+   crowdsec: the exporter answers, and nginx lines keep being parsed (the lan checks alone write a line a minute, so a quiet wan is no excuse). an empty result = the target is gone #}
+  - name: netbird api
+    group: netbird
+    url: "https://{{ netbird_fqdn }}/api/accounts"
+    interval: {{ gatus_interval }}
+    conditions:
+      - "[STATUS] == 401"
+      - "[CERTIFICATE_EXPIRATION] > {{ gatus_cert_min_validity }}"
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+{% endif %}
+  - name: crowdsec up
+    group: netbird
+    url: "http://{{ prom }}/api/v1/query?query={{ 'up{job="crowdsec"}' | urlencode }}"
+    interval: {{ gatus_interval }}
+    conditions:
+      - "[STATUS] == 200"
+      - "len([BODY].data.result) > 0"
+      - "[BODY].data.result[0].value[1] == 1"
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+{% endif %}
+  - name: crowdsec parsing
+    group: netbird
+    url: "http://{{ prom }}/api/v1/query?query={{ ('sum(increase(' ~ crowdsec_parsed_metric ~ '{job="crowdsec"}[' ~ crowdsec_parsed_window ~ ']))') | urlencode }}"
+    interval: {{ gatus_interval }}
+    conditions:
+      - "[STATUS] == 200"
+      - "len([BODY].data.result) > 0"
+      - "[BODY].data.result[0].value[1] > 0"
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+{% endif %}
+{# the egress proxy (roles/squid): a fetch through it, so gatus has to stay off the proxy itself. then the deny counter per client,
+   prometheus labels the node instance="<ip>:<port>". the alert names the client, never a domain. an empty result = the counter is gone #}
+  - name: squid
+    group: squid
+    url: "http://{{ squid_sets.probe[0] }}/debian/"
+    interval: {{ gatus_squid_interval }}
+    client:
+      proxy-url: "http://{{ squid_ip }}:{{ squid_port }}"
+    conditions: ["[STATUS] == 200"]
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+{% endif %}
+{% for c in squid_clients | sort %}
+  - name: "squid denied {{ c }}"
+    group: squid
+    url: "http://{{ prom }}/api/v1/query?query={{ ('increase(' ~ squid_denied_metric ~ '{client="' ~ c ~ '",instance="' ~ squid_ip ~ ':' ~ node_exporter_port ~ '"}[1h])') | urlencode }}"
+    interval: {{ gatus_squid_interval }}
+    conditions:
+      - "[STATUS] == 200"
+      - "len([BODY].data.result) > 0"
+      - "[BODY].data.result[0].value[1] == 0"
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+{% endif %}
 {% endfor %}
 
 {# pushed from outside: no push within the heartbeat = failed. one miss alerts (the default needs a run of them), one push resolves.
    gatus won't start with an empty token, so no token = no block #}
 {% if gatus_push_token | default('') %}
 external-endpoints:
-{% for h in groups['pod_vms'] %}
+{% for h in gatus_backup_hosts %}
   - name: "backup-{{ h }}"
     group: {{ gatus_push_group }}
     token: "{{ gatus_push_token }}"
@@ -184,6 +285,28 @@ external-endpoints:
         success-threshold: {{ gatus_heartbeat_threshold }}
 {% endif %}
 {% endfor %}
+  - name: "{{ gatus_sync_heartbeat }}"
+    group: {{ gatus_push_group }}
+    token: "{{ gatus_push_token }}"
+    heartbeat:
+      interval: {{ heartbeat_daily }}
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+        failure-threshold: {{ gatus_heartbeat_threshold }}
+        success-threshold: {{ gatus_heartbeat_threshold }}
+{% endif %}
+  - name: "{{ gatus_verify_heartbeat }}"
+    group: {{ gatus_push_group }}
+    token: "{{ gatus_push_token }}"
+    heartbeat:
+      interval: {{ heartbeat_weekly }}
+{% if ntfy_url %}
+    alerts:
+      - type: ntfy
+        failure-threshold: {{ gatus_heartbeat_threshold }}
+        success-threshold: {{ gatus_heartbeat_threshold }}
+{% endif %}
 {% for t in gatus_semaphore_templates %}
   - name: "semaphore-{{ t.name }}"
     group: {{ gatus_push_group }}

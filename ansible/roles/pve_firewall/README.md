@@ -1,7 +1,7 @@
 # pve_firewall
 
 - Writes the cluster, host and guest firewall rules from the shared variables
-- Scope: the NetBird VM, the log LXC, the IoT gateway LXC, the HAOS VM and the management access to the PVE hosts. The pod VMs and the storage LXC stay unfiltered
+- Scope: the NetBird VM, the log LXC, the IoT gateway LXC, the squid LXC, the HAOS VM and the management access to the PVE hosts. The pod VMs and the storage LXC stay unfiltered
 - Done with Ansible, not OpenTofu, because bpg/proxmox can't manage the host-level firewall options
 
 ## Runs on
@@ -23,9 +23,10 @@
 | File | What |
 |---|---|
 | `/etc/pve/firewall/cluster.fw` | Master switch, default policy, ipsets, the `pve-mgmt` group |
-| `/etc/pve/firewall/<netbird vmid>.fw` | The NetBird VM's allow list and egress rules |
-| `/etc/pve/firewall/<log vmid>.fw` | The log LXC: RELP only from known hosts |
+| `/etc/pve/firewall/<netbird vmid>.fw` | The NetBird VM's allow list and egress rules (one file per VMID in `pve_firewall_netbird_vmids`) |
+| `/etc/pve/firewall/<log vmid>.fw` | The log LXC: RELP only from known hosts, Loki only from Grafana's and Gatus' host |
 | `/etc/pve/firewall/<iot vmid>.fw` | The IoT gateway LXC: inbound as its ufw, egress limited |
+| `/etc/pve/firewall/<squid vmid>.fw` | The squid LXC: the proxy port from its clients, 80/443 out |
 | `/etc/pve/firewall/<haos vmid>.fw` | The HAOS VM: HA's port from Traefik and Homepage, admins direct |
 | `/etc/pve/firewall/<vmid>.fw` | `enable: 0` for each guest that stays open |
 | `/etc/pve/nodes/<node>/host.fw` | Host lockdown, uses `GROUP pve-mgmt` |
@@ -41,15 +42,17 @@
 
 ## NetBird VM
 
-- In: 443, STUN/TURN on 3478 + 5349 (TCP+UDP), the narrowed TURN relay range (UDP), node-exporter from Prometheus' host, and SSH + ICMP from the LAN only
-- Out: everything to the routing peers, because the TURN relay uses arbitrary ports
-- Out: DNS + HTTPS to `pve_firewall_netbird_dns_https`, DNS to the gateway, RELP to the log LXC
+- In: 443 (the gRPC paths and the relay websocket), STUN on 3478/UDP, SSH + ICMP from the LAN only, node-exporter and the CrowdSec metrics from Prometheus' host only
+- Out: everything to the routing peers
+- Out: DNS + HTTPS to `pve_firewall_netbird_dns_https`, DNS to the gateway, RELP to the log LXC, the PBS port on pve-3 (the backup client)
+- The same file is written for every VMID in `pve_firewall_netbird_vmids`, two while the cutover from the NixOS VM runs ([cutover](../netbird_server/README.md#cutover))
+- 259 (the old NixOS VM, live during the overlap and after a rollback) also gets coturn's ports: TCP 3478, 5349 (TCP + UDP) and the relay range (`pve_firewall_netbird_coturn_vmids`). The Rocky VM does not
 - Out: the rest of the LAN is dropped, the internet is open
 
 ## Log LXC
 
-- In: RELP (`log_relp_port`) from `pve_firewall_log_sources` only, node-exporter from Prometheus' host, SSH + ICMP from the LAN
-- Out: open
+- In: RELP (`log_relp_port`) from `pve_firewall_log_sources` only, Loki (`loki_port`) from Grafana's and Gatus' host only, node-exporter from Prometheus' host, SSH + ICMP from the LAN
+- Out: open. With `squid_clients.log.lock` (`group_vars/all/squid.yml`): `policy_out: DROP` and the proxy port on the squid LXC only, no DNS
 
 ## IoT gateway LXC
 
@@ -59,6 +62,13 @@
 - In from the LAN: `mqtt_port` from Home Assistant's host, `mqtt_exporter_port` and node-exporter from Prometheus' host, SSH + ICMP
 - Out (`policy_out: DROP`): DNS to the router (the CT's resolver), RELP to the log LXC, HTTP/HTTPS to the internet (apt, ntfy). The rest of the LAN is dropped. No NTP, the CT uses the host's clock
 - ufw inside only filters inbound, its outbound stays allow; the egress limit is this file
+- With `squid_clients.iot.lock`: out is RELP to the log LXC and the proxy port on the squid LXC only, no DNS, no 80/443. Squid resolves the names
+
+## Squid LXC
+
+- In: the proxy port (`squid_port`) from every host in `squid_clients` and from the Gatus probe host, node-exporter from Prometheus' host, SSH + ICMP from the LAN
+- Out (`policy_out: DROP`): DNS to the router, RELP to the log LXC (the CT's own syslog, the access log stays local), the LAN dropped, then TCP 80 + 443 to anywhere
+- Locked clients get no DNS on purpose: apt and `curl -x` hand squid the host name
 
 ## HAOS VM
 
@@ -71,9 +81,9 @@
 
 Every guest's network card has `firewall=1`, so turning on the master switch drops traffic to all of them at once. That's why it goes in stages:
 
-1. Pre-flight: list the guests with the firewall bit (`qm config` / `pct config` piped to `grep firewall=1`). Every one except NetBird, the log LXC, the IoT LXC and HAOS goes into `pve_firewall_open_guests`
+1. Pre-flight: list the guests with the firewall bit (`qm config` / `pct config` piped to `grep firewall=1`). Every one except NetBird, the log, IoT and squid LXCs and HAOS goes into `pve_firewall_open_guests`
 2. Stage 0: both switches off, files written, check the compiled ruleset
-3. Stage 1: master switch on, so only NetBird, the log + IoT LXCs and HAOS are filtered
+3. Stage 1: master switch on, so only NetBird, the log, IoT and squid LXCs and HAOS are filtered
 4. Stage 2: host lockdown on one node, test SSH and `:8006` from an admin device, then the other nodes
 5. Stage 3: set both defaults to true, or a plain re-run turns them off again
 
@@ -84,7 +94,7 @@ Every guest's network card has `firewall=1`, so turning on the master switch dro
 <!-- settings:start -->
 | Variable | Default | What |
 |---|---|---|
-| `pve_firewall_cluster_enabled` | `true` | Master switch. On means the NetBird VM, the log + IoT LXCs and the HAOS VM are filtered |
+| `pve_firewall_cluster_enabled` | `true` | Master switch. On means the NetBird VM, the log, IoT and squid LXCs and the HAOS VM are filtered |
 | `pve_firewall_host_enabled` | `false` | Host management lockdown, the layer that can lock you out |
 | `pve_firewall_lan_cidr` | `lan_cidr` | The LAN |
 | `pve_firewall_gateway_ip` | `gateway_ip` | The router, DNS fallback for the NetBird VM |
@@ -93,16 +103,30 @@ Every guest's network card has `firewall=1`, so turning on the master switch dro
 | `pve_firewall_ssh_hosts` | `admin_hosts` | May SSH to the nodes |
 | `pve_firewall_ui_hosts` | see `defaults/main.yml` | Who may open the web UI (8006), default `admin_hosts` + `admin_ui_hosts` + pod-1 + pod-2 |
 | `pve_firewall_node_ips` | `['{{ pve1_ip }}', '{{ pve2_ip }}', '{{ pve3_ip }}']` | The nodes, for corosync and migration |
-| `pve_firewall_netbird_vmid` | `vmids.netbird` | The NetBird VM |
-| `pve_firewall_netbird_relay_range` | `{{ netbird_relay_ports.min }}:{{ netbird_relay_ports.max }}` | TURN relay ports, min:max |
-| `pve_firewall_netbird_turn_ports` | `[3478, 5349]` | STUN/TURN and TURN over TLS |
+| `pve_firewall_netbird_vmids` | `['{{ vmids.netbird }}', 259]` | The NetBird VM, and the restored old VM while the cutover runs, each gets the same rules |
+| `pve_firewall_netbird_coturn_vmids` | `[259]` | VMIDs of the old NixOS VM, which still runs coturn and keeps its TURN ports |
+| `pve_firewall_netbird_coturn_tls_port` | `5349` | coturn's TURN over TLS port, TCP and UDP, for the VMIDs above only |
+| `pve_firewall_netbird_coturn_relay_range` | `49160:49200` | coturn's UDP relay range, for the VMIDs above only |
+| `pve_firewall_netbird_stun_port` | `netbird_stun_port` | The server's built-in STUN, UDP |
+| `pve_firewall_netbird_crowdsec_port` | `crowdsec_metrics_port` | CrowdSec's Prometheus endpoint, from Prometheus only |
+| `pve_firewall_netbird_pbs_ip` | `pve3_ip` | The PBS host, target of the backup client |
+| `pve_firewall_netbird_pbs_port` | `pbs_port` | PBS port |
 | `pve_firewall_log_vmid` | `vmids.log` | The log LXC |
 | `pve_firewall_log_ip` | `log_ip` | The log LXC, target of the NetBird VM's RELP rule |
 | `pve_firewall_log_port` | `log_relp_port` | RELP port |
-| `pve_firewall_log_sources` | see `defaults/main.yml` | Hosts that may send RELP to the log LXC, default pod-1/2/3, storage, iot, netbird, edge, ctl-1 |
+| `pve_firewall_log_sources` | see `defaults/main.yml` | Hosts that may send RELP to the log LXC, default pod-1/2/3, storage, iot, netbird, edge, ctl-1, the pve nodes |
+| `pve_firewall_loki_port` | `loki_port` | Loki's HTTP port on the log LXC |
+| `pve_firewall_loki_sources` | `[grafana_ip, gatus_ip] \| unique` | Hosts that may reach Loki, Grafana's and Gatus' host (`grafana_ip`, `gatus_ip`), so the rule follows them when an app moves |
 | `pve_firewall_prometheus_ip` | `prometheus_ip` | May scrape the log and IoT LXCs |
 | `pve_firewall_iot_vmid` | `vmids.iot` | The IoT gateway LXC |
 | `pve_firewall_iot_mqtt_clients` | `mqtt_lan_clients` | May reach the broker from the LAN |
+| `pve_firewall_squid_vmid` | `vmids.squid` | The squid LXC |
+| `pve_firewall_squid_ip` | `squid_ip` | The squid LXC's address, the target of a locked client's egress rule |
+| `pve_firewall_squid_port` | `squid_port` | The proxy port |
+| `pve_firewall_squid_clients` | `squid_clients.keys() \| list` | Inventory hosts that may reach the proxy port (the keys of squid_clients) |
+| `pve_firewall_squid_probe_host` | `squid_probe_host` | Inventory host of the Gatus probe, may reach the proxy port too |
+| `pve_firewall_iot_locked` | see `defaults/main.yml` | The IoT LXC gets out through squid only |
+| `pve_firewall_log_locked` | see `defaults/main.yml` | The log LXC gets out through squid only |
 | `pve_firewall_haos_vmid` | `vmids.haos` | The HAOS VM |
 | `pve_firewall_haos_port` | `apps['homeassistant'].port` | HA's web port |
 | `pve_firewall_haos_callers` | see `defaults/main.yml` | May reach HA's port, default `app_sources.edge` and Homepage's host |
@@ -120,4 +144,4 @@ Every guest's network card has `firewall=1`, so turning on the master switch dro
 ## Related
 
 - [ADR 0003: NetBird instead of port forwards](../../../docs/adr/0003-netbird-instead-of-port-forwards.md)
-- `netbird_agent` role (defines the routing peers), `nixos/netbird/` (the VM itself)
+- `netbird_agent` role (defines the routing peers), `roles/netbird_server` and `apps/netbird` (the VM itself)

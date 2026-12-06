@@ -2,6 +2,8 @@
 
 Status: Superseded by [0026](0026-ufw-as-guest-firewall.md)
 
+Touches: playbook:vm-preparation.yml, group:pod_vms
+
 ## Context
 
 - The Docker VMs run ufw with default deny ([0002](0002-generic-docker-app-role.md), `vm-preparation.yml`)

@@ -1,0 +1,62 @@
+---
+- name: Make a build dir on the controller
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: docs-hub
+  register: docs_hub_tmp
+  check_mode: false
+
+- name: Build and copy the hub
+  block:
+    # public files plus the allowlisted keys of docs_hub_values, writes nothing in the repo
+    - name: Build the hub with docgen
+      ansible.builtin.command:
+        argv: [python3, "{{ docs_hub_repo }}/scripts/docgen", --site, "{{ docs_hub_tmp.path }}", --values, "{{ docs_hub_values }}"]
+      changed_when: false
+      check_mode: false
+
+    - name: List the built files
+      ansible.builtin.find:
+        paths: "{{ docs_hub_tmp.path }}/hub"
+        recurse: true
+      register: docs_hub_built
+      check_mode: false
+
+    # one tarball, copy goes file by file and src/ alone is hundreds of files
+    - name: Pack the hub
+      community.general.archive:
+        path: "{{ docs_hub_tmp.path }}/hub/*"
+        dest: "{{ docs_hub_tmp.path }}/hub.tgz"
+        mode: "0644"
+      check_mode: false
+
+    - name: Unpack the hub on the nginx host
+      ansible.builtin.unarchive:
+        src: "{{ docs_hub_tmp.path }}/hub.tgz"
+        dest: "{{ docs_hub_web_dir }}/"
+        owner: root
+        group: root
+      delegate_to: "{{ docs_hub_web_host }}"
+
+    - name: List what the nginx host has
+      ansible.builtin.find:
+        paths: "{{ docs_hub_web_dir }}"
+        recurse: true
+      register: docs_hub_live
+      delegate_to: "{{ docs_hub_web_host }}"
+
+    # copy only adds, a doc that's gone from the repo goes here
+    - name: Remove files the build no longer has
+      ansible.builtin.file:
+        path: "{{ docs_hub_web_dir }}/{{ item }}"
+        state: absent
+      loop: "{{ docs_hub_live.files | map(attribute='path') | map('replace', docs_hub_web_dir ~ '/', '')
+                | difference(docs_hub_built.files | map(attribute='path') | map('replace', docs_hub_tmp.path ~ '/hub/', ''))
+                | sort }}"
+      delegate_to: "{{ docs_hub_web_host }}"
+  always:
+    - name: Remove the build dir
+      ansible.builtin.file:
+        path: "{{ docs_hub_tmp.path }}"
+        state: absent
+      check_mode: false

@@ -1,7 +1,7 @@
 ---
 argument_specs:
   main:
-    short_description: Proxmox Backup client, db dumps first, then the apps folders
+    short_description: Proxmox Backup client, db dumps first (if any), then the folders
     options:
       pbs_on_calendar:
         type: str
@@ -44,9 +44,32 @@ argument_specs:
       pbs_heartbeat_timeout:
         type: int
         description: Seconds the heartbeat push may take
+      pbs_archives:
+        type: list
+        elements: dict
+        description: Folders pushed as archives, a missing folder is skipped
+        options:
+          name:
+            type: str
+            required: true
+            description: Archive name, the pxar file is <name>.pxar
+          path:
+            type: str
+            required: true
+            description: Folder to push
+          app:
+            type: str
+            description: The apps.yml app whose data it is, for the docs (scripts/docgen). Left out = a host backup
+      pbs_install_client:
+        type: bool
+        description: Add the pbs-client repo and install the client, false where it is already there
+      pbs_change_detection_mode:
+        type: str
+        choices: [legacy, data, metadata]
+        description: How the client finds changed files
       pbs_timeout:
         type: str
-        description: A wedged push is killed after this
+        description: A wedged push is killed after this. The storage CT sets 12h, its first run reads the whole pool
       pbs_jobs:
         type: list
         elements: dict
@@ -75,8 +98,27 @@ argument_specs:
             description: Postgres data dir, left out of the flat archive
           app:
             type: str
-            description: "Postgres: the apps.yml app, the dump runs as svc-<app>"
+            description: "The apps.yml app whose data it is. Postgres needs it, the dump runs as svc-<app>"
+      pbs_client_packages:
+        type: list
+        elements: str
+        description: Client package + sqlite (vars/<os_family>.yml). On EL podman + sqlite, the client is in a container
+      pbs_client_image:
+        type: str
+        description: EL only, name of the locally built client image
+      pbs_client_base_image:
+        type: str
+        description: EL only, the Debian base the client image is built on
+      pbs_client_build_dir:
+        type: path
+        description: EL only, where the Containerfile is put and built
+      pbs_client_wrapper:
+        type: path
+        description: EL only, the script with the client's name that runs the container
+      pbs_client_rebuild:
+        type: bool
+        description: EL only, rebuild the image without the layer cache (a newer client package)
       pbs_exclude:
         type: list
         elements: str
-        description: Extra excludes for `podman-apps.pxar`, set in host_vars
+        description: Extra excludes for every archive, anchored at its root, set in host_vars

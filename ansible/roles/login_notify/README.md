@@ -5,8 +5,8 @@
 
 ## Runs on
 
-- proxmox (`playbooks/deploy-login-notify.yml`)
-- Only the pve nodes. Another group goes into `hosts:` in the playbook (not `all`: haos has no login)
+- proxmox and netbird_server (`playbooks/deploy-login-notify.yml`), sshd logs the `Accepted` lines to the journal on EL too
+- Only those two groups. Another group goes into `hosts:` in the playbook (not `all`: haos has no login)
 
 ## How it works
 

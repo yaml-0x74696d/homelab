@@ -1,0 +1,20 @@
+#jinja2: lstrip_blocks: True
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>homelab</title>
+  <style>
+    body { margin: 0; padding: 1.5rem 1rem; background: #141414; color: #cccccc; font-family: system-ui, sans-serif; }
+    h1 { color: #ee0000; font-weight: 600; margin: 0 0 1rem; }
+    a { display: block; color: #ff4d4d; margin: .3rem 0; }
+  </style>
+</head>
+<body>
+  <h1>homelab</h1>
+{% for p in nginx_pages %}
+  <a href="{{ p.path }}">{{ p.label }}</a>
+{% endfor %}
+</body>
+</html>

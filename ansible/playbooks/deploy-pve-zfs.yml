@@ -1,0 +1,7 @@
+---
+# arc cap and zpool fill for the node-exporter on the zfs nodes (vm_zfs_nodes), gatus alerts on it
+- name: ZFS cap and metrics
+  hosts: proxmox
+  roles:
+    - role: pve_zfs
+      when: inventory_hostname in vm_zfs_nodes

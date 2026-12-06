@@ -1,0 +1,27 @@
+---
+# security errata only, no reboot
+- name: Write automatic.conf
+  ansible.builtin.template:
+    src: dnf-automatic.conf.j2
+    dest: /etc/dnf/automatic.conf
+    mode: '0644'
+
+# a repo without errata data installs nothing, without any error
+- name: Read the errata summary
+  ansible.builtin.command: dnf updateinfo --summary all   # prints "Security notice(s)" when the repos have errata
+  register: vm_base_updateinfo
+  changed_when: false
+  check_mode: false
+
+- name: Check security errata are available
+  ansible.builtin.assert:
+    that: vm_base_updateinfo.stdout is search('Security notice')
+    fail_msg: no security errata in the repos, dnf-automatic would install nothing
+    quiet: true
+
+- name: Enable the dnf-automatic timer
+  ansible.builtin.systemd:
+    name: dnf-automatic.timer
+    state: started
+    enabled: true
+  ignore_errors: "{{ ansible_check_mode }}"

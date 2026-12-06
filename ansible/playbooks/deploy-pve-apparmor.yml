@@ -1,0 +1,6 @@
+---
+# local apparmor rules on the pve nodes (chronyd), before a node reboots into a newer kernel
+- name: Apparmor rules on the pve nodes
+  hosts: proxmox
+  roles:
+    - pve_apparmor

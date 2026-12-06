@@ -1,13 +1,13 @@
 ---
 # all listen on one topic, so they run in this order
 - name: Activate baseline
-  ansible.builtin.command: mv /var/lib/aide/aide.db.new /var/lib/aide/aide.db
+  ansible.builtin.command: "mv {{ aide_db_new_path }} {{ aide_db_path }}"
   changed_when: true
   listen: Aide baseline built
 
 - name: Hash new baseline
   ansible.builtin.stat:
-    path: /var/lib/aide/aide.db
+    path: "{{ aide_db_path }}"
     checksum_algorithm: sha256
   register: aide_new
   listen: Aide baseline built

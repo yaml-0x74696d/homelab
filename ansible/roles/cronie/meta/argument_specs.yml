@@ -1,0 +1,8 @@
+---
+argument_specs:
+  main:
+    short_description: cronie as the cron daemon
+    options:
+      cronie_service:
+        type: str
+        description: Unit name (vars/<os_family>.yml)

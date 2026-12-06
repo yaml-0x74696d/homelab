@@ -17,4 +17,8 @@ rsyslog_server_queue_size: 50000   # server queue, in messages
 # source ip -> dir name; the dir comes from the connection, not from what the sender claims
 rsyslog_server_hosts: >-
   {{ dict(groups['all'] | map('extract', hostvars, 'ansible_host') | zip(groups['all']))
-     | combine({netbird_ip: 'netbird', edge_ip: 'edge'}) }}
+     | combine({edge_ip: 'edge'}) }}
+
+# from vars/<os_family>.yml, loaded into _rsyslog_os. the default({}) is for the arg spec check, it runs before the load
+rsyslog_packages: "{{ (_rsyslog_os | default({})).rsyslog_packages | default([]) }}"
+rsyslog_rotate_command: "{{ (_rsyslog_os | default({})).rsyslog_rotate_command | default('') }}"

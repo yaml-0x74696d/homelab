@@ -1,0 +1,7 @@
+---
+# the docs hub (graph, docs, adrs) as a page on web.<domain>/hub/, built on the controller
+- name: Docs hub
+  hosts: localhost
+  gather_facts: false
+  roles:
+    - docs_hub

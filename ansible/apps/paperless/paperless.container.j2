@@ -6,9 +6,7 @@ Wants=paperless-gotenberg.service paperless-tika.service
 
 [Container]
 Volume={{ podman_app_dir }}/data:/usr/src/paperless/data:Z
-# archive + samba drop folder on the pool
-Volume={{ cifs_mount_root }}/documents/media:/usr/src/paperless/media
-Volume={{ cifs_mount_root }}/documents/consume:/usr/src/paperless/consume
+# originals (media) and the scans inbox (consume) on the pool: Volume= from the map's pool entries
 Secret=paperless-db-pass,type=env,target=PAPERLESS_DBPASS
 Secret=paperless-secret-key,type=env,target=PAPERLESS_SECRET_KEY
 Secret=paperless-admin-pass,type=env,target=PAPERLESS_ADMIN_PASSWORD
@@ -23,6 +21,7 @@ Environment=PAPERLESS_URL=https://paperless.{{ domain }}
 Environment=PAPERLESS_ADMIN_USER={{ admin_user }}
 Environment=PAPERLESS_TIME_ZONE={{ timezone }}
 Environment=PAPERLESS_OCR_LANGUAGE={{ paperless_ocr_language }}
+Environment=PAPERLESS_CONSUMER_POLLING={{ paperless_consumer_polling }}
 Environment=PAPERLESS_TIKA_ENABLED=1
 Environment=PAPERLESS_TIKA_GOTENBERG_ENDPOINT=http://127.0.0.1:3000
 Environment=PAPERLESS_TIKA_ENDPOINT=http://127.0.0.1:9998

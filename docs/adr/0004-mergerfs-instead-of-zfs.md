@@ -1,6 +1,8 @@
 # 4. mergerfs instead of ZFS
 
-Status: Accepted
+Status: Superseded by [0044](0044-pool-on-one-disk-pbs-on-the-ssd.md)
+
+Touches: role:pool, role:samba, host:storage
 
 ## Context
 

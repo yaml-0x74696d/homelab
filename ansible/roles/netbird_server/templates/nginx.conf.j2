@@ -1,0 +1,131 @@
+# managed by ansible (roles/netbird_server). the whole config, so nginx -t can check it before it lands.
+# wan reaches the grpc paths and /relay, the rest is lan only (vpn peers arrive snat'd from the routing peer)
+user nginx;
+worker_processes auto;
+error_log /var/log/nginx/error.log;
+pid /run/nginx.pid;
+include /usr/share/nginx/modules/*.conf;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    log_format main '$remote_addr - $remote_user [$time_local] "$request" '
+                    '$status $body_bytes_sent "$http_referer" "$http_user_agent" "$http_x_forwarded_for"';
+    access_log /var/log/nginx/access.log main;
+
+    sendfile on;
+    tcp_nopush on;
+    keepalive_timeout 65;
+    server_tokens off;
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+
+    geo $from_lan {
+        default 0;
+        {{ netbird_server_lan_cidr }} 1;
+    }
+
+{% if netbird_server_limit_conn %}
+    # per wan ip, lan clients have no key and aren't counted
+    map $from_lan $wan_key {
+        1 "";
+        default $binary_remote_addr;
+    }
+    limit_conn_zone $wan_key zone=wan_per_ip:10m;
+
+{% endif %}
+    upstream netbird_server {
+        server 127.0.0.1:{{ netbird_server_backend_port }};
+        keepalive 10;
+    }
+    upstream netbird_dashboard {
+        server 127.0.0.1:{{ netbird_server_dashboard_port }};
+        keepalive 10;
+    }
+
+    # any other name, or none: no cert, no answer
+    server {
+        listen 443 ssl default_server;
+        listen [::]:443 ssl default_server;
+        http2 on;
+        ssl_reject_handshake on;
+    }
+
+    server {
+        listen 443 ssl;
+        listen [::]:443 ssl;
+        http2 on;
+        server_name {{ netbird_server_fqdn }};
+
+        ssl_certificate /etc/letsencrypt/live/{{ netbird_server_fqdn }}/fullchain.pem;
+        ssl_certificate_key /etc/letsencrypt/live/{{ netbird_server_fqdn }}/privkey.pem;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+
+        # long-lived grpc streams
+        client_header_timeout 1d;
+        client_body_timeout 1d;
+
+        # wan: grpc, signal and management
+        location ~ ^/(signalexchange\.SignalExchange|management\.ManagementService)/ {
+{% if netbird_server_limit_conn %}
+            limit_conn wan_per_ip {{ netbird_server_limit_conn_max }};
+{% endif %}
+            # the server trusts 127.0.0.1 for these: overwrite, never append what a client sent
+            grpc_set_header X-Real-IP $remote_addr;
+            grpc_set_header X-Forwarded-For $remote_addr;
+            grpc_pass grpc://netbird_server;
+            grpc_read_timeout 1d;
+            grpc_send_timeout 1d;
+            grpc_socket_keepalive on;
+        }
+
+        # wan: the relay, a websocket
+        location /relay {
+{% if netbird_server_limit_conn %}
+            limit_conn wan_per_ip {{ netbird_server_limit_conn_max }};
+{% endif %}
+            proxy_pass http://netbird_server;
+            proxy_http_version 1.1;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection "Upgrade";
+            include /etc/nginx/netbird-forwarded.conf;
+            proxy_read_timeout 1d;
+            proxy_send_timeout 1d;
+        }
+
+        # lan only from here: a silent close for everyone else, fail2ban counts the 444s
+        location /api {
+            if ($from_lan = 0) { return 444; }
+            proxy_pass http://netbird_server;
+            include /etc/nginx/netbird-forwarded.conf;
+        }
+
+        location /oauth2 {
+            if ($from_lan = 0) { return 444; }
+            proxy_pass http://netbird_server;
+            include /etc/nginx/netbird-forwarded.conf;
+        }
+
+        location /ws-proxy/ {
+            if ($from_lan = 0) { return 444; }
+            proxy_pass http://netbird_server;
+            proxy_http_version 1.1;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection "Upgrade";
+            include /etc/nginx/netbird-forwarded.conf;
+            proxy_read_timeout 1d;
+        }
+
+        location / {
+            if ($from_lan = 0) { return 444; }
+            proxy_pass http://netbird_dashboard;
+            include /etc/nginx/netbird-forwarded.conf;
+        }
+    }
+}

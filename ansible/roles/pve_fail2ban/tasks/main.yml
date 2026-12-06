@@ -1,0 +1,30 @@
+---
+- name: Install fail2ban
+  ansible.builtin.apt:
+    name: "{{ pve_fail2ban_packages }}"
+    state: present
+
+- name: Fail2ban sshd jail
+  ansible.builtin.template:
+    src: jail.local.j2
+    dest: /etc/fail2ban/jail.d/10-homelab.local
+    mode: "0644"
+  notify: Restart fail2ban
+
+# bans in /var/log/fail2ban.log never reach rsyslog (it reads the journal), so they'd miss the log lxc
+- name: Fail2ban logs to the journal
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/fail2ban.d/10-homelab.local
+    content: |
+      # managed by ansible (roles/pve_fail2ban). bans go to the journal, rsyslog forwards them
+      [Definition]
+      logtarget = SYSTEMD-JOURNAL
+    mode: "0644"
+  notify: Restart fail2ban
+
+- name: Fail2ban runs
+  ansible.builtin.systemd:
+    name: fail2ban
+    state: started
+    enabled: true
+  ignore_errors: "{{ ansible_check_mode }}"   # --check doesn't install the package

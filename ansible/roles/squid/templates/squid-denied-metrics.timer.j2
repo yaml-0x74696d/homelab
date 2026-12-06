@@ -1,0 +1,9 @@
+[Unit]
+Description=squid denied requests for node-exporter
+
+[Timer]
+OnBootSec={{ squid_denied_interval }}
+OnUnitActiveSec={{ squid_denied_interval }}
+
+[Install]
+WantedBy=timers.target

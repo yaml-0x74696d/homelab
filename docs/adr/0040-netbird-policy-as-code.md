@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: app:netbird, host:pod-2, app:dns-relay
+
 ## Context
 
 - The routing peer masquerades ([0003](0003-netbird-instead-of-port-forwards.md)), so every VPN peer reaches the LAN as pod-2

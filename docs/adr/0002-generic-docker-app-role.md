@@ -2,6 +2,8 @@
 
 Status: Superseded by [0021](0021-podman-quadlets.md)
 
+Touches: none
+
 ## Context
 
 - 25 compose apps across 3 Docker VMs
@@ -54,4 +56,4 @@ Rules:
 
 - Accepted: files are found and copied one by one instead of copying the whole folder. That's slower for apps with many icons, but `.j2` sources never end up on the host
 
-- Related: [0004](0004-mergerfs-instead-of-zfs.md) (pool), [0006](0006-latest-images-notify-only.md) (image updates), [0007](0007-group-vars-single-source-of-truth.md) (shared vars)
+- Related: [0004](0004-mergerfs-instead-of-zfs.md) (pool), [0006](0006-latest-images-notify-only.md) (image updates), [0007](0007-group-vars-single-source-of-truth.md) (shared vars), [0044](0044-pool-on-one-disk-pbs-on-the-ssd.md) (pool, now one disk)

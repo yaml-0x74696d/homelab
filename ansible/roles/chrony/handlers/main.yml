@@ -1,6 +1,6 @@
 ---
 - name: Restart chrony
   ansible.builtin.systemd:
-    name: chrony
+    name: "{{ chrony_service }}"
     state: restarted
   ignore_errors: "{{ ansible_check_mode }}"   # unit missing under --check

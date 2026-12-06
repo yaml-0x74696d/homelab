@@ -26,9 +26,22 @@ Commands run on the pod VM (`ssh pod-1 ...`), edits in `ansible/`.
 - Cause: the svc user can't read the admin's home, where the command starts
 - Fix: `cd /` first
 
+**`sudo -u svc-<app> journalctl --user -u <app>` says no journal files were found or insufficient permissions**
+- Cause: journald keeps the journal in RAM (`roles/journald`), there are no per-user journal files the svc user could read
+- Fix: as root: `sudo journalctl --user-unit <app> -f`
+
+**A unit fails at once with exit 125, its own journal lines say nothing**
+- Cause: podman itself refused to start the container (a bad mount option, a missing bind source), before the app ran
+- Fix: `sudo journalctl _UID=$(id -u svc-<app>) -n 50` shows podman's own error. Example: `unknown mount option` for `uid=` on a `--tmpfs`, podman doesn't take it there
+
+**OpenCloud: the login hangs after the redirect to Authentik**
+- Cause: the browser misses the CORS header on Authentik's `.well-known`. Authentik only sends it for an origin that is in the provider's redirect URIs, and a provider half saved by the wizard has none
+- Check: `curl -s -D - -o /dev/null -H 'Origin: https://drive.<domain>' https://auth.<domain>/application/o/<slug>/.well-known/openid-configuration | grep -i access-control`
+- Fix: the redirect URIs in the provider, then the check in [authentik.md](authentik.md#cors-check). A CSP `default-src 'none'` message on the login URL in the console is noise
+
 **A unit fails to start, the journal says `unhealthy` three times, then exit 137**
 - Cause: `HealthOnFailure=kill` (`roles/podman_app`, house rules) counts failed checks from the first second. A slow first start (migrations on an empty database) dies before it answers
-- Fix: `HealthStartPeriod=` in the container template, long enough for the migrations (Authentik and Nextcloud `10m`; Immich, Jellyfin and Paperless `3m`). Raise `start_timeout` in `apps.yml` too when the start takes longer than `podman_app_start_timeout` (5 min)
+- Fix: `HealthStartPeriod=` in the container template, long enough for the migrations (Authentik `10m`; Immich, Jellyfin and Paperless `3m`). Raise `start_timeout` in `apps.yml` too when the start takes longer than `podman_app_start_timeout` (5 min)
 
 **`HealthStartPeriod=3min` is rejected**
 - Cause: podman wants Go durations
@@ -60,7 +73,7 @@ Commands run on the pod VM (`ssh pod-1 ...`), edits in `ansible/`.
 
 **Postgres data dir flips between 0700 and 0750 on every deploy**
 - Cause: initdb sets 0700, the role's default dir mode is 0750
-- Fix: `mode: "0700"` on that dir in `apps.yml`. Already set for Authentik, Nextcloud, Immich and Paperless, a new Postgres app needs the same
+- Fix: `mode: "0700"` on that dir in `apps.yml`. Already set for Authentik, Immich and Paperless, a new Postgres app needs the same
 
 **Disk full after moving an app with `container_uid` (keep-id)**
 - Cause: keep-id stores a remapped copy of every image layer, the image disk use doubles
@@ -126,7 +139,30 @@ Commands run on the client, `ansible/` for the role changes.
 - Cause: the browser's ffmpeg lacks H.264
 - Fix: on the client, not the server (install a full ffmpeg, or use another browser)
 
-## NixOS VMs (netbird, edge)
+## NetBird VM, Rocky Linux
+
+**A peer or address is banned and shouldn't be**
+- Cause: CrowdSec (blocklist or a local ban) or the fail2ban jail `nginx-lan-only`
+- Fix: `ssh netbird 'sudo cscli decisions list'`, then `sudo cscli decisions delete --ip <address>`. A blocklist ban returns with the next pull, so allow the address for good: `sudo cscli allowlists add homelab <address>`
+- fail2ban: `sudo fail2ban-client status nginx-lan-only`, then `sudo fail2ban-client set nginx-lan-only unbanip <address>`
+- More in [roles/crowdsec](../ansible/roles/crowdsec/README.md#unban)
+
+**Gatus says `crowdsec up` or `crowdsec parsing` is failing**
+- Cause: the engine stopped, the metrics port is closed, or nginx logs stopped reaching it, so parsed lines no longer rise
+- Fix: `sudo systemctl status crowdsec crowdsec-firewall-bouncer`, `sudo cscli metrics`, `sudo cscli machines list`. Restart the engine, then the bouncer
+- While the engine is down the bans stay as loaded and no new list arrives, nothing is blocked extra and nothing is cut off (fails open)
+
+**Peers don't connect or the relay is used for everything**
+- Check: the router still forwards 443/tcp and 3478/udp to `.250`, `ssh netbird 'apps ps'` shows `netbird` and `netbird-dashboard` up
+- Check: `ssh netbird 'sudo ss -ulnp | grep 3478'` (STUN) and `curl -sk -o /dev/null -w '%{http_code}\n' https://nb.<domain>/api/accounts` from the LAN gives 401
+- The relay runs inside the server container and goes over 443 (`/relay`), there is no relay port range anymore
+- Logs: `ssh netbird 'apps logs netbird --tail 50'`
+
+**SELinux blocks something after a change**
+- Check: `sudo ausearch -m AVC -ts recent`
+- A new backend port needs `http_port_t`: `semanage port -l | grep http_port_t`, the role sets it (`community.general.seport`)
+
+## NixOS VM, edge
 
 Commands run in `nixos/` on the controller, `ssh` for the VM.
 
@@ -164,8 +200,8 @@ Commands run in `tofu/` on the controller, `qm` on the Proxmox node.
 **A renamed VM keeps its old hostname or SSH keys**
 - Cause: cloud-init only runs again on a new instance-id, which needs a cold stop and start, not a reboot
 - Fix: `qm stop <vmid> && qm start <vmid>`. New SSH host keys follow, and a changed key fails the run on both controllers (AIDE accept on that host too):
-  - ctl-0: `ssh-keygen -R <ip>`
-  - Semaphore, its `known_hosts` is in the container: `ssh ctl-1 'cd / && sudo -u svc-semaphore XDG_RUNTIME_DIR=/run/user/2060 podman exec semaphore ssh-keygen -R <ip> -f /var/lib/semaphore/known_hosts'`
+  - ctl-0: `ssh-keygen -R <ip>` and `ssh-keygen -R <name>`, both are in `known_hosts`
+  - Semaphore, its `known_hosts` is in the container (`-t`: sudo asks for a password): `ssh -t ctl-1 'cd / && sudo -u svc-semaphore XDG_RUNTIME_DIR=/run/user/2060 podman exec semaphore ssh-keygen -R <ip> -f /var/lib/semaphore/known_hosts'`
 - PBS starts a new backup group `host/<new name>`, delete the old one in the PBS UI once it's not needed
 
 **`qm reboot` hangs**
@@ -180,6 +216,55 @@ Commands run in `tofu/` on the controller, `qm` on the Proxmox node.
 **Routed NetBird traffic drops on pod-2**
 - Check: `cat /proc/sys/net/ipv4/conf/all/rp_filter` on pod-2, 0 or 2 is fine, 1 (strict) drops the tunnel's return traffic
 - Fix: `vm_base_rp_filter: 2` in `host_vars/pod-2.yml`, kept in `/etc/sysctl.d/90-vm-base.conf` across reboots
+
+## Proxmox nodes, install and boot
+
+Seen on the install of the new pve-3 ([bootstrap](bootstrap.md#pve-3-debian-with-luks-proxmox-on-top)). The same will happen on pve-1 and pve-2.
+
+**The boot stops at `networking.service`, the node answers ping but not ssh, and there is no login prompt**
+- Cause: the bridge is on DHCP. With ifupdown2 installed, apparmor denies `/sbin/dhclient` its unix sockets on kernel 7.0.14-31 (`journalctl -k | grep 'apparmor="DENIED"'` shows `profile="/sbin/dhclient"`), and `networking.service` waits without a limit. The screen shows only the last unit line
+- Fix: a static `vmbr0` (address, gateway, no `inet6 auto`) before or right after `proxmox-ve` is installed. To get a stuck node going, see the entry about a stuck boot below, then `pkill dhclient`: the boot continues and ssh comes up. Fix the interfaces file before the next reboot
+
+**chrony fails to start: `Fatal error : Could not send notification to $NOTIFY_SOCKET`**
+- Cause: kernel 7.0.14-31 and the chronyd apparmor profile. `journalctl -k | grep chronyd` shows `DENIED operation="sendmsg" profile="/usr/sbin/chronyd" name="/systemd/notify"`, and the same for `/systemd/journal/dev-log`. The same package versions work on the older kernel of pve-1 (-26)
+- Fix: `deploy-pve-apparmor.yml` ([`roles/pve_apparmor`](../ansible/roles/pve_apparmor/README.md)). By hand: put `/{,run/}systemd/notify w,` and `/{,run/}systemd/journal/dev-log w,` into `/etc/apparmor.d/local/usr.sbin.chronyd`, then `apparmor_parser -r -T -W /etc/apparmor.d/usr.sbin.chronyd` and `systemctl restart chrony`. Without `-T` the cached profile is loaded and nothing changes
+- Run the playbook on a node before it reboots into a newer kernel
+
+**The shutdown or reboot hangs for about 3.5 minutes, the screen shows a `..._crypt` error, then the box resets**
+- Cause: a ZFS pool on a LUKS device stays imported, so the device is busy and the last `cryptsetup close` retries until systemd forces the reboot. Nothing is in the journal, it is written after the hang
+- Check: `zpool list` before a reboot, and `systemctl is-active zfs-import@<pool>`
+- Fix: `deploy-pve-zfs.yml` ([`roles/pve_zfs`](../ansible/roles/pve_zfs/README.md)) imports the pool by name and exports it at stop. The unit has to be active once: stop the guests, `zpool export <pool>`, `systemctl start zfs-import@<pool>`. A reboot takes about 40 s then
+
+**"No bootable device" after the install from the live iso, with Secure Boot off too**
+- Cause: the live image's installer copies the live system and leaves no signed shim. The firmware lists `debian` and finds nothing to boot
+- Fix: boot the live stick, `apt install cryptsetup lvm2`, open the LUKS volume **with its crypttab name**, mount root, `/boot` and the ESP, bind `dev`, `proc`, `sys`, `run`, `chroot`. Then `apt install shim-signed grub-efi-amd64-signed cryptsetup-initramfs openssh-server`, `grub-install --bootloader-id=debian`, `grub-install --removable`, `update-initramfs -u -k all`, `update-grub`
+- Prevention: the netinst iso, not the live one. Later `proxmox-ve` asks to keep the removable copy updated: `echo 'grub-efi-amd64 grub2/force_efi_extra_removable boolean true' | debconf-set-selections -v -u`, then `apt install --reinstall grub-efi-amd64`
+
+**The boot stops in emergency mode after a disk of an old node went in**
+- Cause: the old Proxmox system disk carries its own volume group `pve`. Two VGs with the same name, and the boot can mount the old root (`findmnt /` and `uname -r` show the old system)
+- Fix: at the emergency shell `vgs -o vg_name,vg_uuid,pv_name`, then `vgrename <uuid of the old one> pve-old` (by UUID, the names are the same) and reboot. Its volumes stay reachable as `pve-old/...` ([new-hardware](new-hardware.md#replace-pve-3-the-swap), Phase B step 6)
+
+**`apt update` fails with 401 on `enterprise.proxmox.com` after the PBS install**
+- Cause: `proxmox-backup-server` adds `/etc/apt/sources.list.d/pbs-enterprise.sources`, enabled, and there is no subscription
+- Fix: `Enabled: false` in that file ([bootstrap step 1](bootstrap.md#1-proxmox-nodes))
+
+**A boot hangs and there is no ssh**
+- Fix: in GRUB press `e`, remove `quiet` from the linux line and add `systemd.debug-shell=1`, boot with Ctrl-x. Alt+F9 is a root shell. `dmesg -n 1` stops the kernel messages on the screen, `kill -SIGRTMIN+21 1` turns systemd's status lines off. `systemctl list-jobs` shows what it waits for
+- To keep it visible, `quiet` stays out of `GRUB_CMDLINE_LINUX_DEFAULT` (`update-grub` after): a hang shows where it stops
+
+**The LUKS passphrase is asked twice at boot**
+- Cause: the volume was opened under another mapper name than the one in `/etc/crypttab` (`crypt` instead of the crypttab name). The initramfs doesn't find its unlock line, it fails in the initrd and systemd asks again later
+- Fix: open the volume with the crypttab name, then rebuild the image from the booted system (`dracut --force --regenerate-all`)
+
+## Egress proxy (squid)
+
+**apt or an ntfy push fails on the IoT gateway or the log LXC, Gatus `squid` is red**
+- Cause: squid is down, or the client's name isn't in its sets
+- Fix: `ssh squid systemctl status squid`. Test from the client: `curl -x http://<squid_ip>:3128 -I https://ntfy.sh`. A name that isn't allowed shows up as `TCP_DENIED` or `bump=terminate` in `/var/log/squid/access.log` on squid; add it to `squid_sets` and run `deploy-squid.yml`
+- Gatus `squid denied <client>` red: a client asked for a name outside its sets in the last hour. Same log, grep the client's IP
+
+**A locked client needs to get out and squid is down**
+- Roll the client back: `lock: false` for it in `group_vars/all/squid.yml` and `deploy-pve-firewall.yml` (DNS and 80/443 are back). If squid is going away for good, then remove the client from `squid_clients` and run `deploy-squid.yml` (the apt drop-in goes). The ntfy scripts keep the proxy until `aide.yml -l <client>` renders them again
 
 ## Repo and checks
 
@@ -237,8 +322,57 @@ Commands run on the host being backed up.
 - Cause: the database container isn't running (the app is stopped)
 - Fix: start the app, run again (`systemctl start pbs-backup.service`, it waits until done). An empty dump also fails the run on purpose
 
-**Every run fails while pve-3 is off**
-- pve-3 holds the datastore. With pve-3 off, every run fails and pushes to ntfy
+**Every run fails**
+- pve-3 holds the datastore. With pve-3 down, every run fails and pushes to ntfy
+
+**The pool backup in the storage CT fails or is slow**
+- Cause: pve-3 down, the pool disk not mounted (the CT's bind source `<pool>/samba` is missing, so the CT doesn't start and no run happens, the Gatus heartbeat goes red), or the first run reading everything (hours, `pbs_timeout` is 12h for the CT)
+- Fix: `ansible storage -b -a 'journalctl -u pbs-backup -n 20 --no-pager'`. The first run is a full read, later ones use `metadata` mode and only read changed files
+
+## Storage (pool disk and bay)
+
+**The shares are down after a boot, CT 300 is stopped**
+- Cause: the pool disk didn't unlock or appear in time (`nofail` let the node boot without it), or the bay is missing. A bind source of the CT then sits on the root disk, and its hookscript (`storage-gate`, roles/pool) refuses the start. The start task log says which folder
+- Fix: `systemctl status cryptsetup@pool`, `lsblk`. Unlock by hand if the TPM refused (`cryptsetup open <partition> pool`), `mount /mnt/storage/pool`. The CT also binds the bay datasets: `zpool status bay` has to show ONLINE and `mountpoint /mnt/storage/bay/timemachine` and `/mnt/storage/bay/backups` have to answer, then `pct start 300`. Don't `mkdir` or copy into the bare folder
+
+**pod-3's apps wait or its virtiofs mount hangs**
+- Cause 1: a disk was missing when pod-3 started. pod-3 booted on the stub folder, the marker `.pool-ok` isn't there, and the app units retry on `ExecStartPre=` (`systemctl --user -M svc-<app>@ status <app>` says activating, auto-restart). No app ever starts on an empty folder
+- Fix 1: bring the disk back on pve-3 (`mountpoint /mnt/storage/pool`, `mountpoint /mnt/storage/bay-data`), then `qm stop 203` and `qm start 203`. virtiofsd keeps the folder it opened, a guest reboot doesn't pick up the real one
+- Cause 2: virtiofsd died (killed, out of memory, the node's `virtiofsd` package updated under it). `ls /srv/data` in the guest hangs, `findmnt` still shows the mount
+- Fix 2: `qm stop 203` (the guest can't unmount a dead mount), check the journal of the VM start on pve-3 (`journalctl -b -u 'pve*' | grep -i virtiofs`), `qm start 203`. Nothing on the disk is lost, an app that wrote at that moment replays its own journal
+- `ausearch -m AVC -ts boot` in the guest should stay empty: a denial on the mount means the `context=` is missing from the fstab line (`findmnt -o TARGET,OPTIONS /srv/data`)
+
+**A bay disk dropped, `zpool status bay` says DEGRADED or SUSPENDED**
+- Cause: the USB bridge reset or the disk went to sleep and didn't come back. One disk gone = DEGRADED and the shares keep working. Both gone, or the bridge down = SUSPENDED and every access hangs
+- Fix: check `dmesg | grep -i usb`, replug the bay, `cryptsetup open` the missing disk if its mapping is gone, then `zpool online bay <device>` and `zpool clear bay`. A long `zpool scrub bay` afterwards. A dead disk: `zpool replace bay <old> <new>` with a LUKS volume on the new disk first (`autoexpand` grows the mirror once both are bigger)
+
+**The bay suspends when something writes after a quiet time, dmesg shows uas resets**
+- Cause: the enclosures put the disks to sleep on their own timer. Over uas the bridge answers the first write to a sleeping disk with an error, the reset that follows drops the disk and the pool suspends
+- Fix: the kernel quirks in `host_vars/pve-3.yml` (`pve_grub_cmdline_extra`, bridge id `bay_usb_bridge_id` in `private.yml`, `deploy-pve-grub.yml`, reboot). `cat /proc/cmdline` shows them, `lsusb -t` says `usb-storage` instead of `uas` for the bay. Then the `DEGRADED or SUSPENDED` steps above
+
+**The bay is DEGRADED after a boot, the other disk was fine before**
+- Cause: `zfs-import@bay` ran before the second LUKS volume was open. The bay volumes are `nofail`, so `cryptsetup.target` doesn't wait for them
+- Fix: `zpool online bay <device>`, then `zpool status bay`. For good: `deploy-pve-zfs.yml -l pve-3`, its `crypt.conf` drop-in orders the import after both unlocks (`systemctl show zfs-import@bay -p After` lists both `systemd-cryptsetup@bay\x2d...`)
+
+**The shutdown waits on the bay export, `zpool export` says busy**
+- Cause: PBS holds datastore 2 on the bay and still runs when the export comes
+- Fix: `deploy-pve-zfs.yml -l pve-3`, the PBS units get `After=zfs-import@bay` (`pve_zfs_pbs_pools`), so they stop before the export
+
+**`zpool status bay` shows checksum errors on one disk**
+- Cause: a bad cable or bridge first, an ageing disk second (both are old, same batch)
+- Fix: `zpool clear bay`, scrub, and watch `smartctl -a` on both. If the count comes back, replace that disk
+
+**A bay disk never spins down, or `hdparm -C` says `unknown`**
+- Cause: the USB bridge ignores ATA power commands, or something reads the disk (a scan, a share in use). Some bridges reject `hdparm -S` and sleep on their own timer instead, `pool_spindown_minutes` does nothing there
+- Fix: `hdparm -C /dev/sdX`, `fuser -vm /mnt/storage/bay`. The rule is in `/etc/udev/rules.d/60-pool-disks.rules` (`pool_spindown_minutes`)
+
+**Gatus `sync-bay` heartbeat is red**
+- Cause: the sync job from datastore 1 to 2 didn't finish or didn't run (bay down, or a snapshot failed its verification: only verified snapshots are copied)
+- Fix: PBS UI, Administration, Sync Jobs, run it and read the task log. The webhook target and matcher are listed under Notifications
+
+**Gatus `verify-pbs` heartbeat is red**
+- Cause: the weekly verify job of datastore 1 failed (it pushed a failure) or didn't run
+- Fix: PBS UI, datastore 1, the failed snapshots are marked. Run the verify job again and read the task log
 
 ## Known open
 

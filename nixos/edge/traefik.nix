@@ -107,12 +107,6 @@ let
           "object-src 'none'"
           "frame-ancestors 'self'"
         ];
-        # dav discovery: /.well-known/{card,cal}dav -> /remote.php/dav
-        nextcloud-dav.redirectRegex = {
-          regex = "https://(.*)/.well-known/(card|cal)dav";
-          replacement = "https://\${1}/remote.php/dav";
-          permanent = true;
-        };
       };
     };
   };

@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# what the login banner shows but a login user can't see or would wait for, as key=value lines
+# usage: login-status <file> <svc user prefix> <backup unit>
+set -euo pipefail
+out=$1 prefix=$2 backup=$3
+state=${STATE_DIRECTORY:-/var/lib/login-status}   # systemd sets it (StateDirectory=)
+tmp=$(mktemp "$out.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+
+# failed system units, plus the user units of every svc user whose manager runs
+failed_units() {
+  local sys list=() u uid unit
+  sys=$(systemctl list-units --failed --no-legend --plain) || return
+  while read -r unit _; do [[ -n $unit ]] && list+=("$unit"); done <<<"$sys"
+  while IFS=: read -r u _ uid _; do
+    [[ $u == "$prefix"* ]] || continue
+    systemctl is-active -q "user@$uid.service" || continue
+    while read -r unit _; do
+      [[ -n $unit ]] && list+=("$u: $unit")
+    done < <(systemctl --user -M "$u@" list-units --failed --no-legend --plain 2>/dev/null)
+  done < <(getent passwd)
+  if (( ${#list[@]} == 0 )); then echo none; return; fi
+  local s; printf -v s '%s, ' "${list[@]}"
+  echo "${#list[@]} (${s%, })"
+}
+
+# from the cache only, apt-daily / dnf-makecache keep it fresh
+pending_updates() {
+  local res n rc=0
+  if command -v dnf >/dev/null; then
+    res=$(dnf -q --cacheonly check-update 2>/dev/null) || rc=$?
+    case $rc in
+      0) n=0 ;;
+      # a long name wraps, its second line starts with a space
+      100) n=$(awk '/^Obsoleting/ {exit} /^[^[:space:]]+\.[^[:space:]]+/ {n++} END {print n+0}' <<<"$res") ;;
+      *) echo unknown; return ;;   # no cache yet
+    esac
+  else
+    compgen -G '/var/lib/apt/lists/*_Packages' >/dev/null || { echo unknown; return; }
+    # dist, like roles/update: plain upgrade holds back kernel/qemu/zfs
+    res=$(apt-get -s -o Debug::NoLocking=true dist-upgrade 2>/dev/null) || return
+    n=$(grep -c '^Inst' <<<"$res" || true)
+  fi
+  if (( n == 0 )); then echo none; else echo "$n"; fi
+}
+
+reboot_due() {
+  local rc=0
+  if command -v needs-restarting >/dev/null; then
+    needs-restarting -r >/dev/null 2>&1 || rc=$?
+    case $rc in 0) echo no ;; 1) echo yes ;; *) return 1 ;; esac
+  elif [[ -e /run/reboot-required ]]; then
+    echo yes
+  elif command -v needrestart >/dev/null; then
+    # debian writes no reboot-required for a kernel, so the same test as roles/node_reboot
+    needrestart -b -k -w 2>/dev/null \
+      | awk -F': ' '/^NEEDRESTART-(KSTA|UCSTA):/ && $2 > 1 {due = 1} END {print due ? "yes" : "no"}'
+  else
+    echo no
+  fi
+}
+
+# systemd only keeps the last run, the last good one is kept in the state dir
+last_backup() {
+  local result ts ok=never
+  [[ $(systemctl show -P LoadState "$backup") == loaded ]] || return
+  result=$(systemctl show -P Result "$backup")
+  ts=$(systemctl show -P ExecMainExitTimestamp --timestamp=unix "$backup")   # @epoch, empty before the first run
+  if [[ $result == success && $ts =~ ^@([0-9]+)$ ]]; then
+    echo "${BASH_REMATCH[1]}" > "$state/backup-ok"
+  fi
+  if [[ -s $state/backup-ok ]]; then ok=$(date -d "@$(<"$state/backup-ok")" '+%Y-%m-%d %H:%M'); fi
+  if [[ $result == success || -z $ts ]]; then echo "$ok"; else echo "$ok, last run failed"; fi
+}
+
+guests_running() {
+  local vms cts
+  vms=$(qm list | awk 'NR > 1 {n++; if ($3 == "running") r++} END {printf "%d/%d", r, n}') || return
+  cts=$(pct list | awk 'NR > 1 {n++; if ($2 == "running") r++} END {printf "%d/%d", r, n}') || return
+  echo "vms $vms, cts $cts running"
+}
+
+quorate() {
+  local q
+  q=$(pvecm status | awk '/^Quorate:/ {print tolower($2)}') || return
+  [[ -n $q ]] && echo "$q"
+}
+
+# a check that fails leaves its line out, the banner then skips it
+put() {
+  local v
+  v=$("$2" 2>/dev/null) || return 0
+  if [[ -n $v ]]; then printf '%s=%s\n' "$1" "$v" >> "$tmp"; fi
+}
+
+put failed failed_units
+put updates pending_updates
+put reboot reboot_due
+put backup last_backup
+if command -v qm >/dev/null; then
+  put guests guests_running
+  put quorum quorate
+fi
+
+chmod 0644 "$tmp"
+mv "$tmp" "$out"
+trap - EXIT

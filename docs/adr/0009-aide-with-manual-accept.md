@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: role:aide, playbook:aide.yml, playbook:aide-accept.yml
+
 ## Context
 
 - I wanted to know when files on a server change outside of a deploy
@@ -30,7 +32,7 @@ When it runs:
 What it skips (`aide_excludes_common` on every host, `aide_excludes_by_group` per inventory group):
 - Every host: `/run`, `/var/log` (the central copy on the log LXC is the tamper protection, [0022](0022-central-logging-relp.md)), apt's caches and lists, node-exporter's textfiles, ansible's temp files
 - Pod VMs: container storage, the app folders, the CIFS mounts and cloud-init's per-boot state
-- Proxmox hosts: `/etc/pve`, the pool, the PBS datastore, state that pve rebuilds itself (`/var/lib/lxc`, lxcfs, corosync, PBS job state, compiled firewall rules, `/etc/issue`) and all of `/dev`
+- Proxmox hosts: `/etc/pve`, the pool disk, the bay mirror and the PBS datastores, state that pve rebuilds itself (`/var/lib/lxc`, lxcfs, corosync, PBS job state, compiled firewall rules, `/etc/issue`) and all of `/dev`
 - LXCs: `/dev/.lxc` (procfs), the storage LXC also the pool bind mount, the IoT LXC also `/var/lib/mosquitto` (broker state)
 - Login homes (`aide_login_homes`): history files only keep owner, mode and type watched
 - Files rewritten by design (`aide_var_files`: systemd timer stamps, apt's daily stamps, DHCP leases): the same, owner, mode and type only
@@ -59,4 +61,4 @@ Alerts and accepting:
 - Accepted: changes made on a host while `update.yml` upgrades it go into the baseline unreviewed
 - Accepted: `/dev` on the pve nodes is unwatched (VM disks, ISOs, USB and corosync IPC churn there daily), so a payload in `/dev/shm` or a planted device node goes unseen
 
-- Related: `roles/aide`, [0024](0024-ansible-run-os-updates.md) (auto-accept after upgrades), [0031](0031-semaphore-on-a-single-board-computer.md) (hashes on ctl-1), [0032](0032-edge-vm-traefik-adguard-on-nixos.md) (edge), [0035](0035-nixos-for-netbird-and-edge.md), [0039](0039-syncthing-between-ctl-0-and-ctl-1.md) (hash sync)
+- Related: `roles/aide`, [0024](0024-ansible-run-os-updates.md) (auto-accept after upgrades), [0031](0031-semaphore-on-a-single-board-computer.md) (hashes on ctl-1), [0032](0032-edge-vm-traefik-adguard-on-nixos.md) (edge), [0050](0050-nixos-for-edge.md), [0039](0039-syncthing-between-ctl-0-and-ctl-1.md) (hash sync), [0047](0047-pod-3-on-rocky-linux-10.md) (pod-3 on Rocky Linux)

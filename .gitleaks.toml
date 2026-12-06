@@ -1,0 +1,7 @@
+# default rules, plus one rendered example file: its "key" is a hash of the example vault value, not a secret
+[extend]
+useDefault = true
+
+[allowlist]
+description = "rendered example secrets made from example vault values"
+paths = ['''^rendered_config/example/searxng/secrets/searxng-vpn-control$''']

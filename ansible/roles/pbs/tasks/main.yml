@@ -11,40 +11,95 @@
   loop_control:
     label: "{{ item.name }}"
 
-- name: Keyrings dir
-  ansible.builtin.file:
-    path: /etc/apt/keyrings
-    state: directory
-    mode: '0755'
+- name: Load the os family's names
+  ansible.builtin.include_vars:
+    file: "{{ ansible_facts['os_family'] }}.yml"
+    name: _pbs_os
 
-- name: Proxmox release key
-  # download.proxmox.com's cdn serves a cert for the wrong host; enterprise host has a valid one (same key)
-  ansible.builtin.get_url:
-    url: "https://enterprise.proxmox.com/debian/proxmox-release-{{ ansible_facts['distribution_release'] }}.gpg"
-    dest: /etc/apt/keyrings/proxmox-release.gpg
-    mode: '0644'
+- name: Client from the pbs-client repo
+  when: pbs_install_client and ansible_facts['os_family'] == 'Debian'
+  block:
+    - name: Keyrings dir
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: '0755'
 
-- name: Deb822 support
-  ansible.builtin.apt:
-    name: python3-debian   # needed by deb822_repository
-    state: present
+    - name: Proxmox release key
+      # download.proxmox.com's cdn serves a cert for the wrong host; enterprise host has a valid one (same key)
+      ansible.builtin.get_url:
+        url: "https://enterprise.proxmox.com/debian/proxmox-release-{{ ansible_facts['distribution_release'] }}.gpg"
+        dest: /etc/apt/keyrings/proxmox-release.gpg
+        mode: '0644'
 
-- name: Pbs-client repo
-  ansible.builtin.deb822_repository:
-    name: pbs-client
-    types: [deb]
-    uris: http://download.proxmox.com/debian/pbs-client
-    suites: ["{{ ansible_facts['distribution_release'] }}"]
-    components: [main]
-    architectures: [amd64]
-    signed_by: /etc/apt/keyrings/proxmox-release.gpg
-    state: present
+    - name: Deb822 support
+      ansible.builtin.apt:
+        name: python3-debian   # needed by deb822_repository
+        state: present
 
-- name: Install client + sqlite3
-  ansible.builtin.apt:
-    name: [proxmox-backup-client, sqlite3]
-    state: present
-    update_cache: true
+    - name: Pbs-client repo
+      ansible.builtin.deb822_repository:
+        name: pbs-client
+        types: [deb]
+        uris: http://download.proxmox.com/debian/pbs-client
+        suites: ["{{ ansible_facts['distribution_release'] }}"]
+        components: [main]
+        architectures: [amd64]
+        signed_by: /etc/apt/keyrings/proxmox-release.gpg
+        state: present
+
+    - name: Install client + sqlite3
+      ansible.builtin.apt:
+        name: "{{ pbs_client_packages }}"
+        state: present
+        update_cache: true
+
+# upstream has no rpm: the client runs from proxmox's debian package in a container, built here on the host,
+# so nothing comes from the controller (semaphore can deploy it too)
+- name: Client in a container
+  when: pbs_install_client and ansible_facts['os_family'] == 'RedHat'
+  block:
+    - name: Install podman + sqlite
+      ansible.builtin.dnf:
+        name: "{{ pbs_client_packages }}"
+        state: present
+
+    - name: Build dir
+      ansible.builtin.file:
+        path: "{{ pbs_client_build_dir }}"
+        state: directory
+        mode: '0755'
+
+    - name: Containerfile
+      ansible.builtin.copy:
+        src: Containerfile
+        dest: "{{ pbs_client_build_dir }}/Containerfile"
+        mode: '0644'
+      register: pbs_client_containerfile
+
+    - name: Look for the image
+      ansible.builtin.command: podman image exists {{ pbs_client_image }}
+      register: pbs_client_image_present
+      changed_when: false
+      failed_when: pbs_client_image_present.rc not in [0, 1]
+      check_mode: false
+
+    # pbs_client_rebuild skips the layer cache, that is how a newer client package arrives
+    - name: Build the client image
+      ansible.builtin.command:
+        argv: "{{ ['podman', 'build', '--pull=newer', '--tag', pbs_client_image, '--build-arg', 'BASE=' ~ pbs_client_base_image]
+                  + (['--no-cache'] if pbs_client_rebuild else [])
+                  + ['--file', pbs_client_build_dir ~ '/Containerfile', pbs_client_build_dir] }}"
+      when: pbs_client_image_present.rc != 0 or pbs_client_containerfile is changed or pbs_client_rebuild
+      changed_when: true
+
+    - name: Client wrapper
+      ansible.builtin.template:
+        src: proxmox-backup-client.sh.j2
+        dest: "{{ pbs_client_wrapper }}"
+        owner: root
+        group: root
+        mode: '0755'
 
 - name: Credentials env
   ansible.builtin.template:

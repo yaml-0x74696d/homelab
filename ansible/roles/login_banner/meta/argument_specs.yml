@@ -1,0 +1,37 @@
+---
+argument_specs:
+  main:
+    short_description: fastfetch login banner, with failed units, updates, reboot and last backup from a root timer
+    options:
+      login_banner_status_file:
+        type: str
+        description: File the timer writes and the banner reads, key=value lines
+      login_banner_interval_min:
+        type: int
+        description: How often the timer writes it, in minutes
+      login_banner_boot_delay:
+        type: str
+        description: First run after boot (systemd time span)
+      login_banner_stale_min:
+        type: int
+        description: Older than this many minutes, the banner says the file is stale. 3 x the interval
+      login_banner_backup_unit:
+        type: str
+        description: The backup unit whose last good run is shown, only on hosts that have it
+      login_banner_svc_prefix:
+        type: str
+        description: Users with this prefix get their failed user units counted, `podman_svc_prefix`
+      login_banner_podman_groups:
+        type: list
+        elements: str
+        description: Groups whose hosts run podman, they get the containers line
+      login_banner_color:
+        type: str
+        description: Color of the keys and the title, a fastfetch color name or an ansi code. Empty follows the logo
+      login_banner_logo:
+        type: str
+        description: fastfetch logo type, `auto` is the distro logo
+      login_banner_disk_folders:
+        type: list
+        elements: str
+        description: Mount points on the disk line, per host type. A missing one is skipped

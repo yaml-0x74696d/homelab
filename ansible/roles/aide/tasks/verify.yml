@@ -1,8 +1,13 @@
 ---
 # the local db is only trusted if it matches the hash recorded on the controller
+- name: Load the os family's names
+  ansible.builtin.include_vars:
+    file: "{{ ansible_facts['os_family'] }}.yml"
+    name: _aide_os
+
 - name: Hash aide db on {{ inventory_hostname }}
   ansible.builtin.stat:
-    path: /var/lib/aide/aide.db
+    path: "{{ aide_db_path }}"
     checksum_algorithm: sha256
   register: aide_db
 

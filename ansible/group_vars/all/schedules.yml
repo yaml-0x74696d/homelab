@@ -3,10 +3,9 @@
 # times are systemd OnCalendar, delays systemd time spans. debian hosts never reboot on their own,
 # reboots there come from reboot.yml (a semaphore template without a schedule, run after update.yml says REBOOT due)
 
-# nixos self-upgrade: build at the time (+ random delay), reboot only inside the window.
-# night, one after the other, so vpn and lan dns are never down together
-netbird_upgrade_time: "03:00"
-netbird_upgrade_delay: 30min      # leaves time to build before the window closes
+# nixos self-upgrade (edge): build at the time (+ random delay), reboot only inside the window.
+# the netbird vm (rocky) has no upgrade timer, dnf-automatic installs security updates and its reboot
+# timer (roles/netbird_server) restarts it inside this window, one hour before edge's
 netbird_reboot_window: { lower: "03:00", upper: "04:00" }
 edge_upgrade_time: "04:00"
 edge_upgrade_delay: 20min
@@ -27,6 +26,8 @@ aide_auto_accept_time: "17:00"
 # pbs backup (roles/pbs), the delay keeps the hosts apart on the datastore
 pbs_backup_time: "*-*-* 20:00:00"
 pbs_backup_delay: 20m
+# the pool shares from the storage ct, after the pod vms are done (20:00 + delay)
+pbs_pool_backup_time: "*-*-* 22:00:00"
 
 # podman auto-update (roles/podman_base)
 podman_auto_update_time: "Sun *-*-* 13:00:00"   # midday, someone is around to fix it

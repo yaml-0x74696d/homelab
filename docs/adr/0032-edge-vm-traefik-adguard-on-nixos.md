@@ -2,13 +2,15 @@
 
 Status: Accepted
 
+Touches: host:edge, service:traefik, service:adguard
+
 ## Context
 
 - Traefik ran as a container on pod-1, Pi-hole as a container on pod-2 behind `dns_ip` ([0010](0010-lan-dns-on-a-service-ip.md))
 - Both Docker VMs were to be rebuilt as Podman hosts, so ingress and LAN DNS would have gone down with each rebuild
 - Traefik's routers were written by hand in `apps/proxy/traefik/dynamic/remote_services.yml` next to the `routes:` in `apps.yml`. `scripts/check_wiring.py` only found a mismatch after the fact
 - pve-1 and pve-2 carry the vital services ([0030](0030-haos-vm-on-pve-3.md)), pve-1 has room for a small VM since HA moved to pve-3
-- The NetBird VM already shows the NixOS pattern: flake, nixos-anywhere, autoUpgrade, facts from group_vars ([0035](0035-nixos-for-netbird-and-edge.md))
+- The NixOS pattern was first used on the NetBird VM: flake, nixos-anywhere, autoUpgrade, facts from group_vars ([0035](0035-nixos-for-netbird-and-edge.md))
 
 - Alternatives:
   - Keep Traefik and Pi-hole in Docker (why not: they go down with every rebuild, routers stay hand-written)
@@ -66,4 +68,4 @@ Updates:
 - Accepted: a wildcard certificate covers every name under the domain, a stolen key would too
 - Accepted: sshd allows local forwarding for any target, so anyone holding an admin key can use edge as a jump host into the LAN
 
-- Related: [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0005](0005-prevent-destroy-on-stateful-vms.md) (prevent_destroy), [0007](0007-group-vars-single-source-of-truth.md) (shared vars), [0009](0009-aide-with-manual-accept.md) (AIDE), [0010](0010-lan-dns-on-a-service-ip.md) (service IP), [0014](0014-authentik-as-idp.md) (forward-auth), [0022](0022-central-logging-relp.md) (logging), [0027](0027-gatus-generated-from-apps-map.md) (apps map), [0034](0034-tls-via-dns-01.md) (DNS-01), [0035](0035-nixos-for-netbird-and-edge.md) (NixOS)
+- Related: [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0005](0005-prevent-destroy-on-stateful-vms.md) (prevent_destroy), [0007](0007-group-vars-single-source-of-truth.md) (shared vars), [0009](0009-aide-with-manual-accept.md) (AIDE), [0010](0010-lan-dns-on-a-service-ip.md) (service IP), [0014](0014-authentik-as-idp.md) (forward-auth), [0022](0022-central-logging-relp.md) (logging), [0027](0027-gatus-generated-from-apps-map.md) (apps map), [0034](0034-tls-via-dns-01.md) (DNS-01), [0050](0050-nixos-for-edge.md) (NixOS)

@@ -14,6 +14,37 @@ resource "proxmox_download_file" "debian" {
   }
 }
 
+# rocky 10 cloud image, on pod-3's node only
+resource "proxmox_download_file" "rocky10" {
+  content_type       = "import"
+  datastore_id       = var.image_datastore
+  node_name          = local.net.guest_nodes["pod-3"]
+  url                = var.rocky10_image_url
+  file_name          = basename(var.rocky10_image_url)
+  checksum           = var.rocky10_image_sha256
+  checksum_algorithm = "sha256"
+  overwrite          = false
+
+  # pve doesn't keep the source url, so an imported file has none. the url only counts at the download
+  lifecycle {
+    ignore_changes = [url]
+  }
+}
+
+# directory mappings for virtiofs, one per export. the dirs and virtiofsd are made by roles/pve_virtiofs
+resource "proxmox_hardware_mapping_dir" "virtiofs" {
+  for_each = local.virtiofs_dirs
+
+  name    = each.key
+  comment = "virtiofs export for pod-3"
+  map = [
+    {
+      node = local.virtiofs_node
+      path = each.value
+    },
+  ]
+}
+
 resource "proxmox_virtual_environment_vm" "pod" {
   for_each = local.pod_vms
 
@@ -56,17 +87,17 @@ resource "proxmox_virtual_environment_vm" "pod" {
   scsi_hardware = "virtio-scsi-single"
 
   disk {
-    datastore_id = var.vm_datastore
-    import_from  = proxmox_download_file.debian[each.value.node].id
+    datastore_id = local.datastore[each.value.node]
+    import_from  = each.value.image == "rocky" ? proxmox_download_file.rocky10.id : proxmox_download_file.debian[each.value.node].id
     interface    = "scsi0"
     size         = each.value.disk
     iothread     = true
-    discard      = "on" # guest trims return freed blocks to the thin pool
+    discard      = "on" # guest trims return freed blocks to the pool
     ssd          = true # non-rotational hint so trim actually fires
   }
 
   initialization {
-    datastore_id = var.vm_datastore
+    datastore_id = local.datastore[each.value.node]
     ip_config {
       ipv4 {
         address = "${each.value.ip}/${local.lan_prefix}"
@@ -88,10 +119,42 @@ resource "proxmox_virtual_environment_vm" "pod" {
     mac_address = each.value.mac0
     firewall    = true
   }
+
+  # pve-3's data and archive exports, only on the vms listed in locals.vm_virtiofs. a virtiofs device needs
+  # a stop/start of the vm (reboot_after_update = false keeps it pending), no live migration or snapshots with it.
+  # cache auto: ~1 s for metadata, host-side writes show up soon. expose_xattr: user.oc.* of opencloud must survive,
+  # expose_acl and direct_io stay off
+  dynamic "virtiofs" {
+    for_each = lookup(local.vm_virtiofs, each.key, [])
+    content {
+      mapping      = proxmox_hardware_mapping_dir.virtiofs[virtiofs.value].name
+      cache        = "auto"
+      expose_xattr = true
+      expose_acl   = false
+      direct_io    = false
+    }
+  }
 }
 
-# netbird control plane, wan-facing. only the vm shell on the debian cloud image for bootstrap,
-# nixos-anywhere then wipes it and installs the flake in ../nixos.
+# rocky 9 cloud image, pve-2 only: the netbird vm is the one guest on it
+resource "proxmox_download_file" "rocky9" {
+  content_type       = "import"
+  datastore_id       = var.image_datastore
+  node_name          = local.net.guest_nodes["netbird"]
+  url                = var.rocky9_image_url
+  file_name          = basename(var.rocky9_image_url)
+  checksum           = var.rocky9_image_sha256
+  checksum_algorithm = "sha256"
+  overwrite          = false
+
+  # pve doesn't keep the source url, so an imported file has none. the url only counts at the download
+  lifecycle {
+    ignore_changes = [url]
+  }
+}
+
+# netbird control plane: the wan-facing vm on rocky linux 9 (ADR 0051). cloud-init like the pod vms,
+# vm-preparation.yml + deploy-netbird.yml configure it
 resource "proxmox_virtual_environment_vm" "netbird" {
   name      = "netbird"
   node_name = local.vms.netbird.node
@@ -102,14 +165,14 @@ resource "proxmox_virtual_environment_vm" "netbird" {
   # changes that need a restart stay pending until a planned reboot, tofu never reboots on its own
   reboot_after_update = false
 
-  # stateful once nixos lands: the mgmt sqlite db lives on this disk
+  # stateful: the netbird store (sqlite) lives on this disk
   lifecycle {
     prevent_destroy = true
-    # image and cloud-init only count for the debian bootstrap, nixos owns disk and network after that
-    ignore_changes = [disk[0].import_from, initialization]
+    # the image only counts when the disk is created
+    ignore_changes = [disk[0].import_from]
   }
 
-  # nixos/base enables the agent
+  # agent package comes from vm_base
   agent { enabled = true }
 
   # serial0 socket: `qm terminal <vmid>` from the pve host when ssh/network is down
@@ -132,8 +195,8 @@ resource "proxmox_virtual_environment_vm" "netbird" {
   scsi_hardware = "virtio-scsi-single"
 
   disk {
-    datastore_id = var.vm_datastore
-    import_from  = proxmox_download_file.debian[local.vms.netbird.node].id
+    datastore_id = local.datastore[local.vms.netbird.node]
+    import_from  = proxmox_download_file.rocky9.id
     interface    = "scsi0"
     size         = local.vms.netbird.disk
     iothread     = true
@@ -141,10 +204,8 @@ resource "proxmox_virtual_environment_vm" "netbird" {
     ssd          = true
   }
 
-  # bootstrap only: cloud-init gets us a reachable login for nixos-anywhere.
-  # nixos then sets the static ip itself (see nixos/netbird/configuration.nix).
   initialization {
-    datastore_id = var.vm_datastore
+    datastore_id = local.datastore[local.vms.netbird.node]
     ip_config {
       ipv4 {
         address = "${local.vms.netbird.ip}/${local.lan_prefix}"
@@ -152,7 +213,7 @@ resource "proxmox_virtual_environment_vm" "netbird" {
       }
     }
     dns {
-      # lan dns first so it resolves the git host for the flake, gateway as fallback
+      # lan dns first: the server reaches auth.<domain> (the idp connector) on edge, gateway as fallback
       servers = [local.net.dns_ip, local.net.gateway_ip]
     }
     user_account {
@@ -211,7 +272,7 @@ resource "proxmox_virtual_environment_vm" "edge" {
   scsi_hardware = "virtio-scsi-single"
 
   disk {
-    datastore_id = var.vm_datastore
+    datastore_id = local.datastore[local.vms.edge.node]
     import_from  = proxmox_download_file.debian[local.vms.edge.node].id
     interface    = "scsi0"
     size         = local.vms.edge.disk
@@ -222,7 +283,7 @@ resource "proxmox_virtual_environment_vm" "edge" {
 
   # bootstrap only, nixos sets the static ip itself (see nixos/edge/configuration.nix)
   initialization {
-    datastore_id = var.vm_datastore
+    datastore_id = local.datastore[local.vms.edge.node]
     ip_config {
       ipv4 {
         address = "${local.vms.edge.ip}/${local.lan_prefix}"
@@ -274,7 +335,7 @@ resource "proxmox_virtual_environment_vm" "haos" {
   bios    = "ovmf"
   machine = "q35"
   efi_disk {
-    datastore_id      = var.vm_datastore
+    datastore_id      = local.datastore[local.vms.haos.node]
     type              = "4m"
     pre_enrolled_keys = false
   }
@@ -296,7 +357,7 @@ resource "proxmox_virtual_environment_vm" "haos" {
   scsi_hardware = "virtio-scsi-single"
 
   disk {
-    datastore_id = var.vm_datastore
+    datastore_id = local.datastore[local.vms.haos.node]
     import_from  = var.haos_image
     interface    = "scsi0"
     size         = local.vms.haos.disk

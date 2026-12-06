@@ -1,0 +1,11 @@
+galaxy_info:
+  role_name: netbird_server
+  author: tim
+  description: nginx, certs, fail2ban and the reboot timer of the netbird vm (rocky 9)
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: EL
+      versions:
+        - "9"
+dependencies: []

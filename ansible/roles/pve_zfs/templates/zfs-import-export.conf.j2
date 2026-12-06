@@ -1,0 +1,10 @@
+# managed by ansible (roles/pve_zfs). an imported pool keeps its dm-crypt device busy,
+# the final luks close at shutdown then hangs for minutes. export it when the unit stops.
+# the unit has no default dependencies, so it is ordered against shutdown by hand
+[Unit]
+Before=pve-guests.service
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+ExecStop=/usr/sbin/zpool export {{ item.item }}

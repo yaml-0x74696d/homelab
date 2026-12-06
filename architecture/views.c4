@@ -4,9 +4,9 @@ views {
     include household, admin, phone
     group "Homelab" {
       color slate
-      include edge, identity, remote, apps, media, automation, observability, storage
+      include edge, identity, remote, apps, media, automation, observability, storage, egress
     }
-    include cloudflare, letsencrypt, ntfy, router, github
+    include cloudflare, letsencrypt, mullvad, ntfy, router, github
     // one edge per idea, the rest is in landscape and the flows
     exclude apps -> identity, media -> identity, remote -> identity, observability -> identity
     exclude storage -> identity, storage -> media, storage -> observability
@@ -21,7 +21,7 @@ views {
       color slate
       include edge, identity, remote, apps, media, automation, observability, storage
     }
-    include cloudflare, letsencrypt, ntfy, router, github
+    include cloudflare, letsencrypt, mullvad, ntfy, router, github
     autoLayout TopBottom
   }
 
@@ -32,15 +32,15 @@ views {
     include home.pve2 with { navigateTo pve2 }
     include home.pve3 with { navigateTo pve3 }
     style home.pve2.dmz { color red }
-    style home.pve1.iot { color amber }
+    style home.pve1.iotwifi { color amber }
   }
 }
 
 views "Deployment" {
   deployment view pve1 {
     title "pve-1: what runs where"
-    include home.pve1, home.pve1.*, home.pve1.pod1.*, home.pve1.gateway.*, home.pve1.iot.*
-    style home.pve1.iot { color amber }
+    include home.pve1, home.pve1.*, home.pve1.pod1.*, home.pve1.iot.*, home.pve1.iotwifi.*
+    style home.pve1.iotwifi { color amber }
   }
   deployment view pve2 {
     title "pve-2: what runs where"
@@ -49,7 +49,7 @@ views "Deployment" {
   }
   deployment view pve3 {
     title "pve-3: what runs where"
-    include home.pve3, home.pve3.*, home.pve3.pod3.*, home.pve3.haos.*, home.pve3.storage.*, home.pve3.log.*, home.pve3.pbs.*
+    include home.pve3, home.pve3.*, home.pve3.pod3.*, home.pve3.haos.*, home.pve3.storage.*, home.pve3.log.*, home.pve3.squid.*, home.pve3.pbs.*
   }
 }
 
@@ -94,6 +94,12 @@ views "Containers" {
     title "Observability: containers"
     include *, observability.**
     include -> observability.**
+    exclude * where tag is #ops
+  }
+  view egress of egress {
+    title "Egress: containers"
+    include *, egress.**
+    include -> egress.**
     exclude * where tag is #ops
   }
   view storage of storage {
@@ -208,6 +214,8 @@ views "Flows" {
     variant sequence
     storage.pbs-client -> media.immich.pg "pg_dump"
     storage.pbs-client -> storage.pbs "uploads dumps + app dirs"
+    storage.pbs-client -> storage.samba "reads the pool data"
+    storage.pbs -> storage.pbs-copy "syncs verified snapshots"
     storage.pbs-client -> ntfy "job result"
   }
 

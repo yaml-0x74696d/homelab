@@ -1,0 +1,38 @@
+---
+argument_specs:
+  main:
+    short_description: >-
+      Mount the pool disk, check the bay datasets, make the Samba share folders, keep the storage CT down
+      while a disk is missing, spin the hdds down and set their read-ahead
+    options:
+      pool_device_timeout:
+        type: str
+        description: How long the boot waits for the pool disk before it goes on without it
+      pool_mount_before:
+        type: list
+        elements: str
+        description: Units that start only after the pool disk is mounted
+      pool_disk_opts:
+        type: str
+        description: Mount options of the pool disk
+      pool_snippets_dir:
+        type: str
+        description: Snippets folder of the `local` storage, where the storage CT's start gate goes
+      pool_ct_root_uid:
+        type: int
+        description: The storage CT's root user, as seen from the host
+      pool_spindown_minutes:
+        type: int
+        description: Idle minutes before the rotational disks spin down, 0 = off, at most 20
+      pool_read_ahead_kb:
+        type: int
+        description: Read-ahead of the rotational disks in KB, 0 = kernel default
+      pool_udev_file:
+        type: str
+        description: The udev rule that sets spin-down and read-ahead
+      pool_smartd_conf:
+        type: str
+        description: smartd's config file
+      pool_smartd_devicescan:
+        type: str
+        description: Arguments of its DEVICESCAN line, standby so a sleeping disk isn't woken. Only managed with spin-down on

@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: role:iot_ap, role:iot_node, host:pve-1
+
 ## Context
 
 - hostapd and DHCP ran on pve-1, bridged into the IoT net, so the node itself had an address there

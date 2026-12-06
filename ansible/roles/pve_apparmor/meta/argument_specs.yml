@@ -1,0 +1,14 @@
+---
+argument_specs:
+  main:
+    short_description: local apparmor rules for shipped profiles that miss them on newer pve kernels
+    options:
+      pve_apparmor_local_rules:
+        type: dict
+        description: >-
+          Profile file name (as in `/etc/apparmor.d`) to `why` (str, goes into the file header) and `rules` (list of str). Written to
+          `/etc/apparmor.d/local/<profile>`
+      pve_apparmor_restart_services:
+        type: list
+        elements: str
+        description: Services restarted after the profiles are reloaded

@@ -1,0 +1,122 @@
+---
+- name: Check the spin-down value
+  ansible.builtin.assert:
+    that: pool_spindown_minutes | int >= 0 and pool_spindown_minutes | int <= 20
+    fail_msg: "pool_spindown_minutes is 0 (off) to 20, hdparm -S counts 5 s steps up to 20 min"
+    quiet: true
+
+- name: Check the pool mountpoint
+  ansible.builtin.command: "mountpoint -q {{ storage_pool_host }}"
+  register: pool_mounted
+  changed_when: false
+  failed_when: false
+  check_mode: false   # read-only probe, must run in --check too
+
+# unmounted, the folder stays root-only: the CT's root can't write to the bare mountpoint
+- name: Root-owned pool mountpoint
+  ansible.builtin.file:
+    path: "{{ storage_pool_host }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: pool_mounted.rc != 0
+
+- name: Mount the pool disk
+  ansible.posix.mount:
+    path: "{{ storage_pool_host }}"
+    src: "UUID={{ storage_pool_uuid }}"
+    fstype: ext4
+    opts: "{{ pool_disk_opts }}"
+    state: mounted
+
+# the CT only sees this folder; the pool root (the data export next to it) stays with root
+- name: Samba folder, owned by the container's mapped root
+  ansible.builtin.file:
+    path: "{{ storage_shares_host }}"
+    state: directory
+    owner: "{{ pool_ct_root_uid }}"
+    group: "{{ pool_ct_root_uid }}"
+    mode: '0755'
+
+- name: Check every share has its own index
+  ansible.builtin.assert:
+    that:
+      - samba_shares | rejectattr('index', 'defined') | list | length == 0
+      - samba_shares | map(attribute='index') | unique | list | length == samba_shares | length
+    fail_msg: "samba_shares: every share needs an index, and no two may share one (it sets the gid)"
+    quiet: true
+
+# the bay's parent folder only holds the mounts of the datasets, the CT binds each dataset itself
+- name: Bay folder, owned by root
+  ansible.builtin.file:
+    path: "{{ storage_bay_host }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: samba_shares | selectattr('disk', 'defined') | selectattr('disk', 'eq', 'bay') | list | length > 0
+
+# a bay share is a zfs dataset bay/<name> mounted by zfs, not by this role (docs/bootstrap.md)
+- name: Check the bay datasets are mounted
+  ansible.builtin.command: "mountpoint -q {{ storage_bay_host }}/{{ item.name }}"
+  changed_when: false
+  check_mode: false
+  loop: "{{ samba_shares | selectattr('disk', 'defined') | selectattr('disk', 'eq', 'bay') | list }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create share directories
+  # real root here; the unprivileged container can't chgrp on the mount. a bay share is the dataset's own root
+  ansible.builtin.file:
+    path: "{{ (storage_bay_host if item.disk | default(storage_share_disk_default) == 'bay' else storage_shares_host) }}/{{ item.name }}"
+    state: directory
+    owner: "{{ pool_ct_root_uid }}"
+    group: "{{ pool_ct_root_uid + samba_gid_base + item.index }}"
+    mode: '2770'
+  loop: "{{ samba_shares }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+# hookscript of the storage ct (tofu sets it): no start while a bind source sits on the root disk
+- name: Storage ct start gate
+  ansible.builtin.copy:
+    src: storage-gate
+    dest: "{{ pool_snippets_dir }}/{{ storage_ct_hookscript }}"
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install hdparm and smartmontools
+  ansible.builtin.apt:
+    name: [hdparm, smartmontools]
+    state: present
+    update_cache: true
+  when: pool_spindown_minutes | int > 0
+
+# no validator: smartd has no check-only mode
+- name: Smartd skips sleeping disks
+  ansible.builtin.lineinfile:
+    path: "{{ pool_smartd_conf }}"
+    regexp: '^DEVICESCAN'
+    line: "DEVICESCAN {{ pool_smartd_devicescan }}"
+  when: pool_spindown_minutes | int > 0
+  notify: Restart smartd
+
+- name: Disk udev rule
+  ansible.builtin.template:
+    src: disk.rules.j2
+    dest: "{{ pool_udev_file }}"
+    owner: root
+    group: root
+    mode: '0644'
+    validate: udevadm verify %s
+  when: pool_spindown_minutes | int > 0 or pool_read_ahead_kb | int > 0
+  notify: Apply disk rules
+
+- name: No disk udev rule
+  ansible.builtin.file:
+    path: "{{ pool_udev_file }}"
+    state: absent
+  when: pool_spindown_minutes | int == 0 and pool_read_ahead_kb | int == 0
+  notify: Apply disk rules

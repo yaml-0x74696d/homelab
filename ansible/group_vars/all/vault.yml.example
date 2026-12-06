@@ -31,9 +31,9 @@ linkding_oidc_id: "CHANGE_ME"
 linkding_oidc_secret: "CHANGE_ME"
 
 searxng_secret: "CHANGE_ME"
-
-nextcloud_admin_pass: "CHANGE_ME"
-nextcloud_db_pass: "CHANGE_ME"
+# mullvad wireguard config (account page, wireguard-config): PrivateKey and the ipv4 Address, e.g. 10.64.x.x/32
+mullvad_wireguard_private_key: ""
+mullvad_wireguard_address: ""
 
 immich_db_pass: "CHANGE_ME"   # alphanumeric only, immich rejects specials
 
@@ -54,11 +54,18 @@ pbs_fingerprint: "CHANGE_ME"
 vault_netbird_setup_key: "CHANGE_ME"
 
 # nixos vms' /var/lib/secrets (playbooks/nixos-secrets.yml). cloudflare.env takes cf_token, aide's ntfy.env ntfy_url/ntfy_token
-# store key: openssl rand -base64 32 on a fresh lab, else the live one (the netbird store is encrypted with it)
-vault_nixos_netbird_datastore_key: "CHANGE_ME"
-vault_nixos_netbird_idp_password: "CHANGE_ME"   # unused while IdpManagerConfig is off, the file has to exist
-vault_nixos_netbird_turn_secret: "CHANGE_ME"
-vault_nixos_netbird_turn_password: "CHANGE_ME"   # coturn's long-term credential
+
+# netbird server on the rocky vm (apps/netbird). the datastore key must be the value the live vm has today:
+# it encrypts fields in store.db, a different key makes the copied store unreadable
+vault_netbird_datastore_key: "CHANGE_ME"
+# shared secret of the built-in relay, openssl rand -hex 32. peers get credentials from it, a change reconnects them
+vault_netbird_relay_secret: "CHANGE_ME"
+# secret of the authentik provider the embedded idp logs in with (the client id is netbird_oidc_client_id in private.yml)
+vault_netbird_oidc_client_secret: "CHANGE_ME"
+# aes key for the embedded idp's session cookies, 16/24/32 bytes: openssl rand -hex 16
+vault_netbird_session_cookie_key: "CHANGE_ME"
+# bcrypt hash of the local break-glass admin (netbird_owner_email in app_settings.yml, empty = off): htpasswd -bnBC 10 "" PASSWORD | tr -d ':\n'
+vault_netbird_owner_hash: ""
 
 # semaphore on ctl-1 (apps/semaphore). key: head -c32 /dev/urandom | base64, losing it locks the key store
 semaphore_admin_pass: "CHANGE_ME"
@@ -83,8 +90,6 @@ wifi_pass: "CHANGE_ME"
 smb_passwords:
   admin: "CHANGE_ME"
   backup: "CHANGE_ME"
-  pve: "CHANGE_ME"
-  media: "CHANGE_ME"
-  nextcloud: "CHANGE_ME"
-  paperless: "CHANGE_ME"
-  immich: "CHANGE_ME"
+
+# pbkdf2 hash of the grub password on the pve nodes (roles/pve_grub): grub-mkpasswd-pbkdf2, the password itself goes into vaultwarden
+grub_password_hash: ""

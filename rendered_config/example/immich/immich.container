@@ -3,8 +3,7 @@
 Description=immich
 
 [Container]
-# photo library on the pool
-Volume=/srv/photos:/data
+# photo library on the pool: Volume= from the map's pool entry
 Secret=immich-db-pass,type=env,target=DB_PASSWORD
 Environment=DB_HOSTNAME=127.0.0.1
 Environment=DB_USERNAME=immich

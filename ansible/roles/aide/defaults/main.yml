@@ -8,6 +8,27 @@ aide_run_timeout: 3600
 aide_run_poll: 30
 aide_report_lines: 150   # diff lines shown by aide-accept.yml on accept
 
+# the baseline and the one --update writes. the same on both families (el's gz default is switched off)
+aide_db_path: /var/lib/aide/aide.db
+aide_db_new_path: /var/lib/aide/aide.db.new
+# from vars/<os_family>.yml, loaded into _aide_os. the default({}) is for the arg spec check, it runs before the load
+aide_conf: "{{ (_aide_os | default({})).aide_conf | default('') }}"
+aide_conf_d: "{{ (_aide_os | default({})).aide_conf_d | default('') }}"
+aide_check_unit_deps: "{{ (_aide_os | default({})).aide_check_unit_deps | default('') }}"
+aide_mask_debian_timer: "{{ (_aide_os | default({})).aide_mask_debian_timer | default(false) }}"
+aide_conf_lines: "{{ (_aide_os | default({})).aide_conf_lines | default([]) }}"
+aide_extra_groups: "{{ (_aide_os | default({})).aide_extra_groups | default([]) }}"
+aide_os_excludes: "{{ (_aide_os | default({})).aide_os_excludes | default([]) }}"
+aide_os_var_files: "{{ (_aide_os | default({})).aide_os_var_files | default([]) }}"
+
+# el: aide 0.17 and newer (el 10) read a whole dir, 0.16 (el 9) only one file, and also lacks `database_in=` and
+# the f/d type on a rule. debian's aide is newer
+aide_pre_017: "{{ ansible_facts['os_family'] == 'RedHat' and ansible_facts['distribution_major_version'] | int < 10 }}"
+aide_include_line: >-
+  {{ ('@@x_include ' ~ aide_conf_d ~ ' ^[a-zA-Z0-9_-]+$')
+     if ansible_facts['distribution_major_version'] | int >= 10
+     else ('@@include ' ~ aide_conf_d ~ '/98_homelab_excludes') }}
+
 # accepted db hashes, one <host>.sha256 each. semaphore sets AIDE_CHECKSUM_DIR (its rw volume),
 # on ctl-0 ansible/aide is a symlink into ~/homelab-sync, which syncthing keeps the same as that volume
 aide_checksum_dir: "{{ lookup('ansible.builtin.env', 'AIDE_CHECKSUM_DIR', default=playbook_dir ~ '/../aide') }}"
@@ -21,7 +42,7 @@ aide_excludes_common:
   - "/home/{{ admin_user }}/.ansible"
   - "/home/{{ admin_user }}/.cache"
   - /root/.cache
-  - /var/lib/aide/aide.db.new           # written during --update, gone after the accept
+  - "{{ aide_db_new_path }}"           # written during --update, gone after the accept
   - /var/log
   - /var/lib/rsyslog                    # read position, queue
   - /var/cache/apt
@@ -57,13 +78,30 @@ aide_var_dirs:
 
 # churn on top of debian's rules, picked by inventory group
 aide_excludes_by_group:
+  netbird_server:
+    - /var/lib/containers
+    - /dev/shm
+    - "/home/{{ podman_svc_prefix }}[^/]+/\\.local/share/containers"
+    - "/home/{{ podman_svc_prefix }}[^/]+/\\.ansible"
+    - "{{ podman_apps_root }}"   # the netbird store, pbs backs it up
+    - "{{ pbs_staging_dir }}"
+    - /var/lib/cloud
+    - /var/tmp/cloud-init
+    - /dev/disk/by-uuid
+    - /var/lib/crowdsec         # decisions db, hub state
+    - /etc/crowdsec/hub         # hub files, updated by cscli
+    - /etc/letsencrypt/(live|archive|renewal)   # renewed every 60 days
+    - /var/lib/letsencrypt
+    - /var/lib/fail2ban
+    - /var/lib/nginx
   pod_vms:
     - /var/lib/containers       # root podman storage
     - /dev/shm                  # podman lock files, tmpfs
     - "{{ podman_apps_root }}"   # podman app data
     - "/home/{{ podman_svc_prefix }}[^/]+/\\.local/share/containers"   # rootless podman images + containers, per app user
     - "/home/{{ podman_svc_prefix }}[^/]+/\\.ansible"   # module payloads when ansible runs as the svc user
-    - "{{ cifs_mount_root }}"   # pool shares
+    - "{{ cifs_mount_root }}"   # pool shares (cifs), also the parent of the virtiofs mounts
+    - "{{ pod_virtiofs_mounts | default([]) | map(attribute='path') | list }}"   # virtiofs shares, pve-3's disks: no churn, no hashing of terabytes
     - "{{ pbs_staging_dir }}"
     - /var/lib/cloud            # cloud-init state, rewritten every boot
     - /var/tmp/cloud-init
@@ -81,12 +119,15 @@ aide_excludes_by_group:
     - /var/lib/pve-firewall         # compiled rules, source is /etc/pve/firewall
     - /var/lib/pve-manager           # replication state + lock, appliance index
     - /var/lib/smartmontools
+    - /etc/zfs/zpool.cache          # zfs rewrites it on pool changes, pve-3
     - /etc/issue                    # pvebanner rewrites it at boot
     - /etc/apt/apt.conf.d/76pveproxy   # generated from datacenter.cfg, comes and goes
     - /dev                          # vm disks, isos, usb, corosync shm
-    - "{{ storage_pool_host }}"                          # pve-3: mergerfs pool
-    - "{{ storage_disks | map(attribute='path') | list }}"   # pve-3: its disks
-    - "{{ pbs_datastore_path }}"
+    - "{{ storage_pool_host }}"        # pve-3: pool disk (data only)
+    - "{{ pbs_datastore_path }}"       # pve-3: datastore 1, on the ssd
+    - "{{ storage_bay_host }}"         # pve-3: bay mirror (samba datasets)
+    - "{{ storage_bay_data_host }}"    # pve-3: bay export for pod-3
+    - "{{ pbs_bay_datastore_path }}"   # pve-3: datastore 2
   podman_hosts:
     - /var/lib/containers
     - /dev/shm
@@ -98,5 +139,9 @@ aide_excludes_by_group:
     - "/home/{{ admin_user }}/.local/state/syncthing"   # ctl-1: syncthing's index db, rewritten all the time
   lxc_containers:
     - "{{ storage_root }}"   # pool bind mount
+    - "{{ storage_bay_root }}"   # bay bind mounts
+    - "{{ storage_data_root }}"   # data export, read-only
     - /dev/.lxc              # procfs from lxc, pids change every run
     - /var/lib/mosquitto     # iot lxc: broker state, saved every half hour
+    - /var/lib/loki          # log lxc: chunks and index, written all the time (its own mount)
+    - /var/lib/alloy         # log lxc: read positions

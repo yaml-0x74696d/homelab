@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: role:chrony
+
 ## Context
 
 - Debian's default `systemd-timesyncd` syncs from the Debian pool over plain NTP
@@ -35,4 +37,4 @@ Status: Accepted
 
 - Accepted: if all four servers are unreachable, the clock free-runs until they're back
 
-- Related: [0014](0014-authentik-as-idp.md) (TOTP), [0022](0022-central-logging-relp.md) (log timestamps across hosts), [0035](0035-nixos-for-netbird-and-edge.md) (NixOS VMs)
+- Related: [0014](0014-authentik-as-idp.md) (TOTP), [0022](0022-central-logging-relp.md) (log timestamps across hosts), [0050](0050-nixos-for-edge.md) (NixOS edge)

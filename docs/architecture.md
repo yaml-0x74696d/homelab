@@ -2,7 +2,7 @@
 
 ![System landscape](img/landscape.png)
 
-- The diagrams are generated from a LikeC4 model in `architecture/*.c4`, 24 views in total
+- The diagrams are generated from a LikeC4 model in `architecture/*.c4`, 25 views in total
 - `just c4` exports them as PNGs into `docs/img/`
 - Views: the landscape above with every edge, a short version of it for the README (`index`), a deployment view (overview + one per node), one container view per system and 10 flows
 
@@ -26,9 +26,10 @@ The network is split into four zones.
 | LAN | `192.168.178.0/24`, bridge `vmbr0` on every node | All nodes and guests, router as gateway (`.1`) |
 | IoT | `192.168.50.0/24`, pve-1's onboard WiFi card, moved into the IoT gateway LXC | ESP32 sensors with static IPs and the gateway (`.10`), which runs the WiFi (hostapd) and DHCP (dnsmasq). Static .2 to .49, DHCP .50 to .200. No Proxmox bridge, no node in the zone |
 | DMZ | Inside the LAN, fenced by the PVE firewall | The NetBird VM (`.250`) with its own guest rules |
-| WAN | Internet | The router forwards only to `.250`: 443/tcp, 3478/udp, 49160–49200/udp |
+| WAN | Internet | The router forwards only to `.250`: 443/tcp, 3478/udp |
 
 - Only the IoT gateway LXC is in the IoT zone, no VM and no node ([ADR 0029](adr/0029-wifi-card-in-the-gateway.md))
+- Egress: the squid LXC is the way out to the internet for the IoT gateway and the log LXC, per client name list, locked by their guest firewalls. The nodes and the other guests go out directly ([ADR 0049](adr/0049-squid-egress-proxy.md))
 
 ## Nodes
 
@@ -45,11 +46,12 @@ Three Proxmox nodes, each with one pod VM.
 
 ![](img/pve2.png)
 
-**pve-3**: desktop PC, 16 GB RAM, 1 SSD + 4 HDDs
-- Runs pod-3, the HAOS VM, the storage LXC and the log LXC
-- Gets turned off now and then, so only what may be down runs here
-- Has the mergerfs pool
+**pve-3**: small form factor PC, 64 GB RAM, always on
+- Disks: NVMe (the Proxmox host, and the VM and CT disks as a ZFS pool on a second LUKS partition), SATA SSD (PBS datastore 1, ext4 on LUKS), one HDD inside (the pool disk), two HDDs in a USB bay (the mirror)
+- Runs pod-3, the HAOS VM, the storage LXC, the log LXC and the squid LXC
+- Has the pool disk, the PBS SSD and the bay mirror
 - PBS is installed directly on the host
+- Every disk is LUKS, unlocked by the TPM while Secure Boot is on ([ADR 0046](adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md))
 
 ![](img/pve3.png)
 
@@ -60,45 +62,52 @@ Ansible also sets up a couple of services on the hosts themselves:
 | login-notify | All nodes |
 | pve_firewall | All nodes |
 | AIDE | All nodes |
-| pve_thinpool | All nodes |
-| mergerfs | pve-3 |
+| pve_thinpool | All nodes (thin pool checks on pve-1 and pve-2) |
+| pve_zfs (ARC cap, zpool fill) | pve-3 |
+| pve_grub (GRUB password) | All nodes |
+| pool (disk, spin-down, share folders) | pve-3 |
 
-- `update.yml` updates every apt host one at a time (LXCs, VMs, then the nodes), restarts stale services, re-baselines AIDE and reports pending reboots ([0024](adr/0024-ansible-run-os-updates.md))
+- `update.yml` updates every apt host and pod-3 (dnf) one at a time (LXCs, VMs, then the nodes), restarts stale services (lists them on pod-3), re-baselines AIDE and reports pending reboots ([0024](adr/0024-ansible-run-os-updates.md))
 
 ## Compute
 
-Each node runs one pod VM, grouped by what the apps need. Ingress and LAN DNS run on their own NixOS VM, edge.
+Each node runs one pod VM, grouped by what the apps need. Ingress and LAN DNS run on their own NixOS VM, edge. The NetBird VM runs Rocky Linux 9 on pve-2.
 
 - pod-1 (VM 201, pve-1): core, Authentik, Vaultwarden and the small everyday apps
 - pod-2 (VM 202, pve-2): monitoring, the VPN's dns-relay and routing peer, Actual Budget, the website
-- pod-3 (VM 203, pve-3): the home cloud (Nextcloud, Immich, Jellyfin, Paperless) on the storage pool, plus linkding, Memos, Excalidraw
+- pod-3 (VM 203, pve-3): the home cloud (OpenCloud, Immich, Jellyfin, Paperless) on pve-3's disks over virtiofs, plus linkding, Memos, Excalidraw
 - edge (VM 200, pve-1): ingress and DNS on NixOS, Traefik and AdGuard Home
+- netbird (VM 250, pve-2): the remote access control plane on Rocky Linux 9, NetBird server and dashboard, nginx, CrowdSec
 - Full app list: [README](../README.md#what-runs)
 
 ![](img/apps.png)
 
 ![](img/media.png)
 
-- Every app runs as a rootless Podman quadlet, no Docker. All three run the PBS client and AIDE
-- Home Assistant runs as HAOS, an appliance VM on pve-3 (VM 210, `haos_ip`): it updates and configures itself inside, Ansible never logs in. It's off whenever pve-3 is
-- pod-3 runs the heavy services, pve-3 has the most RAM
+- Every app runs as a rootless Podman quadlet, no Docker. The three pod VMs run the PBS client and AIDE, the NetBird VM the PBS client too, the storage LXC runs the PBS client for the pool shares
+- SearXNG runs with a gluetun container in its pod, so every search leaves through a Mullvad tunnel and the pod has no other way out to the internet ([ADR 0048](adr/0048-searxng-egress-through-mullvad.md))
+- The squid LXC (CT 303 on pve-3) is the egress proxy for the IoT gateway and the log LXC: apt and ntfy by name, TLS spliced and never decrypted, no cache, an access log that stays local for 7 days ([ADR 0049](adr/0049-squid-egress-proxy.md))
+- Home Assistant runs as HAOS, an appliance VM on pve-3 (VM 210, `haos_ip`): it updates and configures itself inside, Ansible never logs in. It's down whenever pve-3 is
+- pod-3 runs the heavy services (24 GB, balloon floor 16 GB), pve-3 has the most RAM (64 GB, next to HAOS, the claude VM and three LXCs)
+- Jellyfin on pod-3 has no memory cap and transcodes on a tmpfs, the page cache holds what it reads from the pool ([apps.md](apps.md#jellyfin-and-pod-3s-ram))
 - The full per-node picture is in the deployment views under [Nodes](#nodes)
 
 How a VM is built:
-- OpenTofu creates it from the Debian genericcloud image
+- OpenTofu creates it from the Debian genericcloud image, pod-3 from the Rocky Linux 10 cloud image ([ADR 0047](adr/0047-pod-3-on-rocky-linux-10.md))
 - cloud-init sets the IP, the admin user and the SSH key
-- `vm-preparation.yml` hardens it (`roles/vm_base`) and installs Podman
+- `vm-preparation.yml` hardens it (`roles/vm_base`) and installs Podman. The roles take package and unit names from `vars/<os_family>.yml`
+- pod-3 (Rocky Linux 10): no registration, SELinux enforcing, firewalld rich rules instead of ufw, `dnf-automatic`, the PBS client in a container
 - Every VM has `prevent_destroy`, because the databases live on the VM disk ([ADR 0005](adr/0005-prevent-destroy-on-stateful-vms.md))
 
 Memory:
 - Guests start with their full RAM
 - The host can take memory back through ballooning, but never below a floor that covers real usage
-- The VMs have no disk swap (the NixOS VMs have zram), the LXCs get a small swap
+- The VMs have no disk swap, the LXCs get a small swap
 
 How an LXC is built:
 - OpenTofu creates it unprivileged from the Debian 13 template, Proxmox writes the IP, root's SSH key and the hostname (no cloud-init)
 - `base.yml` adds `roles/lxc_base`: SSH key-only, fail2ban, unattended security updates, node_exporter
-- The firewall depends on the LXC: ufw in storage, the PVE firewall in front of log, both in front of iot's LAN leg, ufw alone on its WiFi
+- The firewall depends on the LXC: ufw in storage, the PVE firewall in front of log and squid, both in front of iot's LAN leg, ufw alone on its WiFi
 
 How an app is deployed:
 - Each app is an entry in `apps.yml` plus a folder `ansible/apps/<name>/` with its quadlet units
@@ -107,26 +116,24 @@ How an app is deployed:
 
 ## Storage
 
-The bulk storage is one big pool on pve-3, shared to the pod VMs over SMB.
+The bulk storage is on pve-3, shared to pod-3 over virtiofs and to the LAN over SMB.
 
 ![](img/storage.png)
 
-The pool:
-- 4 disks in pve-3: 3× 3 TB and 1× 2 TB, about 11 TB together
-- Each disk is plain ext4, mounted by UUID
-- mergerfs joins them into one folder, `/mnt/storage/pool`
-- New files go to the disk with the most free space (`category.create=mfs`)
-- A disk with less than 20 GB free gets no new files (`minfreespace=20G`)
-- The pool only mounts once all 4 disks are there
-- There is no parity: if a disk dies, only the files on that disk are lost ([ADR 0004](adr/0004-mergerfs-instead-of-zfs.md))
+The disks:
+- The pool disk: one 3 TB ext4 disk inside, mounted by UUID at `/mnt/storage/pool` (`nofail` and a device timeout, so the node boots without it). It holds two folders: `samba/` (the Samba share `homelab`) and `data/` (the virtiofs export for pod-3: `opencloud/`, `paperless/`, `photos/`)
+- The bay mirror: two 3 TB disks in a USB bay, always plugged in. LUKS on each, a ZFS mirror (`bay`) on top, with a dataset each for `timemachine` and `backups` (the Samba shares, under `/mnt/storage/bay`), `data` (the second virtiofs export, `opencloud/spaces/archive` and `iso`, `xattr=sa`) and `pbs` (PBS datastore 2)
+- The PBS SSD: ext4 on LUKS at `/mnt/ssd`, with PBS datastore 1 at `/mnt/ssd/pbs`. PBS's random io stays off the hdd, so the hdd can sleep
+- All hard disks spin down after 10 idle minutes (`pool_spindown_minutes`)
+- No parity on the pool disk or the SSD, the mirror survives one disk ([ADR 0044](adr/0044-pool-on-one-disk-pbs-on-the-ssd.md), [ADR 0045](adr/0045-second-backup-copy-on-a-mirrored-usb-bay.md))
 
-The sharing:
-- The storage LXC (CT 300, unprivileged) gets the pool as a bind mount at `/srv/storage`
-- Samba (SMB3) in the LXC shares it out
-- Shares: backups, iso, media, nextcloud, documents, photos, homelab and timemachine (capped at 1 TB)
-- Every share except homelab and timemachine (admin only) has its own service user, the group IDs count up from a base number
-- pod-3 mounts the shares its apps need over CIFS under `/srv/<path>` (`cifs_mount_root`, `path` from `apps.yml`), with the app's UID/GID
-- Databases never go on CIFS, they stay on the VM disk
+The sharing, two ways:
+- Samba, for the LAN: the storage LXC (CT 300, unprivileged) gets the pool disk's `samba` folder as a bind mount at `/srv/storage` and each bay dataset (`timemachine`, `backups`) below `/srv/storage-bay`. The `data` export sits next to `samba` on the pool disk, outside the mount (`data` only comes in read-only at `/srv/storage-data`, for the backup). Samba (SMB3, `smb encrypt = desired`) shares out `homelab` (admin only), `timemachine` (admin only, capped at 1 TB) and `backups` (its own service user). `disk: bay` in `samba_shares` puts a share on the mirror, each share has a pinned `index` that sets its group ID and its service user's UID
+- virtiofs, for pod-3 ([ADR 0053](adr/0053-virtiofs-for-pod-3-data.md)): two directory mappings on pve-3, `data` (the pool disk's `data/`) and `archive` (the bay's `bay/data`), mounted in pod-3 at `/srv/data` and `/srv/archive` with an SELinux `context=`. The apps pick folders of them with `pool:` in `apps.yml`. Everything on them is owned by one shared data user, `ocdata` (host uid 102900, the storage CT sees it as 2900), which OpenCloud, Jellyfin and Paperless map one container uid onto. Immich keeps its own uid (2080) on `photos/`
+- No app mounts a Samba share any more (`cifs` stays in `podman_app` as a fallback), and ctl-0 no longer mounts the media, photo, document, nextcloud, iso and media-archive shares: it reaches the files over WebDAV (rclone mounts with an app token, [apps.md](apps.md#webdav-mounts-on-ctl-0))
+- Databases never go on a share, they stay on the VM disk
+- With a disk missing at boot pod-3 still starts: a root-owned stub folder stands in for the export, the marker file `.pool-ok` is missing there and the apps wait (`pve_virtiofs`, `podman_app`). After the disk is back pod-3 needs a `qm stop` and `qm start`
+- The storage and log LXCs hold no data worth restoring: they are rebuilt with OpenTofu and Ansible
 
 ## DNS
 
@@ -171,7 +178,7 @@ All certificates come from Let's Encrypt, proven through DNS instead of an open 
 
 - Let's Encrypt checks a DNS record at Cloudflare (DNS-01), so port 80 doesn't need to be reachable
 - Traefik on edge holds one wildcard certificate (`*.<domain>`) for every LAN app
-- The NetBird VM gets its own certificate the same way (nginx + ACME)
+- The NetBird VM gets its own certificate the same way (nginx + certbot)
 - cloudflare-ddns keeps the public DNS record pointed at the current WAN IP
 
 ## Identity
@@ -182,7 +189,7 @@ Authentik is the single login for the apps.
 
 - Authentik runs on pod-1 as one pod (server, worker and Postgres)
 - Its version is pinned and updated one release at a time (the tag in `apps.yml`, `authentik_series` in `app_settings.yml`, checked in `deploy-authentik.yml`)
-- Apps that support OIDC log in through Authentik: Gitea, Nextcloud, Immich, Paperless, Vaultwarden, Grafana, Jellyfin, Actual Budget, linkding, Memos, NetBird, Semaphore
+- Apps that support OIDC log in through Authentik: Gitea, OpenCloud (web client only, roles from a claim), Immich, Paperless, Vaultwarden, Grafana, Jellyfin, Actual Budget, linkding, Memos, NetBird, Semaphore
 - Each of those apps keeps a local admin as a break-glass account, except Vaultwarden, Actual Budget and linkding (SSO only)
 - UIs without their own login sit behind Traefik's forward-auth (`authentik@file`): Traefik dashboard, AdGuard Home, Prometheus, the Gatus status page, the Vaultwarden admin page, Excalidraw and Cockpit. Which route gets it is `middlewares:` in `apps.yml`
 - Containers can't resolve internal names, so each app that logs in through Authentik pins `auth.<domain>` to edge with `AddHost=` (`app_sources.edge`)
@@ -195,18 +202,18 @@ NetBird gives remote access to the LAN without opening any app to the internet.
 ![](img/remote-access.png)
 
 The control plane:
-- Runs on its own NixOS VM, no Docker
-- Parts: management, signal, dashboard, coturn (STUN/TURN) and nginx in front
+- Runs on its own Rocky Linux 9 VM, rootless Podman
+- Parts: one combined server container (management, signal, relay, STUN), the dashboard container and nginx in front
 - From the WAN, only the gRPC paths the clients need answer
 - The dashboard and API only answer from the LAN or VPN
-- Requests from outside get the connection closed (444), repeated probes get banned by fail2ban
-- Logging in to NetBird goes through Authentik (OIDC)
+- Requests from outside get the connection closed (444), repeated probes get banned by fail2ban, known attackers are dropped by CrowdSec's blocklist
+- Logging in to NetBird goes through Authentik, held by the embedded identity provider
 
 The routing:
 - pod-2 is the routing peer (`netbird_agent` role) and forwards traffic into the LAN
 - NetBird's DNS management is off for pod-2's group, so NetBird never takes port 53 on its routing peer ([ADR 0003](adr/0003-netbird-instead-of-port-forwards.md), [ADR 0010](adr/0010-lan-dns-on-a-service-ip.md))
 - Policy groups: `admin` reaches the whole LAN, `household` only edge 443 and DNS ([ADR 0040](adr/0040-netbird-policy-as-code.md))
-- Peers talk to each other directly over WireGuard, the TURN relay is only a fallback
+- Peers talk to each other directly over WireGuard, the relay on 443 is only a fallback
 
 The fallback:
 - The router has its own WireGuard server, independent of the cluster
@@ -221,10 +228,12 @@ PBS backs up the app data. The VMs themselves are rebuilt from code.
 
 Where backups go:
 - PBS runs on the pve-3 host
-- Its datastore `homelab` is a 100 GB thin LV on the SSD, separate from the HDD pool
+- Datastore 1 (`homelab`) is a folder on the SATA SSD (`pbs_datastore_path`, `/mnt/ssd/pbs`)
+- Datastore 2 is a dataset on the bay mirror (`pbs_bay_datastore_path`). A local sync job copies datastore 1 into it, verified snapshots only. Datastore 1 verifies every snapshot on upload (`verify-new`), so the copy doesn't lag, and a weekly verify job re-checks the old ones. PBS webhooks send a Gatus heartbeat after a good sync and after a good verify, and a failed verify pushes a failure
 
 How a backup runs:
-- Every pod VM has the PBS client (`roles/pbs`), started by a timer every evening at 20:00
+- Every pod VM and the NetBird VM have the PBS client (`roles/pbs`), started by a timer every evening at 20:00
+- The storage LXC has it too and pushes `paperless`, `homelab`, `photos` and `opencloud` from the pool disk at 22:00 (`pbs_pool_backup_time`), in `metadata` change-detection mode
 - A random delay keeps the hosts from starting at the same time
 - First the databases are dumped (Postgres, SQLite `.backup`)
 - Then `/srv/apps` (`podman_apps_root`) goes up as one archive
@@ -233,9 +242,10 @@ How a backup runs:
 
 What's in and out:
 - Which databases each host dumps is set in `pbs_jobs` in `host_vars/`
-- Left out: Jellyfin's cache and transcodes, the Prometheus TSDB (`pbs_exclude`). edge, the LXCs and ctl-1 run no PBS client
-- Bulk media on the pool (photos, media, documents) isn't backed up; irreplaceable files are kept outside the lab
-- No VM images: a broken VM is rebuilt with OpenTofu + Ansible and the data restored ([ADR 0013](adr/0013-pbs-file-level-backups.md))
+- Left out: Jellyfin's cache and transcodes, OpenCloud's NATS, search index and thumbnails, the Prometheus TSDB (`pbs_exclude`). edge, the log and IoT LXCs and ctl-1 run no PBS client
+- OpenCloud's space data is the storage CT's `opencloud` archive of the pool backup (xattrs included), its own state (idm, secrets) is in pod-3's snapshot
+- the media (its content, the Media space keeps its folder) and the bay (`timemachine`, `backups`, the `archive` and `iso` folders) aren't in PBS; irreplaceable files are kept outside the lab
+- VM images only for HAOS (a vzdump job); the pod VMs and the storage and log LXCs are rebuilt with OpenTofu + Ansible and the data restored ([ADR 0013](adr/0013-pbs-file-level-backups.md))
 
 ## Monitoring
 
@@ -244,19 +254,21 @@ Prometheus for metrics, ntfy for alerts.
 ![](img/observability.png)
 
 - Prometheus on pod-2 collects metrics from:
-  - the PVE hosts, including the thin pools' fill (`roles/pve_thinpool`, node-exporter's textfile collector)
+  - the PVE hosts, including the thin pools' fill on pve-1 and pve-2 (`roles/pve_thinpool`) and the zpool's fill on pve-3 (`roles/pve_zfs`), both through node-exporter's textfile collector
   - node-exporter on every VM and LXC but HAOS (its disk and uptime come from HA's System Monitor)
   - the ESP32 sensors, through mqtt-exporter
   - Gatus (`/metrics`, the check results)
-- Grafana shows dashboards on top of it: hosts, PVE and thin pools, sensors and lab health, as JSON in `apps/grafana/config/provisioning/dashboards/` ([ADR 0041](adr/0041-grafana-dashboards-as-code.md)). UI edits to them are reset by the next deploy
+- Grafana shows dashboards on top of it: hosts, PVE and thin pools, sensors, lab health and security logs, as JSON in `apps/grafana/config/provisioning/dashboards/` ([ADR 0041](adr/0041-grafana-dashboards-as-code.md)). UI edits to them are reset by the next deploy
+- Loki on the log LXC is Grafana's second datasource: the security dashboard `lab-security` (ssh logins, failed logins by source IP, sudo commands, bans) and four alert rules read it ([ADR 0043](adr/0043-central-logging-and-loki.md))
 - Gatus checks every route, host and PVE node and has a status page. Its checks are generated from `apps.yml` and the inventory
-- Gatus also takes pushed heartbeats: each backup host and the Semaphore runs of repo-pull, aide and update report in after a good run, and a missing one alerts. It queries Prometheus per PVE node for the thin pool fill and for the freshness of that data
+- Gatus also takes pushed heartbeats: each backup host and the Semaphore runs of repo-pull, aide, aide-auto-accept and update report in after a good run, and a missing one alerts. It queries Prometheus per PVE node for the thin pool or zpool fill and for the freshness of that data
 - Homepage is the start page: Gatus' summary on top, Proxmox stats for nodes, VMs and LXCs, and a tile per app generated from the apps map (`homepage:` block), with an up badge where the map has the app's port
 
 Alerts:
 - Podman apps: `podman auto-update` pulls and rolls back on a failed health check, a newer-tag check reports pinned images ([ADR 0021](adr/0021-podman-quadlets.md))
 - ntfy (an ntfy.sh topic) is the only alert channel ([ADR 0019](adr/0019-ntfy-single-alert-channel.md))
-- PBS, AIDE, login-notify, the image updates and Gatus all send there
+- PBS, AIDE, login-notify, the image updates, Gatus and Grafana all send there
+- Grafana's rules (`apps/grafana/config/provisioning/alerting/`): failed SSH logins above a level per hour, a password login, a fail2ban ban, a login from an address that isn't a known admin source (ctl-0, ctl-1, pod-2, the PVE nodes). The message has the host and a count only
 
 ## Logging and time
 
@@ -265,9 +277,12 @@ Every guest keeps its logs locally and sends them to the log LXC.
 - journald keeps the journal in RAM only, rsyslog reads it and writes `/var/log/messages`, `secure`, `cron`, `maillog` and `boot.log` (4 weeks)
 - rsyslog forwards everything over RELP to the log LXC (CT 301 on pve-3), which writes `/var/log/remote/<host>/<program>.log` and keeps 90 days
 - A disk queue on each guest holds the messages while the log LXC is down
-- The log LXC only takes RELP from the known hosts (PVE firewall), the directory name comes from the sender's ip ([ADR 0022](adr/0022-central-logging-relp.md))
-- The NixOS VMs (NetBird, edge) do the same from `nixos/base/logging.nix`, but journald pushes to rsyslog over the syslog socket, and there's no `cron` or `maillog`
-- The PVE nodes keep their own persistent journal
+- The log LXC only takes RELP from the known hosts (PVE firewall), the directory name comes from the sender's ip ([ADR 0043](adr/0043-central-logging-and-loki.md))
+- edge does the same from `nixos/base/logging.nix`, but journald pushes to rsyslog over the syslog socket, and there's no `cron` or `maillog`
+- The PVE nodes forward too (`rsyslog` only, in `base.yml`) and keep their persistent, capped journal
+- fail2ban logs to the journal, so its bans are forwarded as well
+- The remote files are RFC 3339 (year, time zone, microseconds)
+- Loki and Alloy (packages from apt.grafana.com) run on the log LXC next to rsyslog: Alloy tails `*.log` in `/var/log/remote/` with the labels `host` and `program` from the path, Loki keeps 30 days on its own 16 GB volume (added to the CT by hand with `pct set`, a new mount point in tofu would replace the CT: steps in `playbooks/deploy-loki.yml`). The files stay the source of truth. Loki's port is open to Grafana's and Gatus' host only (`log.fw`), configs sit under `/etc/homelab/` so package upgrades keep AIDE's auto-accept working ([ADR 0043](adr/0043-central-logging-and-loki.md), [`roles/loki`](../ansible/roles/loki/README.md))
 
 Time:
 - chrony on every VM, only from NTS servers (PTB and Cloudflare), so the time is authenticated ([ADR 0023](adr/0023-chrony-with-nts.md))
@@ -301,7 +316,7 @@ How a change gets from git to the machines.
 Deploying, from the controller:
 - `tofu apply` for the VMs and the LXCs
 - `ansible-playbook` for the hosts and the apps
-- `nixos/update.sh <netbird|edge>` for the NixOS VMs
+- `nixos/update.sh edge` for the NixOS VM
 - Semaphore on ctl-1 (a single-board computer outside the cluster) runs scheduled playbooks from a git clone of `main`, kept current by `repo-pull.yml`. Only `vault.yml` and `private.yml` are copied from the controller
 
 Checking:

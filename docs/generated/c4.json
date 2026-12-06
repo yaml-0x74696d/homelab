@@ -1,0 +1,1809 @@
+{
+ "digest": "ec0ccef2bc87c1a20d8139e3363b31beaf615e76d4415add6b66dd25551221d9",
+ "elements": {
+  "admin": {
+   "kind": "actor",
+   "title": "Admin",
+   "views": [
+    "automation",
+    "delivery",
+    "firmware-update",
+    "index",
+    "landscape",
+    "remote"
+   ]
+  },
+  "apps": {
+   "kind": "system",
+   "title": "Apps",
+   "views": [
+    "apps",
+    "edge",
+    "identity",
+    "index",
+    "landscape"
+   ]
+  },
+  "apps.excalidraw": {
+   "kind": "ui",
+   "title": "Excalidraw",
+   "views": [
+    "apps",
+    "pve3"
+   ]
+  },
+  "apps.gitea": {
+   "kind": "container",
+   "title": "Gitea",
+   "views": [
+    "apps",
+    "pve1"
+   ]
+  },
+  "apps.homepage": {
+   "kind": "ui",
+   "title": "Homepage",
+   "views": [
+    "apps",
+    "pve1"
+   ]
+  },
+  "apps.linkding": {
+   "kind": "container",
+   "title": "linkding",
+   "views": [
+    "apps",
+    "pve3"
+   ]
+  },
+  "apps.memos": {
+   "kind": "container",
+   "title": "Memos",
+   "views": [
+    "apps",
+    "pve3"
+   ]
+  },
+  "apps.nginx": {
+   "kind": "container",
+   "title": "Web pages",
+   "views": [
+    "apps",
+    "pve2"
+   ]
+  },
+  "apps.pdfcraft": {
+   "kind": "ui",
+   "title": "PDFCraft",
+   "views": [
+    "apps",
+    "pve1"
+   ]
+  },
+  "apps.searxng": {
+   "kind": "app",
+   "title": "SearXNG",
+   "views": [
+    "apps",
+    "pve1"
+   ]
+  },
+  "apps.searxng.valkey": {
+   "kind": "cache",
+   "title": "SearXNG Valkey",
+   "views": [
+    "apps"
+   ]
+  },
+  "apps.searxng.vpn": {
+   "kind": "container",
+   "title": "SearXNG VPN",
+   "views": [
+    "apps"
+   ]
+  },
+  "apps.searxng.web": {
+   "kind": "container",
+   "title": "SearXNG",
+   "views": [
+    "apps"
+   ]
+  },
+  "apps.vaultwarden": {
+   "kind": "container",
+   "title": "Vaultwarden",
+   "views": [
+    "apps",
+    "pve1"
+   ]
+  },
+  "automation": {
+   "kind": "system",
+   "title": "Home automation",
+   "views": [
+    "automation",
+    "edge",
+    "egress",
+    "index",
+    "landscape",
+    "observability"
+   ]
+  },
+  "automation.ap": {
+   "kind": "container",
+   "tags": [
+    "iot"
+   ],
+   "title": "IoT access point",
+   "views": [
+    "automation",
+    "pve1",
+    "sensor-reading"
+   ]
+  },
+  "automation.esphome": {
+   "kind": "container",
+   "tags": [
+    "parked"
+   ],
+   "title": "ESPHome",
+   "views": [
+    "automation",
+    "firmware-update"
+   ]
+  },
+  "automation.homeassistant": {
+   "kind": "container",
+   "title": "Home Assistant",
+   "views": [
+    "automation",
+    "firmware-update",
+    "physical",
+    "pve3",
+    "sensor-reading"
+   ]
+  },
+  "automation.mosquitto": {
+   "kind": "container",
+   "title": "Mosquitto",
+   "views": [
+    "automation",
+    "firmware-update",
+    "pve1",
+    "sensor-reading"
+   ]
+  },
+  "automation.mqtt-exporter": {
+   "kind": "container",
+   "title": "mqtt-exporter",
+   "views": [
+    "automation",
+    "pve1",
+    "sensor-reading"
+   ]
+  },
+  "automation.ota": {
+   "kind": "container",
+   "title": "OTA files",
+   "views": [
+    "automation",
+    "firmware-update",
+    "pve1"
+   ]
+  },
+  "automation.sensor": {
+   "kind": "device",
+   "tags": [
+    "iot"
+   ],
+   "title": "ESP32 sensor",
+   "views": [
+    "automation",
+    "firmware-update",
+    "physical",
+    "pve1",
+    "sensor-reading"
+   ]
+  },
+  "cloudflare": {
+   "kind": "external",
+   "title": "Cloudflare",
+   "views": [
+    "cert-renewal",
+    "edge",
+    "index",
+    "landscape",
+    "remote"
+   ]
+  },
+  "edge": {
+   "kind": "system",
+   "title": "Ingress & DNS",
+   "views": [
+    "apps",
+    "automation",
+    "edge",
+    "identity",
+    "index",
+    "landscape",
+    "media",
+    "observability"
+   ]
+  },
+  "edge.adguard": {
+   "kind": "container",
+   "title": "AdGuard Home",
+   "views": [
+    "edge",
+    "name-resolution",
+    "request"
+   ]
+  },
+  "edge.ddns": {
+   "app": "cloudflare-ddns",
+   "kind": "container",
+   "title": "cloudflare-ddns",
+   "views": [
+    "edge",
+    "pve1",
+    "pve2"
+   ]
+  },
+  "edge.relay": {
+   "app": "dns-relay",
+   "kind": "container",
+   "title": "dns-relay",
+   "views": [
+    "edge",
+    "name-resolution",
+    "pve2"
+   ]
+  },
+  "edge.traefik": {
+   "kind": "container",
+   "title": "Traefik",
+   "views": [
+    "cert-renewal",
+    "edge",
+    "login",
+    "name-resolution",
+    "photo-upload",
+    "remote-access",
+    "request"
+   ]
+  },
+  "egress": {
+   "kind": "system",
+   "title": "Egress",
+   "views": [
+    "egress",
+    "index",
+    "observability"
+   ]
+  },
+  "egress.squid": {
+   "kind": "container",
+   "title": "Squid",
+   "views": [
+    "egress",
+    "pve3"
+   ]
+  },
+  "github": {
+   "kind": "external",
+   "title": "GitHub",
+   "views": [
+    "delivery",
+    "index",
+    "landscape"
+   ]
+  },
+  "household": {
+   "kind": "actor",
+   "title": "Household",
+   "views": [
+    "edge",
+    "index",
+    "landscape",
+    "login",
+    "name-resolution",
+    "photo-upload",
+    "request"
+   ]
+  },
+  "identity": {
+   "kind": "system",
+   "title": "Identity",
+   "views": [
+    "apps",
+    "edge",
+    "identity",
+    "index",
+    "landscape",
+    "media",
+    "observability",
+    "storage"
+   ]
+  },
+  "identity.authentik": {
+   "kind": "app",
+   "tags": [
+    "sso"
+   ],
+   "title": "Authentik",
+   "views": [
+    "identity",
+    "pve1"
+   ]
+  },
+  "identity.authentik.pg": {
+   "kind": "db",
+   "title": "Authentik Postgres",
+   "views": [
+    "identity"
+   ]
+  },
+  "identity.authentik.server": {
+   "kind": "container",
+   "title": "Authentik server",
+   "views": [
+    "identity",
+    "login",
+    "request"
+   ]
+  },
+  "identity.authentik.worker": {
+   "kind": "container",
+   "title": "Authentik worker",
+   "views": [
+    "identity"
+   ]
+  },
+  "letsencrypt": {
+   "kind": "external",
+   "title": "Let's Encrypt",
+   "views": [
+    "cert-renewal",
+    "edge",
+    "index",
+    "landscape"
+   ]
+  },
+  "media": {
+   "kind": "system",
+   "title": "Home cloud",
+   "views": [
+    "edge",
+    "identity",
+    "index",
+    "landscape",
+    "media",
+    "storage"
+   ]
+  },
+  "media.actual": {
+   "kind": "container",
+   "title": "Actual Budget",
+   "views": [
+    "media",
+    "pve2"
+   ]
+  },
+  "media.immich": {
+   "kind": "app",
+   "title": "Immich",
+   "views": [
+    "media",
+    "pve3"
+   ]
+  },
+  "media.immich.pg": {
+   "kind": "db",
+   "title": "Immich Postgres",
+   "views": [
+    "backup",
+    "media",
+    "photo-upload"
+   ]
+  },
+  "media.immich.server": {
+   "kind": "container",
+   "title": "Immich server",
+   "views": [
+    "login",
+    "media",
+    "photo-upload"
+   ]
+  },
+  "media.immich.valkey": {
+   "kind": "cache",
+   "title": "Immich Valkey",
+   "views": [
+    "media"
+   ]
+  },
+  "media.jellyfin": {
+   "kind": "container",
+   "title": "Jellyfin",
+   "views": [
+    "media",
+    "pve3"
+   ]
+  },
+  "media.opencloud": {
+   "kind": "container",
+   "title": "OpenCloud",
+   "views": [
+    "media",
+    "pve3"
+   ]
+  },
+  "media.paperless": {
+   "kind": "app",
+   "title": "Paperless-ngx",
+   "views": [
+    "media",
+    "pve3"
+   ]
+  },
+  "media.paperless.gotenberg": {
+   "kind": "container",
+   "title": "Gotenberg",
+   "views": [
+    "media"
+   ]
+  },
+  "media.paperless.pg": {
+   "kind": "db",
+   "title": "Paperless Postgres",
+   "views": [
+    "media"
+   ]
+  },
+  "media.paperless.redis": {
+   "kind": "cache",
+   "title": "Paperless Redis",
+   "views": [
+    "media"
+   ]
+  },
+  "media.paperless.tika": {
+   "kind": "container",
+   "title": "Tika",
+   "views": [
+    "media"
+   ]
+  },
+  "media.paperless.web": {
+   "kind": "container",
+   "title": "Paperless-ngx",
+   "views": [
+    "media"
+   ]
+  },
+  "mullvad": {
+   "kind": "external",
+   "title": "Mullvad",
+   "views": [
+    "apps",
+    "index",
+    "landscape"
+   ]
+  },
+  "ntfy": {
+   "kind": "external",
+   "title": "ntfy.sh",
+   "views": [
+    "backup",
+    "egress",
+    "index",
+    "landscape",
+    "observability",
+    "storage"
+   ]
+  },
+  "nts": {
+   "kind": "external",
+   "title": "NTS time servers"
+  },
+  "observability": {
+   "kind": "system",
+   "title": "Observability",
+   "views": [
+    "automation",
+    "edge",
+    "egress",
+    "identity",
+    "index",
+    "landscape",
+    "observability",
+    "remote",
+    "storage"
+   ]
+  },
+  "observability.gatus": {
+   "kind": "ui",
+   "title": "Gatus",
+   "views": [
+    "observability",
+    "pve2"
+   ]
+  },
+  "observability.grafana": {
+   "kind": "ui",
+   "title": "Grafana",
+   "views": [
+    "observability",
+    "pve2",
+    "sensor-reading"
+   ]
+  },
+  "observability.log-server": {
+   "kind": "store",
+   "title": "Log server",
+   "views": [
+    "observability",
+    "pve3"
+   ]
+  },
+  "observability.loki": {
+   "kind": "store",
+   "title": "Loki",
+   "views": [
+    "observability",
+    "pve3"
+   ]
+  },
+  "observability.node-exporter": {
+   "kind": "container",
+   "tags": [
+    "ops"
+   ],
+   "title": "node-exporter",
+   "views": [
+    "physical",
+    "pve1",
+    "pve2",
+    "pve3"
+   ]
+  },
+  "observability.prometheus": {
+   "kind": "container",
+   "title": "Prometheus",
+   "views": [
+    "observability",
+    "pve2",
+    "request",
+    "sensor-reading"
+   ]
+  },
+  "observability.rsyslog": {
+   "kind": "container",
+   "tags": [
+    "ops"
+   ],
+   "title": "rsyslog",
+   "views": [
+    "physical",
+    "pve1",
+    "pve2",
+    "pve3"
+   ]
+  },
+  "ops": {
+   "kind": "system",
+   "tags": [
+    "ops"
+   ],
+   "title": "Operations"
+  },
+  "ops.chrony": {
+   "kind": "container",
+   "tags": [
+    "ops"
+   ],
+   "title": "chrony",
+   "views": [
+    "physical",
+    "pve1",
+    "pve2",
+    "pve3"
+   ]
+  },
+  "ops.cockpit": {
+   "kind": "container",
+   "tags": [
+    "ops"
+   ],
+   "title": "Cockpit",
+   "views": [
+    "pve1",
+    "pve2",
+    "pve3"
+   ]
+  },
+  "ops.controller": {
+   "kind": "container",
+   "tags": [
+    "ops"
+   ],
+   "title": "Controller",
+   "views": [
+    "delivery"
+   ]
+  },
+  "ops.hosts": {
+   "kind": "container",
+   "tags": [
+    "ops"
+   ],
+   "title": "Container hosts",
+   "views": [
+    "delivery"
+   ]
+  },
+  "ops.podman-updates": {
+   "kind": "container",
+   "tags": [
+    "ops"
+   ],
+   "title": "podman auto-update",
+   "views": [
+    "physical",
+    "pve1",
+    "pve2",
+    "pve3"
+   ]
+  },
+  "ops.proxmox": {
+   "kind": "container",
+   "tags": [
+    "ops"
+   ],
+   "title": "Proxmox cluster",
+   "views": [
+    "delivery"
+   ]
+  },
+  "ops.semaphore": {
+   "kind": "ui",
+   "tags": [
+    "ops"
+   ],
+   "title": "Semaphore",
+   "views": [
+    "delivery",
+    "physical"
+   ]
+  },
+  "phone": {
+   "kind": "device",
+   "title": "Remote device",
+   "views": [
+    "edge",
+    "index",
+    "landscape",
+    "name-resolution",
+    "remote",
+    "remote-access"
+   ]
+  },
+  "remote": {
+   "kind": "system",
+   "title": "Remote access",
+   "views": [
+    "index",
+    "landscape",
+    "observability",
+    "remote"
+   ]
+  },
+  "remote.netbird": {
+   "kind": "app",
+   "tags": [
+    "dmz"
+   ],
+   "title": "NetBird",
+   "views": [
+    "pve2",
+    "remote"
+   ]
+  },
+  "remote.netbird.crowdsec": {
+   "kind": "container",
+   "title": "CrowdSec",
+   "views": [
+    "remote"
+   ]
+  },
+  "remote.netbird.dash": {
+   "kind": "ui",
+   "title": "NetBird dashboard",
+   "views": [
+    "remote"
+   ]
+  },
+  "remote.netbird.mgmt": {
+   "kind": "container",
+   "title": "NetBird management",
+   "views": [
+    "remote",
+    "remote-access"
+   ]
+  },
+  "remote.netbird.relay": {
+   "kind": "container",
+   "title": "NetBird relay + STUN",
+   "views": [
+    "remote"
+   ]
+  },
+  "remote.netbird.signal": {
+   "kind": "container",
+   "title": "NetBird signal",
+   "views": [
+    "remote",
+    "remote-access"
+   ]
+  },
+  "remote.router-peer": {
+   "kind": "container",
+   "title": "Routing peer",
+   "views": [
+    "name-resolution",
+    "pve2",
+    "remote",
+    "remote-access"
+   ]
+  },
+  "router": {
+   "kind": "external",
+   "title": "Router",
+   "views": [
+    "index",
+    "landscape",
+    "remote"
+   ]
+  },
+  "storage": {
+   "kind": "system",
+   "title": "Storage & backup",
+   "views": [
+    "identity",
+    "index",
+    "landscape",
+    "media",
+    "observability",
+    "storage"
+   ]
+  },
+  "storage.bay": {
+   "kind": "store",
+   "title": "Bay mirror",
+   "views": [
+    "pve3",
+    "storage"
+   ]
+  },
+  "storage.pbs": {
+   "kind": "store",
+   "title": "Proxmox Backup Server",
+   "views": [
+    "backup",
+    "pve3",
+    "storage"
+   ]
+  },
+  "storage.pbs-client": {
+   "kind": "container",
+   "tags": [
+    "ops"
+   ],
+   "title": "Backup client",
+   "views": [
+    "backup",
+    "pve1",
+    "pve2",
+    "pve3",
+    "storage"
+   ]
+  },
+  "storage.pbs-copy": {
+   "kind": "store",
+   "title": "PBS datastore 2",
+   "views": [
+    "backup",
+    "pve3",
+    "storage"
+   ]
+  },
+  "storage.samba": {
+   "kind": "store",
+   "title": "Samba pool",
+   "views": [
+    "backup",
+    "photo-upload",
+    "pve3",
+    "storage"
+   ]
+  }
+ },
+ "instances": {
+  "home.ctl1.chrony": "ops.chrony",
+  "home.ctl1.node-exporter": "observability.node-exporter",
+  "home.ctl1.podman-updates": "ops.podman-updates",
+  "home.ctl1.rsyslog": "observability.rsyslog",
+  "home.ctl1.semaphore": "ops.semaphore",
+  "home.pve1.edge.adguard": "edge.adguard",
+  "home.pve1.edge.chrony": "ops.chrony",
+  "home.pve1.edge.node-exporter": "observability.node-exporter",
+  "home.pve1.edge.rsyslog": "observability.rsyslog",
+  "home.pve1.edge.traefik": "edge.traefik",
+  "home.pve1.iot.ap": "automation.ap",
+  "home.pve1.iot.mosquitto": "automation.mosquitto",
+  "home.pve1.iot.mqtt-exporter": "automation.mqtt-exporter",
+  "home.pve1.iot.node-exporter": "observability.node-exporter",
+  "home.pve1.iot.ota": "automation.ota",
+  "home.pve1.iot.rsyslog": "observability.rsyslog",
+  "home.pve1.iotwifi.sensor": "automation.sensor",
+  "home.pve1.node-exporter": "observability.node-exporter",
+  "home.pve1.pod1.authentik": "identity.authentik",
+  "home.pve1.pod1.chrony": "ops.chrony",
+  "home.pve1.pod1.cockpit": "ops.cockpit",
+  "home.pve1.pod1.ddns": "edge.ddns",
+  "home.pve1.pod1.gitea": "apps.gitea",
+  "home.pve1.pod1.homepage": "apps.homepage",
+  "home.pve1.pod1.node-exporter": "observability.node-exporter",
+  "home.pve1.pod1.pbs-client": "storage.pbs-client",
+  "home.pve1.pod1.pdfcraft": "apps.pdfcraft",
+  "home.pve1.pod1.podman-updates": "ops.podman-updates",
+  "home.pve1.pod1.rsyslog": "observability.rsyslog",
+  "home.pve1.pod1.searxng": "apps.searxng",
+  "home.pve1.pod1.vaultwarden": "apps.vaultwarden",
+  "home.pve1.rsyslog": "observability.rsyslog",
+  "home.pve2.dmz.netbird.chrony": "ops.chrony",
+  "home.pve2.dmz.netbird.netbird": "remote.netbird",
+  "home.pve2.dmz.netbird.node-exporter": "observability.node-exporter",
+  "home.pve2.dmz.netbird.pbs-client": "storage.pbs-client",
+  "home.pve2.dmz.netbird.rsyslog": "observability.rsyslog",
+  "home.pve2.node-exporter": "observability.node-exporter",
+  "home.pve2.pod2.actual": "media.actual",
+  "home.pve2.pod2.chrony": "ops.chrony",
+  "home.pve2.pod2.cockpit": "ops.cockpit",
+  "home.pve2.pod2.ddns": "edge.ddns",
+  "home.pve2.pod2.gatus": "observability.gatus",
+  "home.pve2.pod2.grafana": "observability.grafana",
+  "home.pve2.pod2.nginx": "apps.nginx",
+  "home.pve2.pod2.node-exporter": "observability.node-exporter",
+  "home.pve2.pod2.pbs-client": "storage.pbs-client",
+  "home.pve2.pod2.podman-updates": "ops.podman-updates",
+  "home.pve2.pod2.prometheus": "observability.prometheus",
+  "home.pve2.pod2.relay": "edge.relay",
+  "home.pve2.pod2.router-peer": "remote.router-peer",
+  "home.pve2.pod2.rsyslog": "observability.rsyslog",
+  "home.pve2.rsyslog": "observability.rsyslog",
+  "home.pve3.haos.homeassistant": "automation.homeassistant",
+  "home.pve3.log.log-server": "observability.log-server",
+  "home.pve3.log.loki": "observability.loki",
+  "home.pve3.log.node-exporter": "observability.node-exporter",
+  "home.pve3.node-exporter": "observability.node-exporter",
+  "home.pve3.pbs.pbs": "storage.pbs",
+  "home.pve3.pbs.pbs-copy": "storage.pbs-copy",
+  "home.pve3.pod3.chrony": "ops.chrony",
+  "home.pve3.pod3.cockpit": "ops.cockpit",
+  "home.pve3.pod3.excalidraw": "apps.excalidraw",
+  "home.pve3.pod3.immich": "media.immich",
+  "home.pve3.pod3.jellyfin": "media.jellyfin",
+  "home.pve3.pod3.linkding": "apps.linkding",
+  "home.pve3.pod3.memos": "apps.memos",
+  "home.pve3.pod3.node-exporter": "observability.node-exporter",
+  "home.pve3.pod3.opencloud": "media.opencloud",
+  "home.pve3.pod3.paperless": "media.paperless",
+  "home.pve3.pod3.pbs-client": "storage.pbs-client",
+  "home.pve3.pod3.podman-updates": "ops.podman-updates",
+  "home.pve3.pod3.rsyslog": "observability.rsyslog",
+  "home.pve3.rsyslog": "observability.rsyslog",
+  "home.pve3.squid.node-exporter": "observability.node-exporter",
+  "home.pve3.squid.rsyslog": "observability.rsyslog",
+  "home.pve3.squid.squid": "egress.squid",
+  "home.pve3.storage.bay": "storage.bay",
+  "home.pve3.storage.node-exporter": "observability.node-exporter",
+  "home.pve3.storage.pbs-client": "storage.pbs-client",
+  "home.pve3.storage.rsyslog": "observability.rsyslog",
+  "home.pve3.storage.samba": "storage.samba"
+ },
+ "nodes": {
+  "home": {
+   "kind": "site",
+   "title": "Home",
+   "views": [
+    "physical"
+   ]
+  },
+  "home.ctl1": {
+   "kind": "host",
+   "title": "ctl-1",
+   "views": [
+    "physical"
+   ]
+  },
+  "home.pve1": {
+   "kind": "node",
+   "title": "pve-1",
+   "views": [
+    "physical",
+    "pve1"
+   ]
+  },
+  "home.pve1.edge": {
+   "kind": "vm",
+   "title": "edge",
+   "views": [
+    "physical",
+    "pve1"
+   ]
+  },
+  "home.pve1.iot": {
+   "kind": "lxc",
+   "title": "iot",
+   "views": [
+    "physical",
+    "pve1"
+   ]
+  },
+  "home.pve1.iotwifi": {
+   "kind": "zone",
+   "title": "IoT wifi"
+  },
+  "home.pve1.pod1": {
+   "kind": "vm",
+   "title": "pod-1",
+   "views": [
+    "physical",
+    "pve1"
+   ]
+  },
+  "home.pve2": {
+   "kind": "node",
+   "title": "pve-2",
+   "views": [
+    "physical",
+    "pve2"
+   ]
+  },
+  "home.pve2.dmz": {
+   "kind": "zone",
+   "title": "DMZ",
+   "views": [
+    "physical",
+    "pve2"
+   ]
+  },
+  "home.pve2.dmz.netbird": {
+   "kind": "vm",
+   "title": "netbird",
+   "views": [
+    "physical",
+    "pve2"
+   ]
+  },
+  "home.pve2.pod2": {
+   "kind": "vm",
+   "title": "pod-2",
+   "views": [
+    "physical",
+    "pve2"
+   ]
+  },
+  "home.pve3": {
+   "kind": "node",
+   "title": "pve-3",
+   "views": [
+    "physical",
+    "pve3"
+   ]
+  },
+  "home.pve3.haos": {
+   "kind": "vm",
+   "title": "haos"
+  },
+  "home.pve3.log": {
+   "kind": "lxc",
+   "title": "log",
+   "views": [
+    "physical",
+    "pve3"
+   ]
+  },
+  "home.pve3.pbs": {
+   "kind": "host",
+   "title": "PBS",
+   "views": [
+    "physical",
+    "pve3"
+   ]
+  },
+  "home.pve3.pod3": {
+   "kind": "vm",
+   "title": "pod-3",
+   "views": [
+    "physical",
+    "pve3"
+   ]
+  },
+  "home.pve3.squid": {
+   "kind": "lxc",
+   "title": "squid",
+   "views": [
+    "physical",
+    "pve3"
+   ]
+  },
+  "home.pve3.storage": {
+   "kind": "lxc",
+   "title": "storage",
+   "views": [
+    "physical",
+    "pve3"
+   ]
+  }
+ },
+ "relations": [
+  {
+   "from": "admin",
+   "kind": "",
+   "title": "compiles firmware",
+   "to": "automation.esphome"
+  },
+  {
+   "from": "admin",
+   "kind": "",
+   "title": "uploads firmware (scp)",
+   "to": "automation.ota"
+  },
+  {
+   "from": "admin",
+   "kind": "",
+   "title": "pushes the repo",
+   "to": "github"
+  },
+  {
+   "from": "admin",
+   "kind": "",
+   "title": "runs playbooks + tofu",
+   "to": "ops.controller"
+  },
+  {
+   "from": "admin",
+   "kind": "https",
+   "title": "runs + schedules playbooks",
+   "to": "ops.semaphore"
+  },
+  {
+   "from": "admin",
+   "kind": "https",
+   "title": "manages peers",
+   "to": "remote.netbird.dash"
+  },
+  {
+   "from": "apps.gitea",
+   "kind": "oidc",
+   "title": "login",
+   "to": "identity.authentik.server"
+  },
+  {
+   "from": "apps.linkding",
+   "kind": "oidc",
+   "title": "login",
+   "to": "identity.authentik.server"
+  },
+  {
+   "from": "apps.memos",
+   "kind": "oidc",
+   "title": "login",
+   "to": "identity.authentik.server"
+  },
+  {
+   "from": "apps.searxng.vpn",
+   "kind": "wg",
+   "title": "all search traffic",
+   "to": "mullvad"
+  },
+  {
+   "from": "apps.searxng.web",
+   "kind": "",
+   "title": "",
+   "to": "apps.searxng.valkey"
+  },
+  {
+   "from": "apps.searxng.web",
+   "kind": "",
+   "title": "",
+   "to": "apps.searxng.vpn"
+  },
+  {
+   "from": "apps.vaultwarden",
+   "kind": "oidc",
+   "title": "login",
+   "to": "identity.authentik.server"
+  },
+  {
+   "from": "automation",
+   "kind": "http",
+   "title": "iot gateway: apt, ntfy",
+   "to": "egress.squid"
+  },
+  {
+   "from": "automation.homeassistant",
+   "kind": "mqtt",
+   "title": "subscribes, sends commands",
+   "to": "automation.mosquitto"
+  },
+  {
+   "from": "automation.mqtt-exporter",
+   "kind": "mqtt",
+   "title": "subscribes",
+   "to": "automation.mosquitto"
+  },
+  {
+   "from": "automation.sensor",
+   "kind": "",
+   "title": "wifi",
+   "to": "automation.ap"
+  },
+  {
+   "from": "automation.sensor",
+   "kind": "mqtt",
+   "title": "publishes readings, gets commands",
+   "to": "automation.mosquitto"
+  },
+  {
+   "from": "automation.sensor",
+   "kind": "",
+   "title": "pulls firmware",
+   "to": "automation.ota"
+  },
+  {
+   "from": "edge.ddns",
+   "kind": "",
+   "title": "keeps A/AAAA records current",
+   "to": "cloudflare"
+  },
+  {
+   "from": "edge.relay",
+   "kind": "dns",
+   "title": "forwards to the dns service ip",
+   "to": "edge.adguard"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes, behind forward-auth",
+   "to": "apps.excalidraw"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "apps.gitea"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "apps.homepage"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "apps.linkding"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "apps.memos"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "apps.nginx"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "apps.pdfcraft"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "apps.searxng.web"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "apps.vaultwarden"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "automation.homeassistant"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "",
+   "title": "ACME DNS-01 TXT records",
+   "to": "cloudflare"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "forward-auth",
+   "to": "identity.authentik.server"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "",
+   "title": "orders certificates",
+   "to": "letsencrypt"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "media.actual"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "media.immich.server"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "media.jellyfin"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes (drive.)",
+   "to": "media.opencloud"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "media.paperless.web"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "observability.gatus"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "observability.grafana"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "observability.prometheus"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "https",
+   "title": "routes, behind forward-auth",
+   "to": "ops.cockpit"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "ops.semaphore"
+  },
+  {
+   "from": "egress.squid",
+   "kind": "https",
+   "title": "allowed names only",
+   "to": "ntfy"
+  },
+  {
+   "from": "household",
+   "kind": "dns",
+   "title": "resolves *.domain",
+   "to": "edge.adguard"
+  },
+  {
+   "from": "household",
+   "kind": "https",
+   "title": "opens apps",
+   "to": "edge.traefik"
+  },
+  {
+   "from": "identity.authentik.server",
+   "kind": "",
+   "title": "",
+   "to": "identity.authentik.pg"
+  },
+  {
+   "from": "identity.authentik.worker",
+   "kind": "",
+   "title": "",
+   "to": "identity.authentik.pg"
+  },
+  {
+   "from": "media.actual",
+   "kind": "oidc",
+   "title": "login",
+   "to": "identity.authentik.server"
+  },
+  {
+   "from": "media.immich.server",
+   "kind": "oidc",
+   "title": "login",
+   "to": "identity.authentik.server"
+  },
+  {
+   "from": "media.immich.server",
+   "kind": "",
+   "title": "metadata",
+   "to": "media.immich.pg"
+  },
+  {
+   "from": "media.immich.server",
+   "kind": "",
+   "title": "",
+   "to": "media.immich.valkey"
+  },
+  {
+   "from": "media.immich.server",
+   "kind": "virtiofs",
+   "title": "photo library",
+   "to": "storage.samba"
+  },
+  {
+   "from": "media.jellyfin",
+   "kind": "oidc",
+   "title": "login",
+   "to": "identity.authentik.server"
+  },
+  {
+   "from": "media.jellyfin",
+   "kind": "virtiofs",
+   "title": "archive, read-only",
+   "to": "storage.bay"
+  },
+  {
+   "from": "media.jellyfin",
+   "kind": "virtiofs",
+   "title": "media, read-only",
+   "to": "storage.samba"
+  },
+  {
+   "from": "media.opencloud",
+   "kind": "oidc",
+   "title": "login, roles claim",
+   "to": "identity.authentik.server"
+  },
+  {
+   "from": "media.opencloud",
+   "kind": "virtiofs",
+   "title": "the Archive and ISO space roots",
+   "to": "storage.bay"
+  },
+  {
+   "from": "media.opencloud",
+   "kind": "virtiofs",
+   "title": "storage root: user spaces, Media, Scans",
+   "to": "storage.samba"
+  },
+  {
+   "from": "media.paperless.web",
+   "kind": "oidc",
+   "title": "login",
+   "to": "identity.authentik.server"
+  },
+  {
+   "from": "media.paperless.web",
+   "kind": "",
+   "title": "",
+   "to": "media.paperless.gotenberg"
+  },
+  {
+   "from": "media.paperless.web",
+   "kind": "",
+   "title": "",
+   "to": "media.paperless.pg"
+  },
+  {
+   "from": "media.paperless.web",
+   "kind": "",
+   "title": "",
+   "to": "media.paperless.redis"
+  },
+  {
+   "from": "media.paperless.web",
+   "kind": "",
+   "title": "",
+   "to": "media.paperless.tika"
+  },
+  {
+   "from": "media.paperless.web",
+   "kind": "virtiofs",
+   "title": "originals, scans inbox",
+   "to": "storage.samba"
+  },
+  {
+   "from": "observability.gatus",
+   "kind": "https",
+   "title": "probes every route",
+   "to": "edge.traefik"
+  },
+  {
+   "from": "observability.gatus",
+   "kind": "http",
+   "title": "probe fetch",
+   "to": "egress.squid"
+  },
+  {
+   "from": "observability.gatus",
+   "kind": "",
+   "title": "down alerts",
+   "to": "ntfy"
+  },
+  {
+   "from": "observability.gatus",
+   "kind": "http",
+   "title": "ready check",
+   "to": "observability.loki"
+  },
+  {
+   "from": "observability.gatus",
+   "kind": "http",
+   "title": "thin pool and zpool fill",
+   "to": "observability.prometheus"
+  },
+  {
+   "from": "observability.grafana",
+   "kind": "oidc",
+   "title": "login",
+   "to": "identity.authentik.server"
+  },
+  {
+   "from": "observability.grafana",
+   "kind": "",
+   "title": "security alerts",
+   "to": "ntfy"
+  },
+  {
+   "from": "observability.grafana",
+   "kind": "http",
+   "title": "queries logs",
+   "to": "observability.loki"
+  },
+  {
+   "from": "observability.grafana",
+   "kind": "",
+   "title": "queries",
+   "to": "observability.prometheus"
+  },
+  {
+   "from": "observability.log-server",
+   "kind": "http",
+   "title": "apt, ntfy",
+   "to": "egress.squid"
+  },
+  {
+   "from": "observability.log-server",
+   "kind": "file",
+   "title": "tailed by Alloy",
+   "to": "observability.loki"
+  },
+  {
+   "from": "observability.prometheus",
+   "kind": "scrape",
+   "title": "sensor metrics",
+   "to": "automation.mqtt-exporter"
+  },
+  {
+   "from": "observability.prometheus",
+   "kind": "scrape",
+   "title": "check results",
+   "to": "observability.gatus"
+  },
+  {
+   "from": "observability.prometheus",
+   "kind": "scrape",
+   "title": "host metrics",
+   "to": "observability.node-exporter"
+  },
+  {
+   "from": "observability.prometheus",
+   "kind": "scrape",
+   "title": "crowdsec metrics",
+   "to": "remote.netbird.crowdsec"
+  },
+  {
+   "from": "observability.rsyslog",
+   "kind": "relp",
+   "title": "forwards every log line",
+   "to": "observability.log-server"
+  },
+  {
+   "from": "ops.chrony",
+   "kind": "nts",
+   "title": "authenticated time",
+   "to": "nts"
+  },
+  {
+   "from": "ops.controller",
+   "kind": "",
+   "title": "ansible: apps over ssh",
+   "to": "ops.hosts"
+  },
+  {
+   "from": "ops.controller",
+   "kind": "",
+   "title": "tofu: VMs + LXC",
+   "to": "ops.proxmox"
+  },
+  {
+   "from": "ops.controller",
+   "kind": "",
+   "title": "copies vault.yml + private.yml",
+   "to": "ops.semaphore"
+  },
+  {
+   "from": "ops.controller",
+   "kind": "sync",
+   "title": "aide hashes + private overlays, both ways",
+   "to": "ops.semaphore"
+  },
+  {
+   "from": "ops.controller",
+   "kind": "https",
+   "title": "tofu: groups, policies, network",
+   "to": "remote.netbird.mgmt"
+  },
+  {
+   "from": "ops.podman-updates",
+   "kind": "",
+   "title": "update alerts",
+   "to": "ntfy"
+  },
+  {
+   "from": "ops.semaphore",
+   "kind": "",
+   "title": "pulls the repo (main)",
+   "to": "github"
+  },
+  {
+   "from": "ops.semaphore",
+   "kind": "oidc",
+   "title": "login",
+   "to": "identity.authentik.server"
+  },
+  {
+   "from": "ops.semaphore",
+   "kind": "http",
+   "title": "heartbeat after a good run",
+   "to": "observability.gatus"
+  },
+  {
+   "from": "ops.semaphore",
+   "kind": "",
+   "title": "ansible: apps over ssh",
+   "to": "ops.hosts"
+  },
+  {
+   "from": "ops.semaphore",
+   "kind": "",
+   "title": "ansible: pve nodes over ssh",
+   "to": "ops.proxmox"
+  },
+  {
+   "from": "phone",
+   "kind": "dns",
+   "title": "resolves *.domain via overlay ip",
+   "to": "edge.relay"
+  },
+  {
+   "from": "phone",
+   "kind": "wg",
+   "title": "joins the mesh",
+   "to": "remote.netbird.mgmt"
+  },
+  {
+   "from": "phone",
+   "kind": "wg",
+   "title": "tunnels to the LAN",
+   "to": "remote.router-peer"
+  },
+  {
+   "from": "remote.netbird",
+   "kind": "",
+   "title": "ACME DNS-01",
+   "to": "cloudflare"
+  },
+  {
+   "from": "remote.router-peer",
+   "kind": "wg",
+   "title": "registers",
+   "to": "remote.netbird.signal"
+  },
+  {
+   "from": "router",
+   "kind": "",
+   "title": "forwards 443 and STUN (3478/udp)",
+   "to": "remote.netbird"
+  },
+  {
+   "from": "storage.pbs",
+   "kind": "http",
+   "title": "heartbeats after a good sync and a verify",
+   "to": "observability.gatus"
+  },
+  {
+   "from": "storage.pbs",
+   "kind": "copy",
+   "title": "syncs verified snapshots",
+   "to": "storage.pbs-copy"
+  },
+  {
+   "from": "storage.pbs-client",
+   "kind": "",
+   "title": "pg_dump",
+   "to": "identity.authentik.pg"
+  },
+  {
+   "from": "storage.pbs-client",
+   "kind": "",
+   "title": "pg_dump",
+   "to": "media.immich.pg"
+  },
+  {
+   "from": "storage.pbs-client",
+   "kind": "",
+   "title": "pg_dump",
+   "to": "media.paperless.pg"
+  },
+  {
+   "from": "storage.pbs-client",
+   "kind": "",
+   "title": "job alerts",
+   "to": "ntfy"
+  },
+  {
+   "from": "storage.pbs-client",
+   "kind": "http",
+   "title": "heartbeat after a good run",
+   "to": "observability.gatus"
+  },
+  {
+   "from": "storage.pbs-client",
+   "kind": "",
+   "title": "evening backup",
+   "to": "storage.pbs"
+  },
+  {
+   "from": "storage.pbs-client",
+   "kind": "backup",
+   "title": "reads the pool data",
+   "to": "storage.samba"
+  }
+ ],
+ "views": {
+  "apps": {
+   "title": "Containers / Apps: containers",
+   "type": "element"
+  },
+  "automation": {
+   "title": "Containers / Home automation: containers",
+   "type": "element"
+  },
+  "backup": {
+   "title": "Flows / Evening backup",
+   "type": "dynamic"
+  },
+  "cert-renewal": {
+   "title": "Flows / Certificate renewal (DNS-01)",
+   "type": "dynamic"
+  },
+  "delivery": {
+   "title": "Flows / Deploying a change",
+   "type": "dynamic"
+  },
+  "edge": {
+   "title": "Containers / Ingress & DNS: containers",
+   "type": "element"
+  },
+  "egress": {
+   "title": "Containers / Egress: containers",
+   "type": "element"
+  },
+  "firmware-update": {
+   "title": "Flows / Firmware update",
+   "type": "dynamic"
+  },
+  "identity": {
+   "title": "Containers / Identity: containers",
+   "type": "element"
+  },
+  "index": {
+   "title": "System landscape",
+   "type": "element"
+  },
+  "landscape": {
+   "title": "System landscape, every edge",
+   "type": "element"
+  },
+  "login": {
+   "title": "Flows / Login with OIDC",
+   "type": "dynamic"
+  },
+  "media": {
+   "title": "Containers / Home cloud: containers",
+   "type": "element"
+  },
+  "name-resolution": {
+   "title": "Flows / Resolving app.domain",
+   "type": "dynamic"
+  },
+  "observability": {
+   "title": "Containers / Observability: containers",
+   "type": "element"
+  },
+  "photo-upload": {
+   "title": "Flows / Photo upload",
+   "type": "dynamic"
+  },
+  "physical": {
+   "title": "Deployment overview",
+   "type": "deployment"
+  },
+  "pve1": {
+   "title": "Deployment / pve-1: what runs where",
+   "type": "deployment"
+  },
+  "pve2": {
+   "title": "Deployment / pve-2: what runs where",
+   "type": "deployment"
+  },
+  "pve3": {
+   "title": "Deployment / pve-3: what runs where",
+   "type": "deployment"
+  },
+  "remote": {
+   "title": "Containers / Remote access: containers",
+   "type": "element"
+  },
+  "remote-access": {
+   "title": "Flows / Remote access over NetBird",
+   "type": "dynamic"
+  },
+  "request": {
+   "title": "Flows / Request to an app without SSO (forward-auth)",
+   "type": "dynamic"
+  },
+  "sensor-reading": {
+   "title": "Flows / A sensor reading",
+   "type": "dynamic"
+  },
+  "storage": {
+   "title": "Containers / Storage & backup: containers",
+   "type": "element"
+  }
+ }
+}

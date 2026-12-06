@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: host:iot, role:mosquitto, role:mqtt_exporter, role:ota_server
+
 ## Context
 
 - The sensors (ESPHome or my own C) sit on their own WiFi. The broker ran on pod-1 with a leg in that net, one hop from the vault and SSO

@@ -69,14 +69,20 @@ EXCLUDES=(
 {% endfor %}
 )
 
-ARCHIVES=(dumps.pxar:"$STAGING")
+ARCHIVES=()
+{% if pbs_jobs | length > 0 %}
+ARCHIVES+=(dumps.pxar:"$STAGING")
+{% endif %}
 # fixed archive names, so the snapshots stay one series
-if [ -d "$APPS" ]; then ARCHIVES+=(podman-apps.pxar:"$APPS"); fi
+{% for a in pbs_archives %}
+if [ -d "{{ a.path }}" ]; then ARCHIVES+=({{ a.name }}.pxar:"{{ a.path }}"); fi
+{% endfor %}
 
 log "push snapshot"
 proxmox-backup-client backup \
   "${ARCHIVES[@]}" \
   "${EXCLUDES[@]}" \
+  --change-detection-mode "{{ pbs_change_detection_mode }}" \
   --backup-id "{{ pbs_id }}" || fail "proxmox-backup-client"
 
 log "backup ok"   # staging wiped by the EXIT trap

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# pve hookscript of the storage ct: no start while a host folder it binds sits on the root disk
+# (pool disk or bay missing at boot), else samba serves the bare mountpoint folders
+# usage (by pve): storage-gate <vmid> <phase>
+set -uo pipefail
+vmid=$1 phase=$2
+[ "$phase" = pre-start ] || exit 0
+
+root=$(stat -c %d /)
+# bind mounts only (mpN: /host/path,...), the current config without the snapshot sections
+srcs=$(awk '/^\[/ { exit } /^mp[0-9]+: \// { sub(/^mp[0-9]+: /, ""); sub(/,.*/, ""); print }' "/etc/pve/lxc/$vmid.conf")
+
+for src in $srcs; do
+  if ! dev=$(stat -c %d "$src" 2>/dev/null); then
+    echo "storage-gate: $src is missing" >&2
+    exit 1
+  fi
+  if [ "$dev" = "$root" ]; then
+    echo "storage-gate: $src is on the root disk, its disk isn't mounted" >&2
+    exit 1
+  fi
+done

@@ -1,0 +1,4 @@
+---
+pve_fail2ban_packages:
+  - fail2ban
+  - python3-systemd   # fail2ban's journal backend

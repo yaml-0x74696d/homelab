@@ -1,0 +1,27 @@
+# managed by ansible (apps/grafana). where the alerts go: ntfy, through a webhook. a podman secret, mounted as a file:
+# the topic in the url is the secret (and the token, if there is one), so this file isn't in the config mirror.
+# the url's query is ntfy's template: it prints each alert's summary annotation and nothing else.
+# the summaries hold the host and a count, no users or ips: ntfy.sh is public (ADR 0019)
+apiVersion: 1
+{# empty ntfy_url = no contact point, grafana keeps its default. same as gatus #}
+{% if ntfy_url %}
+contactPoints:
+  - orgId: 1
+    name: ntfy
+    receivers:
+      - uid: lab-ntfy
+        type: webhook
+        disableResolveMessage: true   # an event that's over isn't news
+        settings:
+          httpMethod: POST
+          url: "{{ ntfy_url }}?tpl=1&t=%7B%7B.title%7D%7D&m=%7B%7Brange%20.alerts%7D%7D%7B%7B.annotations.summary%7D%7D%5Cn%7B%7Bend%7D%7D"
+{% if ntfy_token %}
+          authorization_scheme: Bearer
+          authorization_credentials: "{{ ntfy_token }}"
+{% endif %}
+
+# the whole tree is one resource: everything goes to ntfy
+policies:
+  - orgId: 1
+    receiver: ntfy
+{% endif %}

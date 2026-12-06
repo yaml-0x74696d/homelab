@@ -2,10 +2,10 @@
 # what pbs backs up on pod-2 (see roles/pbs).
 # prometheus tsdb is skipped on purpose: bulky, recomputable, config already in git.
 pbs_jobs:
-  - { name: grafana, type: sqlite, path: grafana/data/grafana.db }
-  - { name: gatus, type: sqlite, path: "gatus/data/{{ gatus_db_file }}" }
+  - { name: grafana, type: sqlite, path: grafana/data/grafana.db, app: grafana }
+  - { name: gatus, type: sqlite, path: "gatus/data/{{ gatus_db_file }}", app: gatus }
   # users, sessions, the list of budgets. the budgets themselves (user-files) go with the files
-  - { name: actual, type: sqlite, path: actual/data/server-files/account.sqlite }
+  - { name: actual, type: sqlite, path: actual/data/server-files/account.sqlite, app: actual }
 
 pbs_exclude:
   - prometheus/data                         # tsdb, bulky + recomputable (podman-apps.pxar)

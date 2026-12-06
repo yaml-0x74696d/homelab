@@ -17,6 +17,9 @@ model {
     description "TLS certificates"
     style { icon tech:letsencrypt }
   }
+  mullvad = external "Mullvad" {
+    description "VPN provider, SearXNG's only way out"
+  }
   ntfy = external "ntfy.sh" {
     description "Push alerts to the phone"
   }
@@ -39,14 +42,27 @@ model {
       description "Wildcard cert via ACME DNS-01, routers built from apps.yml"
       style { icon tech:traefik-proxy }
     }
-    ddns = container "cloudflare-ddns" { description "Keeps the public A and AAAA records current" }
+    ddns = container "cloudflare-ddns" {
+      description "Keeps the public A and AAAA records current"
+      metadata { app 'cloudflare-ddns' }
+    }
     relay = container "dns-relay" {
       technology "CoreDNS"
+      metadata { app 'dns-relay' }
       description "DNS for VPN clients on pod-2's overlay ip, forwards to the LAN DNS"
     }
     adguard = container "AdGuard Home" {
       technology "DNS + ad blocking"
       description "Rewrites from apps.yml, AdGuard DNS filter, upstream over DoT/DoH"
+    }
+  }
+
+  egress = system "Egress" {
+    technology "Squid"
+    description "The way out for guests whose egress the PVE firewall can enforce, one domain allowlist per client"
+    squid = container "Squid" {
+      technology "forward proxy, SNI splice"
+      description "No cache, no decryption, access log stays local for 7 days"
     }
   }
 
@@ -71,11 +87,12 @@ model {
     description "Self-hosted WireGuard mesh, the way in from outside"
     netbird = app "NetBird" {
       #dmz
-      description "Control plane, NixOS VM in the DMZ"
+      description "Control plane, Rocky Linux 9 VM in the DMZ"
       mgmt = container "NetBird management" { technology "API + state" }
       signal = container "NetBird signal" { technology "peer handshakes" }
-      turn = container "coturn" { technology "STUN/TURN" }
+      relay = container "NetBird relay + STUN" { technology "relay on 443, STUN on 3478/udp" }
       dash = ui "NetBird dashboard"
+      crowdsec = container "CrowdSec" { technology "engine + nftables bouncer" }
     }
     router-peer = container "Routing peer" {
       technology "netbird agent"
@@ -91,25 +108,21 @@ model {
     searxng = app "SearXNG" {
       web = container "SearXNG" { technology "metasearch" }
       valkey = cache "SearXNG Valkey"
+      vpn = container "SearXNG VPN" { technology "gluetun, wireguard" }
       web -> valkey
+      web -> vpn
     }
     homepage = ui "Homepage" { technology "dashboard" }
     pdfcraft = ui "PDFCraft" { technology "pdf tools, wasm" }
     linkding = container "linkding" { technology "bookmarks, sqlite" }
     memos = container "Memos" { technology "notes, sqlite" }
+    nginx = container "Web pages" { technology "nginx, static"; description "Static site on web.<domain>: landing page, app versions, the graph" }
     excalidraw = ui "Excalidraw" { technology "whiteboard, local-only csp" }
   }
 
   media = system "Home cloud" {
-    technology "Nextcloud, Immich, Jellyfin, Paperless-ngx, Actual Budget"
-    description "Files, photos, media and documents on the storage pool, the budget on pod-2"
-    nextcloud = app "Nextcloud" {
-      web = container "Nextcloud"
-      pg = db "Nextcloud Postgres" { style { icon tech:postgresql } }
-      redis = cache "Nextcloud Redis" { style { icon tech:redis } }
-      web -> pg
-      web -> redis
-    }
+    technology "OpenCloud, Immich, Jellyfin, Paperless-ngx, Actual Budget"
+    description "Files, photos, media and documents on pve-3's disks over virtiofs, the budget on pod-2"
     immich = app "Immich" {
       server = container "Immich server"
       pg = db "Immich Postgres" {
@@ -120,6 +133,7 @@ model {
       server -> pg "metadata"
       server -> valkey
     }
+    opencloud = container "OpenCloud" { technology "drive, posix storage, spaces as folders" }
     jellyfin = container "Jellyfin" { technology "media server" }
     paperless = app "Paperless-ngx" {
       web = container "Paperless-ngx"
@@ -141,7 +155,7 @@ model {
     homeassistant = container "Home Assistant" { technology "HAOS" }
     mosquitto = container "Mosquitto" { technology "MQTT broker" }
     mqtt-exporter = container "mqtt-exporter"
-    ota = container "nginx" {
+    ota = container "OTA files" {
       technology "firmware downloads"
       description "Serves the sensors' .bin files, IoT leg only"
     }
@@ -162,8 +176,8 @@ model {
   }
 
   observability = system "Observability" {
-    technology "Prometheus, Grafana, Gatus"
-    description "Metrics, dashboards and uptime checks"
+    technology "Prometheus, Grafana, Loki, Gatus"
+    description "Metrics, logs, dashboards and uptime checks"
     prometheus = container "Prometheus" { style { icon tech:prometheus } }
     grafana = ui "Grafana" { style { icon tech:grafana } }
     gatus = ui "Gatus" { description "Checks generated from the apps map" }
@@ -172,21 +186,36 @@ model {
       technology "rsyslog, RELP"
       description "Every guest's logs, one dir per host, 90 days"
     }
+    loki = store "Loki" {
+      technology "Loki, Alloy"
+      description "Alloy tails the log files, 30 days searchable, an index of them"
+    }
     rsyslog = container "rsyslog" { #ops; description "Per guest, local files + forward" }
   }
 
   storage = system "Storage & backup" {
-    technology "mergerfs, Samba, PBS"
-    description "Shared disk pool and the backup server"
+    technology "Samba, ext4, ZFS, PBS"
+    description "Shared disk pool, the bay mirror and the backup server"
     samba = store "Samba pool" {
-      technology "mergerfs over 4 disks"
-      description "Shares: media, photos, documents, nextcloud"
+      technology "ext4 pool disk"
+      description "Pool disk: samba/ (homelab) and data/ (the virtiofs export for pod-3)"
     }
-    pbs = store "Proxmox Backup Server" { technology "PBS datastore" }
+    bay = store "Bay mirror" {
+      technology "ZFS mirror on LUKS, USB bay"
+      description "Datasets: timemachine and backups (Samba), data (virtiofs export: archive, iso)"
+    }
+    pbs = store "Proxmox Backup Server" {
+      technology "PBS datastore 1, SATA SSD"
+      description "Backups of the pods and the pool data"
+    }
+    pbs-copy = store "PBS datastore 2" {
+      technology "PBS datastore, bay mirror"
+      description "Verified copy of datastore 1"
+    }
     pbs-client = container "Backup client" {
       #ops
       technology "proxmox-backup-client + timer"
-      description "Evening db dumps + the app dirs, no VM images"
+      description "Evening db dumps + the app dirs, or the pool data"
     }
   }
 
@@ -206,9 +235,8 @@ model {
     }
     hosts = container "Container hosts" {
       #ops
-      technology "Debian 13, rootless podman"
-      description "pod-1/2/3 and ctl-1, apps deployed by ansible"
-      style { icon tech:debian }
+      technology "Debian 13 / Rocky Linux 10, rootless podman"
+      description "pod-1/2 and ctl-1 on Debian, pod-3 on Rocky Linux 10, apps deployed by ansible"
     }
     semaphore = ui "Semaphore" {
       #ops
@@ -248,12 +276,13 @@ model {
   edge.traefik -[http]-> apps.gitea "routes"
   edge.traefik -[http]-> apps.searxng.web "routes"
   edge.traefik -[http]-> apps.homepage "routes"
+  edge.traefik -[http]-> apps.nginx "routes"
   edge.traefik -[http]-> apps.pdfcraft "routes"
   edge.traefik -[http]-> apps.linkding "routes"
   edge.traefik -[http]-> apps.memos "routes"
   edge.traefik -[http]-> apps.excalidraw "routes, behind forward-auth"
-  edge.traefik -[http]-> media.nextcloud.web "routes"
   edge.traefik -[http]-> media.immich.server "routes"
+  edge.traefik -[http]-> media.opencloud "routes (drive.)"
   edge.traefik -[http]-> media.jellyfin "routes"
   edge.traefik -[http]-> media.paperless.web "routes"
   edge.traefik -[http]-> media.actual "routes"
@@ -268,10 +297,10 @@ model {
   edge.ddns -> cloudflare "keeps A/AAAA records current"
 
   // remote access
-  remote.netbird.mgmt -[oidc]-> identity.authentik.server "login"
   remote.netbird -> cloudflare "ACME DNS-01"
   remote.router-peer -[wg]-> remote.netbird.signal "registers"
-  router -> remote.netbird "forwards 443, STUN + the TURN relay range"
+  router -> remote.netbird "forwards 443 and STUN (3478/udp)"
+  apps.searxng.vpn -[wg]-> mullvad "all search traffic"
 
   // sso
   apps.vaultwarden -[oidc]-> identity.authentik.server "login"
@@ -279,21 +308,25 @@ model {
   apps.linkding -[oidc]-> identity.authentik.server "login"
   apps.memos -[oidc]-> identity.authentik.server "login"
   observability.grafana -[oidc]-> identity.authentik.server "login"
-  media.nextcloud.web -[oidc]-> identity.authentik.server "login"
   media.immich.server -[oidc]-> identity.authentik.server "login"
+  media.opencloud -[oidc]-> identity.authentik.server "login, roles claim"
   media.jellyfin -[oidc]-> identity.authentik.server "login"
   media.paperless.web -[oidc]-> identity.authentik.server "login"
   media.actual -[oidc]-> identity.authentik.server "login"
   ops.semaphore -[oidc]-> identity.authentik.server "login"
 
   // storage
-  media.nextcloud.web -[cifs]-> storage.samba "user files"
-  media.immich.server -[cifs]-> storage.samba "photo library"
-  media.jellyfin -[cifs]-> storage.samba "media, read-only"
-  media.paperless.web -[cifs]-> storage.samba "documents"
+  media.immich.server -[virtiofs]-> storage.samba "photo library"
+  media.opencloud -[virtiofs]-> storage.samba "storage root: user spaces, Media, Scans"
+  media.opencloud -[virtiofs]-> storage.bay "the Archive and ISO space roots"
+  media.jellyfin -[virtiofs]-> storage.samba "media, read-only"
+  media.jellyfin -[virtiofs]-> storage.bay "archive, read-only"
+  media.paperless.web -[virtiofs]-> storage.samba "originals, scans inbox"
   storage.pbs-client -> storage.pbs "evening backup"
+  storage.pbs-client -[backup]-> storage.samba "reads the pool data"
+  storage.pbs -[copy]-> storage.pbs-copy "syncs verified snapshots"
+  storage.pbs -[http]-> observability.gatus "heartbeats after a good sync and a verify"
   storage.pbs-client -> identity.authentik.pg "pg_dump"
-  storage.pbs-client -> media.nextcloud.pg "pg_dump"
   storage.pbs-client -> media.immich.pg "pg_dump"
   storage.pbs-client -> media.paperless.pg "pg_dump"
   storage.pbs-client -> ntfy "job alerts"
@@ -310,14 +343,25 @@ model {
 
   // observability
   observability.prometheus -[scrape]-> observability.node-exporter "host metrics"
+  observability.prometheus -[scrape]-> remote.netbird.crowdsec "crowdsec metrics"
   observability.prometheus -[scrape]-> automation.mqtt-exporter "sensor metrics"
   observability.prometheus -[scrape]-> observability.gatus "check results"
   observability.grafana -> observability.prometheus "queries"
+  observability.grafana -[http]-> observability.loki "queries logs"
+  observability.grafana -> ntfy "security alerts"
   observability.gatus -[https]-> edge.traefik "probes every route"
   observability.gatus -> ntfy "down alerts"
-  observability.gatus -[http]-> observability.prometheus "thin pool fill"
+  observability.gatus -[http]-> observability.prometheus "thin pool and zpool fill"
+  observability.gatus -[http]-> observability.loki "ready check"
   ops.semaphore -[http]-> observability.gatus "heartbeat after a good run"
   observability.rsyslog -[relp]-> observability.log-server "forwards every log line"
+  observability.log-server -[file]-> observability.loki "tailed by Alloy"
+
+  // egress
+  automation -[http]-> egress.squid "iot gateway: apt, ntfy"
+  observability.log-server -[http]-> egress.squid "apt, ntfy"
+  observability.gatus -[http]-> egress.squid "probe fetch"
+  egress.squid -[https]-> ntfy "allowed names only"
 
   // operations
   ops.podman-updates -> ntfy "update alerts"

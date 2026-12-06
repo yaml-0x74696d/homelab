@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: host:ctl-1, role:ctl_base
+
 ## Context
 
 - ctl-0 and ctl-1 share two things: the accepted AIDE hashes ([0009](0009-aide-with-manual-accept.md)) and the private config overlays (`<private_dir>/apps`, [0031](0031-semaphore-on-a-single-board-computer.md))

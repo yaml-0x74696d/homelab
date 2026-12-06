@@ -1,4 +1,9 @@
 ---
+- name: Load the os family's names
+  ansible.builtin.include_vars:
+    file: "{{ ansible_facts['os_family'] }}.yml"
+    name: _update_os
+
 - name: Update {{ inventory_hostname }}
   block:
     - name: Check quorum on {{ inventory_hostname }}
@@ -32,7 +37,7 @@
 
     # dirty before the upgrade = a change nobody explained, so no auto-accept after it
     - name: Check aide before the upgrade on {{ inventory_hostname }}
-      ansible.builtin.command: aide --config=/etc/aide/aide.conf --check
+      ansible.builtin.command: aide --config={{ aide_conf }} --check
       register: update_aide_pre
       changed_when: false
       failed_when: update_aide_pre.rc >= 14
@@ -47,6 +52,7 @@
         update_cache: true
         cache_valid_time: "{{ update_cache_valid_time }}"
       register: update_nr_pkg
+      when: ansible_facts['os_family'] == 'Debian'
 
     - name: Dist-upgrade {{ inventory_hostname }}
       ansible.builtin.apt:
@@ -56,11 +62,21 @@
       environment:
         NEEDRESTART_SUSPEND: "1"   # skip the apt hook, restarts run below
       register: update_apt
+      when: ansible_facts['os_family'] == 'Debian'
+
+    # dnf has no needrestart hook, the restart list comes from needs-restarting below
+    - name: Upgrade {{ inventory_hostname }}
+      ansible.builtin.dnf:
+        name: "*"
+        state: latest   # noqa: package-latest - this is the upgrade itself
+      register: update_dnf
+      when: ansible_facts['os_family'] == 'RedHat'
 
     - name: Restart services on old libraries on {{ inventory_hostname }}
       ansible.builtin.command: "needrestart -r a -b {{ '' if update_check_kernel else '-l' }}"
       register: update_nr_restart
       changed_when: update_nr_restart.stdout is search('NEEDRESTART-SVC:')
+      when: ansible_facts['os_family'] == 'Debian'
 
     # needrestart may have bounced corosync/pve-cluster, don't hand a broken cluster to the next node
     - name: Check quorum after restarts on {{ inventory_hostname }}
@@ -78,12 +94,31 @@
       register: update_nr
       changed_when: false
       check_mode: false
-      when: not ansible_check_mode or update_nr_pkg is not changed   # a dry run doesn't really install it
+      when:
+        - ansible_facts['os_family'] == 'Debian'
+        - not ansible_check_mode or update_nr_pkg is not changed   # a dry run doesn't really install it
 
     - name: Look for reboot-required on {{ inventory_hostname }}
       ansible.builtin.stat:
         path: /run/reboot-required
       register: update_reboot_file
+      when: ansible_facts['os_family'] == 'Debian'
+
+    # rc 1 = a reboot is due
+    - name: Check if a reboot is due on {{ inventory_hostname }}
+      ansible.builtin.command: needs-restarting -r
+      register: update_el_reboot
+      changed_when: false
+      failed_when: update_el_reboot.rc not in [0, 1]
+      check_mode: false
+      when: ansible_facts['os_family'] == 'RedHat'
+
+    - name: List services on old libraries on {{ inventory_hostname }}
+      ansible.builtin.command: needs-restarting -s
+      register: update_el_services
+      changed_when: false
+      check_mode: false
+      when: ansible_facts['os_family'] == 'RedHat'
 
     - name: Find new package configs on {{ inventory_hostname }}
       ansible.builtin.find:
@@ -97,10 +132,10 @@
         - not ansible_check_mode
         - aide_db.stat.exists
         - update_aide_pre.rc | default(1) == 0
-        - update_apt is changed or update_nr_pkg is changed
+        - update_apt is changed or update_nr_pkg is changed or update_dnf is changed
       block:
         - name: Build new aide db on {{ inventory_hostname }}
-          ansible.builtin.command: aide --config=/etc/aide/aide.conf --update
+          ansible.builtin.command: aide --config={{ aide_conf }} --update
           register: update_aide_post
           changed_when: update_aide_post.rc != 0
           failed_when: update_aide_post.rc >= 14
@@ -120,15 +155,21 @@
       ansible.builtin.set_fact:
         update_result:
           host: "{{ inventory_hostname }}"
+          # dnf lists an upgrade as Installed (new version) + Removed (old one), so count the Installed lines
           packages: >-
             {{ (update_apt.stdout | default('') | regex_findall('(\d+) upgraded') | first | default(0) | int)
-             + (update_apt.stdout | default('') | regex_findall('(\d+) newly installed') | first | default(0) | int) }}
+             + (update_apt.stdout | default('') | regex_findall('(\d+) newly installed') | first | default(0) | int)
+             + (update_dnf.results | default([]) | select('match', '^Installed: ') | list | length) }}
           # -r a lists every service needing a restart, also the ones it skips (dbus): restarted = before minus still stale
           restarted: >-
             {{ update_nr_restart.stdout | default('') | regex_findall('NEEDRESTART-SVC: (\\S+)')
                | difference(update_nr.stdout | default('') | regex_findall('NEEDRESTART-SVC: (\\S+)')) }}
-          stale: "{{ update_nr.stdout | default('') | regex_findall('NEEDRESTART-SVC: (\\S+)') }}"
-          reboot: "{{ ksta | int > 1 or ucsta | int > 1 or update_reboot_file.stat.exists }}"
+          stale: >-
+            {{ update_nr.stdout | default('') | regex_findall('NEEDRESTART-SVC: (\\S+)')
+               + update_el_services.stdout | default('') | regex_findall('(?m)^(\\S+\\.service)\\s*$') }}
+          reboot: >-
+            {{ update_el_reboot.rc | default(0) == 1 if ansible_facts['os_family'] == 'RedHat'
+               else ksta | int > 1 or ucsta | int > 1 or update_reboot_file.stat.exists }}
           conffiles: "{{ update_conffiles.files | map(attribute='path') | list }}"
           aide: >-
             {{ 'no baseline' if not aide_db.stat.exists

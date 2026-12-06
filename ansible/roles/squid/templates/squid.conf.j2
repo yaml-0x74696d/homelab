@@ -1,0 +1,59 @@
+# managed by ansible (roles/squid). policy: group_vars/all/squid.yml
+# explicit proxy on the lan address. tls is peeked for the name and spliced, never decrypted
+
+# the listener's cert only exists because ssl-bump wants one, generate-host-certificates=off means it signs nothing
+http_port {{ squid_ip }}:{{ squid_port }} ssl-bump tls-cert={{ squid_ssl_dir }}/splice.crt tls-key={{ squid_ssl_dir }}/splice.key generate-host-certificates=off
+visible_hostname squid
+
+# names
+{% for name, domains in squid_sets | dictsort %}
+acl dst_{{ name }} dstdomain -n {{ domains | join(' ') }}
+acl sni_{{ name }} ssl::server_name {{ domains | join(' ') }}
+{% endfor %}
+
+# who
+{% for name in squid_clients | sort %}
+acl client_{{ name }} src {{ hostvars[name].ansible_host }}
+{% endfor %}
+acl probe_host src {{ hostvars[squid_probe_host].ansible_host }}
+
+# never the proxy's own box or the lan, whatever a name resolves to
+acl link_local dst 169.254.0.0/16 fe80::/10
+acl lan_net dst {{ lan_cidr }}
+acl connect_m method CONNECT
+acl tls_port port 443
+
+http_access deny to_localhost
+http_access deny link_local
+http_access deny lan_net
+http_access deny connect_m !tls_port
+{% for name, c in squid_clients | dictsort %}
+{% for s in c.allow %}
+http_access allow client_{{ name }} dst_{{ s }}
+{% endfor %}
+{% endfor %}
+http_access allow probe_host dst_probe
+http_access deny all
+
+# sni: peek, let the client's own sets through untouched, end the rest
+acl step1 at_step SslBump1
+ssl_bump peek step1
+{% for name, c in squid_clients | dictsort %}
+{% for s in c.allow %}
+ssl_bump splice client_{{ name }} sni_{{ s }}
+{% endfor %}
+{% endfor %}
+ssl_bump terminate all
+
+# no cache, no disk
+cache deny all
+cache_mem {{ squid_cache_mem }} MB
+cache_store_log none
+forwarded_for delete
+via off
+pinger_enable off
+
+# local file only, rotated by logrotate (roles/squid). never to syslog: the lines carry when each client calls out
+logformat homelab %ts.%03tu client=%>a status=%Ss/%>Hs method=%rm url=%ru sni=%ssl::>sni bump=%ssl::bump_mode
+access_log daemon:{{ squid_access_log }} homelab
+logfile_rotate 0

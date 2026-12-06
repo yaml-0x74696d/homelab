@@ -13,6 +13,7 @@ How a backup is proven to restore: take a fresh PBS snapshot, restore one Podman
 
 - Grafana: its data dir belongs to a uid inside the container (`472:0`), so a wrong owner shows right away
 - Immich: the Postgres app with the most rows and the hardest import (vector extension). Paperless has no documents, so it would prove little
+- The pool shares (`host/pool`, pushed from the storage CT: `paperless.pxar`, `homelab.pxar`, `photos.pxar`) restore the same way into a scratch folder, `proxmox-backup-client restore host/pool/<time> photos.pxar <dir>`. The media and the bay aren't in PBS
 - Other apps work the same way. The table under [Results](#results) says which ones were rehearsed
 
 ## Values
@@ -25,7 +26,7 @@ MEM=3072                    # MB
 DISK=32G                    # pod-3's apps.pxar is restored whole
 ```
 
-- pve-3 has about 3 GB free on a normal day and already swaps, so pod-3 goes off for the rehearsal, see [Make room](#make-room)
+- pve-3 has 64 GB, so the throwaway VM fits next to pod-3 and nothing has to go off for RAM. pod-3 goes off anyway, so the restore can't lean on the source, see [Make room](#make-room)
 - Commands marked "controller" run from `ansible/` on ctl-0 (fish), the rest on the node or the throwaway (bash)
 
 ## 1. Fresh backup
@@ -50,7 +51,7 @@ Built by hand with `qm` from the cloud image tofu already downloaded to every VM
 
 ### Make room
 
-pod-3 goes off: frees ~7 GB on pve-3, and the restore can't lean on the source. pod-3's apps (Nextcloud, Immich, Jellyfin, Paperless, linkding, Memos, Excalidraw) are down until step 7, Gatus alerts on them are expected.
+pod-3 goes off, so the restore can't lean on the source. pod-3's apps (Immich, Jellyfin, Paperless, linkding, Memos, Excalidraw) are down until step 7, Gatus alerts on them are expected.
 
 ```bash
 qm shutdown 203 --timeout 180    # clean guest shutdown, the apps' user units stop
@@ -64,8 +65,8 @@ The admin public key goes to the node first (`admin_ssh_pubkey_file` in `group_v
 qm create $VMID --name restore --memory $MEM --cores 2 --cpu host --ostype l26 \
   --scsihw virtio-scsi-single --serial0 socket \
   --net0 virtio,bridge=vmbr0,firewall=1 \
-  --scsi0 local-lvm:0,import-from=local:import/debian-13-genericcloud-amd64.qcow2,iothread=1,discard=on,ssd=1 \
-  --ide2 local-lvm:cloudinit --boot order=scsi0 \
+  --scsi0 <vm_zfs_storage_id>:0,import-from=local:import/debian-13-genericcloud-amd64.qcow2,iothread=1,discard=on,ssd=1 \
+  --ide2 <vm_zfs_storage_id>:cloudinit --boot order=scsi0 \
   --ciuser <admin_user> --sshkeys /root/admin.pub \
   --ipconfig0 ip=$IP/24,gw=192.168.178.1 --nameserver 192.168.178.1
 qm disk resize $VMID scsi0 $DISK
@@ -73,7 +74,7 @@ qm disk resize $VMID scsi0 $DISK
 
 - `<admin_user>` is the controller's own user (ansible logs in as it)
 - The name `restore` becomes the hostname, so logs that slip through never look like a prod host
-- The thin-pool overcommit warning is expected, `lvs pve/data` shows the real use
+- `<vm_zfs_storage_id>` is the storage id of pve-3's ZFS pool (`group_vars/all/storage.yml`). `zfs list -o space <vm_zfs_pool>` shows the real use
 
 ### Isolation
 
@@ -107,7 +108,7 @@ OUT ACCEPT -p tcp -dport 443 -log nolog
 pve-firewall compile >/dev/null && qm start $VMID
 ```
 
-- The LAN is shut except PBS (pve-3:8007) and DNS on the router: OIDC token exchange with Traefik, Prometheus, RELP and the CIFS pool are all dropped
+- The LAN is shut except PBS (pve-3:8007) and DNS on the router: OIDC token exchange with Traefik, Prometheus, RELP and the pool are all dropped
 - Out to the internet only 80/443 (apt, image registries), so IMAP and SMTP are dropped too
 - `ipfilter` lets only the addresses in `ipfilter-net0` out. PVE fills that set itself for containers, not for VMs: without the IPSET block every new outgoing packet is dropped, DNS included
 - The VM gets global IPv6 addresses from the router advertisement, which aren't in the set. IPv6 goes off after boot (below), or apt tries them first and times out
@@ -125,7 +126,7 @@ Same ports, uids and paths as prod are fine on a separate VM. What still has to 
 | NetBird | `deploy-netbird-agent.yml` | not run |
 | OIDC | Authentik callbacks point at the prod names | log in with the local admin (break-glass) |
 | Grafana alerts | contact points in the restored `grafana.db`, public ntfy over 443 | alert execution off, see step 4 |
-| CIFS (Immich library) | `docker_app_cifs` in `deploy-immich.yml` | compose starts from the restored folder, the playbook isn't run, the paths stay empty local dirs |
+| virtiofs (Immich library) | `pod_virtiofs` and the `pool` entries | the restored folder starts without the shares, the playbook isn't run, the paths stay empty local dirs |
 
 ### Base provisioning
 
@@ -258,14 +259,7 @@ sudo chown svc-grafana:svc-grafana /srv/apps/grafana/data   # the dir itself sta
 
 ### Podman with Postgres
 
-No Podman app has a Postgres database yet. When one does, the dump goes in as the svc user, into a db container started alone:
-
-```bash
-sudo systemctl --user -M svc-<app>@ start <app>-db
-sudo -u svc-<app> XDG_RUNTIME_DIR=/run/user/<uid> podman exec -i <app>-db \
-  sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' < $R/<host>/dumps/<app>.sql
-sudo systemctl --user -M svc-<app>@ start <app>-pod
-```
+Not rehearsed here, done for real on the pod-3 rebuild: [bootstrap step 7](bootstrap.md#7-restore-the-data). A unit of the pod starts the whole pod, so the app's server migrates the empty database before the import. The steps there stop the server after the db is up and drop and create the database from the maintenance db first.
 
 
 ## 5. Compose app: Immich
@@ -286,10 +280,10 @@ sudo sed "s/SELECT pg_catalog.set_config('search_path', '', false);/SELECT pg_ca
 sudo docker compose up -d --wait
 ```
 
-- The library is on the CIFS pool and not in this backup. Immich refuses to start when its storage folders lack their `.immich` marker, so they're created empty
+- The library is on the virtiofs share and not in this backup. Immich refuses to start when its storage folders lack their `.immich` marker, so they're created empty
 - The `sed` is from Immich's restore docs: `pg_dump` sets an empty `search_path`, and the vector indexes don't find their functions without it
 - The dump has no `CREATE DATABASE`, the db container creates the empty db on its first start. `--clean --if-exists` only drops what exists
-- Same pattern for Nextcloud, Paperless and Authentik (container `<app>-db`, no `sed`)
+- Same pattern for Paperless and Authentik (container `<app>-db`, no `sed`)
 
 ## 6. Verify
 

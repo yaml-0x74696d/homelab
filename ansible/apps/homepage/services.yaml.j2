@@ -120,7 +120,7 @@
 
 - VMs:
             - pod-1:
-                icon: sh-debian
+                icon: {{ homepage_os_icons[guest_os['pod-1']] }}
                 proxmoxNode: pve-1
                 proxmoxVMID: {{ vmids.pod1 }}
                 showStats: true
@@ -128,7 +128,7 @@
                 fields: ["cpu", "mem"]
 {{ node_metrics('pod-1') }}
             - pod-2:
-                icon: sh-debian
+                icon: {{ homepage_os_icons[guest_os['pod-2']] }}
                 proxmoxNode: pve-2
                 proxmoxVMID: {{ vmids.pod2 }}
                 showStats: true
@@ -136,7 +136,7 @@
                 fields: ["cpu", "mem"]
 {{ node_metrics('pod-2') }}
             - pod-3:
-                icon: sh-debian
+                icon: {{ homepage_os_icons[guest_os['pod-3']] }}
                 proxmoxNode: pve-3
                 proxmoxVMID: {{ vmids.pod3 }}
                 showStats: true
@@ -144,7 +144,7 @@
                 fields: ["cpu", "mem"]
 {{ node_metrics('pod-3') }}
             - netbird:
-                icon: sh-nixos
+                icon: sh-rocky-linux
                 proxmoxNode: pve-2
                 proxmoxVMID: {{ vmids.netbird }}
                 showStats: true

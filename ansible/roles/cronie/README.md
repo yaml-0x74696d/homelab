@@ -10,12 +10,20 @@
 ## How it works
 
 1. Installs `cronie`
-2. Enables `cronie.service`
+2. Enables `cronie_service` (`cronie`, `crond` on EL)
+
+## Settings
+
+<!-- settings:start -->
+| Variable | Default | What |
+|---|---|---|
+| `cronie_service` | see `defaults/main.yml` | Unit name (vars/\<os_family>.yml) |
+<!-- settings:end -->
 
 ## Notes
 
 - Jobs live in `/etc/crontab`, `/etc/cron.d/` and user crontabs
-- The service is `cronie.service`
+- The service is `cronie.service` on Debian, `crond.service` on EL (`vars/<os_family>.yml`)
 - Cron output goes to `/var/log/cron` (roles/rsyslog)
 
 ## Related

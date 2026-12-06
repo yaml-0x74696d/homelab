@@ -2,9 +2,11 @@
 
 Status: Accepted
 
+Touches: role:update, playbook:update.yml
+
 ## Context
 
-- The apt hosts are pve-1/2/3, pod-1/2/3 and the storage, log and IoT LXCs
+- The apt hosts are pve-1/2/3, pod-1/2 and the storage, log and IoT LXCs. pod-3 runs Rocky Linux 10 and updates with dnf ([0047](0047-pod-3-on-rocky-linux-10.md))
 - Only the pod VMs, ctl-1 and the LXCs get unattended security updates (`roles/vm_base`, `roles/lxc_base`), the PVE nodes wait for a run
 - A kernel check via `uname -r` against `/boot` flags the LXCs every time, they have no kernel there
 - Checking only the kernel misses services still running on an old libc or openssl
@@ -23,9 +25,9 @@ Status: Accepted
 The setup:
 - `playbooks/update.yml` with `roles/update`, scheduled in Semaphore every Saturday 14:00 without ctl-1 ([0031](0031-semaphore-on-a-single-board-computer.md)), by hand from the controller when needed. ctl-1 itself updates from the controller
 - Three plays, one host at a time (`serial: 1`): `lxc_containers`, then `pod_vms` and `podman_hosts`, then `proxmox`. Guests first, so a bad package shows up before a node gets it
-- Explicit groups, not `all`: the NixOS VMs update through Nix ([0035](0035-nixos-for-netbird-and-edge.md))
+- Explicit groups, not `all`: edge updates through Nix ([0050](0050-nixos-for-edge.md))
 - The podman hosts update their images with `podman auto-update` ([0021](0021-podman-quadlets.md)). This run only covers the OS
-- Before the plays, `roles/reach` checks every host. The part-time nodes and their guests (`part_time_nodes`, `guest_nodes` in `network.yml`) may be off: skipped, the run exits 0. Any other host that's down is skipped too, listed as DOWN, the run exits non-zero
+- Before the plays, `roles/reach` checks every host. A host that's down is skipped, listed as DOWN, and the run exits non-zero
 
 How it runs per host:
 1. pve nodes: `pvecm status` must say `Quorate: Yes` (`update_check_quorum`)
@@ -57,4 +59,4 @@ How I hear about it:
 - Accepted: a host that's down at the start doesn't stop the run, the others still get updated. A failure during an update still stops it
 - Accepted: the weekly run is unattended. Its summary comes through ntfy, a failed run turns its Gatus check red ([0027](0027-gatus-generated-from-apps-map.md))
 
-- Related: [0009](0009-aide-with-manual-accept.md) (AIDE), [0019](0019-ntfy-single-alert-channel.md) (ntfy), [0021](0021-podman-quadlets.md) (image updates), [0025](0025-debian-guests-until-x86-64-v3.md) (Debian guests), [0027](0027-gatus-generated-from-apps-map.md) (failed runs), [0031](0031-semaphore-on-a-single-board-computer.md) (scheduled runs), [0035](0035-nixos-for-netbird-and-edge.md) (NixOS updates)
+- Related: [0009](0009-aide-with-manual-accept.md) (AIDE), [0019](0019-ntfy-single-alert-channel.md) (ntfy), [0021](0021-podman-quadlets.md) (image updates), [0025](0025-debian-guests-until-x86-64-v3.md) (superseded), [0027](0027-gatus-generated-from-apps-map.md) (failed runs), [0031](0031-semaphore-on-a-single-board-computer.md) (scheduled runs), [0050](0050-nixos-for-edge.md) (NixOS updates), [0047](0047-pod-3-on-rocky-linux-10.md) (dnf on pod-3)

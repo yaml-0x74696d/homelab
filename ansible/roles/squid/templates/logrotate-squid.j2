@@ -1,0 +1,13 @@
+# managed by ansible (roles/squid). local only, nothing of it is forwarded
+/var/log/squid/*.log {
+    daily
+    rotate {{ squid_log_rotate }}
+    compress
+    delaycompress
+    missingok
+    nocreate
+    sharedscripts
+    postrotate
+        test ! -e /run/squid.pid || /usr/sbin/squid -k rotate
+    endscript
+}

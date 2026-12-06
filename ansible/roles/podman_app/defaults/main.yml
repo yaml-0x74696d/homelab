@@ -39,7 +39,17 @@ podman_app_restart_max_delay: 10min   # retry forever with backoff: longest dela
 
 # pool shares (cifs:): fstab mounts under cifs_mount_root, bind-mounted by the unit templates
 podman_app_cifs_vers: "3.1.1"          # smb dialect of the pool mounts
+podman_app_cifs_seal: true             # encrypt the mount (smb3 seal), pairs with smb encrypt on the server
 podman_app_cifs_creds_dir: /etc/cifs   # <share>.creds, root-only
+podman_app_cifs_context: "system_u:object_r:container_file_t:s0"   # el: selinux label of the mounts
+
+# pool: entries (virtiofs shares of pve-3, roles/pod_virtiofs): where the guest mounts each disk, the marker the start gate checks
+podman_app_pool_mounts: "{{ storage_virtiofs_mounts }}"   # disk (pool, bay) -> mount point
+podman_app_pool_marker: "{{ storage_data_marker }}"       # in the share's root, written on the real disk only
+# data_uid: the name of a shared data user and its host uid, the entry's uid inside the container maps onto it
+podman_app_data_uids: "{{ storage_data_uids }}"
+# built from the entry, not meant to be set
+podman_app_data_id: "{{ podman_app_data_uids[podman_app_entry.data_uid] if podman_app_entry.data_uid is defined else '' }}"
 
 # more than one container = one pod: apps/<name>/<name>.pod.j2, <name>-pod.service
 podman_app_pod: "{{ podman_app_entry.containers | default([]) | length > 1 }}"

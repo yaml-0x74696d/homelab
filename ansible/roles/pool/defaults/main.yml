@@ -1,0 +1,23 @@
+---
+# the pool disk: missing at boot = the node still boots, the mount gives up after the timeout
+pool_device_timeout: 30s
+# mounted before these start, or they come up on the bare folder
+pool_mount_before: [pve-guests.service]
+pool_disk_opts: "defaults,noatime,nofail,x-systemd.device-timeout={{ pool_device_timeout }},\
+  {{ pool_mount_before | map('regex_replace', '^', 'x-systemd.before=') | join(',') }}"
+
+# the `local` storage's snippets folder (content snippets, bootstrap), where pve looks for hookscripts
+pool_snippets_dir: /var/lib/vz/snippets
+
+# CT 300 maps root to host uid 100000
+pool_ct_root_uid: 100000
+
+# idle spin-down of every rotational sd disk (pool disk + bay), minutes. 0 = off. hdparm -S counts 5s steps up to 20 min
+pool_spindown_minutes: 10
+# read-ahead of the same disks in KB (sequential media reads). 0 = kernel default
+pool_read_ahead_kb: 4096
+pool_udev_file: /etc/udev/rules.d/60-pool-disks.rules
+
+# smartd's poll wakes a sleeping disk, standby skips it (q = no log line per skip). only with spin-down on
+pool_smartd_conf: /etc/smartd.conf
+pool_smartd_devicescan: "-d removable -n standby,q -m root -M exec /usr/share/smartmontools/smartd-runner"

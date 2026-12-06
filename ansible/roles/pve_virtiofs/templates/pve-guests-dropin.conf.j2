@@ -1,0 +1,3 @@
+# managed by ansible (roles/pve_virtiofs). the vms start after the bay's datasets are mounted
+[Unit]
+After={{ pve_virtiofs_guests_after | join(' ') }}

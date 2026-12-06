@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: group:proxmox
+
 ## Context
 
 - 3 small nodes: 2 small form factor PCs with 8 GB and 1 desktop PC with 16 GB
@@ -29,4 +31,4 @@ Status: Accepted
 
 - Accepted: tied to Proxmox's API and tooling. Moving away means rewriting `tofu/` and the PVE roles
 
-- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (OpenTofu), [0025](0025-debian-guests-until-x86-64-v3.md) (guest OS), [0033](0033-no-kubernetes.md) (no Kubernetes)
+- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (OpenTofu), [0025](0025-debian-guests-until-x86-64-v3.md) (guest OS), [0033](0033-no-kubernetes.md) (no Kubernetes), [0047](0047-pod-3-on-rocky-linux-10.md) (pod-3 on Rocky Linux)

@@ -1,6 +1,8 @@
 # 25. Debian 13 for the guests until the CPUs have x86-64-v3
 
-Status: Accepted
+Status: Superseded by [0047](0047-pod-3-on-rocky-linux-10.md)
+
+Touches: group:pod_vms, group:lxc_containers
 
 ## Context
 
@@ -32,4 +34,4 @@ Status: Accepted
 - Accepted: Podman runs under AppArmor, not SELinux
 - Accepted: no EL on the guests for now
 
-- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (images), [0011](0011-proxmox-as-hypervisor.md) (PVE on Debian), [0021](0021-podman-quadlets.md) (pod hosts), [0024](0024-ansible-run-os-updates.md) (apt updates), [0026](0026-ufw-as-guest-firewall.md) (no firewalld), [0035](0035-nixos-for-netbird-and-edge.md) (NixOS VMs)
+- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (images), [0011](0011-proxmox-as-hypervisor.md) (PVE on Debian), [0021](0021-podman-quadlets.md) (pod hosts), [0024](0024-ansible-run-os-updates.md) (apt updates), [0026](0026-ufw-as-guest-firewall.md) (no firewalld), [0035](0035-nixos-for-netbird-and-edge.md) (NixOS VMs), [0047](0047-pod-3-on-rocky-linux-10.md) (pod-3 on Rocky Linux)

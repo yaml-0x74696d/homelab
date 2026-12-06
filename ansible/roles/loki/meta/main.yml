@@ -1,0 +1,11 @@
+galaxy_info:
+  role_name: loki
+  author: tim
+  description: loki and alloy from apt.grafana.com on the log lxc, security logs searchable
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

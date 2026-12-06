@@ -1,0 +1,15 @@
+galaxy_info:
+  role_name: login_banner
+  author: tim
+  description: fastfetch login banner with the status lines a server needs
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+    - name: EL
+      versions:
+        - "9"
+        - "10"
+dependencies: []

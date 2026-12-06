@@ -1,0 +1,2 @@
+{# gluetun's control server has open routes by default (stop the vpn). an api key nobody holds closes them #}
+{"auth":"apikey","apikey":"{{ (searxng_secret ~ 'vpn-control') | hash('sha256') }}"}

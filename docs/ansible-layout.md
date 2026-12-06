@@ -25,7 +25,7 @@ ansible/
 ├── requirements.yml     the collections, one major each, installed into collections/ (gitignored)
 ├── .ansible-lint        lint rules
 ├── ansible-navigator.yml.example  settings for the navigator container, the real file is gitignored
-├── inventory.yml        hosts and groups only: proxmox, pod_vms, podman_hosts (ctl-1), lxc_containers, netbird_agent, appliances (never logged in to)
+├── inventory.yml        hosts and groups only: proxmox, pod_vms, podman_hosts (ctl-1), lxc_containers, netbird_agent, netbird_server, appliances (never logged in to)
 ├── group_vars/all/      every shared variable, one topic per file
 ├── group_vars/<group>.yml  how a group is logged in to (user, become)
 ├── host_vars/<host>.yml what only one host has
@@ -52,7 +52,7 @@ roles/podman_app/
 ```
 
 - Defaults point at group_vars (`mosquitto_port: "{{ mqtt_port }}"`): the value is kept in one place, the role stays reusable
-- `vars/` isn't used: too strong to be overridden
+- `vars/<os_family>.yml` only holds package and unit names that differ between Debian and RHEL, loaded with `include_vars` into a private `_<role>_os` dict. `defaults/` holds the public dial for each one and points at the dict, so an inventory var still wins. Everything someone may want to turn stays in `defaults/`
 
 Every `README.md` has the same headings, in this order:
 
@@ -74,36 +74,47 @@ Types and required inputs go in `meta/argument_specs.yml`, not in the README.
 
 ## Playbooks
 
-Run from `ansible/`: `ansible-playbook playbooks/<file>`.
+Run from `ansible/`: `ansible-playbook playbooks/<file>`. File, Hosts and Roles are generated (`scripts/docgen`; Roles = `roles:` plus `include_role`/`import_role`, in run order), What and How are yours: edit those cells, a new playbook gets a row by itself. Per host and per app: [docs/generated/](generated/hosts/README.md).
 
-| File | Hosts | What | How it's run |
-|---|---|---|---|
-| `site.yml` | what the imported ones pick | `base.yml`, every app, authentik, iot, storage, `deploy-pbs.yml`, in order | by hand |
-| `vm-preparation.yml` | `pod_vms` | `vm_base`, `podman_base`, ufw, AIDE | by hand, once per VM |
-| `ctl-preparation.yml` | `podman_hosts` | `vm_base`, `podman_base`, `ctl_base`, AIDE for ctl-1 | by hand, once |
-| `base.yml` | guests, VMs, ctl-1 | cron, journald, rsyslog, chrony, LXC hardening | by hand, from `site.yml` |
-| `deploy-app.yml` | the app's hosts | one Podman app, `-e app=<name>` | by hand, `just deploy-app` |
-| `deploy-authentik.yml` | `pod-1` | Authentik with guards: no skipped release series, no downgrade | by hand, from `site.yml` |
-| `deploy-iot.yml` | `proxmox`, `iot` | Wi-Fi card into the IoT LXC, broker, exporter, firmware server | by hand, from `site.yml` |
-| `deploy-storage.yml` | `pve-3`, `storage` | mergerfs pool, Samba shares | by hand, from `site.yml` |
-| `deploy-pbs.yml` | `pod_vms` | PBS backup client and timer | by hand, from `site.yml` |
-| `deploy-pve-firewall.yml` | `proxmox` | Proxmox firewall files | by hand |
-| `deploy-pve-thinpool.yml` | `proxmox` | thin pool metrics for node-exporter | by hand |
-| `deploy-login-notify.yml` | `proxmox` | ntfy alert on SSH and PVE web logins | by hand |
-| `deploy-netbird-agent.yml` | `netbird_agent` | NetBird peer on the LAN routing host | by hand |
-| `journald.yml` | `proxmox` | journal size cap | by hand |
-| `login-banner.yml` | all but `appliances` | fastfetch login banner | by hand |
-| `push-keys.yml` | all but `appliances` | admin and Semaphore keys into `authorized_keys` | by hand |
-| `aide.yml` | guests, VMs, nodes, ctl-1 | AIDE install, baseline, daily check, hash verify | by hand, Semaphore (daily) |
-| `aide-accept.yml` | same | review and accept changes, one host at a time | by hand, Semaphore with `aide_accept=yes` |
-| `aide-auto-accept.yml` | same | accepts the AIDE changes that package upgrades explain and that verify clean, the rest waits | Semaphore (daily) |
-| `update.yml` | same | OS updates one host at a time, no reboot, summary | Semaphore (weekly), by hand |
-| `reboot.yml` | guests, VMs, nodes | reboots the hosts that need one: LXCs and pod VMs, then the PVE nodes, one at a time, stops at the first failure | Semaphore (no schedule), by hand |
-| `postgres-major.yml` | the app's host | one app's Postgres to a higher major: dump, swap the data dir, import, `-e app=<name>` | by hand |
-| `repo-pull.yml` | `podman_hosts` | pulls Semaphore's checkout on ctl-1 | Semaphore (daily) |
-| `app-versions.yml` | `pod_vms`, `podman_hosts` | running and newest version of every app image, page on `web.<domain>/versions/` | Semaphore (daily), by hand |
-| `render-podman.yml` | `pod_vms`, `podman_hosts` | renders every app with example values, touches no host | `just render` |
-| `ci-validate-apps.yml` | `localhost` | `apps.yml` against the `podman_app` argument spec | pre-commit hook `apps-schema` |
+<!-- gen:playbooks:start -->
+| File | Hosts | Roles | What | How it's run |
+|---|---|---|---|---|
+| `site.yml` | the imported ones | - | `base.yml`, every app, authentik, iot, storage, `deploy-pbs.yml`, in order | by hand |
+| `vm-preparation.yml` | `pod_vms`, `netbird_server` | `vm_base`, `podman_base`, `pod_virtiofs`, `aide` | `vm_base`, `podman_base`, `pod_virtiofs` (pod-3), ufw, AIDE | by hand, once per VM |
+| `ctl-preparation.yml` | `podman_hosts` | `vm_base`, `podman_base`, `ctl_base`, `aide` | `vm_base`, `podman_base`, `ctl_base`, AIDE for ctl-1 | by hand, once |
+| `base.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `cronie`, `journald`, `rsyslog`, `chrony`, `lxc_base` | cron, journald, rsyslog, chrony, LXC hardening (the PVE nodes get rsyslog only) | by hand, from `site.yml` |
+| `deploy-app.yml` | `pod_vms`, `podman_hosts` | `podman_app` | one Podman app, `-e app=<name>` | by hand, `just deploy-app` |
+| `deploy-authentik.yml` | `pod-1` | `podman_app` | Authentik with guards: no skipped release series, no downgrade | by hand, from `site.yml` |
+| `deploy-iot.yml` | `proxmox`, `iot` | `iot_node`, `lxc_base`, `iot_ap`, `mosquitto`, `mqtt_exporter`, `ota_server` | Wi-Fi card into the IoT LXC, broker, exporter, firmware server | by hand, from `site.yml` |
+| `deploy-squid.yml` | `lxc_containers`, `pod_vms`, `squid` | `squid`, `squid_client` | egress proxy (CT 303) and its clients, after the tofu apply, `deploy-pve-firewall.yml` and `base.yml -l squid` | by hand |
+| `deploy-storage.yml` | `storage`, `pve-3` | `pool`, `pve_virtiofs`, `samba` | pool disk and bay, the virtiofs exports for pod-3, Samba shares | by hand, from `site.yml` |
+| `docs-hub.yml` | `localhost` | `docs_hub` | the docs hub (graph, docs, adrs) as a page on web.<domain>/hub/, built on the controller | by hand |
+| `deploy-loki.yml` | `log` | `loki` | Loki and Alloy on the log LXC | by hand, from `site.yml` |
+| `deploy-pbs.yml` | `pbs_clients` | `pbs` | PBS backup client and timer | by hand, from `site.yml` |
+| `deploy-pve-firewall.yml` | `proxmox` | `pve_firewall` | Proxmox firewall files | by hand |
+| `deploy-pve-grub.yml` | `proxmox` | `pve_grub` | GRUB superuser password and kernel cmdline extras, not in `site.yml` | by hand |
+| `deploy-pve-thinpool.yml` | `proxmox` | `pve_thinpool` | thin pool metrics for node-exporter | by hand |
+| `deploy-pve-fail2ban.yml` | `proxmox` | `pve_fail2ban` | fail2ban sshd jail | by hand |
+| `deploy-pve-apparmor.yml` | `proxmox` | `pve_apparmor` | local apparmor rules (chronyd) | by hand |
+| `deploy-pve-zfs.yml` | `proxmox` | `pve_zfs` | ARC cap and zpool metrics for node-exporter | by hand |
+| `deploy-login-notify.yml` | `proxmox`, `netbird_server` | `login_notify` | ntfy alert on SSH and PVE web logins | by hand |
+| `deploy-netbird-agent.yml` | `netbird_agent` | `netbird_agent` | NetBird peer on the LAN routing host | by hand |
+| `deploy-netbird.yml` | `netbird_server` | `podman_base`, `podman_app`, `netbird_server`, `crowdsec` | the NetBird VM: Podman, the NetBird containers, nginx + certs, CrowdSec | by hand |
+| `journald.yml` | `proxmox` | - | journal size cap | by hand |
+| `login-banner.yml` | all but `appliances` | `login_banner` | fastfetch login banner | by hand |
+| `nixos-secrets.yml` | `localhost` | - | edge's `/var/lib/secrets` from the vault, for `nixos-anywhere --extra-files` (bootstrap step 4) | by hand |
+| `push-keys.yml` | all but `appliances` | - | admin and Semaphore keys into `authorized_keys` | by hand |
+| `aide.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `reach`, `aide`, `gatus_push` | AIDE install, baseline, daily check, hash verify | by hand, Semaphore (daily) |
+| `aide-accept.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `aide`, `aide` | review and accept changes, one host at a time | by hand, Semaphore with `aide_accept=yes` |
+| `aide-auto-accept.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `reach`, `aide_auto_accept`, `gatus_push` | accepts the AIDE changes that package upgrades explain and that verify clean, the rest waits | Semaphore (daily) |
+| `update.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `reach`, `update`, `gatus_push` | OS updates one host at a time, no reboot, summary | Semaphore (weekly), by hand |
+| `reboot.yml` | `lxc_containers`, `proxmox`, `pod_vms` | `reach`, `node_reboot` | reboots the hosts that need one: LXCs and pod VMs, then the PVE nodes, one at a time, stops at the first failure | Semaphore (no schedule), by hand |
+| `postgres-major.yml` | `pod_vms`, `podman_hosts` | `postgres_major` | one app's Postgres to a higher major: dump, swap the data dir, import, `-e app=<name>` | by hand |
+| `repo-pull.yml` | `podman_hosts` | `gatus_push` | pulls Semaphore's checkout on ctl-1 | Semaphore (daily) |
+| `app-versions.yml` | `pod_vms`, `podman_hosts` | `app_versions` | running and newest version of every app image, page on `web.<domain>/versions/` | Semaphore (daily), by hand |
+| `render-podman.yml` | `pod_vms`, `netbird_server`, `podman_hosts` | `podman_app` | renders every app with example values, touches no host | `just render` |
+| `ci-validate-apps.yml` | `localhost` | - | `apps.yml` against the `podman_app` argument spec | pre-commit hook `apps-schema` |
+<!-- gen:playbooks:end -->
 
 ## group_vars/all
 
@@ -114,10 +125,11 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`.
 | `ports.yml` | every port, once |
 | `apps.yml` | the apps map. Pure data without Jinja, read by edge and CI with yq. Gatus checks and Homepage tiles are generated from it |
 | `app_settings.yml` | around the apps: `podman_apps_root`, `app_sources`, ntfy, Gatus, Homepage, Semaphore, MQTT, the PBS staging dir |
-| `hosts.yml` | SSH, journald size, the admin key, the login banner, the part-time hosts (`reach_optional_hosts`) |
-| `schedules.yml` | every timer: NixOS upgrade + reboot windows, AIDE, PBS, Podman auto-update, the Gatus heartbeat windows, also read by nixos |
+| `hosts.yml` | SSH, journald size, the admin key, the login banner |
+| `schedules.yml` | every timer: edge upgrade + reboot windows, the NetBird VM reboot window, AIDE, PBS, Podman auto-update, the Gatus heartbeat windows, also read by nixos |
 | `base.yml` | time and logging, also read by nixos |
-| `storage.yml` | pool paths, shares |
+| `squid.yml` | egress proxy policy: domain sets, clients and their lock flag, the probe host |
+| `storage.yml` | pool paths, Samba shares, the virtiofs exports and the shared data uid |
 | `vault.yml` | secrets, encrypted, not in git. `vault.yml.example` has the keys |
 | `private/private.yml` | the domain, MACs, disks. Not secret, not public, not in git. `private.yml.example` |
 

@@ -1,0 +1,36 @@
+---
+pve_virtiofs_package: virtiofsd   # pve starts one virtiofsd per share when the vm starts, it has to be on the node
+
+# the exports, one dir each. tofu maps them (locals.tf) with the same paths
+pve_virtiofs_pool_dir: "{{ storage_pool_host }}/{{ storage_data_dir }}"   # on the pool disk
+pve_virtiofs_bay_dir: "{{ storage_bay_data_host }}"                       # zfs dataset, its own mount
+pve_virtiofs_bay_dataset: bay/data                                        # made here when missing, xattr=sa for opencloud's user.oc.* attributes
+pve_virtiofs_marker: "{{ storage_data_marker }}"                          # in each export's root, on the real disk only. the apps' mount gate checks it
+
+# the owners, as numbers: the guest sees the host's uids 1:1
+pve_virtiofs_data_uid: "{{ storage_data_uids.ocdata }}"   # ocdata, shared by opencloud, jellyfin and paperless
+pve_virtiofs_photos_uid: "{{ apps.immich.uid }}"          # svc-immich on pod-3: immich is root in its container
+
+# folders inside the exports. opencloud, jellyfin and paperless run as ocdata, immich as its own uid (0755, the storage CT
+# reads the photos through "other" for the backup). of the spaces only the opencloud root exists on the pool: opencloud can't
+# create a space over a folder that is there, so media and scans are made in its ui and the data moved in (docs/new-hardware.md).
+# the bay's two folders are the exception, they are mountpoints for the space roots bound over the pool tree and jellyfin's
+# second library. they hold the iso files and the moved-in space roots
+pve_virtiofs_pool_dirs:
+  - { path: opencloud, owner: "{{ pve_virtiofs_data_uid }}", mode: "0750" }
+  - { path: paperless, owner: "{{ pve_virtiofs_data_uid }}", mode: "0750" }
+  - { path: photos, owner: "{{ pve_virtiofs_photos_uid }}", mode: "0755" }
+pve_virtiofs_bay_dirs:
+  - { path: opencloud, owner: "{{ pve_virtiofs_data_uid }}", mode: "0750" }
+  - { path: opencloud/spaces, owner: "{{ pve_virtiofs_data_uid }}", mode: "0750" }
+  - { path: opencloud/spaces/archive, owner: "{{ pve_virtiofs_data_uid }}", mode: "0750" }
+  - { path: opencloud/spaces/iso, owner: "{{ pve_virtiofs_data_uid }}", mode: "0750" }
+
+# pve-guests starts the vms and needs the exports mounted: after the zfs mounts of the bay (the luks unlock is before them).
+# the pool disk's mount has x-systemd.before=pve-guests already (roles/pool)
+pve_virtiofs_guests_after: [zfs-mount.service]
+pve_virtiofs_guests_dropin: /etc/systemd/system/pve-guests.service.d/10-virtiofs.conf
+
+# a stub dir of each export is made on the root fs underneath the mount, so a vm still starts with the disk missing.
+# the marker is missing there, the apps wait. this is where the root fs is mounted a second time for that
+pve_virtiofs_stub_mount: /run/pve-virtiofs-rootfs

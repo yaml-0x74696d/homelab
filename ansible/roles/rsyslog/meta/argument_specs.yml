@@ -1,0 +1,49 @@
+---
+argument_specs:
+  main:
+    short_description: Local log files, relp forwarding to the log lxc, and the receiving side on it
+    options:
+      rsyslog_mode:
+        type: str
+        choices: [client, server]
+        description: client forwards, server also receives (host_vars/log.yml)
+      rsyslog_server:
+        type: str
+        description: Address clients forward to
+      rsyslog_relp_port:
+        type: int
+        description: RELP port, labelled syslogd_port_t on el
+      rsyslog_packages:
+        type: list
+        elements: str
+        description: Packages installed (vars/<os_family>.yml)
+      rsyslog_rotate_command:
+        type: str
+        description: Reopens the log files after logrotate (vars/<os_family>.yml)
+      rsyslog_journal_rate_interval:
+        type: int
+        description: Seconds of imjournal's rate limit window
+      rsyslog_journal_rate_burst:
+        type: int
+        description: Messages per window before imjournal drops
+      rsyslog_queue_max_disk:
+        type: str
+        description: Client queue size on disk while the log lxc is unreachable (group_vars base.yml)
+      rsyslog_resume_interval:
+        type: int
+        description: Seconds between reconnects (group_vars base.yml)
+      rsyslog_local_rotate:
+        type: int
+        description: Weeks of local logs kept on each host (group_vars base.yml)
+      rsyslog_remote_dir:
+        type: path
+        description: Server, where the remote logs land
+      rsyslog_remote_retention:
+        type: int
+        description: Server, days the remote logs are kept
+      rsyslog_server_queue_size:
+        type: int
+        description: Server, messages in the incoming queue
+      rsyslog_server_hosts:
+        type: dict
+        description: Server, source ip to directory name

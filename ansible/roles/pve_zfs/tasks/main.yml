@@ -1,0 +1,131 @@
+---
+- name: Look for the textfile dir
+  ansible.builtin.stat:
+    path: "{{ pve_zfs_textfile_dir }}"
+  register: pve_zfs_dir
+
+- name: Check pve_thinpool set up node-exporter's textfile dir
+  ansible.builtin.assert:
+    that: pve_zfs_dir.stat.exists
+    fail_msg: "no {{ pve_zfs_textfile_dir }} on {{ inventory_hostname }}: run deploy-pve-thinpool.yml first"
+    quiet: true
+  when: not ansible_check_mode
+
+- name: Look at autotrim on the guest pool
+  ansible.builtin.command: zpool get -H -o value autotrim {{ pve_zfs_pool }}
+  register: pve_zfs_autotrim
+  changed_when: false
+  failed_when: false   # no pool yet = bootstrap step 8 isn't done
+
+- name: Autotrim on the guest pool
+  ansible.builtin.command: zpool set autotrim=on {{ pve_zfs_pool }}
+  when: pve_zfs_autotrim.rc == 0 and pve_zfs_autotrim.stdout | trim != 'on'
+  changed_when: true   # the LUKS layer passes discards, ZFS only trims when told to
+
+- name: Arc cap at module load
+  ansible.builtin.template:
+    src: zfs.conf.j2
+    dest: /etc/modprobe.d/zfs.conf
+    mode: '0644'
+  notify: Apply arc cap
+
+- name: Metrics script
+  ansible.builtin.copy:
+    src: pve-zpool-metrics
+    dest: /usr/local/sbin/pve-zpool-metrics
+    mode: '0755'
+
+- name: Systemd units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: '0644'
+  loop:
+    - pve-zpool-metrics.service
+    - pve-zpool-metrics.timer
+  register: pve_zfs_units
+  notify: Run metrics once
+
+- name: Enable timer
+  ansible.builtin.systemd:
+    name: pve-zpool-metrics.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ pve_zfs_units is changed }}"
+  ignore_errors: "{{ ansible_check_mode }}"   # --check writes no unit files
+
+# the pools sit on luks. import by name at boot, export at shutdown (drop-in), no cache file
+- name: Look at the cachefile of the pools
+  ansible.builtin.command: zpool get -H -o value cachefile {{ item }}
+  loop: "{{ pve_zfs_export_pools }}"
+  register: pve_zfs_cachefile
+  changed_when: false
+  failed_when: false   # no pool yet (the bay comes at the cutover) = skipped below, run again later
+  check_mode: false
+
+- name: Drop-in dir of the import units
+  ansible.builtin.file:
+    path: "/etc/systemd/system/zfs-import@{{ item.item }}.service.d"
+    state: directory
+    mode: '0755'
+  loop: "{{ pve_zfs_cachefile.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.rc == 0
+
+- name: Export the pools at shutdown
+  ansible.builtin.template:
+    src: zfs-import-export.conf.j2
+    dest: "/etc/systemd/system/zfs-import@{{ item.item }}.service.d/export.conf"
+    mode: '0644'
+  loop: "{{ pve_zfs_cachefile.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.rc == 0
+  notify: Reload systemd
+
+- name: Import after the luks unlock
+  ansible.builtin.template:
+    src: zfs-import-crypt.conf.j2
+    dest: "/etc/systemd/system/zfs-import@{{ item.item }}.service.d/crypt.conf"
+    mode: '0644'
+  loop: "{{ pve_zfs_cachefile.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.rc == 0 and item.item in pve_zfs_luks_members
+  notify: Reload systemd
+
+- name: Drop-in dir of the pbs units
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.service.d"
+    state: directory
+    mode: '0755'
+  loop: "{{ pve_zfs_pbs_units if pve_zfs_pbs_pools | length > 0 else [] }}"
+
+- name: Pbs after the pool import
+  ansible.builtin.template:
+    src: pbs-after-pool.conf.j2
+    dest: "/etc/systemd/system/{{ item.0 }}.service.d/{{ item.1 }}.conf"
+    mode: '0644'
+  loop: "{{ pve_zfs_pbs_units | product(pve_zfs_pbs_pools) | list }}"
+  loop_control:
+    label: "{{ item.0 }} after {{ item.1 }}"
+  notify: Reload systemd
+
+- name: Import the pools by name
+  ansible.builtin.systemd:
+    name: "zfs-import@{{ item.item }}.service"
+    enabled: true
+  loop: "{{ pve_zfs_cachefile.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.rc == 0
+  ignore_errors: "{{ ansible_check_mode }}"   # --check writes no unit files
+
+- name: No cachefile on the pools
+  ansible.builtin.command: zpool set cachefile=none {{ item.item }}
+  loop: "{{ pve_zfs_cachefile.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.rc == 0 and item.stdout | trim != 'none'
+  changed_when: true   # the unit imports by name, the cache would import it a second time

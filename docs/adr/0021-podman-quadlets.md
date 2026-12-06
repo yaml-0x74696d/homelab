@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Touches: role:podman_app, role:podman_base, group:podman_hosts
+
 ## Context
 
 - 25 apps run as Docker Compose stacks through the `docker_app` role ([0002](0002-generic-docker-app-role.md)), all as root under the Docker daemon
@@ -45,10 +47,11 @@ Secrets and access:
 Storage:
 - CIFS mounts use `x-systemd.automount`, so a dropped share is remounted on the next access
 - Services that use CIFS paths wait for the share: `ExecStartPre=/usr/bin/ls <path>` (the access triggers the automount), then `ExecStartPre=/usr/bin/findmnt -t cifs <path>`, + `Restart=on-failure` with backoff (an assert never triggers `Restart=`, and autofs alone counts as a mountpoint)
+- Jellyfin transcodes on a tmpfs (`jellyfin_transcode_size`) and its media mount has a bigger CIFS read-ahead (`readahead: true`, [0017](0017-smb-shares-to-docker-vms.md)). A pre-read on playback start comes later if films still buffer
 - `UserNS=keep-id` maps the container's UID onto `svc-<app>` (gid = uid, on the pod for a pod), and every container then sets `User=`
 
 Hosts:
-- The pod VMs (`pod_vms`) run Debian 13 and rootless Podman only, Docker is purged in place (no rebuild)
+- The pod VMs (`pod_vms`) run Debian 13, except pod-3 ([0047](0047-pod-3-on-rocky-linux-10.md)), and rootless Podman only, Docker is purged in place (no rebuild)
 - A rebuild from tofu stays the disaster path
 
 - Replaces [0002](0002-generic-docker-app-role.md) (`docker_app` role) and [0006](0006-latest-images-notify-only.md) (`:latest` + Diun): every app runs as quadlets + `AutoUpdate`
@@ -64,8 +67,9 @@ Hosts:
 - Harder: more files per app (one unit per container and pod) instead of one compose file
 - Harder: keep-id needs a re-owned copy of every image it runs, so those images take twice the disk (paperless: about 7 GB more)
 
+- Accepted: the transcode tmpfs counts against pod-3's RAM
 - Accepted: an update can still break a service between two weekly runs. Health checks and rollback limit the damage, and ntfy reports it
 - Accepted: a database update restarts its app with it, Sunday midday, for up to a minute
 - Accepted: an in-place purge keeps the VM's history (old packages, cloud-init state) that a rebuild would clear
 
-- Related: [0002](0002-generic-docker-app-role.md), [0006](0006-latest-images-notify-only.md), [0017](0017-smb-shares-to-docker-vms.md) (CIFS mounts), [0024](0024-ansible-run-os-updates.md) (OS updates), [0025](0025-debian-guests-until-x86-64-v3.md) (Debian pod hosts), [0026](0026-ufw-as-guest-firewall.md) (firewall), [0027](0027-gatus-generated-from-apps-map.md) (gatus), [0031](0031-semaphore-on-a-single-board-computer.md) (Semaphore on ctl-1), [0033](0033-no-kubernetes.md) (why not K8s)
+- Related: [0002](0002-generic-docker-app-role.md), [0006](0006-latest-images-notify-only.md), [0017](0017-smb-shares-to-docker-vms.md) (CIFS mounts), [0024](0024-ansible-run-os-updates.md) (OS updates), [0025](0025-debian-guests-until-x86-64-v3.md) (superseded), [0026](0026-ufw-as-guest-firewall.md) (firewall), [0027](0027-gatus-generated-from-apps-map.md) (gatus), [0031](0031-semaphore-on-a-single-board-computer.md) (Semaphore on ctl-1), [0033](0033-no-kubernetes.md) (why not K8s), [0047](0047-pod-3-on-rocky-linux-10.md) (pod-3 on Rocky Linux), [0048](0048-searxng-egress-through-mullvad.md) (SearXNG egress)

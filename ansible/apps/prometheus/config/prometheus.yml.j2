@@ -36,3 +36,8 @@ scrape_configs:
   - job_name: 'gatus'
     static_configs:
       - targets: ['{{ addr(apps['gatus'].host, hostvars[apps['gatus'].host].ansible_host) }}:{{ apps['gatus'].port }}']
+
+  # crowdsec on the netbird vm, listens on its own address
+  - job_name: 'crowdsec'
+    static_configs:
+      - targets: ['{{ netbird_host_ip }}:{{ crowdsec_metrics_port }}']

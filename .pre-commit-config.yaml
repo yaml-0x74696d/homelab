@@ -131,6 +131,44 @@ repos:
         pass_filenames: false
         stages: [manual]
 
+      # the slice of the likec4 export docgen reads (docgen has no node), before docgen: it fails on a stale one
+      - id: c4-json
+        name: docs/generated/c4.json from the likec4 export
+        language: node
+        additional_dependencies: [likec4@1.60.0]
+        entry: python3 scripts/check_c4.py --write-json
+        files: ^(architecture/|scripts/check_c4)
+        pass_filenames: false
+        stages: [pre-commit]
+
+      # docs sections between <!-- gen:NAME --> markers, from the playbooks and adrs (public files only)
+      - id: docgen
+        name: generated docs sections
+        language: python
+        additional_dependencies: [pyyaml==6.0.2]
+        entry: python3 scripts/docgen
+        files: ^(ansible/(playbooks|inventory|group_vars|host_vars|apps)/|ansible/inventory\.yml|docs/|README\.md|scripts/docgen/|architecture/)
+        pass_filenames: false
+        stages: [pre-commit]
+
+      - id: docgen-check
+        name: generated docs sections up to date
+        language: python
+        additional_dependencies: [pyyaml==6.0.2]
+        entry: python3 scripts/docgen --check
+        files: ^(ansible/(playbooks|inventory|group_vars|host_vars|apps)/|ansible/inventory\.yml|docs/|README\.md|scripts/docgen/|architecture/|web/)
+        pass_filenames: false
+        stages: [manual]
+
+      - id: docgen-test
+        name: docgen tests (fake repo in a temp dir)
+        language: python
+        additional_dependencies: [pyyaml==6.0.2]
+        entry: python3 -m unittest discover -s scripts/docgen
+        files: ^(scripts/docgen/|web/)
+        pass_filenames: false
+        stages: [manual]
+
       # every podman entry in apps.yml against podman_app's argument_specs
       - id: apps-schema
         name: apps.yml against the podman_app schema
@@ -164,7 +202,7 @@ repos:
         language: node
         additional_dependencies: [likec4@1.60.0]
         entry: python3 scripts/check_c4.py
-        files: ^(architecture/|scripts/check_c4)
+        files: ^(architecture/|scripts/check_c4|ansible/group_vars/all/(apps|network)\.yml|docs/generated/c4\.json)
         pass_filenames: false
         stages: [manual]
 

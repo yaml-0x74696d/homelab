@@ -2,6 +2,8 @@
 
 Status: Superseded by [0033](0033-no-kubernetes.md)
 
+Touches: none
+
 ## Context
 
 - K8s or k3s would be a good learning experience

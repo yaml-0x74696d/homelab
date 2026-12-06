@@ -1,0 +1,14 @@
+---
+pve_zfs_pool: "{{ vm_zfs_pool }}"
+pve_zfs_arc_max_gib: "{{ zfs_arc_max_gib }}"
+pve_zfs_interval: "{{ zpool_interval_min }}min"
+pve_zfs_textfile_dir: /var/lib/prometheus/node-exporter   # same dir as roles/pve_thinpool, aide leaves it out
+pve_zfs_file: "{{ zpool_file }}"
+pve_zfs_capacity_metric: "{{ zpool_capacity_metric }}"
+# pools imported by name and exported at shutdown (luks under them). pve-3 adds the bay in host_vars
+pve_zfs_export_pools: ["{{ pve_zfs_pool }}"]
+# luks mappings (crypttab names) under each pool, its import waits for their unlock. pve-3 sets the bay's in host_vars
+pve_zfs_luks_members: {}
+# pools that hold a pbs datastore: pbs starts after their import and stops before the export
+pve_zfs_pbs_pools: []
+pve_zfs_pbs_units: [proxmox-backup, proxmox-backup-proxy]

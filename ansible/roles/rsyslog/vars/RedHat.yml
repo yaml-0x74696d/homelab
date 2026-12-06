@@ -1,0 +1,4 @@
+---
+# policycoreutils-python-utils: semanage + the python bindings seport needs
+rsyslog_packages: [rsyslog, rsyslog-relp, policycoreutils-python-utils]
+rsyslog_rotate_command: /usr/bin/systemctl kill -s HUP rsyslog.service

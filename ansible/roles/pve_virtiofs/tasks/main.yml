@@ -1,0 +1,113 @@
+---
+- name: Install virtiofsd
+  ansible.builtin.apt:
+    name: "{{ pve_virtiofs_package }}"
+    state: present
+    update_cache: true
+
+- name: Drop-in dir of pve-guests
+  ansible.builtin.file:
+    path: "{{ pve_virtiofs_guests_dropin | dirname }}"
+    state: directory
+    mode: '0755'
+
+- name: Order pve-guests after the bay mounts
+  ansible.builtin.template:
+    src: pve-guests-dropin.conf.j2
+    dest: "{{ pve_virtiofs_guests_dropin }}"
+    mode: '0644'
+  notify: Reload systemd
+
+# the dir mapping points here: a path that doesn't exist keeps the vm from starting. made on the root fs under
+# the mounts (a second, bind mount of / shows what lies below), so it is there when the disk is missing at boot
+- name: Stub dirs of the exports
+  when: not ansible_check_mode
+  block:
+    - name: Mount the root fs a second time
+      ansible.posix.mount:
+        path: "{{ pve_virtiofs_stub_mount }}"
+        src: /
+        fstype: none
+        opts: bind
+        state: ephemeral
+
+    - name: Stub dirs, root-owned and without the marker
+      ansible.builtin.file:
+        path: "{{ pve_virtiofs_stub_mount }}{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+      loop: ["{{ pve_virtiofs_pool_dir }}", "{{ pve_virtiofs_bay_dir }}"]
+  always:
+    - name: Unmount the second root
+      ansible.posix.mount:
+        path: "{{ pve_virtiofs_stub_mount }}"
+        state: unmounted
+
+- name: Check the pool mountpoint
+  ansible.builtin.command: "mountpoint -q {{ storage_pool_host }}"
+  changed_when: false
+  check_mode: false
+
+- name: Check the bay pool is imported
+  ansible.builtin.command: "zpool list -H -o name {{ pve_virtiofs_bay_dataset.split('/')[0] }}"
+  changed_when: false
+  check_mode: false
+
+# a dataset of its own: xattr=sa keeps opencloud's user.oc.* attributes in the inode
+- name: Bay export dataset
+  community.general.zfs:
+    name: "{{ pve_virtiofs_bay_dataset }}"
+    state: present
+    extra_zfs_properties:
+      mountpoint: "{{ pve_virtiofs_bay_dir }}"
+      xattr: sa
+
+- name: Check the bay export is mounted
+  ansible.builtin.command: "mountpoint -q {{ pve_virtiofs_bay_dir }}"
+  changed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: Export roots
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop: ["{{ pve_virtiofs_pool_dir }}", "{{ pve_virtiofs_bay_dir }}"]
+
+# only written here, on the real disk. a guest that mounts the stub dir doesn't see it and its apps wait
+- name: Marker in the export roots
+  ansible.builtin.copy:
+    dest: "{{ item }}/{{ pve_virtiofs_marker }}"
+    content: "written by ansible (roles/pve_virtiofs): the real disk is mounted\n"
+    force: false
+    owner: root
+    group: root
+    mode: '0644'
+  loop: ["{{ pve_virtiofs_pool_dir }}", "{{ pve_virtiofs_bay_dir }}"]
+
+- name: Folders of the pool export
+  ansible.builtin.file:
+    path: "{{ pve_virtiofs_pool_dir }}/{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.owner }}"
+    mode: "{{ item.mode }}"
+  loop: "{{ pve_virtiofs_pool_dirs }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Folders of the bay export
+  ansible.builtin.file:
+    path: "{{ pve_virtiofs_bay_dir }}/{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.owner }}"
+    mode: "{{ item.mode }}"
+  loop: "{{ pve_virtiofs_bay_dirs }}"
+  loop_control:
+    label: "{{ item.path }}"

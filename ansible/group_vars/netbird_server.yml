@@ -1,0 +1,44 @@
+---
+# the netbird vm (rocky 9). admin_user over ssh, sudo with the vault's password
+ansible_become: true
+ansible_become_password: "{{ sudo_pass }}"
+
+# no cockpit here: nothing reaches it, edge doesn't route to this vm
+vm_base_cockpit: false
+
+# the nixos box's ssh crypto, spelled out (nixos/base/hardening.nix before it went)
+vm_base_sshd_extra:
+  - "Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com"
+  - "KexAlgorithms sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org"
+  - "MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com"
+  - "AllowAgentForwarding no"
+  - "AllowTcpForwarding no"
+  - "LoginGraceTime 30"
+
+# on top of vm_base_sysctl. user namespaces stay on, rootless podman needs them.
+# ipv6 stays on too: the vm's eui-64 address is published for nb.<domain> (cloudflare-ddns)
+vm_base_sysctl_extra:
+  net.ipv6.conf.all.disable_ipv6: 0
+  net.ipv6.conf.default.disable_ipv6: 0
+  kernel.dmesg_restrict: 1
+  kernel.yama.ptrace_scope: 2
+  kernel.kexec_load_disabled: 1
+  kernel.sysrq: 0
+  kernel.perf_event_paranoid: 3
+  kernel.unprivileged_bpf_disabled: 1
+  net.core.bpf_jit_harden: 2
+  net.ipv4.conf.default.rp_filter: 1
+  net.ipv4.conf.all.send_redirects: 0
+  net.ipv4.conf.all.accept_source_route: 0
+  net.ipv6.conf.all.accept_redirects: 0
+  net.ipv6.conf.all.accept_source_route: 0
+  fs.protected_hardlinks: 1
+  fs.protected_symlinks: 1
+
+# what firewalld lets in (playbooks/vm-preparation.yml). no src = from anywhere
+vm_prep_firewalld_rules:
+  - { port: "{{ https_port }}", proto: tcp }                            # nginx, the wan sees only the grpc paths + /relay
+  - { port: "{{ netbird_stun_port }}", proto: udp }                     # stun
+  - { port: "{{ ssh_port }}", proto: tcp, src: "{{ lan_cidr }}" }
+  - { port: "{{ node_exporter_port }}", proto: tcp, src: "{{ prometheus_ip }}" }
+  - { port: "{{ crowdsec_metrics_port }}", proto: tcp, src: "{{ prometheus_ip }}" }

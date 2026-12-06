@@ -1,0 +1,23 @@
+---
+# apt.grafana.com: loki and alloy aren't in debian
+loki_apt_uri: https://apt.grafana.com   # apt source
+loki_apt_suite: stable   # apt source
+loki_apt_key_url: https://apt.grafana.com/gpg.key   # armored signing key, kept in /etc/apt/keyrings
+# apt pins: each package stays on its major, a new major is a change here. # check: the current majors, apt-cache policy loki alloy
+loki_major: 3   # loki 3.x only
+loki_alloy_major: 1   # alloy 1.x only
+
+# loki: the lan address only, grafana (and gatus) reach it, port from ports.yml
+loki_listen_address: "{{ log_ip }}"   # listen address
+loki_listen_port: "{{ loki_port }}"   # listen port
+loki_data_dir: /var/lib/loki   # chunks, index, wal. its own mount (tofu), a full root disk would stop rsyslog
+loki_retention_days: 30   # the compactor deletes older chunks
+loki_results_cache_mb: 50   # query result cache in ram
+
+# configs outside the packages' paths: dpkg --verify stays clean for the aide auto-accept (ADR 0042)
+loki_config_dir: /etc/homelab/loki   # loki's config.yml
+loki_alloy_config_dir: /etc/homelab/alloy   # alloy's config.alloy
+
+# what alloy reads: the rsyslog server's files (same as rsyslog_remote_dir) and the log lxc's own auth log
+loki_remote_log_dir: /var/log/remote   # <dir>/<host>/<program>.log, only *.log, not the rotated .log.1 or .gz
+loki_local_auth_log: /var/log/secure   # sshd, sudo and the like on the log lxc itself

@@ -1,0 +1,55 @@
+---
+argument_specs:
+  main:
+    short_description: CrowdSec engine + nftables bouncer, nginx logs only, community blocklist enforced, local scenarios simulated, no console
+    options:
+      crowdsec_repo_baseurl:
+        type: str
+        description: The packagecloud rpm repo
+      crowdsec_repo_key_url:
+        type: str
+        description: Its signing key
+      crowdsec_engine_package:
+        type: str
+        description: The engine, installed and started first
+      crowdsec_bouncer_package:
+        type: str
+        description: The nftables bouncer, installed second so its package can register at the running local API
+      crowdsec_collections:
+        type: list
+        elements: str
+        description: Hub collections to install
+      crowdsec_nginx_logs:
+        type: list
+        elements: path
+        description: Logs the engine reads as type nginx
+      crowdsec_allowlist_name:
+        type: str
+        description: Name of the LAPI allowlist
+      crowdsec_allowlist:
+        type: list
+        elements: str
+        description: Addresses and ranges that never get a decision
+      crowdsec_whitelist_paths:
+        type: list
+        elements: str
+        description: Request path prefixes the parser whitelist drops
+      crowdsec_ban_duration:
+        type: str
+        description: Length of a ban decision
+      crowdsec_simulation:
+        type: bool
+        description: Global simulation for local scenarios, only written when the file is missing
+      crowdsec_metrics_listen:
+        type: str
+        description: Address the prometheus endpoint listens on
+      crowdsec_metrics_port:
+        type: int
+        description: Port of the prometheus endpoint (ports.yml)
+      crowdsec_lapi:
+        type: str
+        description: Address of the local API
+      crowdsec_bouncer_hooks:
+        type: list
+        elements: str
+        description: nftables hooks of the bouncer

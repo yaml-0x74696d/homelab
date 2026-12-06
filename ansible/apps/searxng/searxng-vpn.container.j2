@@ -1,0 +1,19 @@
+# image, pod, caps, tun device, house rules: drop-ins from roles/podman_app
+[Unit]
+Description=searxng vpn (gluetun, mullvad wireguard)
+
+[Container]
+# files in gluetun's default secret paths (wireguard_private_key, wireguard_addresses)
+Secret=searxng-mullvad-key,type=mount,target=/run/secrets/wireguard_private_key,mode=0400
+Secret=searxng-mullvad-address,type=mount,target=/run/secrets/wireguard_addresses,mode=0400
+Secret=searxng-vpn-control,type=env,target=HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE
+Environment=VPN_SERVICE_PROVIDER=mullvad
+Environment=VPN_TYPE=wireguard
+Environment=SERVER_COUNTRIES={{ mullvad_server_countries | join(',') }}
+# the published port, the firewall drops all other input
+Environment=FIREWALL_INPUT_PORTS={{ searxng_port }}
+# same timings as the image's own HEALTHCHECK
+HealthCmd=/gluetun-entrypoint healthcheck
+HealthInterval=5s
+HealthTimeout=5s
+HealthStartPeriod=10s

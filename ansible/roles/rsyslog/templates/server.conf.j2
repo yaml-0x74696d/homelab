@@ -1,4 +1,5 @@
-# managed by ansible (roles/rsyslog): relp in, one dir per sending host
+# managed by ansible (roles/rsyslog): relp in, one dir per sending host.
+# RSYSLOG_FileFormat = rfc 3339 stamps (year, zone, microseconds), alloy reads them. dirs group adm: alloy is in it
 module(load="imrelp")
 
 lookup_table(name="hosts" file="/etc/rsyslog.d/hosts.json")
@@ -8,7 +9,8 @@ template(name="remote_file" type="string"
 
 ruleset(name="remote" queue.type="LinkedList" queue.size="{{ rsyslog_server_queue_size }}") {
   set $.host = lookup("hosts", $fromhost-ip);
-  action(type="omfile" dynaFile="remote_file" dirCreateMode="0750" fileCreateMode="0640")
+  action(type="omfile" dynaFile="remote_file" template="RSYSLOG_FileFormat"
+         dirCreateMode="0750" dirGroup="adm" fileCreateMode="0640")
   stop
 }
 

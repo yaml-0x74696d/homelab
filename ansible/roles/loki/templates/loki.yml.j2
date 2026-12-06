@@ -1,0 +1,64 @@
+# managed by ansible (roles/loki). single binary, files on disk, no auth: port {{ loki_listen_port }} is open to grafana's host only (log.fw)
+auth_enabled: false
+
+server:
+  http_listen_address: {{ loki_listen_address }}
+  http_listen_port: {{ loki_listen_port }}
+  grpc_listen_address: 127.0.0.1
+  grpc_listen_port: 9096
+  log_level: warn
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: {{ loki_data_dir }}
+  storage:
+    filesystem:
+      chunks_directory: {{ loki_data_dir }}/chunks
+      rules_directory: {{ loki_data_dir }}/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+ingester:
+  wal:
+    dir: {{ loki_data_dir }}/wal
+
+schema_config:
+  configs:
+    - from: 2024-01-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+storage_config:
+  tsdb_shipper:
+    active_index_directory: {{ loki_data_dir }}/tsdb-index
+    cache_location: {{ loki_data_dir }}/tsdb-cache
+
+query_range:
+  results_cache:
+    cache:
+      embedded_cache:
+        enabled: true
+        max_size_mb: {{ loki_results_cache_mb }}
+
+# retention only runs with the compactor on and a delete request store
+compactor:
+  working_directory: {{ loki_data_dir }}/compactor
+  retention_enabled: true
+  delete_request_store: filesystem
+
+limits_config:
+  retention_period: {{ loki_retention_days * 24 }}h
+  # the files hold what the retention keeps, so a catch-up of old lines is accepted
+  reject_old_samples: true
+  reject_old_samples_max_age: {{ loki_retention_days * 24 }}h
+  # no service_name label: host and program are the only labels
+  discover_service_name: []
+
+analytics:
+  reporting_enabled: false

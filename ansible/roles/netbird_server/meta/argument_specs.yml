@@ -1,0 +1,64 @@
+---
+argument_specs:
+  main:
+    short_description: nginx in front of the netbird containers, certbot dns-01 certs, fail2ban, kernel args, reboot timer
+    options:
+      netbird_server_fqdn:
+        type: str
+        description: Name nginx serves and the cert is for
+      netbird_server_lan_cidr:
+        type: str
+        description: Who may reach the dashboard, api and oauth2, everyone else gets a silent close there
+      netbird_server_backend_port:
+        type: int
+        description: The netbird server container's http port on 127.0.0.1
+      netbird_server_dashboard_port:
+        type: int
+        description: The dashboard container's http port on 127.0.0.1
+      netbird_server_nginx_stream:
+        type: str
+        description: nginx module stream from appstream
+      netbird_server_acme_email:
+        type: str
+        description: Contact address for expiry notices
+      netbird_server_acme_propagation:
+        type: int
+        description: Seconds the cloudflare plugin waits for the txt record
+      netbird_server_cf_token:
+        type: str
+        no_log: true
+        description: Cloudflare token with dns edit (vault)
+      netbird_server_cf_ini:
+        type: path
+        description: Credentials file of the plugin, mode 0600
+      netbird_server_limit_conn:
+        type: bool
+        description: Limit connections per wan ip on the grpc and relay paths
+      netbird_server_limit_conn_max:
+        type: int
+        description: Connections per wan ip
+      netbird_server_f2b_maxretry:
+        type: int
+        description: fail2ban default maxretry (the sshd jail)
+      netbird_server_f2b_bantime:
+        type: str
+        description: fail2ban default bantime, it grows with repeat offenders
+      netbird_server_probe_maxretry:
+        type: int
+        description: Wan hits on lan-only paths before a ban
+      netbird_server_probe_findtime:
+        type: str
+        description: Window for those hits
+      netbird_server_kernel_args:
+        type: list
+        elements: str
+        description: Kernel command line arguments added with grubby
+      netbird_server_reboot_window:
+        type: dict
+        description: lower and upper (HH:MM), the nightly reboot only happens in between
+        options:
+          lower: {type: str, required: true}
+          upper: {type: str, required: true}
+      netbird_server_reboot_delay:
+        type: str
+        description: Random delay after the window opens, shorter than the window

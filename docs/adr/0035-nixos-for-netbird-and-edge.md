@@ -1,6 +1,8 @@
 # 35. NixOS for the NetBird VM and edge
 
-Status: Accepted
+Status: Superseded by [0050](0050-nixos-for-edge.md)
+
+Touches: host:edge, host:netbird
 
 ## Context
 
@@ -70,4 +72,4 @@ Secrets:
 - Accepted: the NetBird management service only has the module's own sandbox. Extra systemd sandboxing kills netbird-mgmt during the OIDC call
 - Accepted: the secrets live outside Nix for now, agenix/sops is still open
 
-- Related: [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0007](0007-group-vars-single-source-of-truth.md) (shared vars), [0008](0008-nixos-for-the-dmz-box.md) (superseded), [0009](0009-aide-with-manual-accept.md) (AIDE), [0022](0022-central-logging-relp.md) (logging), [0023](0023-chrony-with-nts.md) (time), [0024](0024-ansible-run-os-updates.md) (apt hosts), [0032](0032-edge-vm-traefik-adguard-on-nixos.md) (edge), [0034](0034-tls-via-dns-01.md) (TLS)
+- Related: [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0007](0007-group-vars-single-source-of-truth.md) (shared vars), [0008](0008-nixos-for-the-dmz-box.md) (superseded), [0009](0009-aide-with-manual-accept.md) (AIDE), [0022](0022-central-logging-relp.md) (logging), [0023](0023-chrony-with-nts.md) (time), [0024](0024-ansible-run-os-updates.md) (apt hosts), [0032](0032-edge-vm-traefik-adguard-on-nixos.md) (edge), [0034](0034-tls-via-dns-01.md) (TLS), [0047](0047-pod-3-on-rocky-linux-10.md) (pod-3 on Rocky Linux)

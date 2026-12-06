@@ -1,0 +1,8 @@
+# managed by ansible (roles/pve_zfs). the luks volumes under the pool are nofail, so cryptsetup.target
+# doesn't wait for them: without this the import can find half the mirror and come up degraded
+# (a dash in the unit name is \x2d, systemd-escape)
+[Unit]
+{% for m in pve_zfs_luks_members[item.item] %}
+Wants=systemd-cryptsetup@{{ m | replace('-', '\\x2d') }}.service
+After=systemd-cryptsetup@{{ m | replace('-', '\\x2d') }}.service
+{% endfor %}

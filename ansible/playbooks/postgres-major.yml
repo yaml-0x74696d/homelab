@@ -1,6 +1,6 @@
 ---
 # move an app's postgres to a higher major, after its tag was raised in group_vars/all/apps.yml:
-#   ansible-playbook playbooks/postgres-major.yml -e app=nextcloud          (--check = checks and the plan, nothing is touched)
+#   ansible-playbook playbooks/postgres-major.yml -e app=paperless          (--check = checks and the plan, nothing is touched)
 # the old db has to be running: it is dumped first. the old data dir is kept, the run prints how to delete it
 # hosts: can't read group_vars, so the play spans every app host and drops the others before facts
 - name: Postgres major

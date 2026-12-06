@@ -1,0 +1,11 @@
+---
+aide_conf: /etc/aide/aide.conf
+aide_conf_d: /etc/aide/aide.conf.d    # debian's own conf.d, read before its catch-all
+aide_check_unit_deps: dailyaidecheck-buildcache.service
+aide_mask_debian_timer: true
+
+# nothing to add to debian's own rules
+aide_conf_lines: []
+aide_extra_groups: []
+aide_os_excludes: []
+aide_os_var_files: []

@@ -1,0 +1,33 @@
+---
+argument_specs:
+  main:
+    short_description: Samba shares and Time Machine in the storage CT, firewalled to the LAN
+    options:
+      samba_manage_ufw:
+        type: bool
+        description: Manage ufw (ssh and samba from the LAN), false leaves the firewall alone
+      samba_lan:
+        type: str
+        description: The network that may connect
+      samba_admin_uid:
+        type: int
+        description: UID of the admin user, pinned so a rebuilt CT keeps the ownership
+      samba_svc_uid_base:
+        type: int
+        description: First service user UID, plus the share's index
+      samba_rotate_passwords:
+        type: bool
+        description: Push the vault passwords to existing users for one run
+      samba_min_protocol:
+        type: str
+        description: Oldest SMB version allowed
+      samba_smb_encrypt:
+        type: str
+        choices: ["off", desired, required]
+        description: smb encrypt, desired = encrypted when the client can
+      samba_max_log_size:
+        type: int
+        description: KB per log file
+      samba_tm_size_default:
+        type: str
+        description: Time Machine cap when a share sets no tm_size

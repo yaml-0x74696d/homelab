@@ -1,0 +1,29 @@
+---
+# the only distribution check: rebuilds (alma, rocky) have no subscription
+- name: Check the subscription settings
+  ansible.builtin.assert:
+    that:
+      - vm_base_rhsm_org_id | length > 0
+      - vm_base_rhsm_activation_key | length > 0
+    fail_msg: rhsm_org_id and rhsm_activation_key are empty in the vault
+    quiet: true
+
+# registers over d-bus when it can, so the key stays out of argv. idempotent, it reads the identity itself
+- name: Register with the activation key
+  community.general.redhat_subscription:
+    state: present
+    org_id: "{{ vm_base_rhsm_org_id }}"
+    activationkey: "{{ vm_base_rhsm_activation_key }}"
+  no_log: true
+
+# the system is registered already, so this only switches on insights and rhcd, the remote root channel
+# via the red hat account. only runs with vm_base_rhel_registration, adr 0047 keeps it off. insights-client drops the marker when it is registered
+- name: Connect insights and remote management
+  ansible.builtin.command: rhc connect
+  args:
+    creates: "{{ vm_base_insights_marker }}"
+
+- name: Enable the CRB repo
+  community.general.rhsm_repository:
+    name: "{{ vm_base_crb_repo }}"
+    state: enabled

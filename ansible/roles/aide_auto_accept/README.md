@@ -8,7 +8,7 @@
 
 - pod_vms, podman_hosts, proxmox, lxc_containers (`playbooks/aide-auto-accept.yml`), one host at a time, only the hosts `roles/reach` found up
 - Semaphore, daily after the check, by hand from the controller. `-l <host>` works
-- Debian (dpkg) and EL (rpm), picked by what is on the host. The NixOS VMs are out of scope (`nixos/aide-accept.sh`). The rest of this repo is Debian only today ([bootstrap.md](../../../docs/bootstrap.md#guests-on-el10-what-changes)), the rpm side is untested
+- Debian (dpkg) and EL (rpm), picked by what is on the host. edge (NixOS) is out of scope (`nixos/aide-accept.sh`). The rpm side runs on pod-3 (Rocky 10) and the NetBird VM (Rocky 9)
 
 ## How it works
 
@@ -31,7 +31,7 @@ The checker takes the paths from the Added, Removed and Changed sections of the 
 5. A removed file a package still owns is checked like any other path: the package is verified and the missing file fails it. A removed file nobody owns blocks the accept, unless `aide_auto_accept_removed` lets its dir's upgraded owner explain it
 6. A changed directory needs an upgraded owner (and rule 1), its entries are in the report on their own. dpkg's own dirs under `/var/lib/dpkg` only need a package upgraded since the last accept
 
-7. The package db files in `aide_auto_accept_db_files` (dpkg's `status`, `status-old`, `available`) have no owner. They count as explained when at least one package was upgraded or installed from a repo since the last accept, and rule 1 holds (only content or times changed). With no such package the host is refused. They are exact paths. The aide role has no EL config today, so no rpm db files are listed
+7. The package db files in `aide_auto_accept_db_files` (dpkg's `status`, `status-old`, `available`) have no owner. They count as explained when at least one package was upgraded or installed from a repo since the last accept, and rule 1 holds (only content or times changed). With no such package the host is refused. They are exact paths. On EL the aide role leaves `/var/lib/rpm` and `/var/lib/dnf` out of the database, so no rpm db files are listed
 
 At least one package has to be verified (or a db file explained), else there is nothing the accept rests on. Without a recorded accept time (`<host>.accepted`, written by every accept) the host is refused: accept it once by hand.
 

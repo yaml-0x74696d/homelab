@@ -1,9 +1,26 @@
 ---
-- name: Install hardened package set
+- name: Load the os family's names
+  ansible.builtin.include_vars:
+    file: "{{ ansible_facts['os_family'] }}.yml"
+    name: _vm_base_os
+
+- name: Register with Red Hat
+  ansible.builtin.include_tasks: rhel_registration.yml
+  when: vm_base_rhel_registration and ansible_facts['distribution'] == 'RedHat'
+
+- name: Enable CRB and EPEL
+  ansible.builtin.include_tasks: el_repos.yml
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Refresh the apt cache
   ansible.builtin.apt:
+    update_cache: true
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Install hardened package set
+  ansible.builtin.package:
     name: "{{ vm_base_packages + (['qemu-guest-agent'] if vm_base_guest_agent else []) + (['cockpit'] if vm_base_cockpit else []) }}"
     state: present
-    update_cache: true
 
 # its recommends pull ipmitool + openipmi, and there's no bmc anywhere
 - name: Install node-exporter without recommends
@@ -11,9 +28,29 @@
     name: prometheus-node-exporter
     state: present
     install_recommends: false
+  when: ansible_facts['os_family'] == 'Debian'
 
 - name: Configure unattended-upgrades
   ansible.builtin.include_tasks: unattended_upgrades.yml
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Configure dnf-automatic
+  ansible.builtin.include_tasks: dnf_automatic.yml
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Check selinux enforces
+  ansible.builtin.command: getenforce
+  register: vm_base_selinux
+  changed_when: false
+  check_mode: false
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Assert selinux enforces
+  ansible.builtin.assert:
+    that: vm_base_selinux.stdout == 'Enforcing'
+    fail_msg: "selinux is {{ vm_base_selinux.stdout }}, the el guests run enforcing"
+    quiet: true
+  when: ansible_facts['os_family'] == 'RedHat'
 
 - name: Configure sysctl
   ansible.posix.sysctl:
@@ -22,7 +59,7 @@
     state: present
     sysctl_file: "{{ vm_base_sysctl_file }}"
     reload: true
-  loop: "{{ vm_base_sysctl | dict2items }}"
+  loop: "{{ (vm_base_sysctl | combine(vm_base_sysctl_extra)) | dict2items }}"
 
 # the old copies, so a manual `sysctl --system` can't put them back
 - name: Drop the keys from /etc/sysctl.conf
@@ -42,21 +79,37 @@
     - /etc/issue
     - /etc/issue.net
 
+# a drop-in on both families: el's 50-redhat.conf sets X11Forwarding yes and is read first
 - name: Harden sshd configuration
-  ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config
-    regexp: "{{ item.regexp }}"
-    line: "{{ item.line }}"
-    state: present
+  ansible.builtin.template:
+    src: sshd-homelab.conf.j2
+    dest: "{{ vm_base_sshd_dropin }}"
+    mode: '0644'
     validate: /usr/sbin/sshd -t -f %s
-  loop:
-    - { regexp: '^#?PermitRootLogin', line: 'PermitRootLogin no' }
-    - { regexp: '^#?X11Forwarding', line: 'X11Forwarding no' }
-    - { regexp: '^#?PasswordAuthentication', line: 'PasswordAuthentication no' }
-    - { regexp: '^#?MaxAuthTries', line: 'MaxAuthTries {{ ssh_max_auth_tries }}' }
-    - { regexp: '^#?ClientAliveInterval', line: 'ClientAliveInterval {{ ssh_client_alive_interval }}' }
-    - { regexp: '^#?ClientAliveCountMax', line: 'ClientAliveCountMax {{ ssh_client_alive_count_max }}' }
   notify: Restart sshd
+
+# bans in /var/log/fail2ban.log never reach rsyslog (it reads the journal), so they'd miss the log lxc
+- name: Fail2ban logs to the journal
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/fail2ban.d/10-homelab.local
+    content: |
+      # managed by ansible (roles/vm_base). bans go to the journal, rsyslog forwards them
+      [Definition]
+      logtarget = SYSTEMD-JOURNAL
+    mode: "0644"
+  notify: Restart fail2ban
+
+# el's fail2ban has no jail on by default
+- name: Enable the sshd jail
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/jail.d/10-homelab-sshd.conf
+    mode: '0644'
+    content: |
+      [sshd]
+      enabled = true
+      backend = systemd
+  when: ansible_facts['os_family'] == 'RedHat'
+  notify: Restart fail2ban
 
 - name: Configure auditd rules
   ansible.builtin.copy:
@@ -67,7 +120,8 @@
       -w /etc/passwd -p wa -k passwd_changes
       -w /etc/sudoers -p wa -k sudo_changes
       -w /etc/ssh/sshd_config -p wa -k sshd_changes
-  notify: Restart auditd
+      -w /etc/ssh/sshd_config.d -p wa -k sshd_changes
+  notify: Load audit rules
 
 - name: Set timezone
   community.general.timezone: { name: "{{ timezone }}" }

@@ -1,0 +1,7 @@
+---
+- name: One profile at a time
+  ansible.builtin.include_tasks: profile.yml
+  loop: "{{ pve_apparmor_local_rules | dict2items }}"
+  loop_control:
+    loop_var: profile
+    label: "{{ profile.key }}"

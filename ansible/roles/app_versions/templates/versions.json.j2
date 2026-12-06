@@ -1,0 +1,9 @@
+{# the same rows for the docs hub (data/versions.json), status in the hub's words #}
+{% set rows = ansible_play_hosts | map('extract', hostvars, ['app_versions_list', 'stdout_lines']) | flatten | map('from_json') | list %}
+{% set status = {'current': 'ok', 'update': 'update', 'newer': 'update', 'unknown': 'unknown'} %}
+{% set out = [] %}
+{% for r in rows | sort(attribute='app,container') %}
+{%   set _ = out.append({'app': r.app, 'hosts': [r.host], 'container': r.container, 'image': r.repo, 'tag': r.tag,
+                         'running': r.running or '', 'built': r.built, 'newest': r.newest or '', 'status': status[r.status]}) %}
+{% endfor %}
+{{ {'generated_at': now(utc=true, fmt='%Y-%m-%dT%H:%M:%SZ'), 'live': true, 'rows': out} | to_nice_json(indent=1) }}
