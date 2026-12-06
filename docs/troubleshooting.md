@@ -316,6 +316,7 @@ Commands run in the repo root (`just`, `git`) or `ansible/` on the controller.
 
 Never `--diff` a task that holds secrets: [ansible-layout, conventions](ansible-layout.md#conventions)
 
+- **Semaphore: "Decryption failed (no vault secrets were found that could decrypt)"**: the template has no vault password. Edit the template, set the vault password key from the Key Store, every template on its own. The clone's `.vault_pass` is only a dummy
 - **vault.yml lands in plain on another host**: `ansible.builtin.copy` decrypts a vault file on the way by default. Copying the vault needs `decrypt: false` (`roles/ctl_base`, "Private files"). Check on the target: `grep -c '^\$ANSIBLE_VAULT' <path>/vault.yml` gives `1` when it's encrypted, nothing is printed
 
 ## AIDE
