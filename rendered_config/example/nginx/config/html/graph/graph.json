@@ -1021,6 +1021,12 @@
    "parent": null
   },
   {
+   "id": "playbook:netbird-idp-files.yml",
+   "kind": "playbook",
+   "name": "netbird-idp-files.yml",
+   "parent": null
+  },
+  {
    "id": "playbook:nixos-secrets.yml",
    "kind": "playbook",
    "name": "nixos-secrets.yml",
@@ -1788,6 +1794,14 @@
    "name": "0058",
    "parent": null,
    "title": "Access to apps through Authentik groups and application bindings",
+   "status": "Accepted"
+  },
+  {
+   "id": "adr:0059",
+   "kind": "adr",
+   "name": "0059",
+   "parent": null,
+   "title": "No kdump on the NetBird VM",
    "status": "Accepted"
   }
  ],
@@ -3231,6 +3245,11 @@
    "from": "playbook:login-banner.yml",
    "to": "role:login_banner",
    "kind": "applies"
+  },
+  {
+   "from": "playbook:netbird-idp-files.yml",
+   "to": "host:netbird",
+   "kind": "targets"
   },
   {
    "from": "playbook:postgres-major.yml",

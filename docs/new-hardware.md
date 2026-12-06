@@ -343,7 +343,7 @@ ansible-playbook playbooks/deploy-app.yml -e app=gatus             # the heartbe
 ansible-playbook playbooks/deploy-pbs.yml -l storage               # the pool backup timer
 ```
 
-- The PVE firewall: `host.fw` went with the node dir. The full `deploy-pve-firewall.yml` only after the NetBird cutover, before it the role rewrites `250.fw` without the coturn rules. Until then `host.fw` by hand, the content the role renders (`--check --diff` shows it), into `/etc/pve/nodes/pve-3/host.fw`
+- The PVE firewall: `host.fw` went with the node dir. `deploy-pve-firewall.yml` writes it again, `--check --diff` first
 - `deploy-pve-grub.yml` needs `grub_password_hash` in the vault and `bay_usb_bridge_id` in `private.yml`. Quirks put into `/etc/default/grub` by hand earlier come out of `GRUB_CMDLINE_LINUX_DEFAULT` first, else they are on the kernel line twice. Reboot after it, `cat /proc/cmdline` shows them
 - The storage CT apply: `deploy-storage.yml -l pve-3` has run (Phase B step 11), so the hookscript is in the snippets. The root ticket: [tofu/README.md](../tofu/README.md) step 1, [ADR 0057](adr/0057-root-api-calls-with-a-root-ticket.md), 2FA stays on. `<lxc_template>` is the file name of `lxc_template` in `tofu/variables.tf`, without `local:vztmpl/`
 - Semaphore's `known_hosts` is explained in [troubleshooting](troubleshooting.md#proxmox-opentofu-vms). `accept-new` trusts the first key it sees and refuses a changed one, so both controllers need the old line gone before the first run

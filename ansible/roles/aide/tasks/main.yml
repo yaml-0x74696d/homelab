@@ -9,6 +9,14 @@
     name: aide
     state: present
 
+# aide_pre_017 reads it. no aide yet (check mode on a fresh host) counts as new
+- name: Read the aide version
+  ansible.builtin.command: aide --version
+  register: _aide_version
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
 - name: Conf.d dir
   ansible.builtin.file:
     path: "{{ aide_conf_d }}"

@@ -32,6 +32,10 @@ netbird_server_kernel_args:
   - randomize_kstack_offset=on
   - debugfs=off
 
+# kdump off: no crash dumps on this small vm, its reserved memory goes back to the apps (ADR 0059)
+netbird_server_kdump: false
+netbird_server_kdump_package: kexec-tools   # kdump on el 9, kdump-utils from el 10
+
 # nightly: reboot when needs-restarting says so, only inside this window (schedules.yml). the delay must stay inside it
 netbird_server_reboot_window: "{{ netbird_reboot_window }}"
 netbird_server_reboot_delay: 45min

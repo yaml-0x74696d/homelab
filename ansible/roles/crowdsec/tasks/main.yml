@@ -1,16 +1,17 @@
 ---
-# check: the packagecloud key and whether the packages are signed (gpgcheck below), the repo file isn't fetched from here
-- name: Import the repo key
+# the repo file isn't fetched from here, the keys come from packagecloud's own one
+- name: Import the repo keys
   ansible.builtin.rpm_key:
-    key: "{{ crowdsec_repo_key_url }}"
+    key: "{{ item }}"
     state: present
+  loop: "{{ crowdsec_repo_key_urls }}"
 
 - name: CrowdSec repo
   ansible.builtin.yum_repository:
     name: crowdsec
     description: crowdsec
     baseurl: "{{ crowdsec_repo_baseurl }}"
-    gpgkey: "{{ crowdsec_repo_key_url }}"
+    gpgkey: "{{ crowdsec_repo_key_urls }}"
     gpgcheck: true
     repo_gpgcheck: true
     sslverify: true

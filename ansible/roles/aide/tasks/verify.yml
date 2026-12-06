@@ -1,5 +1,11 @@
 ---
-# the local db is only trusted if it matches the hash recorded on the controller
+# the local db is only trusted if it matches the hash recorded on the controller.
+# aide-auto-accept and aide-accept come here without gathered facts
+- name: Os family for the names
+  ansible.builtin.setup:
+    gather_subset: [min]
+  when: ansible_facts['os_family'] is not defined
+
 - name: Load the os family's names
   ansible.builtin.include_vars:
     file: "{{ ansible_facts['os_family'] }}.yml"

@@ -28,6 +28,7 @@ Role: guest, on [pve-2](pve-2.md).
 - [`deploy-netbird.yml`](../../../ansible/playbooks/deploy-netbird.yml)
 - [`deploy-pbs.yml`](../../../ansible/playbooks/deploy-pbs.yml)
 - [`login-banner.yml`](../../../ansible/playbooks/login-banner.yml)
+- [`netbird-idp-files.yml`](../../../ansible/playbooks/netbird-idp-files.yml)
 - [`push-keys.yml`](../../../ansible/playbooks/push-keys.yml)
 - [`render-podman.yml`](../../../ansible/playbooks/render-podman.yml)
 - [`update.yml`](../../../ansible/playbooks/update.yml)

@@ -47,7 +47,7 @@ sudo cscli decisions delete --ip <address>
 | Variable | Default | What |
 |---|---|---|
 | `crowdsec_repo_baseurl` | see `defaults/main.yml` | The packagecloud rpm repo |
-| `crowdsec_repo_key_url` | `https://packagecloud.io/crowdsec/crowdsec/gpgkey` | Its signing key |
+| `crowdsec_repo_key_urls` | see `defaults/main.yml` | The repo metadata key and the package signing keys |
 | `crowdsec_engine_package` | `crowdsec` | The engine, installed and started first |
 | `crowdsec_bouncer_package` | `crowdsec-firewall-bouncer-nftables` | The nftables bouncer, installed second so its package can register at the running local API |
 | `crowdsec_collections` | `[crowdsecurity/nginx, crowdsecurity/linux]` | Hub collections to install |

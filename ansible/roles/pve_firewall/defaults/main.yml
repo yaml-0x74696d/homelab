@@ -24,12 +24,12 @@ pve_firewall_ui_hosts: >-
 # cluster mesh (corosync / migration between nodes)
 pve_firewall_node_ips: ["{{ pve1_ip }}", "{{ pve2_ip }}", "{{ pve3_ip }}"]
 
-# the wan-exposed netbird vm. both get the same rules while the cutover runs: 259 is the restored nixos vm
-# (roles/netbird_server/README.md), drop it from the list when it is deleted
-pve_firewall_netbird_vmids: ["{{ vmids.netbird }}", 259]
+# the wan-exposed netbird vm. a restored old vm (259 in the runbook) goes in here too while it exists
+pve_firewall_netbird_vmids: ["{{ vmids.netbird }}"]
 pve_firewall_netbird_stun_port: "{{ netbird_stun_port }}"   # udp, the server's built-in stun
-# the old nixos vm still runs coturn: it keeps 5349 and the relay range. the rocky vm does not. drop with 259
-pve_firewall_netbird_coturn_vmids: [259]
+# vms running the old nixos netbird with coturn keep 5349 and the relay range, the rocky vm doesn't.
+# empty since the cutover, a rollback to the nixos dump passes -e '{"pve_firewall_netbird_coturn_vmids": [250]}'
+pve_firewall_netbird_coturn_vmids: []
 pve_firewall_netbird_coturn_tls_port: 5349
 pve_firewall_netbird_coturn_relay_range: "49160:49200"
 pve_firewall_netbird_crowdsec_port: "{{ crowdsec_metrics_port }}"   # prometheus only
@@ -47,7 +47,7 @@ pve_firewall_log_sources:
   - "{{ storage_ip }}"
   - "{{ iot_lan_ip }}"
   - "{{ squid_ip }}"
-  - "{{ netbird_ip }}"          # 259 (the old vm) during the overlap, the vm itself after
+  - "{{ netbird_ip }}"
   - "{{ netbird_host_ip }}"     # the build ip while it is set, the template drops the duplicate
   - "{{ edge_ip }}"
   - "{{ ctl1_ip }}"

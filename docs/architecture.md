@@ -8,7 +8,7 @@
 
 What runs where:
 - Three Proxmox nodes, each with one Debian pod VM that runs its apps as rootless Podman quadlets
-- Two NixOS VMs: edge (Traefik + AdGuard Home, routes and DNS names from `apps.yml`) and NetBird, the only box forwarded from the WAN
+- edge on NixOS (Traefik + AdGuard Home, routes and DNS names from `apps.yml`) and NetBird on Rocky Linux 9, the only box forwarded from the WAN
 - LXCs for the storage pool (Samba over mergerfs), the central logs and the IoT gateway, Home Assistant as an appliance VM
 - Authentik logs into the apps, PBS backs up the app data, the VMs are rebuilt from code
 - Prometheus, Grafana and Gatus watch it, alerts go to ntfy
@@ -144,7 +144,7 @@ The LAN DNS is AdGuard Home on edge, on a fixed service IP.
 ![](img/edge.png)
 
 - The router hands out `.53` as the only IPv4 DNS server to DHCP clients
-- The two NixOS VMs ask `.53` first, the router is their fallback
+- edge and the NetBird VM ask `.53` first, the router is their fallback
 - The Debian guests (pod VMs, LXCs) ask the router (`dns` in `tofu/vms.tf`, `tofu/lxc.tf`), which doesn't know the LAN names. Containers that need one pin it with `AddHost=` ([Identity](#identity))
 - `.53` is a second IP on edge (`dns_ip_host: edge`, set by networkd), not the VM's own address
 - AdGuard Home blocks ads (AdGuard DNS filter) and answers the internal names (split horizon), upstream over DoT/DoH

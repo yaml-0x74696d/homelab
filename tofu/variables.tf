@@ -48,10 +48,10 @@ variable "debian_image_url" {
   description = "debian cloud image (qcow2)"
 }
 
-# check: the file name and the sha256 are not verified, take both from https://dl.rockylinux.org/pub/rocky/9/images/x86_64/ (CHECKSUM file next to the image)
+# bump url and sha256 together, both from https://dl.rockylinux.org/pub/rocky/9/images/x86_64/ (CHECKSUM file next to the image)
 variable "rocky9_image_url" {
   type        = string
-  default     = "https://dl.rockylinux.org/pub/rocky/9/images/x86_64/Rocky-9-GenericCloud-Base-9.7-20251123.0.x86_64.qcow2"
+  default     = "https://dl.rockylinux.org/pub/rocky/9/images/x86_64/Rocky-9-GenericCloud-Base-9.9-20261112.0.x86_64.qcow2"
   description = "rocky linux 9 generic cloud image (qcow2), versioned url so the checksum stays valid. downloaded to pve-2 only"
 }
 

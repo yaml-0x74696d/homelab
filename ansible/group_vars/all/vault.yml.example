@@ -64,7 +64,7 @@ vault_netbird_relay_secret: "CHANGE_ME"
 vault_netbird_oidc_client_secret: "CHANGE_ME"
 # aes key for the embedded idp's session cookies, 16/24/32 bytes: openssl rand -hex 16
 vault_netbird_session_cookie_key: "CHANGE_ME"
-# bcrypt hash of the local break-glass admin (netbird_owner_email in app_settings.yml, empty = off): htpasswd -bnBC 10 "" PASSWORD | tr -d ':\n'
+# bcrypt hash of the local break-glass admin (netbird_owner_email in private.yml, empty = off): htpasswd -nBC 10 "" asks for the password, drop the leading :
 vault_netbird_owner_hash: ""
 
 # semaphore on ctl-1 (apps/semaphore). key: head -c32 /dev/urandom | base64, losing it locks the key store

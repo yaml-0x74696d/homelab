@@ -22,7 +22,6 @@ macs:
   pod-2: { lan: "BC:24:11:00:02:02" }
   pod-3: { lan: "BC:24:11:00:02:03" }
   netbird: { lan: "BC:24:11:00:02:50" }   # the live netbird vm's nic, the rocky vm takes it over at the cutover
-  netbird_rocky: { lan: "BC:24:11:00:02:51" }   # the new vm's nic while both run, delete this line at the cutover
   edge: { lan: "BC:24:11:00:02:00" }      # same
   haos: { lan: "BC:24:11:00:02:10" }   # the router pins haos_ip to it
   storage: { lan: "BC:24:11:00:03:00" }
@@ -38,6 +37,9 @@ bay_usb_bridge_id: "CHANGE_ME-vid:pid"
 
 # authentik client id of the connector in netbird's embedded idp (the secret is vault_netbird_oidc_client_secret), not a secret
 netbird_oidc_client_id: "CHANGE_ME-authentik-client-id"
+
+# login of the local break-glass admin in the embedded idp (config.yaml owner:), needs vault_netbird_owner_hash. unset or empty = none, set only while needed
+netbird_owner_email: ""
 
 # devices that may ssh to the pve nodes and open the pve ui
 admin_hosts:

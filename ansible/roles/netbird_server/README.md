@@ -11,7 +11,7 @@
 ## How it works
 
 1. Installs certbot + the Cloudflare plugin (EPEL), `policycoreutils-python-utils`, grubby, and nginx from the AppStream module stream `netbird_server_nginx_stream`
-2. SELinux: `http_port_t` on the two backend ports (`netbird_server_port`, `netbird_dashboard_port`), so nginx may connect to them. No `httpd_can_network_connect`: nginx can reach those two ports and nothing else
+2. SELinux: `http_port_t` on the two backend ports (`netbird_server_port`, `netbird_dashboard_port`), and `httpd_can_network_relay`, without which `httpd_t` may not connect to an `http_port_t` port at all. No `httpd_can_network_connect`: nginx reaches the http, cache and proxy port types, not every port
 3. `/etc/letsencrypt/cloudflare.ini` (mode `0600`, `no_log`) from `cf_token`, then `certbot certonly` with DNS-01 for `nb.<domain>`: no port 80, and it works before the name points at this VM. `certbot-renew.timer` renews, the deploy hook reloads nginx
 4. `/etc/nginx/netbird-forwarded.conf` (the `X-Real-IP` and `X-Forwarded-*` headers, set to `$remote_addr`, included in every proxy location because a location with its own `proxy_set_header` drops the server-level ones), then `/etc/nginx/nginx.conf`, one file, checked with `nginx -t -c` before it lands (the cert has to exist first, hence step 3):
    - `geo $from_lan` on `lan_cidr`. VPN peers arrive masqueraded from pod-2, so they count as LAN
@@ -21,7 +21,7 @@
    - `X-Forwarded-For` is set to the client address, never passed on: the server trusts `127.0.0.1` for it
    - `limit_conn` per WAN address on the gRPC and relay paths (`netbird_server_limit_conn`). LAN clients aren't counted
 5. fail2ban (installed by `vm_base`): defaults `maxretry 3`, `bantime 1h` growing with repeat offenders, and the jail `nginx-lan-only` for a `444` in nginx's access log (5 hits in 10 minutes). The ban action is the EL package default (firewalld)
-6. Kernel args with `grubby` (`slab_nomerge`, `init_on_alloc=1`, `init_on_free=1`, `page_alloc.shuffle=1`, `randomize_kstack_offset=on`, `debugfs=off`). They apply at the next boot
+6. Kernel args with `grubby` (`slab_nomerge`, `init_on_alloc=1`, `init_on_free=1`, `page_alloc.shuffle=1`, `randomize_kstack_offset=on`, `debugfs=off`). They apply at the next boot. kdump is removed and `crashkernel=` dropped ([ADR 0059](../../../docs/adr/0059-no-kdump-on-the-netbird-vm.md)), the reserved memory goes back to the apps
 7. `netbird-reboot.timer`: every night at the start of the reboot window (`netbird_reboot_window` in `schedules.yml`, 03:00 to 04:00) plus a random delay. The script reboots only when `needs-restarting -r` says so and the time is inside the window. `dnf-automatic` (`roles/vm_base`) installs the security updates, this restarts the VM for them
 
 ## Settings
@@ -45,6 +45,8 @@
 | `netbird_server_probe_maxretry` | `5` | Wan hits on lan-only paths before a ban |
 | `netbird_server_probe_findtime` | `10m` | Window for those hits |
 | `netbird_server_kernel_args` | see `defaults/main.yml` | Kernel command line arguments added with grubby |
+| `netbird_server_kdump` | `false` | Keep kdump. false removes its package and the crashkernel reservation |
+| `netbird_server_kdump_package` | `kexec-tools` | The package that brings kdump and resets crashkernel on kernel updates |
 | `netbird_server_reboot_window` | `netbird_reboot_window` | lower and upper (HH:MM), the nightly reboot only happens in between |
 | `netbird_server_reboot_delay` | `45min` | Random delay after the window opens, shorter than the window |
 <!-- settings:end -->
@@ -56,24 +58,26 @@ Group vars of the VM (`group_vars/netbird_server.yml`): login, cockpit off, the 
 | Vault key | What |
 |---|---|
 | `cf_token` | DNS-01, the DDNS token |
-| `vault_netbird_datastore_key` | Encrypts fields in `store.db`. Has to be the value the live VM has today |
-| `vault_netbird_relay_secret` | The built-in relay's shared secret. New, the coturn secrets are gone |
+| `vault_netbird_datastore_key` | Encrypts fields in `store.db`. Has to match the store, a new key makes it unreadable |
+| `vault_netbird_relay_secret` | The built-in relay's shared secret |
 | `vault_netbird_oidc_client_secret` | The Authentik provider's secret. Goes into the connector, see the cutover (`netbird_oidc_client_id` in `private.yml` is the id) |
 | `vault_netbird_session_cookie_key` | Key for the embedded IdP's session cookies |
-| `vault_netbird_owner_hash` | Optional local break-glass admin, with `netbird_owner_email` in `app_settings.yml` |
+| `vault_netbird_owner_hash` | Optional local break-glass admin, with `netbird_owner_email` in `private.yml` |
 
-On the old NixOS VM the secrets are files in `/var/lib/secrets/netbird/`: `datastore-key` is the one to carry over. The `vault_nixos_netbird_*` entries (on `testing`) are renamed to the keys above or dropped: `idp-svc-password` and the turn secrets (`turn-secret`, `turn-password`) have no use any more.
+The NixOS VM in the PBS dump keeps its own secrets as files in `/var/lib/secrets/netbird/`, a rollback needs nothing from the vault.
 
 ## Cutover
 
 From the NixOS VM (VMID 250, `.250`) to the Rocky VM. The old VM is restored as VM 259 first, so the new VM can take VMID 250 and the old VM stays as the rollback. All commands as root on pve-2 unless noted, the rest from ctl-0.
+
+pve-2's thin pool is small (`lvs pve`, 28 GB): 250 and a restored 259 don't fit together, a full pool pauses the other VMs on the node (`io-error`, `qm resume` after freeing space). Without the room there is no 259: after step 1 start 250 once more, stop its services, copy `store.db` and `events.db` off it (with the services stopped there is no `-wal`, a plain `scp` is consistent), then `qm destroy 250 --purge` and go on with step 3. NetBird stays down until step 5, the PBS dump is the only rollback (step 8, last resort). That is how the 2026-12-06 cutover ran, so the firewall defaults have no 259.
 
 ### 0. Before
 
 - Vault: the keys above. `vault_netbird_datastore_key` is `cat /var/lib/secrets/netbird/datastore-key` of the old VM, character for character
 - `private.yml`: `macs.netbird_rocky` (a new MAC). `network.yml`: `netbird_build_ip` is `.251` (it is the default). `terraform.tfvars`: `rocky9_image_sha256`
 - Version: the new server must be the same version as the live one or newer, the store only migrates forward. On the old VM `netbird-mgmt --version`, then `tag` of `apps/netbird` in `apps.yml` (`0.83.2-ubi`) is the same or newer. Raise the tag, never lower it
-- Authentik: a new provider and application `netbird` (confidential client, signing key set, the scopes `openid profile email groups`). Redirect URIs, both strict: `https://nb.<domain>/oauth2/callback` and `https://nb.<domain>/oauth2/logout/callback`. The id goes to `netbird_oidc_client_id`, the secret into the vault. Identity provider setup: NetBird's docs, "Authentik with NetBird Self-Hosted"
+- Authentik: the existing provider and application `netbird`, changed in place (the old dashboard login stops working). Client type confidential, grant types authorization code and refresh token, signing key set, no encryption key, the scopes `openid email profile offline_access`, claims in the id token. Add the redirect URIs, both strict: `https://nb.<domain>/oauth2/callback` and `https://nb.<domain>/oauth2/logout/callback`, the old ones stay for a rollback. The client id stays, it is `netbird_oidc_client_id`, the secret goes into the vault. Identity provider setup: NetBird's docs, "Authentik with NetBird Self-Hosted"
 - `ansible/aide/netbird.sha256` (the NixOS VM's AIDE hash, gitignored) is deleted before the first `vm-preparation.yml` run on the new VM (it is the first to use the hash), or the run stops on a hash mismatch
 - Router: nothing changes yet. Phone and a laptop with the NetBird client on mobile data ready for the checks
 - Remote fallback for the two weeks: the router's WireGuard (independent of the cluster), set up on the phone and a laptop before anything starts. Turn the NetBird client off first when it is used, both route the LAN CIDR and collide ([netbird_agent](../netbird_agent/README.md))
@@ -117,8 +121,8 @@ cd tofu && tofu apply -target=proxmox_download_file.rocky9 -target=proxmox_virtu
 ```
 
 - It becomes VM 250 on `netbird_build_ip` (`.251`) with `macs.netbird_rocky`. The agent wait of a fresh VM: [tofu README step 5](../../../tofu/README.md#5-guest-agent-on-a-fresh-build)
-- `deploy-pve-firewall.yml` renders `netbird.fw` for both VMIDs (250 and 259). 259 also keeps coturn's ports (TCP 3478, 5349, the relay range, `pve_firewall_netbird_coturn_vmids`), the new 250 does not. It also lets the log LXC take RELP from both `.250` and the build address
-- For the first login through the dashboard set `netbird_owner_email` (`app_settings.yml`) and `vault_netbird_owner_hash` before the first deploy, step 6 needs that owner
+- `deploy-pve-firewall.yml` renders `netbird.fw` for the VMIDs in `pve_firewall_netbird_vmids`. With a 259, add it there and to `pve_firewall_netbird_coturn_vmids` with `-e` (it keeps coturn's ports: TCP 3478, 5349, the relay range), the new 250 does not. It also lets the log LXC take RELP from both `.250` and the build address
+- For the first login through the dashboard set `netbird_owner_email` (`private.yml`) and `vault_netbird_owner_hash` before the first deploy, step 6 needs that owner
 - Then, from `ansible/`:
 
 ```
@@ -131,7 +135,7 @@ ansible-playbook playbooks/deploy-netbird.yml
 ```
 
 - The first `deploy-netbird.yml` starts the containers on an empty store, a fresh account. That is only for the dry run
-- On the new VM: `aide --version` (0.16 on EL 9) and `sudo aide --config=/etc/aide.conf --config-check` must both succeed. 0.16 reads `database=` and takes no `f`/`d` type on a rule, the role writes it that way (`aide_pre_017`)
+- On the new VM: `sudo aide --config=/etc/aide.conf --config-check` must succeed. The role reads `aide --version` and writes the 0.16 syntax only for 0.16 (`aide_pre_017`), Rocky 9.9 ships 0.19
 
 ### 4. Dry run with a copy of the store
 
@@ -189,23 +193,9 @@ NetBird's embedded IdP (Dex) takes over login, Authentik becomes a connector in 
 
 1. On the new VM with its fresh store (step 3, break-glass owner set): log in as that owner and create the connector. Dashboard, Settings, Identity Providers, type OIDC, name `Authentik`, issuer `https://auth.<domain>/application/o/netbird/`, the client id and secret of the Authentik provider (subject mode as noted in step 0, the same as the old login). Or `POST /api/identity-providers` with a PAT
 2. Read the id the server gave it: `curl -s -H "Authorization: Token <pat>" https://nb.<domain>/api/identity-providers` (hosts entry on the LAN during the dry run), the `id` of the Authentik entry. The connector lives in `idp.db` of the new server. The store copy of step 4 only replaces `store.db` and `events.db`, so the connector stays. It is made once, the final run of step 5 reuses the same id
-3. A `connector.json` with that id (the client secret from the vault, nothing in shell history: write it with an editor):
-
-```json
-{
-  "type": "oidc",
-  "name": "Authentik",
-  "id": "authentik-<xid from step 2>",
-  "config": {
-    "issuer": "https://auth.<domain>/application/o/netbird/",
-    "clientID": "<netbird_oidc_client_id>",
-    "clientSecret": "<vault_netbird_oidc_client_secret>"
-  }
-}
-```
-
-4. A minimal `management.json` next to it, for the tool to read the store with: `{"DataStoreEncryptionKey": "<vault_netbird_datastore_key>", "StoreConfig": {"Engine": "sqlite"}}`
-5. Dry run, then the real one, on the copy in `~/netbird-store`. The live VM has no IdP manager (`ManagerType none`), so there is no user info to fetch from Authentik: `--skip-populate-user-info`. `--skip-config`, the combined server has no `management.json`:
+3. `connector.json` and a minimal `management.json` (the store key) in `~/netbird-store`, written from the vault: `ansible-playbook playbooks/netbird-idp-files.yml -e netbird_idp_connector_id=<id from step 2>`. In v0.83.2 the id came back without the `authentik-` prefix, take it as the API gives it
+4. The tool, from the release of the tag in `apps.yml`, checked against `netbird_<version>_checksums.txt`: `netbird-idp-migrate_<version>_linux_amd64.tar.gz`
+5. Dry run, then the real one, on the copy in `~/netbird-store` (run from there). The live VM has no IdP manager (`ManagerType none`), so there is no user info to fetch from Authentik: `--skip-populate-user-info`. `--skip-config`, the combined server has no `management.json`:
 
 ```
 export NETBIRD_IDP_SEED_INFO=$(base64 < connector.json | tr -d '\n')
@@ -213,7 +203,7 @@ netbird-idp-migrate --config management.json --datadir ~/netbird-store --domain 
 netbird-idp-migrate --config management.json --datadir ~/netbird-store --domain nb.<domain> --skip-populate-user-info --skip-config
 ```
 
-6. Check the output: the connector id is the one from step 2, the user count is what the dashboard shows, no errors. The tool is idempotent, a second run skips migrated users
+6. Check the output: the connector id is the one from step 2, the user count is what the dashboard shows, no errors. The tool is idempotent, a second run skips migrated users. Then delete `connector.json` and `management.json`
 7. Copy `store.db` and `events.db` to the new VM and start it (step 4). Log in once through Authentik. If it fails, the subject mode differs from the old provider: compare the two, redo from the old copy. Then remove `netbird_owner_email` and `vault_netbird_owner_hash` again and deploy
 8. Log out of the dashboard before the cutover and use a private window for the first login: old tokens fail against the new issuer
 9. check: the PAT of the tofu service user (`netbird_token`) belongs to a user id that was rewritten. If `tofu plan` answers 401, make a new token (dashboard, Team, Service Users, `tofu`)
@@ -238,16 +228,16 @@ netbird-idp-migrate --config management.json --datadir ~/netbird-store --domain 
   qm set 259 --onboot 1
   qm start 259
   ```
-  259 has `.250` and the old MAC, so the router needs nothing except the forwards for 5349 and the relay range (coturn) that step 5.5 deleted. Its PVE firewall file already allows them (`pve_firewall_netbird_coturn_vmids`, nothing to do). The store on 259 is the one from before step 5.1: peers enrolled since are lost
+  259 has `.250` and the old MAC, so the router needs nothing except the forwards for 5349 and the relay range (coturn) that step 5.5 deleted. Its PVE firewall file needs them: `deploy-pve-firewall.yml -e '{"pve_firewall_netbird_vmids": [250, 259], "pve_firewall_netbird_coturn_vmids": [259]}'`. The store on 259 is the one from before step 5.1: peers enrolled since are lost
 - The vars stay as they are, the new VM in tofu still matches them (`.250`, the old MAC), `tofu plan` shows no change. For another try: put `netbird_build_ip` and `macs.netbird_rocky` back, `tofu apply -target=proxmox_virtual_environment_vm.netbird`, start it on the build address, 259 stays the live VM
-- Last resort: the PBS dump of step 1, `qmrestore` as above (with `qm set <id> --onboot 0` right after)
+- Last resort: the PBS dump of step 1, `qmrestore` as above (with `qm set <id> --onboot 0` right after). Restored as 250 it needs coturn's ports: `deploy-pve-firewall.yml -e '{"pve_firewall_netbird_coturn_vmids": [250]}'`, and the Authentik provider back to public (the old dashboard logs in with PKCE)
 
 ### 9. Afterwards
 
 - Keep 259 powered off for two weeks, `onboot` 0 again (`qm set 259 --onboot 0`, it was 1 only for a rollback). The router's WireGuard is the remote way in if something goes wrong in that time: turn the NetBird client off first, both route the LAN CIDR
-- Then `qm destroy 259 --purge`, delete the PBS dump if no longer wanted, and remove `259` from `pve_firewall_netbird_vmids` and `pve_firewall_netbird_coturn_vmids` (`roles/pve_firewall/defaults/main.yml`)
-- Delete the old `vault_nixos_netbird_*` entries on `testing`, `cf_token` stays (certbot uses it)
-- `nixos/netbird/` is gone from the repo with this change. Rollback to NixOS is the stopped VM 259 only
+- Then `qm destroy 259 --purge`, delete the PBS dump if no longer wanted, and `rm /etc/pve/firewall/259.fw` (the role only writes the files of the VMIDs it knows)
+- Delete the old `vault_nixos_netbird_*` entries, `cf_token` stays (certbot uses it)
+- `nixos/netbird/` is gone from the repo. Rollback to NixOS is VM 259 or the PBS dump only
 
 ### Peer names change
 
@@ -260,7 +250,7 @@ The peer DNS names move from `<peer>.netbird.selfhosted` to `<peer>.nb.<domain>`
 ## Troubleshooting
 
 - Not a hostname that answers, or a 444 for a LAN client: `nginx -T | grep -A2 geo`, the client's address is in `lan_cidr`? Behind the router's NAT or a VPN exit it is not
-- nginx can't connect to a backend: `ausearch -m AVC -c nginx`, `semanage port -l | grep http_port_t` lists the two ports
+- nginx can't connect to a backend (502, `Permission denied` in `/var/log/nginx/error.log`): `ausearch -m AVC -c nginx`, `semanage port -l | grep http_port_t` lists the two ports and `getsebool httpd_can_network_relay` is `on`, the label alone isn't enough ([troubleshooting](../../../docs/troubleshooting.md#netbird-vm-rocky-linux))
 - A peer can't reach `/relay`: the WAN rule in `netbird.fw` and the router forward for 443/tcp
 - A wrong ban: [troubleshooting](../../../docs/troubleshooting.md#netbird-vm-rocky-linux)
 

@@ -23,11 +23,12 @@ IN ACCEPT -source {{ pve_firewall_lan_cidr }} -p icmp -log nolog
 OUT ACCEPT -dest {{ pve_firewall_log_ip }} -p tcp -dport {{ pve_firewall_log_port }} -log nolog
 OUT ACCEPT -dest {{ pve_firewall_squid_ip }} -p tcp -dport {{ pve_firewall_squid_port }} -log nolog
 {% else %}
-# egress: dns to the router (what tofu set as resolver), relp to the log lxc,
-# http/https to the internet (apt, ntfy). nothing else, the rest of the lan stays shut
+# egress: dns to the router (what tofu set as resolver), relp to the log lxc, the proxy (apt goes through it
+# before the lock), http/https to the internet (ntfy). nothing else, the rest of the lan stays shut
 OUT ACCEPT -dest {{ pve_firewall_gateway_ip }} -p udp -dport 53 -log nolog
 OUT ACCEPT -dest {{ pve_firewall_gateway_ip }} -p tcp -dport 53 -log nolog
 OUT ACCEPT -dest {{ pve_firewall_log_ip }} -p tcp -dport {{ pve_firewall_log_port }} -log nolog
+OUT ACCEPT -dest {{ pve_firewall_squid_ip }} -p tcp -dport {{ pve_firewall_squid_port }} -log nolog
 OUT DROP -dest {{ pve_firewall_lan_cidr }} -log nolog
 OUT ACCEPT -p tcp -dport 80 -log nolog
 OUT ACCEPT -p tcp -dport 443 -log nolog

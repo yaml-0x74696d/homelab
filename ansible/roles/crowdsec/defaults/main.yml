@@ -1,7 +1,11 @@
 ---
 # packagecloud, the official rpm repo. el major version of the host in the path
 crowdsec_repo_baseurl: "https://packagecloud.io/crowdsec/crowdsec/el/{{ ansible_facts['distribution_major_version'] }}/$basearch"
-crowdsec_repo_key_url: https://packagecloud.io/crowdsec/crowdsec/gpgkey
+# the repo metadata key plus the package signing keys, as in packagecloud's own repo file (config_file.repo?os=rocky&dist=9)
+crowdsec_repo_key_urls:
+  - https://packagecloud.io/crowdsec/crowdsec/gpgkey
+  - https://packagecloud.io/crowdsec/crowdsec/gpgkey/crowdsec-crowdsec-C822EDD6B39954A1.pub.gpg
+  - https://packagecloud.io/crowdsec/crowdsec/gpgkey/crowdsec-crowdsec-FED78314A2468CCF.pub.gpg
 crowdsec_engine_package: crowdsec
 crowdsec_bouncer_package: crowdsec-firewall-bouncer-nftables
 crowdsec_collections: [crowdsecurity/nginx, crowdsecurity/linux]
@@ -26,7 +30,7 @@ crowdsec_ban_duration: 4h
 crowdsec_simulation: true
 
 # prometheus endpoint: the port is crowdsec_metrics_port in ports.yml, only prometheus' host may reach it (firewalld, group_vars/netbird_server.yml)
-crowdsec_metrics_listen: "{{ netbird_host_ip }}"   # the vm's own address: netbird_ip, or the build ip until the cutover
+crowdsec_metrics_listen: "{{ netbird_host_ip }}"   # the vm's own address: netbird_ip, or the build ip during a rebuild
 crowdsec_lapi: 127.0.0.1:8080   # the package default, only the bouncer on this vm talks to it
 
 # bouncer: nftables hooks, input only (nothing is routed through this vm)

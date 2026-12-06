@@ -12,7 +12,7 @@
 
 ## How it works
 
-1. Installs `aide`, adds `98_homelab_excludes` to `aide_conf_d` (`/etc/aide/aide.conf.d`, before Debian's `99_aide_root` catch-all, the first matching rule wins) and runs `--config-check`. EL's `/etc/aide.conf` has no conf.d: the role sets `database_in` (`database` on aide 0.16)/`database_out` to the plain `aide_db_path` / `aide_db_new_path` (no gzip), and an `@@x_include` of `/etc/aide.conf.d` goes ahead of EL's own rules. EL 9 has aide 0.16, which has no `@@x_include` and no directory include (both came with 0.17): there the line is an `@@include` of the one file `98_homelab_excludes` (`aide_include_line`). 0.16 also has no `f`/`d` type on a rule line, the excludes file leaves it out there (`aide_pre_017`). The rule groups Debian defines (`OwnerMode`, `Checksums`, `VarDir`, `VarFile`) are defined in the excludes file on EL
+1. Installs `aide`, adds `98_homelab_excludes` to `aide_conf_d` (`/etc/aide/aide.conf.d`, before Debian's `99_aide_root` catch-all, the first matching rule wins) and runs `--config-check`. EL's `/etc/aide.conf` has no conf.d: the role sets `database_in` (`database` on aide 0.16)/`database_out` to the plain `aide_db_path` / `aide_db_new_path` (no gzip), and an `@@x_include` of `/etc/aide.conf.d` goes ahead of EL's own rules. aide 0.16 (EL 9 up to 9.8, Rocky 9.9 ships 0.19) has no `@@x_include` and no directory include (both came with 0.17), the role reads the installed version (`aide --version`): there the line is an `@@include` of the one file `98_homelab_excludes` (`aide_include_line`). 0.16 also has no `f`/`d` type on a rule line, the excludes file leaves it out there (`aide_pre_017`). The rule groups Debian defines (`OwnerMode`, `Checksums`, `VarDir`, `VarFile`) are defined in the excludes file on EL
 2. Checks the local database against the recorded hash (`tasks/verify.yml`) before anything else
 3. Installs `/usr/local/sbin/aide-check` with `aide-check.service` and `.timer`
 4. Debian: masks `dailyaidecheck.timer`. Ours runs at midday and pushes to ntfy instead of sending a mail at night
@@ -87,8 +87,8 @@
 | `aide_checksum_dir` | see `defaults/main.yml` | Controller dir with the accepted db hashes, one \<host>.sha256 each. Default `$AIDE_CHECKSUM_DIR`, else `ansible/aide`. Semaphore sets the env var to its rw volume on ctl-1, the reference copy. On ctl-0 `ansible/aide` is a gitignored symlink into the offsite-synced private folder, pulled from ctl-1 (roles/ctl_base) |
 | `aide_db_path` | `/var/lib/aide/aide.db` | The baseline |
 | `aide_db_new_path` | `/var/lib/aide/aide.db.new` | What --update writes, moved over the baseline on accept |
-| `aide_include_line` | see `defaults/main.yml` | el: the line that pulls in the excludes, @@x_include of the dir from aide 0.17, @@include of the file on 0.16 (el 9) |
-| `aide_pre_017` | see `defaults/main.yml` | aide older than 0.17 (el 9): `database=` instead of `database_in=`, no f/d type on a rule |
+| `aide_include_line` | see `defaults/main.yml` | el: the line that pulls in the excludes, @@x_include of the dir from aide 0.17, @@include of the file on 0.16 |
+| `aide_pre_017` | see `defaults/main.yml` | aide older than 0.17, from `aide --version`: `database=` instead of `database_in=`, no f/d type on a rule |
 | `aide_conf` | `{{ (_aide_os \| default({})).aide_conf \| default('') }}` | aide.conf (vars/\<os_family>.yml) |
 | `aide_conf_d` | `{{ (_aide_os \| default({})).aide_conf_d \| default('') }}` | Dir with our excludes file, included by aide.conf (vars/\<os_family>.yml) |
 | `aide_check_unit_deps` | see `defaults/main.yml` | Unit the check service requires and follows, empty = none (vars/\<os_family>.yml) |
@@ -119,4 +119,4 @@ Also from group_vars: `ntfy_url`, `ntfy_token`, `ntfy_timeout`, the shared ntfy 
 ## Related
 
 - [ADR 0009: AIDE with manual accept](../../../docs/adr/0009-aide-with-manual-accept.md)
-- `nixos/base/aide.nix` (NixOS VMs)
+- `nixos/base/aide.nix` (edge)
