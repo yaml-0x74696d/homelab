@@ -707,12 +707,13 @@ class Site(unittest.TestCase):
 
     def test_layout(self):
         _, out, files = self.build()
-        for want in ("hub/index.html", "hub/v1/index.html", "hub/v2/index.html", "hub/vendor/d3.min.js",
+        for want in ("hub/index.html", "hub/v2/index.html", "hub/vendor/d3.min.js",
                      "hub/vendor/SHA256SUMS", "hub/data/graph.json", "hub/data/docs.json", "hub/docs/README.md",
                      "hub/docs/docs/apps.md", "hub/docs/docs/adr/0001-first.md", "hub/docs/docs/generated/hosts/README.md"):
             self.assertIn(want, files)
         index = (out / "hub/index.html").read_text()
-        self.assertLess(index.find('href="v2/"'), index.find('href="v1/"'))   # newest first
+        self.assertNotIn("hub/v1/index.html", files)   # only the newest version goes out
+        self.assertIn('content="0; url=v2/"', index)
         self.assertIn('href="../graph/"', index)
         self.assertIn('rel="icon" href="data:image/svg+xml', index)
         g = json.loads((out / "hub/data/graph.json").read_text())

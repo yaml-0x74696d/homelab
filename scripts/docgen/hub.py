@@ -718,11 +718,13 @@ def check_vendor(repo):
 
 
 def hub_index(vs, target):
+    """hub/: straight on to the one version that's deployed"""
     links = [f'  <a href="{v.name}/">{v.name}</a>' for v in vs]
     if target == "lab":
         links.append('  <a href="../graph/">graph (v1)</a>')
+    go = [f'  <meta http-equiv="refresh" content="0; url={vs[0].name}/">'] if vs else []
     return "\n".join([
-        "<!doctype html>", '<html lang="en">', "<head>", '  <meta charset="utf-8">',
+        "<!doctype html>", '<html lang="en">', "<head>", '  <meta charset="utf-8">', *go,
         '  <meta name="viewport" content="width=device-width, initial-scale=1">', "  <title>docs hub</title>",
         f'  <link rel="icon" href="{FAVICON}">',
         "  <style>",
@@ -757,7 +759,7 @@ def site(repo, m, out, c4_url, target, values):
     if hub.exists():
         shutil.rmtree(hub)
     hub.mkdir(parents=True)
-    vs = versions(repo)
+    vs = versions(repo)[:1]   # only the newest goes out, git keeps the older ones
     for v in vs:
         shutil.copytree(repo / WEB_HUB / v.name, hub / v.name)
     shutil.copytree(repo / WEB_VENDOR, hub / "vendor")

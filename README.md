@@ -78,7 +78,7 @@ Host comes from `apps.yml` for the rows that are apps there (`scripts/docgen`), 
 | Apps | linkding | pod-3 | Bookmarks, login through Authentik only |
 | Apps | Memos | pod-3 | Notes |
 | Apps | Excalidraw | pod-3 | Whiteboard, behind Authentik, a CSP keeps it off excalidraw.com |
-| Apps | nginx | pod-2 | Landing page linking its subpages (`nginx_pages`), app versions (`/versions/`) |
+| Apps | nginx | pod-2 | The docs hub (`/hub/`, `/` forwards there), app versions (`/versions/`) |
 | Operations | Semaphore | ctl-1 | Playbook runs on a schedule + run history, from a git clone of `semaphore_repo_version` |
 <!-- gen:whatruns:end -->
 
