@@ -98,6 +98,10 @@ Commands run on the pod VM (`ssh pod-1 ...`), edits in `ansible/`.
 - Check: `getfacl <dir>`, the `#effective:` column
 - Fix: a `mode:` in `apps.yml` whose group bits cover the ACL entries (`0775` on Semaphore's `aide` dir)
 
+**A deploy stops at `Restart app` with "Could not find the requested service <app>-pod.service"**
+- Cause: an earlier run failed after writing the quadlet files. A failed play drops its handlers, so the reload never ran, and the rerun sees no changed file to notify it again
+- Fix: the role reloads before every start and restart now. By hand: `ansible <host> -b -m shell -a 'systemctl --user -M svc-<app>@.host daemon-reload'`
+
 ## Moving data between hosts or apps
 
 Commands run on the pod VMs.
@@ -158,9 +162,18 @@ Commands run on the client, `ansible/` for the role changes.
 - The relay runs inside the server container and goes over 443 (`/relay`), there is no relay port range anymore
 - Logs: `ssh netbird 'apps logs netbird --tail 50'`
 
+**nb.<domain> gives 502, nginx's error log says `connect() to 127.0.0.1:8081 failed (13: Permission denied)`**
+- Cause: SELinux. The `http_port_t` label on the backend port is not enough, `httpd_t` may only bind such a port. Connecting to it needs `httpd_can_network_relay` (the AVC shows `name_connect` with `tcontext=...http_port_t`)
+- Fix: the role sets the boolean. Check: `getsebool httpd_can_network_relay` is `on`
+- Test from the LAN before the name points to the VM: `curl -s -o /dev/null -w '%{http_code}\n' --resolve nb.<domain>:443:<vm ip> https://nb.<domain>/api/accounts` gives 401
+
 **SELinux blocks something after a change**
 - Check: `sudo ausearch -m AVC -ts recent`
 - A new backend port needs `http_port_t`: `semanage port -l | grep http_port_t`, the role sets it (`community.general.seport`)
+
+**Installing CrowdSec fails: "The GPG keys listed for the crowdsec repository are already installed but they are not correct for this package"**
+- Cause: packagecloud signs the repo metadata and the packages with different keys, the repo key alone doesn't verify a package
+- Fix: `crowdsec_repo_key_urls` lists all three. After a key rotation compare them with packagecloud's own repo file: `curl -s 'https://packagecloud.io/install/repositories/crowdsec/crowdsec/config_file.repo?os=rocky&dist=9&source=script'`, its `gpgkey=` lines
 
 ## NixOS VM, edge
 
@@ -186,6 +199,12 @@ Commands run in `nixos/` on the controller, `ssh` for the VM.
 ## Proxmox, OpenTofu, VMs
 
 Commands run in `tofu/` on the controller, `qm` on the Proxmox node.
+
+**A restore ends with "Failed flush ... Input/output error", other VMs on the node show `io-error`**
+- Cause: the node's LVM thin pool is full. Thin disks add up to more than the pool (`lvs` warns "Sum of all thin volume sizes exceeds"), a restore writes until nothing is left. pve-2's pool is 28 GB
+- Check: `lvs pve`, the `data` row: `Data%` 100 and a `D` in the attributes (out of data space)
+- Fix: `qm destroy <id> --purge` the broken restore, then `qm resume <id>` for every VM in `io-error` (`qm status`). QEMU paused them on the full disk and held the writes, nothing is lost
+- Before a restore: free space in the pool has to cover the used part of the backup's disk
 
 **`tofu validate` complains about a missing `macs.<guest>`**
 - Fix: add a MAC to `private.yml`. Proxmox prefix plus three random bytes, in fish:
@@ -306,6 +325,10 @@ The database hashes are the integrity anchor ([ADR 0009](adr/0009-aide-with-manu
 **Scratch work shows up in the report**
 - Cause: AIDE watches the admin's home. `podman` as the admin user creates `~/.local/share/containers`, a clone adds every file of it
 - Fix: scratch work in `/tmp`, remove leftovers before the accept
+
+**`--config-check` fails on EL: "unexpected character ':'" on the `database=` line**
+- Cause: the 0.16 syntax on a newer AIDE. Rocky 9.9 ships 0.19, older EL 9 images had 0.16
+- Fix: the role reads `aide --version` and writes `database_in=` from 0.17 (`aide_pre_017`). Rerun the playbook, the `database=` line gets replaced
 
 **Expected entries**
 - `/etc/lvm/archive/*.vg` on the PVE nodes: LVM keeps a copy of the metadata on every volume change, backup snapshots included

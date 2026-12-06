@@ -262,7 +262,7 @@ The peer DNS names move from `<peer>.netbird.selfhosted` to `<peer>.nb.<domain>`
 ## Troubleshooting
 
 - Not a hostname that answers, or a 444 for a LAN client: `nginx -T | grep -A2 geo`, the client's address is in `lan_cidr`? Behind the router's NAT or a VPN exit it is not
-- nginx can't connect to a backend: `ausearch -m AVC -c nginx`, `semanage port -l | grep http_port_t` lists the two ports
+- nginx can't connect to a backend (502, `Permission denied` in `/var/log/nginx/error.log`): `ausearch -m AVC -c nginx`, `semanage port -l | grep http_port_t` lists the two ports and `getsebool httpd_can_network_relay` is `on`, the label alone isn't enough ([troubleshooting](../../../docs/troubleshooting.md#netbird-vm-rocky-linux))
 - A peer can't reach `/relay`: the WAN rule in `netbird.fw` and the router forward for 443/tcp
 - A wrong ban: [troubleshooting](../../../docs/troubleshooting.md#netbird-vm-rocky-linux)
 
