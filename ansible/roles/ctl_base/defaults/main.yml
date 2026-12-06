@@ -36,7 +36,7 @@ ctl_base_work_dir: "/home/{{ admin_user }}/homelab-work"
 ctl_base_work_version: testing
 # push over ssh with the key in gpg-agent, no token on disk. the first clone fetches over https
 ctl_base_work_push_url: "{{ semaphore_repo_url | regex_replace('^https://github.com/', 'git@github.com:') }}"
-ctl_base_jumpbox_packages: [gnupg, pinentry-curses, ansible, just, pre-commit, jq, tofu]
+ctl_base_jumpbox_packages: [gnupg, pinentry-tty, ansible, just, pre-commit, jq, tofu]
 ctl_base_tofu_apt_uri: https://packages.opentofu.org/opentofu/tofu/any/
 ctl_base_tofu_apt_key_url: https://packages.opentofu.org/opentofu/tofu/gpgkey   # signs the repo's Release file
 ctl_base_gpg_cache_ttl: 3600       # seconds without use before gpg-agent forgets a passphrase (also the ssh key's)

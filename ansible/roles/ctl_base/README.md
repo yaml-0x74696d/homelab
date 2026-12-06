@@ -83,7 +83,7 @@ ctl-0 by hand, once:
 | `ctl_base_work_dir` | `/home/{{ admin_user }}/homelab-work` | The admin's own clone for work on ctl-1 (jumpbox, ADR 0061) |
 | `ctl_base_work_version` | `testing` | Branch of the work clone's first checkout |
 | `ctl_base_work_push_url` | see `defaults/main.yml` | Push url of the work clone, over ssh with the key in gpg-agent |
-| `ctl_base_jumpbox_packages` | see `defaults/main.yml` | Controller tools from apt (tofu from the opentofu repo) |
+| `ctl_base_jumpbox_packages` | `[gnupg, pinentry-tty, ansible, just, pre-commit, jq, tofu]` | Controller tools from apt (tofu from the opentofu repo) |
 | `ctl_base_tofu_apt_uri` | `https://packages.opentofu.org/opentofu/tofu/any/` | OpenTofu's apt repo |
 | `ctl_base_tofu_apt_key_url` | `https://packages.opentofu.org/opentofu/tofu/gpgkey` | Key that signs OpenTofu's repo, kept in /etc/apt/keyrings |
 | `ctl_base_gpg_cache_ttl` | `3600` | Seconds without use before gpg-agent forgets a passphrase or the ssh key |
