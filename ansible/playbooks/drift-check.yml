@@ -10,10 +10,12 @@
       ansible.builtin.include_role:
         name: podman_app
       vars:
-        podman_app_name: "{{ item }}"
-        podman_app_entry: "{{ apps[item] }}"
+        podman_app_name: "{{ drift_app }}"
+        podman_app_entry: "{{ apps[drift_app] }}"
       loop: "{{ drift_check_apps | select('in', apps) | list }}"
-      when: inventory_hostname in apps[item].hosts | default([apps[item].host])
+      loop_control:
+        loop_var: drift_app   # the role's own loops use item, the vars above are read lazily
+      when: inventory_hostname in apps[drift_app].hosts | default([apps[drift_app].host])
 
     - name: Fail on drift
       ansible.builtin.fail:
