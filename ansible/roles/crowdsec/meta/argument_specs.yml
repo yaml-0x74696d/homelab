@@ -6,9 +6,10 @@ argument_specs:
       crowdsec_repo_baseurl:
         type: str
         description: The packagecloud rpm repo
-      crowdsec_repo_key_url:
-        type: str
-        description: Its signing key
+      crowdsec_repo_key_urls:
+        type: list
+        elements: str
+        description: The repo metadata key and the package signing keys
       crowdsec_engine_package:
         type: str
         description: The engine, installed and started first
