@@ -45,3 +45,4 @@ Runtime: podman. Source: [`ansible/apps/searxng/`](../../../ansible/apps/searxng
 - [0021](../../adr/0021-podman-quadlets.md) Podman quadlets instead of Docker
 - [0027](../../adr/0027-gatus-generated-from-apps-map.md) Gatus for uptime checks, generated from the apps map
 - [0048](../../adr/0048-searxng-egress-through-mullvad.md) SearXNG egress through Mullvad
+- [0060](../../adr/0060-post-quantum-key-exchange.md) Post-quantum key exchange where the software has it (proposed)

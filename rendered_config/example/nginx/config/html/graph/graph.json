@@ -1803,6 +1803,14 @@
    "parent": null,
    "title": "No kdump on the NetBird VM",
    "status": "Accepted"
+  },
+  {
+   "id": "adr:0060",
+   "kind": "adr",
+   "name": "0060",
+   "parent": null,
+   "title": "Post-quantum key exchange where the software has it",
+   "status": "Proposed"
   }
  ],
  "edges": [
