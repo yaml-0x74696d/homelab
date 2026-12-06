@@ -46,12 +46,14 @@
   vars:
     ansible_become: false   # podman_hosts' inventory become beats the keyword
 
-# 0640: group bits are the acl mask, 0600 would hide svc-semaphore's entry
+# 0640: group bits are the acl mask, 0600 would hide svc-semaphore's entry.
+# decrypt: false, copy would otherwise write vault.yml in plain. semaphore decrypts with the password from its key store
 - name: Private files
   ansible.builtin.copy:
     src: "{{ playbook_dir }}/../../{{ item }}"
     dest: "{{ ctl_base_repo_dir }}/{{ item }}"
     mode: "0640"
+    decrypt: false
   loop: "{{ ctl_base_private_files }}"
   become: false
   vars:
