@@ -25,9 +25,6 @@ homepage_tabs:
   Home: [Status, Homecloud, Tools, Bookmarks]   # tab order and group order in it
   Infra: [Admin, Servers, VMs, LXCs]
 
-# web.<domain> (apps/nginx): the landing page links these subpages, add one per new page
-nginx_pages:
-  - {path: /hub/, label: hub}   # graph, docs, c4 and versions all live in the hub
 # the public likec4 site (github pages), the docs hub on nginx links its c4 elements there (scripts/docgen --site)
 docs_hub_c4_url: https://yaml-0x74696d.github.io/homelab/
 
