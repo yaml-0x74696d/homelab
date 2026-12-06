@@ -45,8 +45,8 @@
 - In: 443 (the gRPC paths and the relay websocket), STUN on 3478/UDP, SSH + ICMP from the LAN only, node-exporter and the CrowdSec metrics from Prometheus' host only
 - Out: everything to the routing peers
 - Out: DNS + HTTPS to `pve_firewall_netbird_dns_https`, DNS to the gateway, RELP to the log LXC, the PBS port on pve-3 (the backup client)
-- The same file is written for every VMID in `pve_firewall_netbird_vmids`, two while the cutover from the NixOS VM runs ([cutover](../netbird_server/README.md#cutover))
-- 259 (the old NixOS VM, live during the overlap and after a rollback) also gets coturn's ports: TCP 3478, 5349 (TCP + UDP) and the relay range (`pve_firewall_netbird_coturn_vmids`). The Rocky VM does not
+- The same file is written for every VMID in `pve_firewall_netbird_vmids` (a restored old VM goes in there too, [cutover](../netbird_server/README.md#cutover))
+- A VM that runs the old NixOS NetBird also gets coturn's ports: TCP 3478, 5349 (TCP + UDP) and the relay range (`pve_firewall_netbird_coturn_vmids`, empty by default). The Rocky VM does not
 - Out: the rest of the LAN is dropped, the internet is open
 
 ## Log LXC
@@ -103,8 +103,8 @@ Every guest's network card has `firewall=1`, so turning on the master switch dro
 | `pve_firewall_ssh_hosts` | `admin_hosts` | May SSH to the nodes |
 | `pve_firewall_ui_hosts` | see `defaults/main.yml` | Who may open the web UI (8006), default `admin_hosts` + `admin_ui_hosts` + pod-1 + pod-2 |
 | `pve_firewall_node_ips` | `['{{ pve1_ip }}', '{{ pve2_ip }}', '{{ pve3_ip }}']` | The nodes, for corosync and migration |
-| `pve_firewall_netbird_vmids` | `['{{ vmids.netbird }}', 259]` | The NetBird VM, and the restored old VM while the cutover runs, each gets the same rules |
-| `pve_firewall_netbird_coturn_vmids` | `[259]` | VMIDs of the old NixOS VM, which still runs coturn and keeps its TURN ports |
+| `pve_firewall_netbird_vmids` | `['{{ vmids.netbird }}']` | The NetBird VM, plus a restored old VM while one exists, each gets the same rules |
+| `pve_firewall_netbird_coturn_vmids` | `[]` | VMIDs running the old NixOS NetBird, which keep coturn's TURN ports (a rollback) |
 | `pve_firewall_netbird_coturn_tls_port` | `5349` | coturn's TURN over TLS port, TCP and UDP, for the VMIDs above only |
 | `pve_firewall_netbird_coturn_relay_range` | `49160:49200` | coturn's UDP relay range, for the VMIDs above only |
 | `pve_firewall_netbird_stun_port` | `netbird_stun_port` | The server's built-in STUN, UDP |

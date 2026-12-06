@@ -47,11 +47,11 @@ argument_specs:
       pve_firewall_netbird_vmids:
         type: list
         elements: raw
-        description: The NetBird VM, and the restored old VM while the cutover runs, each gets the same rules
+        description: The NetBird VM, plus a restored old VM while one exists, each gets the same rules
       pve_firewall_netbird_coturn_vmids:
         type: list
         elements: raw
-        description: VMIDs of the old NixOS VM, which still runs coturn and keeps its TURN ports
+        description: VMIDs running the old NixOS NetBird, which keep coturn's TURN ports (a rollback)
       pve_firewall_netbird_coturn_tls_port:
         type: raw
         description: coturn's TURN over TLS port, TCP and UDP, for the VMIDs above only

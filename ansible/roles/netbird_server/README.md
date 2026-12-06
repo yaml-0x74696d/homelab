@@ -68,6 +68,8 @@ On the old NixOS VM the secrets are files in `/var/lib/secrets/netbird/`: `datas
 
 From the NixOS VM (VMID 250, `.250`) to the Rocky VM. The old VM is restored as VM 259 first, so the new VM can take VMID 250 and the old VM stays as the rollback. All commands as root on pve-2 unless noted, the rest from ctl-0.
 
+pve-2's thin pool is small (`lvs pve`, 28 GB): 250 and a restored 259 don't fit together, a full pool pauses the other VMs on the node (`io-error`, `qm resume` after freeing space). Without the room there is no 259: after step 1 start 250 once more, stop its services, copy `store.db` and `events.db` off it (with the services stopped there is no `-wal`, a plain `scp` is consistent), then `qm destroy 250 --purge` and go on with step 3. NetBird stays down until step 5, the PBS dump is the only rollback (step 8, last resort). That is how the 2026-12-06 cutover ran, so the firewall defaults have no 259.
+
 ### 0. Before
 
 - Vault: the keys above. `vault_netbird_datastore_key` is `cat /var/lib/secrets/netbird/datastore-key` of the old VM, character for character
@@ -117,7 +119,7 @@ cd tofu && tofu apply -target=proxmox_download_file.rocky9 -target=proxmox_virtu
 ```
 
 - It becomes VM 250 on `netbird_build_ip` (`.251`) with `macs.netbird_rocky`. The agent wait of a fresh VM: [tofu README step 5](../../../tofu/README.md#5-guest-agent-on-a-fresh-build)
-- `deploy-pve-firewall.yml` renders `netbird.fw` for both VMIDs (250 and 259). 259 also keeps coturn's ports (TCP 3478, 5349, the relay range, `pve_firewall_netbird_coturn_vmids`), the new 250 does not. It also lets the log LXC take RELP from both `.250` and the build address
+- `deploy-pve-firewall.yml` renders `netbird.fw` for the VMIDs in `pve_firewall_netbird_vmids`. With a 259, add it there and to `pve_firewall_netbird_coturn_vmids` with `-e` (it keeps coturn's ports: TCP 3478, 5349, the relay range), the new 250 does not. It also lets the log LXC take RELP from both `.250` and the build address
 - For the first login through the dashboard set `netbird_owner_email` (`private.yml`) and `vault_netbird_owner_hash` before the first deploy, step 6 needs that owner
 - Then, from `ansible/`:
 
@@ -238,14 +240,14 @@ netbird-idp-migrate --config management.json --datadir ~/netbird-store --domain 
   qm set 259 --onboot 1
   qm start 259
   ```
-  259 has `.250` and the old MAC, so the router needs nothing except the forwards for 5349 and the relay range (coturn) that step 5.5 deleted. Its PVE firewall file already allows them (`pve_firewall_netbird_coturn_vmids`, nothing to do). The store on 259 is the one from before step 5.1: peers enrolled since are lost
+  259 has `.250` and the old MAC, so the router needs nothing except the forwards for 5349 and the relay range (coturn) that step 5.5 deleted. Its PVE firewall file needs them: `deploy-pve-firewall.yml -e '{"pve_firewall_netbird_vmids": [250, 259], "pve_firewall_netbird_coturn_vmids": [259]}'`. The store on 259 is the one from before step 5.1: peers enrolled since are lost
 - The vars stay as they are, the new VM in tofu still matches them (`.250`, the old MAC), `tofu plan` shows no change. For another try: put `netbird_build_ip` and `macs.netbird_rocky` back, `tofu apply -target=proxmox_virtual_environment_vm.netbird`, start it on the build address, 259 stays the live VM
-- Last resort: the PBS dump of step 1, `qmrestore` as above (with `qm set <id> --onboot 0` right after)
+- Last resort: the PBS dump of step 1, `qmrestore` as above (with `qm set <id> --onboot 0` right after). Restored as 250 it needs coturn's ports: `deploy-pve-firewall.yml -e '{"pve_firewall_netbird_coturn_vmids": [250]}'`, and the Authentik provider back to public (the old dashboard logs in with PKCE)
 
 ### 9. Afterwards
 
 - Keep 259 powered off for two weeks, `onboot` 0 again (`qm set 259 --onboot 0`, it was 1 only for a rollback). The router's WireGuard is the remote way in if something goes wrong in that time: turn the NetBird client off first, both route the LAN CIDR
-- Then `qm destroy 259 --purge`, delete the PBS dump if no longer wanted, and remove `259` from `pve_firewall_netbird_vmids` and `pve_firewall_netbird_coturn_vmids` (`roles/pve_firewall/defaults/main.yml`)
+- Then `qm destroy 259 --purge`, delete the PBS dump if no longer wanted, and `rm /etc/pve/firewall/259.fw` (the role only writes the files of the VMIDs it knows)
 - Delete the old `vault_nixos_netbird_*` entries on `testing`, `cf_token` stays (certbot uses it)
 - `nixos/netbird/` is gone from the repo with this change. Rollback to NixOS is the stopped VM 259 only
 
