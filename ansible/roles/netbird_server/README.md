@@ -56,13 +56,13 @@ Group vars of the VM (`group_vars/netbird_server.yml`): login, cockpit off, the 
 | Vault key | What |
 |---|---|
 | `cf_token` | DNS-01, the DDNS token |
-| `vault_netbird_datastore_key` | Encrypts fields in `store.db`. Has to be the value the live VM has today |
-| `vault_netbird_relay_secret` | The built-in relay's shared secret. New, the coturn secrets are gone |
+| `vault_netbird_datastore_key` | Encrypts fields in `store.db`. Has to match the store, a new key makes it unreadable |
+| `vault_netbird_relay_secret` | The built-in relay's shared secret |
 | `vault_netbird_oidc_client_secret` | The Authentik provider's secret. Goes into the connector, see the cutover (`netbird_oidc_client_id` in `private.yml` is the id) |
 | `vault_netbird_session_cookie_key` | Key for the embedded IdP's session cookies |
 | `vault_netbird_owner_hash` | Optional local break-glass admin, with `netbird_owner_email` in `private.yml` |
 
-On the old NixOS VM the secrets are files in `/var/lib/secrets/netbird/`: `datastore-key` is the one to carry over. The `vault_nixos_netbird_*` entries (on `testing`) are renamed to the keys above or dropped: `idp-svc-password` and the turn secrets (`turn-secret`, `turn-password`) have no use any more.
+The NixOS VM in the PBS dump keeps its own secrets as files in `/var/lib/secrets/netbird/`, a rollback needs nothing from the vault.
 
 ## Cutover
 
@@ -234,8 +234,8 @@ netbird-idp-migrate --config management.json --datadir ~/netbird-store --domain 
 
 - Keep 259 powered off for two weeks, `onboot` 0 again (`qm set 259 --onboot 0`, it was 1 only for a rollback). The router's WireGuard is the remote way in if something goes wrong in that time: turn the NetBird client off first, both route the LAN CIDR
 - Then `qm destroy 259 --purge`, delete the PBS dump if no longer wanted, and `rm /etc/pve/firewall/259.fw` (the role only writes the files of the VMIDs it knows)
-- Delete the old `vault_nixos_netbird_*` entries on `testing`, `cf_token` stays (certbot uses it)
-- `nixos/netbird/` is gone from the repo with this change. Rollback to NixOS is the stopped VM 259 only
+- Delete the old `vault_nixos_netbird_*` entries, `cf_token` stays (certbot uses it)
+- `nixos/netbird/` is gone from the repo. Rollback to NixOS is VM 259 or the PBS dump only
 
 ### Peer names change
 

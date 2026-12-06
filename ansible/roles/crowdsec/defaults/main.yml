@@ -30,7 +30,7 @@ crowdsec_ban_duration: 4h
 crowdsec_simulation: true
 
 # prometheus endpoint: the port is crowdsec_metrics_port in ports.yml, only prometheus' host may reach it (firewalld, group_vars/netbird_server.yml)
-crowdsec_metrics_listen: "{{ netbird_host_ip }}"   # the vm's own address: netbird_ip, or the build ip until the cutover
+crowdsec_metrics_listen: "{{ netbird_host_ip }}"   # the vm's own address: netbird_ip, or the build ip during a rebuild
 crowdsec_lapi: 127.0.0.1:8080   # the package default, only the bouncer on this vm talks to it
 
 # bouncer: nftables hooks, input only (nothing is routed through this vm)

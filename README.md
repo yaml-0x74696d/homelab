@@ -122,12 +122,12 @@ Host comes from `apps.yml` for the rows that are apps there (`scripts/docgen`), 
 - Ansible: `vm-preparation.yml`, then `site.yml` or one `deploy-<app>.yml`
 - ctl-1: admin user by hand (`roles/ctl_base/README.md`), then `ctl-preparation.yml`, `base.yml`, `deploy-app.yml -e app=semaphore`
 - Plain `ansible-playbook` is the main path; for an EE run copy `ansible-navigator.yml.example` → `ansible-navigator.yml` and mount the private folder
-- NixOS: nixos-anywhere once per VM, then `nixos/update.sh edge`. `nix flake check` needs builds (facts.nix), `--no-build` fails
+- NixOS: nixos-anywhere once, then `nixos/update.sh edge`. `nix flake check` needs builds (facts.nix), `--no-build` fails
 
 ## File layout
 
 ```
-tofu/            VMs + LXCs on Proxmox (bpg/proxmox, Debian cloud image + Rocky Linux image for pod-3, cloud-init)
+tofu/            VMs + LXCs on Proxmox (bpg/proxmox, Debian cloud image + Rocky Linux images for pod-3 and NetBird, cloud-init)
 ansible/
   group_vars/all/  Variables: network, ports, storage, hosts, apps, base (+ vault.yml.example, private/private.yml.example)
   group_vars/<group>.yml  login per group (user, become)

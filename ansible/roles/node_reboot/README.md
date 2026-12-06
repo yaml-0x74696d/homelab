@@ -8,7 +8,7 @@
 
 - `playbooks/reboot.yml`: lxc_containers, then pod_vms, then proxmox. Only the hosts `roles/reach` found up
 - Semaphore (a template without a schedule, run it when the update summary says `REBOOT due`) or by hand, `-l <host>` works
-- Not ctl-1: it runs Semaphore, a reboot would kill the run. `ssh -t ctl-1 sudo reboot` from the controller. Not the NixOS VMs, they reboot in their own window
+- Not ctl-1: it runs Semaphore, a reboot would kill the run. `ssh -t ctl-1 sudo reboot` from the controller. Not edge and the NetBird VM, they reboot in their own window
 
 ## How it works
 

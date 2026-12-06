@@ -427,9 +427,9 @@ ansible-playbook playbooks/deploy-storage.yml -l storage
 
 The first run to each host learns its SSH host key (`StrictHostKeyChecking=accept-new` in `ansible.cfg`), a later change fails the run. Semaphore keeps its own `known_hosts` on ctl-1 and learns the hosts again on its first runs. A rebuilt host needs the old key removed on both ([troubleshooting](troubleshooting.md#proxmox-opentofu-vms), "A renamed VM keeps its old hostname").
 
-## 4. The NetBird VM and edge (NixOS)
+## 4. The NetBird VM (Rocky) and edge (NixOS)
 
-The NetBird VM runs Rocky Linux 9 on pve-2 ([ADR 0051](adr/0051-netbird-vm-on-rocky-linux-9.md)). OpenTofu builds it from the Rocky 9 cloud image ([tofu/README.md](../tofu/README.md#3d-rocky-image-pve-2-by-tofu)), then Ansible does the rest. On a fresh lab there is no old VM: delete `netbird_build_ip` in `network.yml` and `macs.netbird_rocky` in `private.yml` first, the VM then comes up on `netbird_ip` with `macs.netbird`. The migration from the NixOS VM is the cutover in [roles/netbird_server](../ansible/roles/netbird_server/README.md#cutover).
+The NetBird VM runs Rocky Linux 9 on pve-2 ([ADR 0051](adr/0051-netbird-vm-on-rocky-linux-9.md)). OpenTofu builds it from the Rocky 9 cloud image ([tofu/README.md](../tofu/README.md#3d-rocky-image-pve-2-by-tofu)), then Ansible does the rest. It comes up on `netbird_ip` with `macs.netbird`. A rebuild next to a running VM is the cutover in [roles/netbird_server](../ansible/roles/netbird_server/README.md#cutover).
 
 ```bash
 cd ~/homelab/ansible

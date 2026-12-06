@@ -1,7 +1,7 @@
 ---
 # the netbird vm (rocky 9): podman, the netbird containers, nginx + certs, crowdsec.
 # first: tofu apply, vm-preparation.yml -l netbird, base.yml -l netbird. after: aide.yml, deploy-pbs.yml -l netbird.
-# cutover from the nixos vm: roles/netbird_server/README.md. deploy-app.yml only takes pod_vms:podman_hosts, so this has its own play
+# a rebuild beside the live vm: the cutover in roles/netbird_server/README.md. deploy-app.yml only takes pod_vms:podman_hosts, so this has its own play
 - name: Netbird vm
   hosts: netbird_server
   become: true

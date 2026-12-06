@@ -15,7 +15,7 @@ locals {
   ssh_keys     = [trimspace(file(pathexpand(local.hosts.admin_ssh_pubkey_file)))]
 
   # vm specs. macs come from private.yml: they pin dhcp leases, nixos matches edge's nic by it.
-  # netbird (rocky 9): while the old vm still has .250 the new one runs on netbird_build_ip with its own mac (macs.netbird_rocky).
+  # netbird (rocky 9): a rebuild beside the live vm runs on netbird_build_ip with its own mac (macs.netbird_rocky).
   # the cutover deletes both entries (network.yml, private.yml), the vm then has netbird_ip and the old mac (roles/netbird_server/README.md).
   # image: guest_os in network.yml. debian = the downloaded cloud image, rocky = the rocky 10 cloud image downloaded to pod-3's node (the netbird vm has its own rocky 9 image).
   # balloon = min floor; guest runs at `memory`, host reclaims toward `balloon` only under pressure.

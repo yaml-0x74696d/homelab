@@ -51,5 +51,5 @@ Also from `group_vars/all/base.yml` (shared with nixos/base): `rsyslog_queue_max
 ## Related
 
 - [ADR 0043: central logging with rsyslog over RELP, and Loki](../../../docs/adr/0043-central-logging-and-loki.md)
-- `nixos/base/logging.nix` (the NixOS VMs)
+- `nixos/base/logging.nix` (edge)
 - `pve_firewall` role (`log.fw`, RELP only from known hosts)

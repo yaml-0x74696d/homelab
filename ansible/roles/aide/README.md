@@ -119,4 +119,4 @@ Also from group_vars: `ntfy_url`, `ntfy_token`, `ntfy_timeout`, the shared ntfy 
 ## Related
 
 - [ADR 0009: AIDE with manual accept](../../../docs/adr/0009-aide-with-manual-accept.md)
-- `nixos/base/aide.nix` (NixOS VMs)
+- `nixos/base/aide.nix` (edge)
