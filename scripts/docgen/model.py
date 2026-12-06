@@ -16,6 +16,8 @@ class Host:
     groups: list = field(default_factory=list)
     node: object = None        # Node, None for bare metal and the nodes themselves
     ip_var: str = ""           # the var in its inventory ansible_host, "{{ pod1_ip }}" -> pod1_ip
+    os: str = ""               # guest_os in network.yml, "" when it's not there
+    os_version: str = ""       # guest_os_version
     apps: list = field(default_factory=list)
     jobs: list = field(default_factory=list)
 

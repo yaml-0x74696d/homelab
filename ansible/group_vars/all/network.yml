@@ -46,11 +46,38 @@ guest_nodes:
   iot: pve-1                   # the node with the wifi card
   squid: pve-3
 
-# os of each pod vm (debian or rocky): tofu picks the image, homepage the icon. the roles read the os from the host itself
+# os of every host. tofu reads the pod vms' as their image (debian or rocky), homepage as their icon,
+# the docs hub as a colour. the roles read the os from the host itself
 guest_os:
   pod-1: debian
   pod-2: debian
   pod-3: rocky
+  pve-1: proxmox
+  pve-2: proxmox
+  pve-3: proxmox
+  ctl-1: debian
+  edge: nixos
+  netbird: rocky
+  haos: haos
+  storage: debian
+  log: debian
+  iot: debian
+  squid: debian
+
+# its version, only for the hub. not known here: edge (nixos-unstable), haos (updates itself)
+guest_os_version:
+  pod-1: "13"
+  pod-2: "13"
+  pod-3: "10"
+  pve-1: on debian 13
+  pve-2: on debian 13
+  pve-3: on debian 13
+  ctl-1: 13 arm64
+  netbird: "9"
+  storage: "13"
+  log: "13"
+  iot: "13"
+  squid: "13"
 
 # proxmox guest ids (tofu creates them with the same ids)
 vmids: { edge: 200, pod1: 201, pod2: 202, pod3: 203, haos: 210, netbird: 250, storage: 300, log: 301, iot: 302, squid: 303 }

@@ -80,11 +80,16 @@ def inventory(m, repo):
 
 
 def network(m, repo):
-    """guest -> node. guests outside the inventory (edge) only come in here"""
-    for g, n in (load(repo, NETWORK).get("guest_nodes") or {}).items():
+    """guest -> node, and each host's os. guests outside the inventory (edge) only come in here"""
+    net = load(repo, NETWORK)
+    for g, n in (net.get("guest_nodes") or {}).items():
         m.nodes.setdefault(n, Node(n))
         host(m, n)
         host(m, g).node = n
+    vers = net.get("guest_os_version") or {}
+    for h, os in (net.get("guest_os") or {}).items():
+        if h in m.hosts:   # an os alone makes no host
+            m.hosts[h].os, m.hosts[h].os_version = str(os), str(vers.get(h, ""))
 
 
 def apps(m, repo):
