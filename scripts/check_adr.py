@@ -11,7 +11,10 @@ from pathlib import Path
 STATUSES = ("Accepted", "Proposed", "Superseded")
 SECTIONS = ("Context", "Decision", "Consequences")
 FILE_RE = re.compile(r"^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
-SUPERSEDED_RE = re.compile(r"^ by \[(\d{4})\]\((\1-[^)]+\.md)\)$")
+# " by [0050](0050-x.md)", more successors with " and ", each may name its part: " (edge)"
+SUCCESSOR = r"\[(\d{4})\]\((\d{4}-[^)]+\.md)\)(?: \([^)]+\))?"
+SUPERSEDED_RE = re.compile(rf"^ by {SUCCESSOR}(?: and {SUCCESSOR})*$")
+SUCCESSOR_RE = re.compile(SUCCESSOR)
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#\s]+)(?:#[^)]*)?\)")
 
 errors = []
@@ -41,9 +44,13 @@ def check_adr(path, num, adr_dir):
         sup = SUPERSEDED_RE.match(sm.group(2))
         if sm.group(1) == "Superseded":
             if not sup:
-                err(name, "Superseded must name its successor: ' by [NNNN](NNNN-....md)', same number in text and link")
-            elif not (adr_dir / sup.group(2)).exists():
-                err(name, f"successor {sup.group(2)} does not exist")
+                err(name, "Superseded must name its successors: ' by [NNNN](NNNN-....md)', more with ' and '")
+            else:
+                for n, f in SUCCESSOR_RE.findall(sm.group(2)):
+                    if not f.startswith(n + "-"):
+                        err(name, f"successor {f}: number in text and link differ")
+                    elif not (adr_dir / f).exists():
+                        err(name, f"successor {f} does not exist")
         elif sm.group(2).strip():
             err(name, "only Superseded takes a suffix")
 
