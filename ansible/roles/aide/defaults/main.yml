@@ -23,7 +23,9 @@ aide_os_var_files: "{{ (_aide_os | default({})).aide_os_var_files | default([]) 
 
 # aide 0.16 (el 9 up to 9.8) has no @@x_include or dir include, no `database_in=` and no f/d type on a rule.
 # read from `aide --version` after the install, not guessed from the os: rocky 9.9 ships 0.19. debian's aide is newer
-aide_pre_017: "{{ ((_aide_version.stdout | default('')) ~ ' ' ~ (_aide_version.stderr | default(''))) | regex_findall('(?i)aide v?(\\d+\\.\\d+)') | first | default('0.17') is version('0.17', '<') }}"
+aide_pre_017: >-
+  {{ ((_aide_version.stdout | default('')) ~ ' ' ~ (_aide_version.stderr | default('')))
+     | regex_findall('(?i)aide v?(\\d+\\.\\d+)') | first | default('0.17') is version('0.17', '<') }}
 aide_include_line: >-
   {{ ('@@include ' ~ aide_conf_d ~ '/98_homelab_excludes')
      if aide_pre_017
