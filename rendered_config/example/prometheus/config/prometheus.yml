@@ -40,4 +40,4 @@ scrape_configs:
   # crowdsec on the netbird vm, listens on its own address
   - job_name: 'crowdsec'
     static_configs:
-      - targets: ['192.168.178.251:6060']
+      - targets: ['192.168.178.250:6060']
