@@ -179,6 +179,13 @@ repos:
         pass_filenames: false
         stages: [manual]
 
+      - id: tofu-sync-test
+        name: tofu-sync tests (fake gpg and syncthing)
+        language: system
+        entry: bash scripts/test_tofu_sync.sh
+        files: ^scripts/(tofu-sync|test_tofu_sync)\.sh$
+        pass_filenames: false
+
       # every podman entry in apps.yml against podman_app's argument_specs
       - id: apps-schema
         name: apps.yml against the podman_app schema
