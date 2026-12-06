@@ -316,6 +316,8 @@ Commands run in the repo root (`just`, `git`) or `ansible/` on the controller.
 
 Never `--diff` a task that holds secrets: [ansible-layout, conventions](ansible-layout.md#conventions)
 
+- **vault.yml lands in plain on another host**: `ansible.builtin.copy` decrypts a vault file on the way by default. Copying the vault needs `decrypt: false` (`roles/ctl_base`, "Private files"). Check on the target: `grep -c '^\$ANSIBLE_VAULT' <path>/vault.yml` gives `1` when it's encrypted, nothing is printed
+
 ## AIDE
 
 Commands run in `ansible/` on the controller.
