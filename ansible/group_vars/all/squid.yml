@@ -6,12 +6,13 @@
 squid_sets:
   debian: [deb.debian.org, security.debian.org]
   ntfy: [ntfy.sh]
+  grafana: [apt.grafana.com]   # loki and alloy on the log lxc
   probe: [deb.debian.org]   # what gatus' check fetches
 
 # key = inventory host. allow: the sets it may reach. lock: its pve guest firewall lets it out through squid only (no dns, no 80/443)
 squid_clients:
   iot: {allow: [debian, ntfy], lock: false}
-  log: {allow: [debian, ntfy], lock: false}
+  log: {allow: [debian, ntfy, grafana], lock: false}
 
 # gatus' host. allowed the probe set only, no proxy settings there (a down squid has to show up)
 squid_probe_host: pod-2
