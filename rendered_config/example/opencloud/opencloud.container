@@ -3,9 +3,10 @@
 Description=opencloud
 
 [Container]
-# init writes opencloud.yaml with random secrets on the first start and fails on every later one, hence || true
+# init writes opencloud.yaml with random secrets on the first start and fails on every later one, hence || true.
+# its banner prints the admin password: stdout goes nowhere so it stays out of the journal, errors still show
 Entrypoint=/bin/sh
-Exec=-c "opencloud init || true; opencloud server"
+Exec=-c "opencloud init >/dev/null || true; opencloud server"
 Volume=/srv/apps/opencloud/data:/var/lib/opencloud:Z
 Volume=/srv/apps/opencloud/etc:/etc/opencloud:Z
 Volume=/srv/apps/opencloud/config/csp.yaml:/csp.yaml:ro
