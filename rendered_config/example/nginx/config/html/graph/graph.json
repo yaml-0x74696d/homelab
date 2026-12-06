@@ -1817,6 +1817,14 @@
    "parent": null,
    "title": "Post-quantum key exchange where the software has it",
    "status": "Proposed"
+  },
+  {
+   "id": "adr:0061",
+   "kind": "adr",
+   "name": "0061",
+   "parent": null,
+   "title": "ctl-1 as the remote jumpbox, with a build CT for nix and Semaphore",
+   "status": "Accepted"
   }
  ],
  "edges": [

@@ -72,7 +72,8 @@ Hosts:
 - edge (NixOS): `users.mutableUsers = false`, sudo for `wheel` only
 
 Automation:
-- Semaphore on ctl-1 holds the vault password and its SSH key in its encrypted key store, no tofu state ([ADR 0031](adr/0031-semaphore-on-a-single-board-computer.md))
+- Semaphore on ctl-1 holds the vault password and its SSH key in its encrypted key store ([ADR 0031](adr/0031-semaphore-on-a-single-board-computer.md))
+- ctl-1 as the jumpbox: its own admin key in gpg-agent, the vault password and the tofu files gpg-encrypted at rest, unlocked for 1 h without use and 4 h at most ([ADR 0061](adr/0061-ctl-1-as-the-remote-jumpbox.md), [jumpbox.md](jumpbox.md))
 - OpenTofu uses a PVE API token from the gitignored tfvars ([ADR 0001](adr/0001-tofu-and-cloud-init-for-vms.md)) and a NetBird service user token ([ADR 0040](adr/0040-netbird-policy-as-code.md))
 - The PBS client token can add backups and restore, not prune or delete ([`roles/pbs`](../ansible/roles/pbs/README.md))
 - The AI assistant works in a sandbox without SSH keys or LAN access ([ADR 0036](adr/0036-ai-assistant-in-a-sandbox.md))
