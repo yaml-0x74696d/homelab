@@ -29,3 +29,20 @@ ctl_base_syncthing_start_timeout: 60
 ctl_base_syncthing_aide_dir: "{{ podman_apps_root }}/semaphore/aide"
 # semaphore's container user (1001) on the host: subuid start + 1000, see roles/podman_app
 ctl_base_semaphore_uid: "{{ apps['semaphore'].uid * 65536 + 1000 }}"
+
+# jumpbox (tasks/jumpbox.yml, ADR 0061): the admin's own clone and the controller tools, for work from outside over netbird.
+# secrets at rest only gpg-encrypted, gpg-agent holds the unlocked ones for a while
+ctl_base_work_dir: "/home/{{ admin_user }}/homelab-work"
+ctl_base_work_version: testing
+# push over ssh with the key in gpg-agent, no token on disk. the first clone fetches over https
+ctl_base_work_push_url: "{{ semaphore_repo_url | regex_replace('^https://github.com/', 'git@github.com:') }}"
+ctl_base_jumpbox_packages: [gnupg, pinentry-curses, ansible, just, pre-commit, jq, tofu]
+ctl_base_tofu_apt_uri: https://packages.opentofu.org/opentofu/tofu/any/
+ctl_base_tofu_apt_key_url: https://packages.opentofu.org/opentofu/tofu/gpgkey   # signs the repo's Release file
+ctl_base_gpg_cache_ttl: 3600       # seconds without use before gpg-agent forgets a passphrase (also the ssh key's)
+ctl_base_gpg_cache_ttl_max: 14400  # seconds after the unlock, forgotten either way
+# gpg -c of the vault password, made by hand (docs/jumpbox.md). the script ansible calls decrypts it
+ctl_base_vault_pass_gpg: "/home/{{ admin_user }}/.config/homelab/vault-pass.gpg"
+ctl_base_vault_pass_script: "/home/{{ admin_user }}/.local/bin/homelab-vault-pass"
+# gpg -c copies of the tofu state and tfvars, a third syncthing folder. plain copies only in ram (/run/user/<uid>)
+ctl_base_tofu_sync_dir: "/home/{{ admin_user }}/homelab-tofu"

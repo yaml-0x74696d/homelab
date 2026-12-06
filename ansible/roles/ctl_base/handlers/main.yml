@@ -1,0 +1,7 @@
+---
+- name: Reload gpg-agent
+  ansible.builtin.command: gpgconf --reload gpg-agent
+  become: false
+  vars:
+    ansible_become: false
+  changed_when: true

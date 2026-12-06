@@ -1,5 +1,5 @@
 ---
-# syncthing with ctl-0: the aide hashes and the private overlays, both ways, lan only.
+# syncthing with ctl-0: the aide hashes, the private overlays and the encrypted tofu files, both ways, lan only.
 # ctl-0's side is set up by hand (README.md), its device id comes from private.yml
 - name: Install syncthing
   ansible.builtin.apt:
@@ -114,6 +114,7 @@
       loop:
         - { id: homelab-aide, path: "{{ ctl_base_syncthing_aide_dir }}" }
         - { id: homelab-private, path: "{{ ctl_base_private_dir }}/apps" }
+        - { id: homelab-tofu, path: "{{ ctl_base_tofu_sync_dir }}" }   # gpg -c only, scripts/tofu-sync.sh
       loop_control:
         label: "{{ item.id }}"
       when: ctl_base_syncthing_peer_id | length > 0

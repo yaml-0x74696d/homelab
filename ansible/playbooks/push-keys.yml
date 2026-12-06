@@ -2,10 +2,11 @@
 - name: Push ssh keys to cluster
   hosts: all:!appliances
   become: false
-  # admin_ssh_pubkey for controllers without the key file (semaphore), the file lookup only runs without it
+  # admin_ssh_pubkey for controllers without the key file (semaphore), the file lookup only runs without it.
+  # ctl1_ssh_pubkey: ctl-1's own admin key, held by its gpg-agent (ADR 0061)
   vars:
     push_keys: "{{ [admin_ssh_pubkey | default('', true) or lookup('file', admin_ssh_pubkey_file | expanduser),
-      semaphore_ssh_pubkey | default('')] | select | list }}"
+      semaphore_ssh_pubkey | default(''), ctl1_ssh_pubkey | default('')] | select | list }}"
 
   tasks:
     - name: Add keys to authorized_keys

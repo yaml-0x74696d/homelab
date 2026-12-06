@@ -12,7 +12,8 @@ locals {
 
   pve_endpoint = var.pve_endpoint != "" ? var.pve_endpoint : "https://${local.net.pve1_ip}:${local.ports.pve_ui_port}/"
   lan_prefix   = split("/", local.net.lan_cidr)[1]
-  ssh_keys     = [trimspace(file(pathexpand(local.hosts.admin_ssh_pubkey_file)))]
+  # private.yml's admin_ssh_pubkey first: ctl-1 has no key file (ADR 0061), and both controllers must hand over the same key
+  ssh_keys = [trimspace(try(local.priv.admin_ssh_pubkey, "") != "" ? local.priv.admin_ssh_pubkey : file(pathexpand(local.hosts.admin_ssh_pubkey_file)))]
 
   # vm specs. macs come from private.yml: they pin dhcp leases, nixos matches edge's nic by it.
   # netbird (rocky 9): a rebuild beside the live vm runs on netbird_build_ip with its own mac (macs.netbird_rocky).
