@@ -47,7 +47,7 @@ ctl-1 does everything ctl-0 does for the lab, reached from outside over NetBird 
    scripts/tofu-sync.sh pull
    cd tofu && tofu init
    ```
-   `tofu plan` must show no change. A change on every VM's `initialization` means the two controllers hand over different keys: `admin_ssh_pubkey` in `private.yml` must be the content of ctl-0's `admin_ssh_pubkey_file`
+   `tofu plan` must show the same as on ctl-0. A change to the `keys` in every VM's `initialization` means the two controllers hand over different keys: `admin_ssh_pubkey` in `private.yml` must be the content of ctl-0's `admin_ssh_pubkey_file`
 7. `just setup` in `~/homelab-work` (pre-commit hooks and the collections). The first commit fetches the linters, slow on the board
 
 ## Every session
