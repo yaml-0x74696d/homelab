@@ -37,7 +37,7 @@ locals {
     # log: loki + alloy next to rsyslog. loki_disk is its own volume at /var/lib/loki, so a full loki can't stop rsyslog
     "log"   = { vmid = local.net.vmids.log, node = local.net.guest_nodes["log"], cores = 1, memory = 1024, swap = 256, disk = 32, loki_disk = "16G", ip = local.net.log_ip, mac = local.macs.log.lan }
     "iot"   = { vmid = local.net.vmids.iot, node = local.net.guest_nodes["iot"], cores = 1, memory = 512, swap = 256, disk = 8, ip = local.net.iot_lan_ip, mac = local.macs.iot.lan }
-    "squid" = { vmid = local.net.vmids.squid, node = local.net.guest_nodes["squid"], cores = 1, memory = 256, swap = 256, disk = 8, ip = local.net.squid_ip, mac = local.macs.squid.lan }
+    "squid" = { vmid = local.net.vmids.squid, node = local.net.guest_nodes["squid"], cores = 1, memory = 512, swap = 256, disk = 8, ip = local.net.squid_ip, mac = local.macs.squid.lan }
   }
 
   # virtiofs exports of pve-3 (ADR 0053): mapping name = tag, the same names as storage_virtiofs_tags in storage.yml
