@@ -1,0 +1,31 @@
+---
+# the two input files of netbird-idp-migrate (cutover step 6), written on the controller from the vault, nothing in shell history.
+# -e netbird_idp_connector_id=<id of the authentik entry in /api/identity-providers>. delete both files after the migration
+- name: Netbird idp migration files
+  hosts: netbird
+  gather_facts: false
+  vars:
+    netbird_idp_dir: "{{ lookup('ansible.builtin.env', 'HOME') }}/netbird-store"
+  tasks:
+    - name: Connector
+      ansible.builtin.copy:
+        dest: "{{ netbird_idp_dir }}/connector.json"
+        mode: "0600"
+        content: >-
+          {{ {'type': 'oidc', 'name': 'Authentik', 'id': netbird_idp_connector_id,
+              'config': {'issuer': 'https://auth.' ~ domain ~ '/application/o/netbird/',
+                         'clientID': netbird_oidc_client_id,
+                         'clientSecret': vault_netbird_oidc_client_secret}} | to_nice_json }}
+      delegate_to: localhost
+      no_log: true
+      diff: false
+
+    # only for the tool to open the store
+    - name: Minimal management.json
+      ansible.builtin.copy:
+        dest: "{{ netbird_idp_dir }}/management.json"
+        mode: "0600"
+        content: "{{ {'DataStoreEncryptionKey': vault_netbird_datastore_key, 'StoreConfig': {'Engine': 'sqlite'}} | to_nice_json }}"
+      delegate_to: localhost
+      no_log: true
+      diff: false

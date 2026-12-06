@@ -191,23 +191,9 @@ NetBird's embedded IdP (Dex) takes over login, Authentik becomes a connector in 
 
 1. On the new VM with its fresh store (step 3, break-glass owner set): log in as that owner and create the connector. Dashboard, Settings, Identity Providers, type OIDC, name `Authentik`, issuer `https://auth.<domain>/application/o/netbird/`, the client id and secret of the Authentik provider (subject mode as noted in step 0, the same as the old login). Or `POST /api/identity-providers` with a PAT
 2. Read the id the server gave it: `curl -s -H "Authorization: Token <pat>" https://nb.<domain>/api/identity-providers` (hosts entry on the LAN during the dry run), the `id` of the Authentik entry. The connector lives in `idp.db` of the new server. The store copy of step 4 only replaces `store.db` and `events.db`, so the connector stays. It is made once, the final run of step 5 reuses the same id
-3. A `connector.json` with that id (the client secret from the vault, nothing in shell history: write it with an editor):
-
-```json
-{
-  "type": "oidc",
-  "name": "Authentik",
-  "id": "authentik-<xid from step 2>",
-  "config": {
-    "issuer": "https://auth.<domain>/application/o/netbird/",
-    "clientID": "<netbird_oidc_client_id>",
-    "clientSecret": "<vault_netbird_oidc_client_secret>"
-  }
-}
-```
-
-4. A minimal `management.json` next to it, for the tool to read the store with: `{"DataStoreEncryptionKey": "<vault_netbird_datastore_key>", "StoreConfig": {"Engine": "sqlite"}}`
-5. Dry run, then the real one, on the copy in `~/netbird-store`. The live VM has no IdP manager (`ManagerType none`), so there is no user info to fetch from Authentik: `--skip-populate-user-info`. `--skip-config`, the combined server has no `management.json`:
+3. `connector.json` and a minimal `management.json` (the store key) in `~/netbird-store`, written from the vault: `ansible-playbook playbooks/netbird-idp-files.yml -e netbird_idp_connector_id=<id from step 2>`. In v0.83.2 the id came back without the `authentik-` prefix, take it as the API gives it
+4. The tool, from the release of the tag in `apps.yml`, checked against `netbird_<version>_checksums.txt`: `netbird-idp-migrate_<version>_linux_amd64.tar.gz`
+5. Dry run, then the real one, on the copy in `~/netbird-store` (run from there). The live VM has no IdP manager (`ManagerType none`), so there is no user info to fetch from Authentik: `--skip-populate-user-info`. `--skip-config`, the combined server has no `management.json`:
 
 ```
 export NETBIRD_IDP_SEED_INFO=$(base64 < connector.json | tr -d '\n')
@@ -215,7 +201,7 @@ netbird-idp-migrate --config management.json --datadir ~/netbird-store --domain 
 netbird-idp-migrate --config management.json --datadir ~/netbird-store --domain nb.<domain> --skip-populate-user-info --skip-config
 ```
 
-6. Check the output: the connector id is the one from step 2, the user count is what the dashboard shows, no errors. The tool is idempotent, a second run skips migrated users
+6. Check the output: the connector id is the one from step 2, the user count is what the dashboard shows, no errors. The tool is idempotent, a second run skips migrated users. Then delete `connector.json` and `management.json`
 7. Copy `store.db` and `events.db` to the new VM and start it (step 4). Log in once through Authentik. If it fails, the subject mode differs from the old provider: compare the two, redo from the old copy. Then remove `netbird_owner_email` and `vault_netbird_owner_hash` again and deploy
 8. Log out of the dashboard before the cutover and use a private window for the first login: old tokens fail against the new issuer
 9. check: the PAT of the tofu service user (`netbird_token`) belongs to a user id that was rewritten. If `tofu plan` answers 401, make a new token (dashboard, Team, Service Users, `tofu`)
