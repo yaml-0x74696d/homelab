@@ -22,3 +22,10 @@
   become_user: "{{ podman_app_user }}"
   environment: "{{ podman_app_user_env }}"
   when: not (ansible_check_mode and podman_app_user_new)
+
+# every config, unit, secret and mount change notifies Restart app. drift-check.yml runs the role in check mode
+# and reads this list: an app here would change on a real deploy
+- name: Note the drift
+  ansible.builtin.set_fact:
+    podman_app_drifted: "{{ (podman_app_drifted | default([]) + [podman_app_name]) | unique }}"
+  listen: Restart app

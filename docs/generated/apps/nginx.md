@@ -44,3 +44,4 @@ Runtime: podman. Source: [`ansible/apps/nginx/`](../../../ansible/apps/nginx/).
 - [0035](../../adr/0035-nixos-for-netbird-and-edge.md) NixOS for the NetBird VM and edge (superseded)
 - [0051](../../adr/0051-netbird-vm-on-rocky-linux-9.md) NetBird VM on Rocky Linux 9
 - [0052](../../adr/0052-crowdsec-on-the-netbird-vm.md) CrowdSec on the NetBird VM
+- [0060](../../adr/0060-post-quantum-key-exchange.md) Post-quantum key exchange where the software has it (proposed)

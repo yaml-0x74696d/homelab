@@ -15,6 +15,8 @@ admin_ssh_pubkeys:
 admin_ssh_pubkey: ""
 # semaphore's own key (its key store on ctl-1), push-keys.yml adds it next to the admin key. empty = none yet
 semaphore_ssh_pubkey: ""
+# ctl-1's own admin key (jumpbox, ADR 0061), push-keys.yml adds it too. revoke it alone if ctl-1 is lost. empty = none
+ctl1_ssh_pubkey: ""
 
 # nic macs, they pin the dhcp leases. samples = proxmox prefix BC:24:11 + the vmid.
 macs:

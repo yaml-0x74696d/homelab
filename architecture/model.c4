@@ -3,7 +3,7 @@ model {
     description "Uses the apps on the LAN or through the mesh VPN"
   }
   admin = actor "Admin" {
-    description "Runs ansible/tofu from the controller"
+    description "Runs ansible/tofu from the controller or the jumpbox"
   }
   phone = device "Remote device" {
     description "Laptop or phone with the netbird client"
@@ -243,6 +243,16 @@ model {
       technology "ansible runner, sqlite"
       description "Always-on twin of the controller, schedules + run history"
     }
+    jumpbox = container "Jumpbox" {
+      #ops
+      technology "ansible + opentofu, gpg-agent"
+      description "ctl-1 as a second controller from outside, secrets encrypted at rest"
+    }
+    build = container "Build CT" {
+      #ops #parked
+      technology "nix, semaphore runner"
+      description "CT 304 on pve-3: builds edge, runs Semaphore's tasks"
+    }
     podman-updates = container "podman auto-update" { #ops; description "Auto-update with rollback + newer-tag check, per host" }
     chrony = container "chrony" { #ops; description "Time sync, per VM" }
     cockpit = container "Cockpit" { #ops; technology "web console"; description "Admin console on the pod VMs, only edge reaches it" }
@@ -267,8 +277,15 @@ model {
   ops.semaphore -> github "pulls the repo (main)"
   ops.semaphore -> ops.proxmox "ansible: pve nodes over ssh"
   ops.semaphore -> ops.hosts "ansible: apps over ssh"
-  ops.controller -[sync]-> ops.semaphore "aide hashes + private overlays, both ways"
-  ops.controller -> ops.semaphore "copies vault.yml + private.yml"
+  ops.controller -[sync]-> ops.semaphore "aide hashes, overlays, vault.yml + private.yml, both ways"
+  admin -> ops.jumpbox "ssh over the mesh, unlocks key + vault password"
+  ops.controller -[sync]-> ops.jumpbox "tofu state + tfvars, gpg-encrypted, both ways"
+  ops.jumpbox -> ops.proxmox "tofu: VMs + LXC"
+  ops.jumpbox -> ops.hosts "ansible: apps over ssh"
+  ops.jumpbox -> github "pushes the repo (testing)"
+  ops.jumpbox -> ops.build "builds + deploys edge (agent forwarded)"
+  ops.build -> edge "nixos-rebuild switch"
+  ops.semaphore -> ops.build "runs its tasks on the runner"
 
   // ingress
   edge.traefik -[http]-> identity.authentik.server "forward-auth"

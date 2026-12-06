@@ -59,3 +59,5 @@ Runtime: podman. Source: [`ansible/apps/netbird/`](../../../ansible/apps/netbird
 - [0051](../../adr/0051-netbird-vm-on-rocky-linux-9.md) NetBird VM on Rocky Linux 9
 - [0052](../../adr/0052-crowdsec-on-the-netbird-vm.md) CrowdSec on the NetBird VM
 - [0059](../../adr/0059-no-kdump-on-the-netbird-vm.md) No kdump on the NetBird VM
+- [0060](../../adr/0060-post-quantum-key-exchange.md) Post-quantum key exchange where the software has it (proposed)
+- [0061](../../adr/0061-ctl-1-as-the-remote-jumpbox.md) ctl-1 as the remote jumpbox, with a build CT for nix and Semaphore

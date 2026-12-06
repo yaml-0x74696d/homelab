@@ -31,6 +31,13 @@ deploy app:
 deploy-app app:
     cd ansible && ansible-playbook playbooks/deploy-app.yml -e app={{ app }}
 
+# tofu with the state synced between the controllers (ADR 0061): pull, tofu, push even after a failed apply.
+# e.g. just tofu plan -target=proxmox_virtual_environment_container.squid
+[positional-arguments]
+tofu *args:
+    scripts/tofu-sync.sh pull
+    rc=0; (cd tofu && tofu "$@") || rc=$?; scripts/tofu-sync.sh push; exit $rc
+
 # podman apps rendered with the example values: rendered_config/example (the commit hook does this too)
 render:
     scripts/render_podman.sh example

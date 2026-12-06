@@ -1,6 +1,6 @@
 # 35. NixOS for the NetBird VM and edge
 
-Status: Superseded by [0050](0050-nixos-for-edge.md)
+Status: Superseded by [0050](0050-nixos-for-edge.md) (edge) and [0051](0051-netbird-vm-on-rocky-linux-9.md) (NetBird)
 
 Touches: host:edge, host:netbird
 

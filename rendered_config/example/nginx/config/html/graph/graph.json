@@ -1009,6 +1009,12 @@
    "parent": null
   },
   {
+   "id": "playbook:drift-check.yml",
+   "kind": "playbook",
+   "name": "drift-check.yml",
+   "parent": null
+  },
+  {
    "id": "playbook:journald.yml",
    "kind": "playbook",
    "name": "journald.yml",
@@ -1802,6 +1808,22 @@
    "name": "0059",
    "parent": null,
    "title": "No kdump on the NetBird VM",
+   "status": "Accepted"
+  },
+  {
+   "id": "adr:0060",
+   "kind": "adr",
+   "name": "0060",
+   "parent": null,
+   "title": "Post-quantum key exchange where the software has it",
+   "status": "Proposed"
+  },
+  {
+   "id": "adr:0061",
+   "kind": "adr",
+   "name": "0061",
+   "parent": null,
+   "title": "ctl-1 as the remote jumpbox, with a build CT for nix and Semaphore",
    "status": "Accepted"
   }
  ],
@@ -3229,6 +3251,36 @@
   {
    "from": "playbook:docs-hub.yml",
    "to": "role:docs_hub",
+   "kind": "applies"
+  },
+  {
+   "from": "playbook:drift-check.yml",
+   "to": "group:pod_vms",
+   "kind": "targets"
+  },
+  {
+   "from": "playbook:drift-check.yml",
+   "to": "group:podman_hosts",
+   "kind": "targets"
+  },
+  {
+   "from": "playbook:drift-check.yml",
+   "to": "role:podman_app",
+   "kind": "applies"
+  },
+  {
+   "from": "playbook:drift-check.yml",
+   "to": "group:pod_vms",
+   "kind": "targets"
+  },
+  {
+   "from": "playbook:drift-check.yml",
+   "to": "group:podman_hosts",
+   "kind": "targets"
+  },
+  {
+   "from": "playbook:drift-check.yml",
+   "to": "role:gatus_push",
    "kind": "applies"
   },
   {

@@ -35,7 +35,7 @@
 
     # one scan gives the report and the new db. read-only apart from aide.db.new, so also in --check
     - name: Diff against baseline on {{ inventory_hostname }}
-      ansible.builtin.command: aide --config=/etc/aide/aide.conf --update
+      ansible.builtin.command: "aide --config={{ aide_conf }} --update"   # el: /etc/aide.conf
       register: aide_auto_accept_update
       failed_when: aide_auto_accept_update.rc >= 14
       changed_when: false

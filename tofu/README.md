@@ -5,6 +5,7 @@
 - cloud-init sets the IP, the admin user and the SSH key on the Debian and Rocky guests, edge is bootstrapped by NixOS
 - IPs, VMIDs, the admin user, the SSH key path and the pool paths come from `../ansible/group_vars/all/` (read in `locals.tf`), so OpenTofu and Ansible can't drift apart
 - Guest sizes are in the `vms` / `lxcs` maps in `locals.tf`, nodes come from `guest_nodes` in `network.yml`, MACs from `macs` in `private.yml`
+- The state and tfvars are shared by ctl-0 and ctl-1: run tofu as `just tofu <args>` from the repo root, it pulls the synced state first and pushes it after ([ADR 0061](../docs/adr/0061-ctl-1-as-the-remote-jumpbox.md), [jumpbox.md](../docs/jumpbox.md)). The SSH key comes from `admin_ssh_pubkey` in `private.yml` when set, else from the key file
 
 ## 1. Login and storage
 

@@ -57,6 +57,43 @@ argument_specs:
       ctl_base_semaphore_uid:
         type: int
         description: Semaphore's container user as seen on the host, gets write access to the aide dir
+      ctl_base_vars_dir:
+        type: path
+        description: Syncthing folder with vault.yml (encrypted) and private.yml, the clones link to it
       ctl_base_vault_pass_dummy:
         type: str
         description: Placeholder for ansible.cfg's vault_password_file, relative to the repo root
+      ctl_base_work_dir:
+        type: path
+        description: The admin's own clone for work on ctl-1 (jumpbox, ADR 0061)
+      ctl_base_work_version:
+        type: str
+        description: Branch of the work clone's first checkout
+      ctl_base_work_push_url:
+        type: str
+        description: Push url of the work clone, over ssh with the key in gpg-agent
+      ctl_base_jumpbox_packages:
+        type: list
+        elements: str
+        description: Controller tools from apt (tofu from the opentofu repo)
+      ctl_base_tofu_apt_uri:
+        type: str
+        description: OpenTofu's apt repo
+      ctl_base_tofu_apt_key_url:
+        type: str
+        description: Key that signs OpenTofu's repo, kept in /etc/apt/keyrings
+      ctl_base_gpg_cache_ttl:
+        type: int
+        description: Seconds without use before gpg-agent forgets a passphrase or the ssh key
+      ctl_base_gpg_cache_ttl_max:
+        type: int
+        description: Seconds after the unlock, forgotten either way
+      ctl_base_vault_pass_gpg:
+        type: path
+        description: The gpg -c encrypted vault password, made by hand (docs/jumpbox.md)
+      ctl_base_vault_pass_script:
+        type: path
+        description: Script that decrypts it, the work clone's ansible/.vault_pass links to it
+      ctl_base_tofu_sync_dir:
+        type: path
+        description: Syncthing folder with the gpg -c copies of the tofu state and tfvars (scripts/tofu-sync.sh)

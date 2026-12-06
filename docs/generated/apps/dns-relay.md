@@ -38,3 +38,4 @@ Runtime: podman. Source: [`ansible/apps/dns-relay/`](../../../ansible/apps/dns-r
 - [0010](../../adr/0010-lan-dns-on-a-service-ip.md) LAN DNS behind a service IP
 - [0032](../../adr/0032-edge-vm-traefik-adguard-on-nixos.md) Edge VM: Traefik and AdGuard Home on NixOS, routes from the apps map
 - [0040](../../adr/0040-netbird-policy-as-code.md) What a VPN peer may reach is NetBird policy, in code
+- [0060](../../adr/0060-post-quantum-key-exchange.md) Post-quantum key exchange where the software has it (proposed)

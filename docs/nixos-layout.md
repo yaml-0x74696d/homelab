@@ -38,7 +38,7 @@ nixos/
 
 - `facts.nix` turns `network`, `ports`, `hosts`, `app_settings`, `apps`, `base`, `schedules` and `private.yml` into JSON with yq-go at build time
 - Modules get them as `facts` (through `specialArgs`): `facts.edge_ip`, `facts.domain`
-- `private` is a flake input. It defaults to the repo's `private/` folder, the example is used when `private.yml` is missing (CI). Real builds point it at the real folder: `--override-input private path:<dir>`, `update.sh` does this
+- `private` is a flake input. It defaults to the repo's `private/` folder, the example is used when `private.yml` is missing (CI). Real builds point it at a temp dir with a copy of `private.yml` only (the real one has vault.yml next to it, nix copies the whole dir into the store): `--override-input private path:<dir>`, `update.sh` does this
 - `facts.host_ips` maps every inventory host to its IP: `ansible_host` is `{{ <var> }}`, the var is looked up in the facts. edge uses it to turn an app's `host:` into a backend address
 - Same files as Ansible and OpenTofu ([ADR 0007](adr/0007-group-vars-single-source-of-truth.md))
 

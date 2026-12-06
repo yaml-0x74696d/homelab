@@ -1,6 +1,6 @@
 # 25. Debian 13 for the guests until the CPUs have x86-64-v3
 
-Status: Superseded by [0047](0047-pod-3-on-rocky-linux-10.md)
+Status: Superseded by [0047](0047-pod-3-on-rocky-linux-10.md) (pod-3) and [0051](0051-netbird-vm-on-rocky-linux-9.md) (NetBird)
 
 Touches: group:pod_vms, group:lxc_containers
 

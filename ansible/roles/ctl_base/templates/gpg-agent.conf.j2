@@ -1,0 +1,9 @@
+# managed by ansible (roles/ctl_base), ADR 0061
+# the ssh agent too: ssh-add hands the key over, gpg-agent keeps it encrypted under its own passphrase
+enable-ssh-support
+# tty, not curses: curses needs the client's terminfo (kitty and others), the plain prompt works from any terminal
+pinentry-program /usr/bin/pinentry-tty
+default-cache-ttl {{ ctl_base_gpg_cache_ttl }}
+max-cache-ttl {{ ctl_base_gpg_cache_ttl_max }}
+default-cache-ttl-ssh {{ ctl_base_gpg_cache_ttl }}
+max-cache-ttl-ssh {{ ctl_base_gpg_cache_ttl_max }}
