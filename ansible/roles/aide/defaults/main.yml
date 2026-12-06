@@ -139,6 +139,9 @@ aide_excludes_by_group:
     - "{{ semaphore_repo_dir }}"   # ctl-1: git checkout, playbooks/repo-pull.yml keeps it current
     - "{{ semaphore_private_dir }}"   # ctl-1: private_dir copy, syncthing keeps it current
     - "/home/{{ admin_user }}/.local/state/syncthing"   # ctl-1: syncthing's index db, rewritten all the time
+    - "/home/{{ admin_user }}/homelab-work"   # ctl-1: the jumpbox's work clone, collections and hook caches in it
+    - "/home/{{ admin_user }}/homelab-tofu"   # ctl-1: gpg copies of the tofu files, syncthing
+    - "/home/{{ admin_user }}/\\.gnupg/random_seed"   # ctl-1: gpg rewrites it on every use
   lxc_containers:
     - "{{ storage_root }}"   # pool bind mount
     - "{{ storage_bay_root }}"   # bay bind mounts
