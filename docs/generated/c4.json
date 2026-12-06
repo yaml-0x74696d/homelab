@@ -1,5 +1,5 @@
 {
- "digest": "ec0ccef2bc87c1a20d8139e3363b31beaf615e76d4415add6b66dd25551221d9",
+ "digest": "74d8e3f0d08190e4ed2d8ac480897bf43071f14c1125997c7adf98b9777a4ed7",
  "elements": {
   "admin": {
    "kind": "actor",
@@ -10,7 +10,8 @@
     "firmware-update",
     "index",
     "landscape",
-    "remote"
+    "remote",
+    "remote-session"
    ]
   },
   "apps": {
@@ -227,7 +228,8 @@
     "index",
     "landscape",
     "media",
-    "observability"
+    "observability",
+    "remote-session"
    ]
   },
   "edge.adguard": {
@@ -295,7 +297,8 @@
    "views": [
     "delivery",
     "index",
-    "landscape"
+    "landscape",
+    "remote-session"
    ]
   },
   "household": {
@@ -597,6 +600,17 @@
    ],
    "title": "Operations"
   },
+  "ops.build": {
+   "kind": "container",
+   "tags": [
+    "ops",
+    "parked"
+   ],
+   "title": "Build CT",
+   "views": [
+    "remote-session"
+   ]
+  },
   "ops.chrony": {
    "kind": "container",
    "tags": [
@@ -629,7 +643,8 @@
    ],
    "title": "Controller",
    "views": [
-    "delivery"
+    "delivery",
+    "remote-session"
    ]
   },
   "ops.hosts": {
@@ -639,7 +654,19 @@
    ],
    "title": "Container hosts",
    "views": [
-    "delivery"
+    "delivery",
+    "remote-session"
+   ]
+  },
+  "ops.jumpbox": {
+   "kind": "container",
+   "tags": [
+    "ops"
+   ],
+   "title": "Jumpbox",
+   "views": [
+    "physical",
+    "remote-session"
    ]
   },
   "ops.podman-updates": {
@@ -662,7 +689,8 @@
    ],
    "title": "Proxmox cluster",
    "views": [
-    "delivery"
+    "delivery",
+    "remote-session"
    ]
   },
   "ops.semaphore": {
@@ -673,7 +701,8 @@
    "title": "Semaphore",
    "views": [
     "delivery",
-    "physical"
+    "physical",
+    "remote-session"
    ]
   },
   "phone": {
@@ -685,7 +714,8 @@
     "landscape",
     "name-resolution",
     "remote",
-    "remote-access"
+    "remote-access",
+    "remote-session"
    ]
   },
   "remote": {
@@ -753,7 +783,8 @@
     "name-resolution",
     "pve2",
     "remote",
-    "remote-access"
+    "remote-access",
+    "remote-session"
    ]
   },
   "router": {
@@ -830,6 +861,7 @@
  },
  "instances": {
   "home.ctl1.chrony": "ops.chrony",
+  "home.ctl1.jumpbox": "ops.jumpbox",
   "home.ctl1.node-exporter": "observability.node-exporter",
   "home.ctl1.podman-updates": "ops.podman-updates",
   "home.ctl1.rsyslog": "observability.rsyslog",
@@ -1072,6 +1104,12 @@
    "kind": "",
    "title": "runs playbooks + tofu",
    "to": "ops.controller"
+  },
+  {
+   "from": "admin",
+   "kind": "",
+   "title": "ssh over the mesh, unlocks key + vault password",
+   "to": "ops.jumpbox"
   },
   {
    "from": "admin",
@@ -1542,6 +1580,12 @@
    "to": "observability.log-server"
   },
   {
+   "from": "ops.build",
+   "kind": "",
+   "title": "nixos-rebuild switch",
+   "to": "edge"
+  },
+  {
    "from": "ops.chrony",
    "kind": "nts",
    "title": "authenticated time",
@@ -1552,6 +1596,12 @@
    "kind": "",
    "title": "ansible: apps over ssh",
    "to": "ops.hosts"
+  },
+  {
+   "from": "ops.controller",
+   "kind": "sync",
+   "title": "tofu state + tfvars, gpg-encrypted, both ways",
+   "to": "ops.jumpbox"
   },
   {
    "from": "ops.controller",
@@ -1578,6 +1628,30 @@
    "to": "remote.netbird.mgmt"
   },
   {
+   "from": "ops.jumpbox",
+   "kind": "",
+   "title": "pushes the repo (testing)",
+   "to": "github"
+  },
+  {
+   "from": "ops.jumpbox",
+   "kind": "",
+   "title": "builds + deploys edge (agent forwarded)",
+   "to": "ops.build"
+  },
+  {
+   "from": "ops.jumpbox",
+   "kind": "",
+   "title": "ansible: apps over ssh",
+   "to": "ops.hosts"
+  },
+  {
+   "from": "ops.jumpbox",
+   "kind": "",
+   "title": "tofu: VMs + LXC",
+   "to": "ops.proxmox"
+  },
+  {
    "from": "ops.podman-updates",
    "kind": "",
    "title": "update alerts",
@@ -1600,6 +1674,12 @@
    "kind": "http",
    "title": "heartbeat after a good run",
    "to": "observability.gatus"
+  },
+  {
+   "from": "ops.semaphore",
+   "kind": "",
+   "title": "runs its tasks on the runner",
+   "to": "ops.build"
   },
   {
    "from": "ops.semaphore",
@@ -1791,6 +1871,10 @@
   },
   "remote-access": {
    "title": "Flows / Remote access over NetBird",
+   "type": "dynamic"
+  },
+  "remote-session": {
+   "title": "Flows / Working from outside on ctl-1",
    "type": "dynamic"
   },
   "request": {

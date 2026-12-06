@@ -219,6 +219,20 @@ views "Flows" {
     storage.pbs-client -> ntfy "job result"
   }
 
+  dynamic view remote-session {
+    title "Working from outside on ctl-1"
+    variant sequence
+    phone -> remote.router-peer "tunnels to the LAN"
+    admin -> ops.jumpbox "ssh, first use unlocks key + vault password"
+    ops.controller -> ops.jumpbox "tofu state + tfvars (tofu-sync pull)"
+    ops.jumpbox -> ops.proxmox "tofu apply, targeted"
+    ops.jumpbox -> ops.hosts "ansible: renders + starts apps"
+    ops.jumpbox -> ops.build "builds + deploys edge (agent forwarded)"
+    ops.build -> edge "nixos-rebuild switch"
+    ops.jumpbox -> github "pushes the repo (testing)"
+    ops.semaphore -> ops.build "runs its tasks on the runner"
+  }
+
   dynamic view delivery {
     title "Deploying a change"
     variant sequence
