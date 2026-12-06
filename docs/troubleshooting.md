@@ -189,12 +189,12 @@ Commands run in `nixos/` on the controller, `ssh` for the VM.
 
 **The build doesn't see `private.yml`**
 - Cause: `private.yml` is a symlink into the private folder, and nix copies the link, not its target
-- Fix: `--override-input private path:<real private dir>` (`nixos/update.sh` does that)
+- Fix: `--override-input private path:<dir>` with a dir that holds a copy of `private.yml` and nothing else, the real one has vault.yml next to it and nix copies the whole dir into the store (`nixos/update.sh` does that)
 
 **`nixos-rebuild switch --target-host` hangs**
 - Fix: build locally, copy, switch on the VM:
   ```bash
-  SYS=$(nix build --no-link --print-out-paths ".#nixosConfigurations.<host>.config.system.build.toplevel" --override-input private path:<real private dir>)
+  SYS=$(nix build --no-link --print-out-paths ".#nixosConfigurations.<host>.config.system.build.toplevel" --override-input private path:<dir with private.yml only>)
   nix copy --to ssh://root@<host_ip> "$SYS"
   ssh root@<host_ip> "nix-env -p /nix/var/nix/profiles/system --set $SYS && $SYS/bin/switch-to-configuration switch"
   ```

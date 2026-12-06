@@ -450,7 +450,7 @@ edge is installed once with nixos-anywhere, OpenTofu only made the empty Debian 
 ```bash
 cd ~/homelab/nixos
 H=edge
-P=$(dirname "$(realpath ../ansible/group_vars/all/private/private.yml)")
+P=$(mktemp -d); cp "$(realpath ../ansible/group_vars/all/private/private.yml)" $P/   # private.yml alone, vault.yml sits next to the real one
 SYS=$(nix build --no-link --print-out-paths --override-input private path:$P .#nixosConfigurations.$H.config.system.build.toplevel)
 DISKO=$(nix build --no-link --print-out-paths --override-input private path:$P .#nixosConfigurations.$H.config.system.build.diskoScript)
 grep -c "$(cut -d' ' -f2 ~/.ssh/id_ed25519.pub)" $SYS/etc/ssh/authorized_keys.d/root   # 1, else the install locks you out

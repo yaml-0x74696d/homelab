@@ -13,8 +13,12 @@ cd "$(dirname "$0")"
 
 PRIVATE="$PWD/../ansible/group_vars/all/private"
 [ -f "$PRIVATE/private.yml" ] || { echo "!! $PRIVATE/private.yml missing (cp the example, fill in)"; exit 1; }
-# private.yml may be a symlink into the synced private folder; nix copies links, not their targets
-PRIVATE=$(dirname "$(realpath "$PRIVATE/private.yml")")
+# private.yml is a link into the synced vars, next to vault.yml. nix copies the whole input dir into the store,
+# so it gets a dir of its own with private.yml only
+SRC=$(realpath "$PRIVATE/private.yml")
+PRIVATE=$(mktemp -d)
+trap 'rm -rf "$PRIVATE"' EXIT
+cp "$SRC" "$PRIVATE/private.yml"
 rebuild() { nix run nixpkgs#nixos-rebuild -- "$1" --flake ".#$NAME" --override-input private "path:$PRIVATE" "${@:2}"; }
 
 echo ">> bump flake inputs"
