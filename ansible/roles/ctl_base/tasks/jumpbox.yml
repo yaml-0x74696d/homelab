@@ -13,10 +13,12 @@
     dest: /etc/apt/keyrings/opentofu.asc
     mode: "0644"
 
+# for real in check mode too: deb822_repository refuses check mode without it. a small library, nothing else changes
 - name: Deb822 support
   ansible.builtin.apt:
     name: python3-debian   # needed by deb822_repository
     state: present
+  check_mode: false
 
 - name: Opentofu repo
   ansible.builtin.deb822_repository:
@@ -34,6 +36,7 @@
     state: present
     update_cache: true
     cache_valid_time: 3600
+  ignore_errors: "{{ ansible_check_mode }}"   # check mode doesn't add the repo, so tofu isn't known yet
 
 # everything below belongs to the admin user
 - name: Admin user's files
