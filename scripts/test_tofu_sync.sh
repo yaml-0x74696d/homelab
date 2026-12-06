@@ -83,4 +83,8 @@ echo '{"serial":8,"lineage":"a"}' >"$st"
 expect 0 "state pushed (serial 8)" env FAKE_ONLINE=1 "$s" push
 expect 1 "usage" "$s" nope
 
-[ "$fails" = 0 ] && echo "tofu-sync: all tests passed" || { echo "tofu-sync: $fails failed"; exit 1; }
+if [ "$fails" != 0 ]; then
+  echo "tofu-sync: $fails failed"
+  exit 1
+fi
+echo "tofu-sync: all tests passed"

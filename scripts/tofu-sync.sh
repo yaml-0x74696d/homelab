@@ -20,8 +20,12 @@ warn() { echo "!! $*" >&2; }
 field() { jq -r ".$1 // empty"; }
 dec() { gpg --quiet --decrypt "$1"; }
 enc() { gpg --quiet --yes --symmetric --cipher-algo AES256 -o "$2.tmp" "$1" && mv "$2.tmp" "$2"; }
-# on ctl-1 the files are links into /run/user/<uid>, gone after a reboot
-link_dir() { mkdir -p -m 700 "$(dirname "$(readlink -m "$1")")"; }
+# on ctl-1 the files are links into /run/user/<uid>, gone after a reboot. an existing dir keeps its mode
+link_dir() {
+  local d
+  d=$(dirname "$(readlink -m "$1")")
+  [ -d "$d" ] || (umask 077 && mkdir -p "$d")
+}
 
 api=${TOFU_SYNC_API:-http://127.0.0.1:8384/rest}
 folder=${TOFU_SYNC_FOLDER:-homelab-tofu}
