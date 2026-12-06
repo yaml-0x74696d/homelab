@@ -38,6 +38,14 @@
     cache_valid_time: 3600
   ignore_errors: "{{ ansible_check_mode }}"   # check mode doesn't add the repo, so tofu isn't known yet
 
+# tofu's netbird provider: dns here is the router only, which hands out the wan address and doesn't loop it back
+- name: Netbird api on its lan address
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '\s{{ netbird_fqdn | regex_escape }}$'
+    line: "{{ netbird_ip }} {{ netbird_fqdn }}"
+    mode: "0644"
+
 # everything below belongs to the admin user
 - name: Admin user's files
   become: false
