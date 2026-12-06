@@ -5,6 +5,7 @@
   hosts: pod_vms:podman_hosts
   become: true
   check_mode: true
+  any_errors_fatal: true   # a failed host is dropped from later plays, the heartbeat would still go out without this
   tasks:
     - name: Check mode run of the apps on this host
       ansible.builtin.include_role:
@@ -22,7 +23,7 @@
         msg: "drift: {{ podman_app_drifted | join(', ') }}. deploy-app.yml -e app=<name>"
       when: podman_app_drifted | default([]) | length > 0
 
-# a host that failed above is still counted, no heartbeat goes out
+# only reached when no host failed above
 - name: Heartbeat
   hosts: pod_vms:podman_hosts
   gather_facts: false
