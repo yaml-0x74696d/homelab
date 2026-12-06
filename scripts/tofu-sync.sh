@@ -18,7 +18,7 @@ vars_gpg=$dir/terraform.tfvars.gpg
 die() { echo "!! $*" >&2; exit 1; }
 warn() { echo "!! $*" >&2; }
 field() { jq -r ".$1 // empty"; }
-dec() { gpg --quiet --decrypt "$1"; }
+dec() { gpg --quiet --decrypt "$1" || die "cannot decrypt $(basename "$1"): wrong passphrase, or it was pushed with another one"; }
 enc() { gpg --quiet --yes --symmetric --cipher-algo AES256 -o "$2.tmp" "$1" && mv "$2.tmp" "$2"; }
 # on ctl-1 the files are links into /run/user/<uid>, gone after a reboot. an existing dir keeps its mode
 link_dir() {
