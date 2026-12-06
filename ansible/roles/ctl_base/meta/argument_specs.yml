@@ -57,6 +57,9 @@ argument_specs:
       ctl_base_semaphore_uid:
         type: int
         description: Semaphore's container user as seen on the host, gets write access to the aide dir
+      ctl_base_vars_dir:
+        type: path
+        description: Syncthing folder with vault.yml (encrypted) and private.yml, the clones link to it
       ctl_base_vault_pass_dummy:
         type: str
         description: Placeholder for ansible.cfg's vault_password_file, relative to the repo root

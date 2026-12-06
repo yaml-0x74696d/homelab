@@ -14,11 +14,13 @@ Two folders outside the repo hold what git must not:
 
 ```
 <secure storage>/homelab/        encrypted, synced offsite, Syncthing never touches it
-  vault.yml, private.yml, .vault_pass, terraform.tfvars, terraform.tfstate
-  sync-copy/                     daily one-way copy of ~/homelab-sync (apps/, aide/)
+  .vault_pass, terraform.tfvars, terraform.tfstate
+  sync-copy/                     daily one-way copy of ~/homelab-sync
 ~/homelab-sync/                  Syncthing with ctl-1, both ways
   apps/                          private_dir: the app config overlays
   aide/                          the accepted AIDE hashes
+  vars/                          vault.yml (encrypted) and private.yml
+  tofu/                          gpg copies of the tofu state and tfvars, for ctl-1 (ADR 0061)
 ```
 
 Both are symlinked into the clone ([ADR 0016](adr/0016-ansible-vault-for-secrets.md), [ADR 0039](adr/0039-syncthing-between-ctl-0-and-ctl-1.md)):
@@ -26,16 +28,16 @@ Both are symlinked into the clone ([ADR 0016](adr/0016-ansible-vault-for-secrets
 ```bash
 git clone https://github.com/yaml-0x74696d/homelab.git ~/homelab && cd ~/homelab
 P=<secure storage>/homelab
-ln -s $P/vault.yml       ansible/group_vars/all/vault.yml
-ln -s $P/private.yml     ansible/group_vars/all/private/private.yml
 ln -s $P/.vault_pass     ansible/.vault_pass
 ln -s $P/terraform.tfvars tofu/terraform.tfvars
 ln -s $P/terraform.tfstate tofu/terraform.tfstate   # only with an existing lab
 
-# overlays + hashes: from the offsite copy on a new controller, empty on a new lab
+# overlays, hashes, vars: from the offsite copy on a new controller, empty on a new lab
 mkdir -p ~/homelab-sync
-cp -a $P/sync-copy/. ~/homelab-sync/ 2>/dev/null || mkdir -p ~/homelab-sync/{apps,aide}
+cp -a $P/sync-copy/. ~/homelab-sync/ 2>/dev/null || mkdir -p ~/homelab-sync/{apps,aide,vars,tofu}
 ln -s ~/homelab-sync/aide ansible/aide
+ln -s ~/homelab-sync/vars/vault.yml   ansible/group_vars/all/vault.yml     # new lab: ansible-vault create it
+ln -s ~/homelab-sync/vars/private.yml ansible/group_vars/all/private/private.yml   # new lab: from private.yml.example
 
 just setup    # pre-commit hooks, ansible collections
 just check    # must pass before anything is deployed
@@ -44,7 +46,7 @@ ssh-add <admin key>
 
 - `private.yml` sets `private_dir: ~/homelab-sync`, `podman_app` reads the overlays from `<private_dir>/apps`
 - `ansible/aide` stays a symlink: `aide-accept.yml` and `nixos/aide-accept.sh edge` write the new hashes there, Syncthing carries them to ctl-1
-- Check the links: `ls -la ansible/aide ansible/.vault_pass ansible/group_vars/all/vault.yml ansible/group_vars/all/private/private.yml tofu/terraform.tf*`, each one points into one of the two folders
+- Check the links: `ls -la ansible/aide ansible/.vault_pass ansible/group_vars/all/vault.yml ansible/group_vars/all/private/private.yml tofu/terraform.tf*`, each one points into one of the two folders. `tofu/` in `~/homelab-sync` is for `just tofu` ([jumpbox.md](jumpbox.md))
 - If ctl-1 still runs, Syncthing fills `~/homelab-sync` from there too, the offsite copy is for when both are gone
 
 Syncthing and the offsite copy, **(hand)** once ctl-1 exists (step 5), all steps in [roles/ctl_base/README.md](../ansible/roles/ctl_base/README.md#syncthing-with-ctl-0):
@@ -477,7 +479,7 @@ ansible-playbook playbooks/deploy-app.yml -e app=semaphore
 ansible-playbook playbooks/push-keys.yml   # semaphore's key onto every host (ADR 0031)
 ```
 
-- Syncthing on ctl-1 comes with `ctl-preparation.yml` (tag `syncthing`), it pairs once `syncthing_ctl0_id` is in `private.yml`. Then ctl-0's half from step 0, and `ctl-preparation.yml -l ctl-1 -t private-files,syncthing` once more
+- Syncthing on ctl-1 comes with `ctl-preparation.yml` (tag `syncthing`), it pairs once `syncthing_ctl0_id` is in `private.yml`. Then ctl-0's half from step 0 (it accepts the folders, `homelab-vars` before anything else), and `ctl-preparation.yml -l ctl-1 -t syncthing,private-files` once more
 
 Semaphore by hand, in its UI (its own database, no backup, [ADR 0031](adr/0031-semaphore-on-a-single-board-computer.md)):
 - **(hand)** Key store: the vault password and an SSH key for Semaphore. Its public key into `semaphore_ssh_pubkey` in `private.yml` before the `push-keys.yml` run above

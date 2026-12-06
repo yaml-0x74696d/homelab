@@ -46,19 +46,33 @@
   vars:
     ansible_become: false   # podman_hosts' inventory become beats the keyword
 
-# 0640: group bits are the acl mask, 0600 would hide svc-semaphore's entry.
-# decrypt: false, copy would otherwise write vault.yml in plain. semaphore decrypts with the password from its key store
+# vault.yml and private.yml come with syncthing (folder homelab-vars, ADR 0061), the clone links to them.
+# vault.yml stays encrypted on the way, semaphore decrypts with the password from its key store
+- name: Synced vars are there
+  ansible.builtin.stat:
+    path: "{{ ctl_base_vars_dir }}/{{ item | basename }}"
+  loop: "{{ ctl_base_private_files }}"
+  register: ctl_base_vars
+  tags: private-files
+
+- name: Check the synced vars
+  ansible.builtin.assert:
+    that: ctl_base_vars.results | map(attribute='stat.exists') | min
+    fail_msg: "{{ ctl_base_vars_dir }} isn't synced yet: -t syncthing first, ctl-0 accepts homelab-vars (docs/jumpbox.md)"
+    quiet: true
+  when: not ansible_check_mode
+  tags: private-files
+
 - name: Private files
-  ansible.builtin.copy:
-    src: "{{ playbook_dir }}/../../{{ item }}"
+  ansible.builtin.file:
+    src: "{{ ctl_base_vars_dir }}/{{ item | basename }}"
     dest: "{{ ctl_base_repo_dir }}/{{ item }}"
-    mode: "0640"
-    decrypt: false
+    state: link
+    force: true
   loop: "{{ ctl_base_private_files }}"
   become: false
   vars:
     ansible_become: false
-  diff: false
   tags: private-files
 
 # even without a source: semaphore's quadlet mounts it

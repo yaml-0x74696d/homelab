@@ -10,7 +10,7 @@ ctl_base_repo_dir: "{{ semaphore_repo_dir }}"
 ctl_base_repo_url: "{{ semaphore_repo_url }}"
 ctl_base_repo_version: "{{ semaphore_repo_version }}"
 ctl_base_repo_gid: "{{ apps['semaphore'].uid }}"   # = svc-semaphore's gid, may not exist yet
-# gitignored, so copied from the controller's checkout. paths relative to the repo root
+# gitignored, so they come with syncthing (ctl_base_vars_dir) and the clones link to them. paths relative to the repo root
 ctl_base_private_files:
   - ansible/group_vars/all/vault.yml
   - ansible/group_vars/all/private/private.yml
@@ -18,6 +18,8 @@ ctl_base_private_files:
 # only apps/ goes over: the vault password, keys and tofu state stay in the secure storage on the controller
 ctl_base_private_dir: "{{ semaphore_private_dir }}"
 ctl_base_private_excludes: [.git]   # syncthing's .stignore
+# vault.yml (encrypted) + private.yml, synced with ctl-0's ~/homelab-sync/vars. inside the private dir, so semaphore has it mounted
+ctl_base_vars_dir: "{{ ctl_base_private_dir }}/vars"
 # ansible.cfg's vault_password_file has to exist. the real password comes from semaphore's key store, ansible tries both
 ctl_base_vault_pass_dummy: ansible/.vault_pass
 
@@ -36,7 +38,7 @@ ctl_base_work_dir: "/home/{{ admin_user }}/homelab-work"
 ctl_base_work_version: testing
 # push over ssh with the key in gpg-agent, no token on disk. the first clone fetches over https
 ctl_base_work_push_url: "{{ semaphore_repo_url | regex_replace('^https://github.com/', 'git@github.com:') }}"
-ctl_base_jumpbox_packages: [gnupg, pinentry-tty, ansible, just, pre-commit, jq, tofu]
+ctl_base_jumpbox_packages: [gnupg, pinentry-tty, ansible, just, pre-commit, jq, curl, tofu]
 ctl_base_tofu_apt_uri: https://packages.opentofu.org/opentofu/tofu/any/
 ctl_base_tofu_apt_key_url: https://packages.opentofu.org/opentofu/tofu/gpgkey   # signs the repo's Release file
 ctl_base_gpg_cache_ttl: 3600       # seconds without use before gpg-agent forgets a passphrase (also the ssh key's)
