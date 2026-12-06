@@ -54,6 +54,7 @@ Phase 3, the Semaphore runner on `build`:
 - Harder: the tofu state has two homes. Forgetting `push` after an apply makes the other side refuse until it's done
 - Harder: one more CT, and in phase 3 a runner that sees every task's secrets while it runs
 
+- Accepted: the key is an account key on GitHub, so while it's unlocked it reaches every repo of the account, not only this one
 - Accepted: no lock on the tofu state. Two applies from the same serial are caught by `tofu-sync.sh`, not prevented
 - Accepted: one shared passphrase for the tofu files on both controllers, kept in Vaultwarden
 - Accepted: the plain tfvars and state on ctl-0 stay in the secure storage as before, only the synced copies are encrypted
