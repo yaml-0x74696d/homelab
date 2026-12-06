@@ -31,7 +31,8 @@ ctl-1 does everything ctl-0 does for the lab, reached from outside over NetBird 
    - `ansible-playbook playbooks/push-keys.yml`
    - `ansible-playbook playbooks/ctl-preparation.yml -l ctl-1 -t private-files`
    - edge: `nixos/update.sh edge` ([nixos-layout.md](nixos-layout.md))
-   - GitHub: the repo's Settings → Deploy keys, with write access. Only this repo, not the whole account
+   - GitHub: Settings → SSH keys, as an account key. Its own entry, so it can be deleted alone
+   - Then on ctl-1 an older plain key for GitHub goes: its file and its `Host github.com` block in `~/.ssh/config`. Test with `ssh -T git@github.com`
 4. The vault password, on ctl-1 (typed, not shown):
    ```
    read -rs P
@@ -72,7 +73,7 @@ ansible-playbook playbooks/<name>.yml --check --diff
 ## If ctl-1 is lost
 
 From ctl-0:
-1. GitHub: delete the deploy key
+1. GitHub: delete ctl-1's SSH key (Settings → SSH keys)
 2. The key off every host: empty `ctl1_ssh_pubkey`, then
    ```
    ansible all:!appliances -m ansible.posix.authorized_key -a "user={{ ansible_user }} state=absent key='<ctl-1 pubkey>'"
