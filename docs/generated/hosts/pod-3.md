@@ -36,6 +36,7 @@ Role: guest, on [pve-3](pve-3.md).
 - [`deploy-app.yml`](../../../ansible/playbooks/deploy-app.yml)
 - [`deploy-pbs.yml`](../../../ansible/playbooks/deploy-pbs.yml)
 - [`deploy-squid.yml`](../../../ansible/playbooks/deploy-squid.yml)
+- [`drift-check.yml`](../../../ansible/playbooks/drift-check.yml)
 - [`login-banner.yml`](../../../ansible/playbooks/login-banner.yml)
 - [`postgres-major.yml`](../../../ansible/playbooks/postgres-major.yml)
 - [`push-keys.yml`](../../../ansible/playbooks/push-keys.yml)

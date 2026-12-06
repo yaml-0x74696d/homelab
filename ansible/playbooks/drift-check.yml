@@ -1,0 +1,32 @@
+---
+# nightly (semaphore): drift_check_apps in check mode. an app that a deploy would change fails the run,
+# so its gatus heartbeat stays out and gatus alerts. fix: deploy-app.yml -e app=<name> (the run lists them)
+- name: Drift check of the podman apps
+  hosts: pod_vms:podman_hosts
+  become: true
+  check_mode: true
+  tasks:
+    - name: Check mode run of the apps on this host
+      ansible.builtin.include_role:
+        name: podman_app
+      vars:
+        podman_app_name: "{{ item }}"
+        podman_app_entry: "{{ apps[item] }}"
+      loop: "{{ drift_check_apps | select('in', apps) | list }}"
+      when: inventory_hostname in apps[item].hosts | default([apps[item].host])
+
+    - name: Fail on drift
+      ansible.builtin.fail:
+        msg: "drift: {{ podman_app_drifted | join(', ') }}. deploy-app.yml -e app=<name>"
+      when: podman_app_drifted | default([]) | length > 0
+
+# a host that failed above is still counted, no heartbeat goes out
+- name: Heartbeat
+  hosts: pod_vms:podman_hosts
+  gather_facts: false
+  tasks:
+    - name: Push to gatus
+      ansible.builtin.include_role:
+        name: gatus_push
+      vars:
+        gatus_push_job: drift-check

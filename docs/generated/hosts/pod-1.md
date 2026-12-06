@@ -35,6 +35,7 @@ Role: guest, on [pve-1](pve-1.md).
 - [`deploy-authentik.yml`](../../../ansible/playbooks/deploy-authentik.yml)
 - [`deploy-pbs.yml`](../../../ansible/playbooks/deploy-pbs.yml)
 - [`deploy-squid.yml`](../../../ansible/playbooks/deploy-squid.yml)
+- [`drift-check.yml`](../../../ansible/playbooks/drift-check.yml)
 - [`login-banner.yml`](../../../ansible/playbooks/login-banner.yml)
 - [`postgres-major.yml`](../../../ansible/playbooks/postgres-major.yml)
 - [`push-keys.yml`](../../../ansible/playbooks/push-keys.yml)
