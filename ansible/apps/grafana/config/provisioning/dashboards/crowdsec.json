@@ -221,6 +221,40 @@
         "overrides": []
       },
       "options": {}
+    },
+    {
+      "id": 6,
+      "type": "logs",
+      "title": "crowdsec log",
+      "description": "engine and firewall bouncer, raw lines: bans, community blocklist pulls, errors",
+      "datasource": {
+        "type": "loki",
+        "uid": "lab-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 14
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "expr": "{host=\"netbird\", program=~\"crowdsec.*\"}",
+          "refId": "A",
+          "editorMode": "code",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      }
     }
   ]
 }

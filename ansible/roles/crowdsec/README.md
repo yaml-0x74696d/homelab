@@ -19,6 +19,7 @@
 8. Global simulation: `/etc/crowdsec/simulation.yaml` is written once with `simulation: true`. Local scenarios only raise alerts. The community blocklist is not a scenario, it is enforced from the first minute
 9. The bouncer's `.local` file: nftables hook `input` only (nothing is routed through this VM). Its tables sit at priority -10, next to firewalld's
 10. `config.yaml.local`: the Prometheus endpoint listens on the VM's own address (`crowdsec_metrics_listen`), port `crowdsec_metrics_port`. Only Prometheus' host reaches it (firewalld)
+11. Engine and bouncer log to stdout (`log_media` / `log_mode`), so their lines go through the journal and rsyslog into Loki (`program=~"crowdsec.*"`) and show raw in the CrowdSec dashboard. `/var/log/crowdsec.log` stops growing
 
 ## Ending the simulation
 

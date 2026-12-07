@@ -1,4 +1,7 @@
 # managed by ansible (roles/crowdsec). merged over config.yaml
+# to the journal instead of /var/log/crowdsec.log: rsyslog sends it on to loki (program crowdsec)
+common:
+  log_media: stdout
 prometheus:
   listen_addr: {{ crowdsec_metrics_listen }}
   listen_port: {{ crowdsec_metrics_port }}
