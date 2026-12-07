@@ -34,7 +34,7 @@
   --n-db:var(--rice-blue-hi);  --n-db-hi:#a9d6fa;                  /* database containers */
   --n-helper:var(--n-l4);
   --n-outline:#d1d1d1;   /* thin outline around every node icon */
-  /* legend checkboxes. types: fill = layer. os: a ring around a host in its os colour */
+  /* legend checkboxes. types: fill = layer. os: a host's label in its os colour */
   --t-metal:var(--rice-blue); --t-vm:var(--rice-cyan); --t-lxc:#ff79c6; --t-podman:var(--rice-green); --t-native:var(--rice-yellow);
   --os-debian:#d70a53; --os-proxmox:#e57000; --os-rocky:#10b981; --os-nixos:#5277c3; --os-haos:#18bcf2; --os-other:#737373;
   /* edges, by kind (lit on click). the tree (placed_on, runs_on, containers) stays neutral */
@@ -159,7 +159,8 @@ a:hover{color:var(--fg-strong)}
 .legend .sw.rk::before{content:"≡"}
 .legend .sw.up::before{content:"●";color:var(--upd)}
 .legend .sw.ty::before{content:"◐"}
-.legend .sw.os::before{content:"◎"}
+.legend .sw.os::before{content:"Aa"}
+.legend .osk{font-weight:600}
 .legend summary{display:flex;align-items:center;gap:8px}
 .legend[open] summary{position:sticky;top:-8px;z-index:2;background:var(--bg-1);margin:-8px -10px 6px;padding:8px 10px;border-bottom:1px solid var(--line)}
 .legend .lclose{margin-left:auto;background:none;border:0;color:var(--fg-dim);cursor:pointer;font-size:12px;padding:0 2px}
@@ -232,11 +233,9 @@ a:hover{color:var(--fg-strong)}
 .n .det{fill:none;stroke:var(--bg-0);stroke-width:1.1}
 .n .pins{fill:none;stroke:currentColor;stroke-width:1.2}
 .n .halo{fill:none;stroke:none}
-/* os on: a ring around each host in its os's colour, the halo steps out past it */
-.n .osr{fill:none;stroke-width:1.8;display:none}
-.oses .n[class*=" o-"] .osr{display:inline}
-.n.o-debian .osr{stroke:var(--os-debian)} .n.o-proxmox .osr{stroke:var(--os-proxmox)} .n.o-rocky .osr{stroke:var(--os-rocky)}
-.n.o-nixos .osr{stroke:var(--os-nixos)} .n.o-haos .osr{stroke:var(--os-haos)} .n.o-other .osr{stroke:var(--os-other)}
+/* os on: a host's label in its os colour. #svg in front: "#svg text" sets the fill and an id beats any class-only rule */
+#svg.oses .n.o-debian text.nm{fill:var(--os-debian)} #svg.oses .n.o-proxmox text.nm{fill:var(--os-proxmox)} #svg.oses .n.o-rocky text.nm{fill:var(--os-rocky)}
+#svg.oses .n.o-nixos text.nm{fill:var(--os-nixos)} #svg.oses .n.o-haos text.nm{fill:var(--os-haos)} #svg.oses .n.o-other text.nm{fill:var(--os-other)}
 /* types on: the fill says the layer, blast radius colours still win */
 .types .n.t-metal:not([class*=" b-"]) .body{fill:var(--t-metal)} .types .n.t-vm:not([class*=" b-"]) .body{fill:var(--t-vm)}
 .types .n.t-lxc:not([class*=" b-"]) .body{fill:var(--t-lxc)} .types .n.t-podman:not([class*=" b-"]) .body{fill:var(--t-podman)}
@@ -1388,7 +1387,6 @@ function draw() {
   const n = gNode.selectAll('g.n').data(all, g => g.id).join(enter => {
     const g = enter.append('g');
     g.append('circle').attr('class', 'hitn');
-    g.append('circle').attr('class', 'osr');
     g.append('circle').attr('class', 'halo');
     g.append('path').attr('class', 'body');
     g.append('path').attr('class', 'pins');
@@ -1411,13 +1409,12 @@ function draw() {
     el.select('.pins').attr('d', gl.pins || null);
     el.select('.det').attr('d', gl.det || null).attr('stroke-width', g.size < 4 ? .8 : 1.1);
   });
-  n.select('.osr').attr('r', g => g.size * 1.15 + OS_RING);
+  n.select('.halo').attr('r', g => g.size * 1.15 + 3);
   // types and os boxes: classes here, the colours in css
   n.each(function (g) {
     if (g.n.layer) this.classList.add('t-' + g.n.layer);
     if (g.n.kind === 'host') this.classList.add('o-' + osKey(g.n));
   });
-  halos();
   n.select('.updot').attr('r', 2.6).attr('cx', g => g.size * .9).attr('cy', g => -g.size * .9).attr('display', g => versOf(g.n).some(upd) ? null : 'none');
   // a bigger invisible disc, so a node near an edge is still the thing you click
   n.select('.hitn').attr('r', g => g.size * 1.15 + 7);
@@ -1551,11 +1548,7 @@ const OS_KNOWN = ['debian', 'proxmox', 'rocky', 'nixos', 'haos'];
 const OS_NAME = { debian: 'Debian', proxmox: 'Proxmox VE', rocky: 'Rocky Linux', nixos: 'NixOS', haos: 'Home Assistant OS' };
 const osText = n => n.os ? `${OS_NAME[n.os] || n.os}${n.os_version ? ' ' + n.os_version : ''}` : '';
 const osKey = n => OS_KNOWN.includes(n.os) ? n.os : 'other';   // no os or one we have no colour for: grey
-const OS_RING = 3, HALO = 3, HALO_OUT = 5.5;   // px past the icon: os ring, halo, halo around an os ring
-function halos() {
-  if (M) gNode.selectAll('g.n').select('.halo').attr('r', g => g.size * 1.15 + (FL.os && g.n.kind === 'host' ? HALO_OUT : HALO));
-}
-const marks = () => { $('svg').classList.toggle('types', FL.types); $('svg').classList.toggle('oses', FL.os); halos(); };
+const marks = () => { $('svg').classList.toggle('types', FL.types); $('svg').classList.toggle('oses', FL.os); };
 marks();
 const lvlOn = k => !FL.off.has('lvl:' + k);
 const edgeOn = d => !(TREE_FILTER.includes(d.kind) ? FL.off.has('kind:tree') : FL.off.has('kind:' + d.kind)) && nodeOn(M.G.get(d.from)) && nodeOn(M.G.get(d.to));
@@ -2017,10 +2010,10 @@ function renderLegend() {
       return `<h4>types · fill</h4>${TYPES.filter(([k]) => layers.has(k)).map(([k, t]) => `<div class="row"><span class="cbsp"></span>${dot(`var(--t-${k})`)}${esc(t)}</div>`).join('')}
         <p class="lnote">containers and nodes with no layer keep their normal colour. blast radius colours win over the fill</p>`;
     })() : ''}
-    ${cb('os', FL.os, `<span class="sw os"></span>os: a ring around each host`)}
+    ${cb('os', FL.os, `<span class="sw os"></span>os: host labels in their os colour`)}
     ${FL.os ? (() => {
       const hosts = DATA.nodes.filter(n => n.kind === 'host'), oses = [...new Set(hosts.map(osKey))];
-      return `<h4>os · ring around a host</h4>${oses.sort((a, b) => (OS_KNOWN.indexOf(a) + 1 || 99) - (OS_KNOWN.indexOf(b) + 1 || 99)).map(o => `<div class="row"><span class="cbsp"></span><svg width="26" height="12" aria-hidden="true"><circle cx="13" cy="6" r="4.6" fill="none" stroke-width="1.8" style="stroke:var(--os-${o})"/></svg>${o === 'other' ? 'unknown' : esc(OS_NAME[o])}</div>`).join('')}`;
+      return `<h4>os · label colour</h4>${oses.sort((a, b) => (OS_KNOWN.indexOf(a) + 1 || 99) - (OS_KNOWN.indexOf(b) + 1 || 99)).map(o => `<div class="row"><span class="cbsp"></span><span class="osk" style="color:var(--os-${o})">${o === 'other' ? 'unknown' : esc(OS_NAME[o])}</span></div>`).join('')}`;
     })() : ''}
     <h4>levels</h4><div class="row"><span class="cbsp"></span>${glyphSvg('root', 5, 'var(--n-root)')}data center</div>
     ${keys.filter(([k]) => k !== 'root').map(([k, t]) => cb('lvl:' + k, lvlOn(k), `${glyphSvg(k, 5, `var(--n-${k})`)}${esc(t)}`)).join('')}
