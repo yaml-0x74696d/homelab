@@ -2,8 +2,6 @@
 [Container]
 Notify=healthy
 HealthOnFailure=kill
-# check results in RAM (%t = /run/user/<uid>). the default writes them to the disk with fsync on every check, ~160 KB each
-HealthLogDestination=%t
 
 [Service]
 Restart=on-failure

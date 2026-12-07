@@ -100,7 +100,7 @@ git diff rendered_config/
 - Everything an app is lives in its `apps.yml` entry and `apps/<app>/`. Nothing app-specific in the role
 - Secrets go in `secrets:` (a podman secret), plain config in `config/`
 - Every container has a `HealthCmd=`, or `healthcheck: false` with a comment why. `Notify=healthy` waits for the check, so a container without one never counts as started. An image that can't run one (scratch) gets `healthcheck: false`
-- The check results go to `/run/user/<uid>` (`HealthLogDestination=%t` in the house rules), not the disk: by default every check writes ~160 KB with fsync, about 0.5 GB a day per container at 30 s. Keep the default interval, a few seconds multiplies that
+- Every check writes ~160 KB to podman's database (with fsync), about 0.5 GB a day per container at the default 30 s. Moving the check log to RAM (`HealthLogDestination`) doesn't change that. Keep the default interval, a few seconds multiplies it
 - No comments at the end of a line in unit templates, systemd reads them as part of the value. Put the comment on its own line
 - The tag is the track `AutoUpdate=registry` follows, with rollback when the new image fails its health check
 - Data that must survive goes under `/srv/apps/<app>`, it's backed up by `roles/pbs`
