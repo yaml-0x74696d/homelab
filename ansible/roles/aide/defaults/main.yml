@@ -122,6 +122,7 @@ aide_excludes_by_group:
     - /var/lib/pve-manager           # replication state + lock, appliance index
     - /var/lib/smartmontools
     - /etc/zfs/zpool.cache          # zfs rewrites it on pool changes, pve-3
+    - "/{{ vm_zfs_pool }}/subvol-[^/]+"   # zfs nodes: the lxcs' disks, each ct runs its own aide (loki's chunks were 494 paths)
     - /etc/issue                    # pvebanner rewrites it at boot
     - /etc/apt/apt.conf.d/76pveproxy   # generated from datacenter.cfg, comes and goes
     - /dev                          # vm disks, isos, usb, corosync shm

@@ -74,7 +74,7 @@ DOC_ROOTS = ("README.md", "docs/")
 # the versions page, paths from a hub/v<N>/ page: the lab's live /versions/, on pages an example next to the hub
 VERSIONS_PATH = {"lab": "../../versions/", "pages": "../versions/"}
 C4_URL_KEY = "docs_hub_c4_url"   # app_settings.yml: the public likec4 site, for the hub on nginx
-PAGES_C4_URL = "../../"          # on pages the hub sits inside the likec4 site, from hub/v1/ that's the root
+PAGES_C4_URL = "../../"          # on pages the hub sits inside the likec4 site, from hub/v<N>/ that's the root
 TARGETS = ("lab", "pages")
 # private.yml keys the site build fills into <key> placeholders, link targets only. never a vault value.
 # the committed files keep the placeholders, only --site output gets values
@@ -780,7 +780,7 @@ def site(repo, m, out, c4_url, target, values):
     if hub.exists():
         shutil.rmtree(hub)
     hub.mkdir(parents=True)
-    vs = versions(repo)[:1]   # only the newest goes out, git keeps the older ones
+    vs = versions(repo)[:1]   # only the newest goes out
     for v in vs:
         shutil.copytree(repo / WEB_HUB / v.name, hub / v.name)
     shutil.copytree(repo / WEB_VENDOR, hub / "vendor")

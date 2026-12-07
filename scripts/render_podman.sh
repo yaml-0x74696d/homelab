@@ -44,8 +44,9 @@ example | check | fix)
     fi
 
     cd "$tmp/ansible"
-    ANSIBLE_COLLECTIONS_PATH="$collections" ansible-playbook playbooks/render-podman.yml \
-        -e render_dir="$example_dir" -e private_dir=''
+    # no private overlay: podman_app reads HOMELAB_PRIVATE_DIR before private_dir, ctl-1's shell sets it
+    env -u HOMELAB_PRIVATE_DIR ANSIBLE_COLLECTIONS_PATH="$collections" ansible-playbook playbooks/render-podman.yml \
+        -e render_dir="$example_dir" -e private_dir='' -e podman_app_private_dir=''
 
     if [ "$mode" = fix ] && [ "$before" != "$(snapshot | sha256sum)" ]; then
         echo "rendered_config/example was stale and is updated: git add it and commit again" >&2
