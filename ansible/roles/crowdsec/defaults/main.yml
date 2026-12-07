@@ -25,9 +25,9 @@ crowdsec_whitelist_paths:
 
 crowdsec_ban_duration: 4h
 
-# set on the first deploy only: local scenarios are simulated (alerts, no decisions), the community blocklist is enforced from day one.
-# the file stays as it is afterwards, so a later cscli simulation disable --global is not undone by a deploy
-crowdsec_simulation: true
+# only written when the file is missing, and the package ships one (simulation off): local scenarios ban right away.
+# a later cscli simulation enable|disable --global is not undone by a deploy
+crowdsec_simulation: false
 
 # prometheus endpoint: the port is crowdsec_metrics_port in ports.yml, only prometheus' host may reach it (firewalld, group_vars/netbird_server.yml)
 crowdsec_metrics_listen: "{{ netbird_host_ip }}"   # the vm's own address: netbird_ip, or the build ip during a rebuild
