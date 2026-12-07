@@ -46,8 +46,9 @@
       - item.cifs | default([]) | difference(podman_app_entry.cifs | default([]) | map(attribute='path')) | length == 0
       - item.pool | default([]) | difference(podman_app_entry.pool | default([]) | map(attribute='path')) | length == 0
       - podman_app_entry.container_uid | default(0) == 0 or item.user is defined
+      - not item.healthcheck | default(true) or item.health_cmd is defined
     fail_msg: "{{ podman_app_name }}/{{ item.name }}: duplicate name, no container named like the app, not <app>-<role>, after/binds_to/cifs/pool naming
-      something the entry doesn't have, or keep-id/data_uid without user"
+      something the entry doesn't have, keep-id/data_uid without user, or no health_cmd without healthcheck: false"
     quiet: true
   loop: "{{ podman_app_entry.containers }}"
   loop_control:

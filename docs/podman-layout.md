@@ -63,9 +63,9 @@ Weak to strong, the later file wins for single-value keys:
 
 | # | File | Sets |
 |---|---|---|
-| 1 | `<container>.container` | volumes, ports, env, health |
+| 1 | `<container>.container` | volumes, ports, env, health start period |
 | 2 | `container.d/10-homelab.conf` | `Notify=healthy`, restart backoff, timeouts |
-| 3 | `<container>.container.d/50-map.conf` | `Image=`, `AutoUpdate=`, `User=`, caps |
+| 3 | `<container>.container.d/50-map.conf` | `Image=`, `AutoUpdate=`, `User=`, caps, health checks |
 
 - Single-value keys (`Image=`, `Notify=`, `Restart=`) are replaced by the later file, so a template can't override a house rule or a map field
 - List keys (`Volume=`, `Environment=`, `AddCapability=`) add up
@@ -99,8 +99,8 @@ git diff rendered_config/
 
 - Everything an app is lives in its `apps.yml` entry and `apps/<app>/`. Nothing app-specific in the role
 - Secrets go in `secrets:` (a podman secret), plain config in `config/`
-- Every container has a `HealthCmd=`, or `healthcheck: false` with a comment why. `Notify=healthy` waits for the check, so a container without one never counts as started. An image that can't run one (scratch) gets `healthcheck: false`
-- Every check writes ~160 KB to podman's database (with fsync), about 0.5 GB a day per container at the default 30 s. Moving the check log to RAM (`HealthLogDestination`) doesn't change that. Keep the default interval, a few seconds multiplies it
+- Every container has a `health_cmd` in apps.yml, or `healthcheck: false` with a comment why. `Notify=healthy` waits for the check, so a container without one never counts as started. An image that can't run one (scratch) gets `healthcheck: false`
+- Checks run every 5 min, every minute for an entry with `vital: true` (`podman_app_health_interval*`). Each one writes ~160 KB to podman's database with fsync, ~0.5 GB a day per container at 30 s, and moving the check log to RAM (`HealthLogDestination`) doesn't change that. A startup check (`HealthStartupCmd=`, every 5 s) runs until the first success, because the first regular check only comes one interval after the start and `Notify=healthy` waits for it
 - No comments at the end of a line in unit templates, systemd reads them as part of the value. Put the comment on its own line
 - The tag is the track `AutoUpdate=registry` follows, with rollback when the new image fails its health check
 - Data that must survive goes under `/srv/apps/<app>`, it's backed up by `roles/pbs`

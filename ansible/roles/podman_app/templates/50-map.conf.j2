@@ -21,7 +21,13 @@ GIDMap=+{{ cu }}:@{{ podman_app_data_id }}:1
 User={{ item.user }}
 {% endif %}
 StopTimeout={{ item.stop_timeout | default(podman_app_stop_timeout) }}
-{% if not item.healthcheck | default(true) %}
+{% if item.healthcheck | default(true) %}
+HealthCmd={{ item.health_cmd }}
+HealthInterval={{ podman_app_health_interval_vital if podman_app_entry.vital | default(false) else podman_app_health_interval }}
+{# the first regular check runs one interval after the start, Notify=healthy would wait that long. this one runs until it passes #}
+HealthStartupCmd={{ item.health_cmd }}
+HealthStartupInterval={{ podman_app_health_startup_interval }}
+{% else %}
 Notify=false
 HealthOnFailure=none
 {% endif %}

@@ -12,8 +12,6 @@ Environment=VPN_TYPE=wireguard
 Environment=SERVER_COUNTRIES={{ mullvad_server_countries | join(',') }}
 # the published port, the firewall drops all other input
 Environment=FIREWALL_INPUT_PORTS={{ searxng_port }}
-# the image's own HEALTHCHECK runs every 5 s, 30 s here: each check is a podman run with disk writes
-HealthCmd=/gluetun-entrypoint healthcheck
-HealthInterval=30s
+# the image's own HEALTHCHECK times, the interval comes from the role
 HealthTimeout=5s
 HealthStartPeriod=10s

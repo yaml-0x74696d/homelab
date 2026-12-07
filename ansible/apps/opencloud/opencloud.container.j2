@@ -54,7 +54,6 @@ Environment="STORAGE_USERS_POSIX_GENERAL_SPACE_PATH_TEMPLATE=spaces/{{ '{{' }}.S
 Environment=SEARCH_EXTRACTOR_TYPE=basic
 # token exchange goes straight to traefik, container dns can't resolve auth.<domain>
 AddHost=auth.{{ domain }}:{{ app_sources.edge }}
-HealthCmd=curl -fsS -o /dev/null http://127.0.0.1:9200/
 # a start after a bump or a crash scans the tree first. the first run on a full library takes hours, see docs/new-hardware.md
 HealthStartPeriod={{ opencloud_health_start_period }}
 {% if opencloud_bay_binds | bool %}

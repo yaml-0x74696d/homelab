@@ -10,4 +10,3 @@ Environment=POSTGRES_DB=immich
 Environment=POSTGRES_INITDB_ARGS=--data-checksums
 # same as upstream, parallel queries need more than the 64m default
 ShmSize=128m
-HealthCmd=pg_isready -d immich -U immich
