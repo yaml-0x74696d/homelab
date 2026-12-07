@@ -88,9 +88,12 @@ a:hover{color:var(--fg-strong)}
 .results button:hover,.results button:focus-visible{background:var(--bg-3)}
 .results small{color:var(--fg-dim);font-size:11px;white-space:nowrap}
 .hop{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fg-dim);white-space:nowrap}
-.hop input{accent-color:var(--fg-dim);width:80px;margin:0}
 #hopwrap{flex:none}
 #hopwrap output{display:inline-block;width:2ch;text-align:right}
+.step{display:inline-flex;flex-direction:column;gap:1px}
+.step button{background:var(--bg-2);border:1px solid var(--line-2);color:var(--fg-dim);font-size:8px;line-height:1;width:16px;height:10px;padding:0;cursor:pointer;border-radius:2px}
+.step button:hover:not(:disabled){color:var(--fg);border-color:var(--accent)}
+.step button:disabled{opacity:.35;cursor:default}
 .hop output{color:var(--fg);min-width:1ch}
 .spacer{flex:1}
 .btn{background:var(--bg-1);border:1px solid var(--line-2);border-radius:4px;padding:4px 11px;cursor:pointer;font-size:12px;color:var(--fg)}
@@ -473,7 +476,7 @@ button.chip.rl:hover{color:var(--fg-strong);border-color:var(--fg-dim)}
       <div class="results" id="results" hidden></div>
     </div>
     <button class="btn" id="blast" aria-pressed="false" title="colour what goes down with the selection">blast radius</button>
-    <label class="hop" id="hopwrap" title="how many rings to show: 1 hosts · 2 guests · 3 apps and services · 4 every container">depth <input id="depth" type="range" min="1" max="4" step="1" value="3"><output id="depthv">3</output></label>
+    <label class="hop" id="hopwrap" title="how many rings to show: 1 hosts · 2 guests · 3 apps and services · 4 every container">depth <output id="depthv" tabindex="0">3</output><span class="step"><button type="button" id="depthup" aria-label="one more">▲</button><button type="button" id="depthdn" aria-label="one less">▼</button></span></label>
     <div class="spacer"></div>
   </nav>
   <main class="stage">
@@ -1577,7 +1580,7 @@ $('legend').addEventListener('mouseleave', () => { if (HK) { HK = null; refresh(
 $('legend').addEventListener('click', e => {
   if (e.target.closest('[data-lclose]')) { e.preventDefault(); $('legend').open = false; return; }
   if (!e.target.closest('[data-freset]')) return;
-  FL.off = new Set(); FL.ranking = true; FL.depth = 4; $('depth').value = 4; $('depthv').textContent = 4; saveFL(); renderLegend(); refresh(); fit(true);
+  FL.off = new Set(); FL.ranking = true; FL.depth = 4; showDepth(); saveFL(); renderLegend(); refresh(); fit(true);
 });
 let blastOn = false, shownR4 = new Set(), HK = null;   // HK: edge kind hovered in the legend
 $('blast').onclick = () => { blastOn = !blastOn; refresh(); };
@@ -1636,7 +1639,7 @@ function refresh() {
   if (!M) return;
   const sel = S.sel && M.G.get(M.at(S.sel));
   if (!sel) EGO = false;
-  const E = EGO && sel && !sel.off ? M.ego(sel.id, FL.hops) : null;   // focus: rings are hops, the slider (now "hops", 1–10) sets how many
+  const E = EGO && sel && !sel.off ? M.ego(sel.id, FL.hops) : null;   // focus: rings are hops, the stepper (now "hops", 1–10) sets how many
   setSlider(!!E);
   egoLayout(E, sel && sel.id);
   $('hopwrap').title = E ? 'focus: how many hops out from the selection' : 'how many rings to show: 1 hosts · 2 guests · 3 apps and services · 4 every container';
@@ -2621,7 +2624,7 @@ function apply() {
   const graphish = S.view === 'graph' || S.view === 'importance', isC4 = S.view === 'c4';
   $('files').hidden = isC4; $('c4list').hidden = !isC4;
   $('nsearch').hidden = !graphish; $('hopwrap').hidden = !graphish;
-  if (!sliderEgo) { $('depth').value = FL.depth; $('depthv').textContent = FL.depth; }
+  if (!sliderEgo) showDepth();
   const isV = S.view === 'versions' || S.view === 'settings';   // full-width pages, no graph, no files
   const docOpen = S.view === 'docs' || (!!S.doc && !isV);
   if ((docOpen || isC4 || isV) && (dCur || dFile)) closeDrawer();
@@ -2654,20 +2657,29 @@ document.querySelector('.views').addEventListener('click', e => {
   const b = e.target.closest('[data-view]');
   if (b) { c4Pick = null; const v = b.dataset.view === 'graph' && FL.importance ? 'importance' : b.dataset.view; nav({ view: v, doc: b.dataset.view === 'docs' ? S.doc : '' }); }
 });
-// one slider, two meanings: depth (rings, 1–4) normally, hops (1–10) in focus; each keeps its own value
+// one stepper, two meanings: depth (rings, 1–4) normally, hops (1–10) in focus; each keeps its own value
 let sliderEgo = null;
+function showDepth() {
+  const v = sliderEgo ? FL.hops : FL.depth, max = sliderEgo ? 10 : 4;
+  $('depthv').textContent = v; $('depthup').disabled = v >= max; $('depthdn').disabled = v <= 1;
+}
 function setSlider(ego) {
   if (ego === sliderEgo) return;
   sliderEgo = ego;
-  const r = $('depth'), lab = $('hopwrap').firstChild;
-  r.max = ego ? 10 : 4; r.value = ego ? FL.hops : FL.depth; $('depthv').textContent = r.value;
+  const lab = $('hopwrap').firstChild;
+  showDepth();
   if (lab && lab.nodeType === 3) lab.textContent = ego ? 'hops ' : 'depth ';
 }
-$('depth').addEventListener('input', () => {
-  const v = +$('depth').value; $('depthv').textContent = v;
+function stepDepth(d) {
+  const max = sliderEgo ? 10 : 4, v = Math.min(max, Math.max(1, (sliderEgo ? FL.hops : FL.depth) + d));
+  if (v === (sliderEgo ? FL.hops : FL.depth)) return;
   if (sliderEgo) FL.hops = v; else FL.depth = v;
-  saveFL(); refresh(); if (!sliderEgo) fit(true);
-});
+  showDepth(); saveFL(); refresh(); if (!sliderEgo) fit(true);
+}
+$('depthup').addEventListener('click', e => { e.preventDefault(); stepDepth(1); });
+$('depthdn').addEventListener('click', e => { e.preventDefault(); stepDepth(-1); });
+$('hopwrap').addEventListener('keydown', e => { const d = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); stepDepth(d); } });
+$('hopwrap').addEventListener('wheel', e => { e.preventDefault(); stepDepth(e.deltaY < 0 ? 1 : -1); }, { passive: false });
 
 // ---------- node search ----------
 const Q = $('q'), RES = $('results');
