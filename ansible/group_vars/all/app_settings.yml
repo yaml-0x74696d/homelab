@@ -44,7 +44,7 @@ jellyfin_transcode_size: 6G        # apps/jellyfin, tmpfs for transcodes, counts
 jellyfin_cifs_rsize: 4194304
 jellyfin_cifs_rasize: 16777216
 mullvad_server_countries: [Germany]   # apps/searxng, gluetun picks a server in these
-searxng_port: 8080                    # apps/searxng, what searxng listens on in the image: pod publish, gluetun input, health check
+searxng_port: 8080                    # apps/searxng, what searxng listens on in the image: pod publish, gluetun input. the health_cmd in apps.yml has it as a number
 
 mqtt_user: iot                    # shared by sensors, ha and the exporter; password: mqtt_password (vault)
 

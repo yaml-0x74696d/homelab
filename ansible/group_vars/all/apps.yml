@@ -448,7 +448,7 @@ apps:
       - name: searxng
         image: docker.io/searxng/searxng
         tag: latest
-        health_cmd: "wget -qO /dev/null http://127.0.0.1:{{ searxng_port }}/healthz"
+        health_cmd: "wget -qO /dev/null http://127.0.0.1:8080/healthz"   # searxng_port, apps.yml stays plain data
         after: [searxng-redis]
         binds_to: [searxng-vpn]   # never runs without the tunnel's firewall, valkey only listens on 127.0.0.1
       - name: searxng-redis
