@@ -226,7 +226,7 @@
       "id": 6,
       "type": "logs",
       "title": "crowdsec log",
-      "description": "engine and firewall bouncer, raw lines: bans, community blocklist pulls, errors",
+      "description": "engine and firewall bouncer, raw lines: bans, community blocklist pulls, errors. without the bouncer's polls of the local api (127.0.0.1)",
       "datasource": {
         "type": "loki",
         "uid": "lab-loki"
@@ -243,7 +243,7 @@
             "type": "loki",
             "uid": "lab-loki"
           },
-          "expr": "{host=\"netbird\", program=~\"crowdsec.*\"}",
+          "expr": "{host=\"netbird\", program=~\"crowdsec.*\"} != `\"127.0.0.1 - [`",
           "refId": "A",
           "editorMode": "code",
           "queryType": "range"
