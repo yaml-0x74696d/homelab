@@ -49,7 +49,6 @@ Environment="STORAGE_USERS_POSIX_GENERAL_SPACE_PATH_TEMPLATE=spaces/{{.SpaceName
 Environment=SEARCH_EXTRACTOR_TYPE=basic
 # token exchange goes straight to traefik, container dns can't resolve auth.<domain>
 AddHost=auth.example.org:192.168.178.200
-HealthCmd=curl -fsS -o /dev/null http://127.0.0.1:9200/
 # a start after a bump or a crash scans the tree first. the first run on a full library takes hours, see docs/new-hardware.md
 HealthStartPeriod=3m
 

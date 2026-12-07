@@ -7,4 +7,3 @@ Volume=/srv/apps/nginx/versions:/usr/share/nginx/versions:ro
 Volume=/srv/apps/nginx/hub:/usr/share/nginx/hub:ro
 Volume=/srv/apps/nginx/config/conf.d/default.conf:/etc/nginx/conf.d/default.conf:ro
 PublishPort=8087:80
-HealthCmd=wget -qO /dev/null http://127.0.0.1/
