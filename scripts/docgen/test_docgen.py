@@ -439,6 +439,30 @@ class Hub(unittest.TestCase):
             if n["kind"] in ("app", "service", "host"):
                 self.assertIsInstance(n["c4_views"], list)
 
+    def test_layers(self):
+        c4 = {**C4, "nodes": {**C4["nodes"], "home.pve1.storage": {"kind": "lxc", "title": "storage"}}}
+        apps = HUB_FILES["ansible/group_vars/all/apps.yml"] + "  ha:\n    host: haos\n    runtime: vm\n"
+        net = (FILES["ansible/group_vars/all/network.yml"] + "  haos: pve-1\n"
+               + "guest_os: {pod-1: rocky, haos: haos, ghost: debian}\nguest_os_version: {pod-1: '10'}\n")
+        g = hub_graph(hub_repo({"ansible/group_vars/all/apps.yml": apps, "ansible/group_vars/all/network.yml": net}, c4=c4))
+        layer = {n["id"]: n.get("layer") for n in g["nodes"] if n["kind"] in ("host", "app", "service")}
+        self.assertEqual({k: v for k, v in layer.items() if k.startswith("host:")},
+                         {"host:pve-1": "metal", "host:edge": "vm", "host:pod-1": "vm", "host:pod-2": "vm",
+                          "host:storage": "lxc", "host:haos": None})
+        self.assertEqual((layer["app:web"], layer["app:ha"]), ("podman", None))   # an appliance's app is no podman app
+        self.assertEqual({v for k, v in layer.items() if k.startswith("service:")}, {"native"})
+        whats = "\n".join(x["what"] for x in g["gaps"])
+        self.assertIn("host haos has no layer", whats)
+        hosts = {n["name"]: n for n in g["nodes"] if n["kind"] == "host"}
+        self.assertEqual((hosts["pod-1"]["os"], hosts["pod-1"]["os_version"]), ("rocky", "10"))
+        self.assertEqual(hosts["haos"]["os"], "haos")
+        self.assertNotIn("os_version", hosts["haos"])
+        self.assertNotIn("ghost", hosts)   # an os alone makes no host
+        self.assertIn("host pod-2 has no os", whats)
+        self.assertNotIn("host pod-1 has no os", whats)
+        self.assertNotIn("host storage has no layer", whats)
+        self.assertNotIn("has no layer", "\n".join(x["what"] for x in hub_graph(hub_repo(c4=False))["gaps"]))
+
     def test_routes_and_dns_from_the_c4_entry(self):
         g = hub_graph()
         routed = {"app:authentik", "app:homepage", "app:web", "app:notes"}
@@ -672,7 +696,9 @@ class Contract(unittest.TestCase):
         g["edges"].append({"from": "app:web", "to": "app:nope", "kind": "reads", "severity": "read"})
         g["edges"].append({"from": "host:pod-1", "to": "app:web", "kind": "runs_on", "severity": "gone"})
         g["edges"].append({"from": "app:web", "to": "app:notes", "kind": "targets", "severity": "gone"})
+        next(n for n in g["nodes"] if n["id"] == "app:notes")["layer"] = "docker"
         errs = "\n".join(check_graph(g, Path(".")))
+        self.assertIn("app:notes: layer docker", errs)
         self.assertIn("no node app:nope", errs)
         self.assertIn("app:web: 2 runs_on edges", errs)
         self.assertIn("(targets): severity gone", errs)

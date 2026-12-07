@@ -7,7 +7,7 @@ Where things are kept in `tofu/`, where its values come from, and how a change i
 | To change | File |
 |---|---|
 | a guest's cores, RAM, disk | `vms` / `lxcs` map in `locals.tf` |
-| an IP, a VMID, a guest's node (`guest_nodes`), a pod VM's OS (`guest_os`) | `ansible/group_vars/all/network.yml` |
+| an IP, a VMID, a guest's node (`guest_nodes`), a pod VM's OS (`guest_os`, every host has one, tofu reads only the pod VMs') | `ansible/group_vars/all/network.yml` |
 | a MAC (`netbird_rocky` only while a NetBird rebuild runs next to the live VM, [cutover](../ansible/roles/netbird_server/README.md#cutover)), the admin user | `ansible/group_vars/all/private/private.yml` |
 | the SSH key path | `ansible/group_vars/all/hosts.yml` |
 | a pool path, a bind mount | `ansible/group_vars/all/storage.yml` |

@@ -65,7 +65,7 @@ pod-3 runs Rocky Linux 10 ([ADR 0047](../docs/adr/0047-pod-3-on-rocky-linux-10.m
 
 - `rocky10_image_url` is a versioned file of the Rocky 10 GenericCloud-Base images on dl.rockylinux.org, `rocky10_image_sha256` is its checksum from the `.CHECKSUM` file next to it. Both go up together, the checksum has no default and goes into `terraform.tfvars`
 - Only read when the disk is created. The VM keeps its disk after that (`ignore_changes` on `import_from` and `url`), so a newer image never touches it
-- The vms whose `guest_os` is `rocky` (`network.yml`, read into `image` in `locals.tf`) use it, the others take the Debian cloud image
+- The pod VMs whose `guest_os` is `rocky` (`network.yml`, read into `image` in `locals.tf`) use it, the others take the Debian cloud image
 
 ## 3d. Rocky image (pve-2, by tofu)
 

@@ -17,7 +17,8 @@ import subprocess
 
 import yaml
 
-from extract import ADR_DIR, ADR_STATUS_RE, TOUCHES_NONE, APP_SETTINGS, C4_JSON, C4_VIEWS_JSON, HOST_VARS, INVENTORY, PBS_KEYS, PLAYBOOKS
+from extract import (ADR_DIR, ADR_STATUS_RE, TOUCHES_NONE, APP_SETTINGS, C4_JSON, C4_VIEWS_JSON, HOST_VARS, INVENTORY, NETWORK,
+                     PBS_KEYS, PLAYBOOKS)
 from model import App
 from render import GEN_DIR, GEN_HEAD, ROOT, deployed_by, pages
 
@@ -48,6 +49,11 @@ VPN_SOURCE = "vpn"     # app_sources: the whole overlay, its traffic comes in th
 OIDC_KIND = "oidc"
 OPS_TAG = "ops"        # c4 host plumbing (node-exporter, rsyslog, ...), not a service
 SERVICE_KINDS = {"container", "ui", "db", "cache", "store", "app"}   # c4 element kinds that run, check_c4's DEPLOYABLE
+# the hub's layer filter. a host's layer is its c4 deployment node kind, an app's its runtime.
+# a service is never podman, every podman app is in apps.yml
+HOST_LAYERS = {"node": "metal", "host": "metal", "vm": "vm", "lxc": "lxc"}
+PODMAN_LAYER = "podman"
+NATIVE_LAYER = "native"
 BACKUP_SERVICE = PBS_KEYS[0].split("_")[0]   # pbs_jobs go to the pbs service
 DB_IMAGES = ("postgres", "mariadb", "mysql", "mongo")
 CACHE_IMAGES = ("redis", "valkey", "memcached", "keydb")
@@ -238,6 +244,16 @@ def graph2(m, c4_url="", target=TARGETS[0], repo=None, c4_ids=None):
         role = "node" if x.name in m.nodes else "guest" if x.node else "bare"
         extra = {"c4": host_dnode[x.name], "c4_views": c4["nodes"][host_dnode[x.name]].get("views", [])} \
             if x.name in host_dnode else {"c4_views": []}
+        layer = HOST_LAYERS.get(c4["nodes"][host_dnode[x.name]].get("kind")) if x.name in host_dnode else None
+        if layer:
+            extra["layer"] = layer
+        elif m.c4 is not None:
+            gap(f"host {x.name} has no layer, no c4 deployment node of kind {', '.join(HOST_LAYERS)}",
+                "architecture/deployment.c4", f"a vm, lxc, node or host deployment node named {x.name}")
+        if x.os:
+            extra.update(os=x.os, **({"os_version": x.os_version} if x.os_version else {}))
+        else:
+            gap(f"host {x.name} has no os", NETWORK, f"guest_os.{x.name}")
         node("host", x.name, f"host:{x.node.name}" if x.node else ROOT, role=role, groups=sorted(x.groups), **extra,
              **at(f"{HOST_VARS}/{x.name}.yml"), **doc_of(gen_pages, f"{GEN_DIR}/hosts/{x.name}.md", exists))
         if x.node:
@@ -286,6 +302,8 @@ def graph2(m, c4_url="", target=TARGETS[0], repo=None, c4_ids=None):
                  "playbooks": [f"playbook:{p}" for p in deployed_by(m, a)]}
         if a.tier is not None:
             attrs["tier"] = a.tier
+        if a.runtime == PODMAN_LAYER:
+            attrs["layer"] = PODMAN_LAYER
         attrs["c4_views"] = els[el[0]].get("views", []) if el else []
         if el:
             attrs["c4"] = el[0]
@@ -306,7 +324,8 @@ def graph2(m, c4_url="", target=TARGETS[0], repo=None, c4_ids=None):
 
     for eid, s in sorted(svc_of.items(), key=lambda x: x[1]):
         hs, bid = svc_hosts[eid], f"service:{s}"
-        attrs = {"title": els[eid].get("title", s), "c4": eid, "c4_views": els[eid].get("views", [])}
+        attrs = {"title": els[eid].get("title", s), "c4": eid, "c4_views": els[eid].get("views", []),
+                 "layer": NATIVE_LAYER}
         for h in hs if bid in multi else hs[:1]:
             node("service", s, f"host:{h.name}", on(bid, h.name), **({"instance_of": bid} if bid in multi else {}), **attrs)
         for h in hs:
@@ -673,6 +692,8 @@ def check_graph(g, repo, views=None, c4=None):
             x = byid[x]["parent"]
         if n["kind"] in ("host", "app", "service") and x is not None:
             errs.append(f"{n['id']}: parent chain doesn't end at the root ({x})")
+        if "layer" in n and n["layer"] not in {*HOST_LAYERS.values(), PODMAN_LAYER, NATIVE_LAYER}:
+            errs.append(f"{n['id']}: layer {n['layer']}")
         for k in ("playbooks", "roles"):
             errs += [f"{n['id']}: {k} {p} is no node" for p in n.get(k, []) if p not in ids]
         for k in ("path", "doc"):
