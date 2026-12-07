@@ -268,10 +268,7 @@
         {
           "id": "extractFields",
           "options": {
-            "source": "labels",
-            "format": "auto",
-            "replace": false,
-            "keepTime": true
+            "source": "labels"
           }
         },
         {
@@ -296,8 +293,7 @@
               "action": 6
             },
             "renameByName": {
-              "asn": "AS",
-              "Time": "time"
+              "asn": "AS"
             }
           }
         }
