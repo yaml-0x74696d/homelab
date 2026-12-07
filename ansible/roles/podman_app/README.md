@@ -163,8 +163,8 @@ Copying data into a rootless app: the files need the owner the container sees, i
 | `podman_app_subid_count` | `65536` | subuid range = uid * count, so ranges never overlap while uids stay unique |
 | `podman_app_start_timeout` | `5min` | TimeoutStartSec= when the entry has no start_timeout, covers health start, images are pulled before |
 | `podman_app_stop_timeout` | `10` | StopTimeout= in seconds when a container has no stop_timeout, podman's own default |
-| `podman_app_health_interval` | `5min` | HealthInterval= of every container with a check |
-| `podman_app_health_interval_vital` | `1min` | HealthInterval= for an entry with vital: true |
+| `podman_app_health_interval` | `5m` | HealthInterval= of every container with a check |
+| `podman_app_health_interval_vital` | `1m` | HealthInterval= for an entry with vital: true |
 | `podman_app_health_startup_interval` | `5s` | the startup check until the first success, Notify=healthy waits for it |
 | `podman_app_restart_sec` | `30s` | retry forever with backoff (mount gate, crash loops), silent |
 | `podman_app_restart_steps` | `5` | retry forever with backoff: steps |
