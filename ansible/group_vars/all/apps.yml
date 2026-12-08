@@ -250,7 +250,7 @@ apps:
     containers:
       - name: opencloud
         image: docker.io/opencloudeu/opencloud-rolling
-        tag: 9.2.0
+        tag: 9.3.0
         health_cmd: "curl -fsS -o /dev/null http://127.0.0.1:9200/"
         auto_update: false
         user: "1000:1000"
