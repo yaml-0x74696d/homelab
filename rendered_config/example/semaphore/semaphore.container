@@ -36,4 +36,3 @@ Environment=ANSIBLE_SSH_EXTRA_ARGS=-oUserKnownHostsFile=/var/lib/semaphore/known
 Environment='SEMAPHORE_FORWARDED_ENV_VARS=["AIDE_CHECKSUM_DIR", "ANSIBLE_CONFIG", "ANSIBLE_SSH_EXTRA_ARGS", "HOMELAB_PRIVATE_DIR"]'
 # token exchange goes straight to traefik, container dns can't resolve auth.<domain>
 AddHost=auth.example.org:192.168.178.200
-HealthCmd=wget -qO /dev/null http://127.0.0.1:3000/api/ping

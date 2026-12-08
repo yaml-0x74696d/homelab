@@ -42,6 +42,7 @@ apps:
       - name: grafana
         image: docker.io/grafana/grafana-oss
         tag: latest
+        health_cmd: "wget -qO /dev/null http://127.0.0.1:3000/api/health"
     homepage: {group: Admin, icon: sh-grafana}
     routes:
       - host: grafana
@@ -61,7 +62,8 @@ apps:
       - name: nginx
         image: docker.io/library/nginx
         tag: alpine
-    homepage: {group: Tools, icon: sh-nginx, label: Pages, path: /hub/}
+        health_cmd: "wget -qO /dev/null http://127.0.0.1/"
+    homepage: {group: Tools, icon: sh-nginx, label: Hub, path: /hub/}
     routes:
       - host: web
 
@@ -78,6 +80,7 @@ apps:
       - name: prometheus
         image: docker.io/prom/prometheus
         tag: latest
+        health_cmd: "wget -qO /dev/null http://127.0.0.1:9090/-/healthy"
     homepage: {group: Admin, icon: sh-prometheus}
     routes:
       - host: prom
@@ -97,6 +100,7 @@ apps:
       - name: actual
         image: ghcr.io/actualbudget/actual
         tag: latest
+        health_cmd: "node scripts/health-check.js"
     homepage: {group: Homecloud, icon: sh-actual-budget}
     routes:
       - host: actual
@@ -141,6 +145,7 @@ apps:
   # hosts: because nothing reaches it through the app firewall: nginx on the vm talks to the loopback ports
   # (netbird_server_port, netbird_dashboard_port), stun is opened by firewalld in vm-preparation.yml. deploy-netbird.yml
   netbird:
+    vital: true   # health checks every minute, the rest every 5
     hosts: [netbird]
     uid: 2220
     allow_from: []
@@ -161,6 +166,7 @@ apps:
       - name: netbird-dashboard
         image: docker.io/netbirdio/dashboard
         tag: v2.99.0
+        health_cmd: "curl -fsS -o /dev/null http://127.0.0.1:80/"
         auto_update: false
 
   # runs the playbooks on a schedule, from a git clone (roles/ctl_base)
@@ -186,6 +192,7 @@ apps:
       - name: semaphore
         image: docker.io/semaphoreui/semaphore
         tag: latest
+        health_cmd: "wget -qO /dev/null http://127.0.0.1:3000/api/ping"   # the entry's port
     homepage: {group: Status, icon: sh-semaphore-ui, widget: semaphore}
     routes:
       - host: semaphore
@@ -208,15 +215,18 @@ apps:
       - name: immich
         image: ghcr.io/immich-app/immich-server
         tag: release
+        health_cmd: "immich-healthcheck"
         after: [immich-db, immich-redis]
         pool: [photos]
       - name: immich-db
         image: ghcr.io/immich-app/postgres
         tag: 14-vectorchord0.4.3-pgvectors0.2.0   # vector-enabled build, never plain postgres
+        health_cmd: "pg_isready -d immich -U immich"
         auto_update: false   # tag pins the extension versions, moves with immich's release notes
       - name: immich-redis
         image: docker.io/valkey/valkey
         tag: "9"
+        health_cmd: "sh -c 'redis-cli ping | grep -q PONG'"
     homepage: {group: Homecloud, icon: sh-immich}
     routes:
       - host: photo
@@ -241,6 +251,7 @@ apps:
       - name: opencloud
         image: docker.io/opencloudeu/opencloud-rolling
         tag: 9.2.0
+        health_cmd: "curl -fsS -o /dev/null http://127.0.0.1:9200/"
         auto_update: false
         user: "1000:1000"
         pool: [opencloud]
@@ -266,6 +277,7 @@ apps:
       - name: jellyfin
         image: docker.io/jellyfin/jellyfin
         tag: latest
+        health_cmd: "curl -fsS -o /dev/null http://127.0.0.1:8096/health"
         user: "1000:1000"
         pool: [opencloud/spaces/media, opencloud/spaces/archive]
     homepage: {group: Homecloud, icon: sh-jellyfin}
@@ -301,20 +313,24 @@ apps:
       - name: paperless
         image: ghcr.io/paperless-ngx/paperless-ngx
         tag: latest
+        health_cmd: "curl -fsS -o /dev/null http://localhost:8000"   # localhost, django rejects 127.0.0.1 as host
         user: "0:0"   # s6 starts as root, then drops to USERMAP_UID
         after: [paperless-db, paperless-redis]
         pool: [paperless, opencloud/spaces/scans]
       - name: paperless-db
         image: docker.io/library/postgres
         tag: 16-alpine
+        health_cmd: "pg_isready -d paperless -U paperless"
         user: "70:70"
       - name: paperless-redis
         image: docker.io/library/redis
         tag: 8-alpine
+        health_cmd: "sh -c 'redis-cli ping | grep -q PONG'"
         user: "999:1000"
       - name: paperless-gotenberg
         image: docker.io/gotenberg/gotenberg
         tag: "8"
+        health_cmd: "curl -fsS -o /dev/null http://127.0.0.1:3000/health"
         user: "1001:1001"
       - name: paperless-tika
         image: docker.io/apache/tika
@@ -326,6 +342,7 @@ apps:
       - host: paperless
 
   authentik:
+    vital: true   # health checks every minute, the rest every 5
     host: pod-1
     uid: 2170
     port: 9000
@@ -349,19 +366,23 @@ apps:
       - name: authentik
         image: ghcr.io/goauthentik/server
         tag: "2026.8.7"
+        health_cmd: "ak healthcheck"
         after: [authentik-db]
       - name: authentik-worker
         image: ghcr.io/goauthentik/server
         tag: "2026.8.7"
+        health_cmd: "ak healthcheck"
         after: [authentik-db]
       - name: authentik-db
         image: docker.io/library/postgres
         tag: 16-alpine
+        health_cmd: "pg_isready -d authentik -U authentik"
     homepage: {group: Admin, icon: sh-authentik}
     routes:
       - host: auth
 
   vaultwarden:
+    vital: true   # health checks every minute, the rest every 5
     host: pod-1
     uid: 2160
     port: 8084
@@ -377,6 +398,7 @@ apps:
       - name: vaultwarden
         image: docker.io/vaultwarden/server
         tag: latest
+        health_cmd: "/healthcheck.sh"
     homepage: {group: Homecloud, icon: sh-vaultwarden-light}
     routes:
       - host: vault
@@ -399,6 +421,7 @@ apps:
       - name: gitea
         image: docker.io/gitea/gitea
         tag: latest
+        health_cmd: "curl -fsS -o /dev/null http://127.0.0.1:3000/api/healthz"
         user: "0:0"   # s6 starts as root, then drops to git
     homepage: {group: Tools, icon: sh-gitea}
     routes:
@@ -425,14 +448,17 @@ apps:
       - name: searxng
         image: docker.io/searxng/searxng
         tag: latest
+        health_cmd: "wget -qO /dev/null http://127.0.0.1:8080/healthz"   # searxng_port, apps.yml stays plain data
         after: [searxng-redis]
         binds_to: [searxng-vpn]   # never runs without the tunnel's firewall, valkey only listens on 127.0.0.1
       - name: searxng-redis
         image: docker.io/valkey/valkey
         tag: 8-alpine
+        health_cmd: "sh -c 'valkey-cli ping | grep -q PONG'"
       - name: searxng-vpn   # the pod's egress, everything leaves through mullvad
         image: docker.io/qmcgaw/gluetun
         tag: v3.41.3
+        health_cmd: "/gluetun-entrypoint healthcheck"
         add_caps: [NET_ADMIN]
         devices: [/dev/net/tun]
     homepage: {group: Tools, icon: sh-searxng, label: SearXNG}
@@ -453,6 +479,7 @@ apps:
       - name: homepage
         image: ghcr.io/gethomepage/homepage
         tag: latest
+        health_cmd: "wget -qO /dev/null http://127.0.0.1:3000/api/healthcheck"
     routes:
       - host: home
 
@@ -466,6 +493,7 @@ apps:
       - name: pdfcraft
         image: ghcr.io/pdfcrafttool/pdfcraft
         tag: latest
+        health_cmd: "wget -qO /dev/null http://127.0.0.1/"
     homepage: {group: Tools, icon: sh-pdfcraft, label: PDFcraft}
     routes:
       - host: pdf
@@ -486,6 +514,7 @@ apps:
       - name: linkding
         image: docker.io/sissbruecker/linkding
         tag: latest
+        health_cmd: "curl -fsS http://127.0.0.1:9090/health"
     homepage: {group: Tools, icon: sh-linkding}
     routes:
       - host: links
@@ -504,6 +533,7 @@ apps:
       - name: memos
         image: docker.io/neosmemo/memos
         tag: stable
+        health_cmd: "wget -qO /dev/null http://127.0.0.1:5230/healthz"
     homepage: {group: Tools, icon: sh-memos}
     routes:
       - host: memos
@@ -520,6 +550,7 @@ apps:
       - name: excalidraw
         image: docker.io/excalidraw/excalidraw
         tag: latest
+        health_cmd: "wget -qO /dev/null http://127.0.0.1/"
     homepage: {group: Tools, icon: sh-excalidraw}
     routes:
       - host: draw

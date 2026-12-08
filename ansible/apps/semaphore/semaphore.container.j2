@@ -37,4 +37,3 @@ Environment=ANSIBLE_SSH_EXTRA_ARGS=-oUserKnownHostsFile={{ semaphore_known_hosts
 Environment='SEMAPHORE_FORWARDED_ENV_VARS=["AIDE_CHECKSUM_DIR", "ANSIBLE_CONFIG", "ANSIBLE_SSH_EXTRA_ARGS", "HOMELAB_PRIVATE_DIR"]'
 # token exchange goes straight to traefik, container dns can't resolve auth.<domain>
 AddHost=auth.{{ domain }}:{{ app_sources.edge }}
-HealthCmd=wget -qO /dev/null http://127.0.0.1:{{ podman_app_entry.port }}/api/ping

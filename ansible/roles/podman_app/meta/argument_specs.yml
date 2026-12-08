@@ -87,6 +87,7 @@ argument_specs:
               auto_update: {type: bool, default: true, description: "false: changes only on a tag bump + deploy (immich db)"}
               stop_timeout: {type: int, description: Seconds before the stop turns into a kill}
               healthcheck: {type: bool, default: true, description: "false: image can't run a HealthCmd (scratch), started once running"}
+              health_cmd: {type: str, description: "HealthCmd= and HealthStartupCmd=, required unless healthcheck: false"}
               no_new_privileges: {type: bool, default: true}
               read_only: {type: bool, default: false}
               drop_caps: {type: list, elements: str, default: []}
@@ -133,6 +134,10 @@ argument_specs:
               path: {type: str, required: true, description: "Folder below the share's root, plain and relative, unique in the entry"}
               target: {type: str, required: true, description: "Path inside the container"}
               ro: {type: bool, default: false, description: "Mount read-only"}
+          vital:
+            type: bool
+            default: false
+            description: Health checks every podman_app_health_interval_vital instead of podman_app_health_interval
           start_timeout:
             type: str
             description: TimeoutStartSec, default podman_app_start_timeout

@@ -1,7 +1,7 @@
 ---
 argument_specs:
   main:
-    short_description: CrowdSec engine + nftables bouncer, nginx logs only, community blocklist enforced, local scenarios simulated, no console
+    short_description: CrowdSec engine + nftables bouncer, nginx logs only, community blocklist and local scenarios enforced, no console
     options:
       crowdsec_repo_baseurl:
         type: str
@@ -40,6 +40,7 @@ argument_specs:
         description: Length of a ban decision
       crowdsec_simulation:
         type: bool
+        default: false
         description: Global simulation for local scenarios, only written when the file is missing
       crowdsec_metrics_listen:
         type: str

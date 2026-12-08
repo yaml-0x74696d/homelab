@@ -3,4 +3,3 @@
 Description=immich cache
 
 [Container]
-HealthCmd=sh -c 'redis-cli ping | grep -q PONG'

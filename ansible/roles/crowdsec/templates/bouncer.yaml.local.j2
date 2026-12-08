@@ -1,4 +1,6 @@
 # managed by ansible (roles/crowdsec). merged over the package's config, the api key stays where the package put it
+# to the journal, like the engine
+log_mode: stdout
 nftables_hooks:
 {% for h in crowdsec_bouncer_hooks %}
   - {{ h }}

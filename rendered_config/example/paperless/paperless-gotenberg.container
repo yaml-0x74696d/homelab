@@ -4,4 +4,3 @@ Description=paperless gotenberg
 
 [Container]
 Exec=gotenberg --chromium-disable-javascript=true --chromium-allow-list=file:///tmp/.*
-HealthCmd=curl -fsS -o /dev/null http://127.0.0.1:3000/health

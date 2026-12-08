@@ -163,7 +163,7 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "alerts (local scenarios, simulated or not)",
+      "title": "alerts (local scenarios)",
       "datasource": {
         "type": "prometheus",
         "uid": "efkt8i31skjk0b"
@@ -221,6 +221,311 @@
         "overrides": []
       },
       "options": {}
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "bans (local scenarios)",
+      "description": "one row per ban from crowdsec's log: when, who, what, for how long. the community blocklist isn't in here, it has no per-ip lines",
+      "datasource": {
+        "type": "loki",
+        "uid": "lab-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "expr": "{host=\"netbird\", program=\"crowdsec\"} |= \"ban on Ip\" | regexp `\\) (?P<scenario>\\S+) by ip (?P<ip>\\S+) \\((?P<country>[^/)]*)/(?P<asn>[^)]*)\\) : (?P<duration>\\S+) (?P<action>\\S+) on`",
+          "refId": "A",
+          "editorMode": "code",
+          "queryType": "range",
+          "maxLines": 500
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "no bans in this range"
+        },
+        "overrides": []
+      },
+      "options": {
+        "sortBy": [
+          {
+            "displayName": "Time",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "includeByName": {
+              "Time": true,
+              "ip": true,
+              "country": true,
+              "asn": true,
+              "scenario": true,
+              "duration": true,
+              "action": true
+            },
+            "indexByName": {
+              "Time": 0,
+              "ip": 1,
+              "country": 2,
+              "asn": 3,
+              "scenario": 4,
+              "duration": 5,
+              "action": 6
+            },
+            "renameByName": {
+              "asn": "AS"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "bans by country",
+      "description": "local bans in the time range, country code from crowdsec's geoip",
+      "datasource": {
+        "type": "loki",
+        "uid": "lab-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "expr": "topk(20, sum by (country) (count_over_time({host=\"netbird\", program=\"crowdsec\"} |= \"ban on Ip\" | regexp `\\) (?P<scenario>\\S+) by ip (?P<ip>\\S+) \\((?P<country>[^/)]*)/(?P<asn>[^)]*)\\) : (?P<duration>\\S+) (?P<action>\\S+) on` [$__range])))",
+          "refId": "A",
+          "editorMode": "code",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "no bans"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bans"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "bans"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "bans",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "bans by scenario",
+      "description": "which behaviour got them banned",
+      "datasource": {
+        "type": "loki",
+        "uid": "lab-loki"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 29,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "expr": "topk(20, sum by (scenario) (count_over_time({host=\"netbird\", program=\"crowdsec\"} |= \"ban on Ip\" | regexp `\\) (?P<scenario>\\S+) by ip (?P<ip>\\S+) \\((?P<country>[^/)]*)/(?P<asn>[^)]*)\\) : (?P<duration>\\S+) (?P<action>\\S+) on` [$__range])))",
+          "refId": "A",
+          "editorMode": "code",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "no bans"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bans"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "bans"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "bans",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "bargauge",
+      "title": "community blocklist by reason",
+      "description": "what the CAPI entries are, per scenario that reported them. now, not over the time range",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efkt8i31skjk0b"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 29,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efkt8i31skjk0b"
+          },
+          "expr": "sort_desc(topk(15, sum by (reason) (cs_active_decisions{job=\"crowdsec\", origin=\"CAPI\"})))",
+          "refId": "A",
+          "legendFormat": "{{reason}}",
+          "instant": true
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "text",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "no community entries"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "logs",
+      "title": "crowdsec log",
+      "description": "engine and firewall bouncer, raw lines: bans, community blocklist pulls, errors. without the bouncer's polls of the local api (127.0.0.1)",
+      "datasource": {
+        "type": "loki",
+        "uid": "lab-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 24,
+        "h": 14
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "expr": "{host=\"netbird\", program=~\"crowdsec.*\"} != `\"127.0.0.1 - [`",
+          "refId": "A",
+          "editorMode": "code",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      }
     }
   ]
 }

@@ -86,7 +86,7 @@ Commands run on the pod VM (`ssh pod-1 ...`), edits in `ansible/`.
 **A unit dies with exit 137 although the app answers**
 - Cause: the health check calls `127.0.0.1`, apps that check the Host header (Django: `DisallowedHost`) only accept the names they know, `localhost` among them
 - Check: `podman exec <container> curl -sS -o /dev/null -w '%{http_code}' http://localhost:<port>` against the same call with `127.0.0.1`
-- Fix: `HealthCmd=` with `localhost`
+- Fix: `health_cmd` (apps.yml) with `localhost`
 
 **A value from `Environment=` arrives cut in two**
 - Cause: systemd splits `Environment=` at spaces, `A=-o B=c` becomes two variables

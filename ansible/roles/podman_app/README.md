@@ -23,7 +23,7 @@
 7. Pool shares over CIFS (`cifs`, the fallback, no app uses it now): `cifs-utils`, `/etc/cifs/<share>.creds` (root, `0600`, password from `smb_passwords`), an fstab line at `cifs_mount_root/<path>` with `uid`/`gid` = `svc-<name>`, `seal`, `nofail` and `x-systemd.automount` (EL: plus `context=`, see below), then the automount unit started. A changed line unmounts the share so the next access mounts the new options, and restarts the app
 8. Unit files for each container:
    - `container.d/10-homelab.conf`: house rules (`Notify=healthy`, `HealthOnFailure=kill`, restart with backoff, start timeout, `WantedBy=default.target`)
-   - `<container>.container.d/50-map.conf`: what the map says (image + tag, `AutoUpdate=registry` unless `auto_update: false`, `Pod=`, `UserNS=keep-id` or `UIDMap=`/`GIDMap=` (`data_uid`), `User=`, `StopTimeout=`, `Notify=false` + `HealthOnFailure=none` for `healthcheck: false`, `NoNewPrivileges=`, caps, `ReadOnly=`, `AddDevice=` + `GroupAdd=keep-groups`, `Requires=` + `After=` for `after`, `BindsTo=` + `After=` for `binds_to`, the `Volume=` lines of `pool`, the mount gates for `cifs` and `pool`)
+   - `<container>.container.d/50-map.conf`: what the map says (image + tag, `AutoUpdate=registry` unless `auto_update: false`, `Pod=`, `UserNS=keep-id` or `UIDMap=`/`GIDMap=` (`data_uid`), `User=`, `StopTimeout=`, the health checks from `health_cmd` (`HealthCmd=`, `HealthInterval=` by `vital`, a `HealthStartupCmd=` until the first success) or `Notify=false` + `HealthOnFailure=none` for `healthcheck: false`, `NoNewPrivileges=`, caps, `ReadOnly=`, `AddDevice=` + `GroupAdd=keep-groups`, `Requires=` + `After=` for `after`, `BindsTo=` + `After=` for `binds_to`, the `Volume=` lines of `pool`, the mount gates for `cifs` and `pool`)
    - `<container>.container`: rendered from `apps/<name>/<container>.container.j2` (volumes, ports, env, health)
    - a pod also gets `<name>.pod` from `apps/<name>/<name>.pod.j2` (ports, `AddHost=`) and `<name>.pod.d/50-map.conf` (`PodName=`, `UserNS=keep-id` or `UIDMap=`/`GIDMap=`)
 9. Config: `apps/<name>/config/` mirrored to `/srv/apps/<name>/config/`, `*.j2` rendered, the rest copied, files gone from the repo removed. With `private_dir` set (in `private.yml`), `<private_dir>/apps/<name>/config/` lays over it: plain files, no templates, a file there replaces the public one with the same path and is never shown in `--diff`. A set `private_dir` without `apps/` fails the deploy, a silent public-only run would drop the private files as stale. Owned by root and world-readable (worker uids land on subuids), so the app can't rewrite it; units mount it `:ro`, without `:Z` (rootless podman can't relabel a root-owned file). On SELinux hosts the files get `setype: container_file_t` instead, so a container reads them; a `restorecon` resets it until the next deploy. A change restarts the app
@@ -163,6 +163,9 @@ Copying data into a rootless app: the files need the owner the container sees, i
 | `podman_app_subid_count` | `65536` | subuid range = uid * count, so ranges never overlap while uids stay unique |
 | `podman_app_start_timeout` | `5min` | TimeoutStartSec= when the entry has no start_timeout, covers health start, images are pulled before |
 | `podman_app_stop_timeout` | `10` | StopTimeout= in seconds when a container has no stop_timeout, podman's own default |
+| `podman_app_health_interval` | `5m` | HealthInterval= of every container with a check |
+| `podman_app_health_interval_vital` | `1m` | HealthInterval= for an entry with vital: true |
+| `podman_app_health_startup_interval` | `5s` | the startup check until the first success, Notify=healthy waits for it |
 | `podman_app_restart_sec` | `30s` | retry forever with backoff (mount gate, crash loops), silent |
 | `podman_app_restart_steps` | `5` | retry forever with backoff: steps |
 | `podman_app_restart_max_delay` | `10min` | retry forever with backoff: longest delay |
@@ -174,7 +177,7 @@ Also from group_vars: `podman_apps_root` (`/srv/apps`, data dirs, backed up by `
 
 ## Notes
 
-- Unit file rules (drop-in order, `HealthCmd=`, no end-of-line comments): [podman-layout](../../../docs/podman-layout.md#which-unit-file-wins)
+- Unit file rules (drop-in order, health checks, no end-of-line comments): [podman-layout](../../../docs/podman-layout.md#which-unit-file-wins)
 - The tasks that need the svc user skip in `--check` until the user exists
 
 ## Related

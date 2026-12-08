@@ -13,7 +13,7 @@ Every app is an entry in `ansible/group_vars/all/apps.yml` plus a folder `ansibl
    - `containers`: fully qualified image, a tag. More than one container makes a pod: the main one is named like the app, the rest `<name>-<role>`, databases and caches pin their major and auto-update, only Immich's Postgres gets `auto_update: false`
    - `routes` (the hostname edge serves) and a `homepage` block for the tile
 2. **The units** in `ansible/apps/<name>/`: `<container>.container.j2` per container, `<name>.pod.j2` for a pod (ports and `AddHost=` go there). Copy a similar app: single container `vaultwarden`, pod with Postgres `paperless` or `authentik`
-   - A `HealthCmd=` the image can run, and a `HealthStartPeriod=` if the first start is slow
+   - `health_cmd` per container in the entry: a check the image can run (or `healthcheck: false` with the reason). `vital: true` on the entry for checks every minute instead of every 5. In the unit only a `HealthStartPeriod=` if the first start is slow
    - `AddHost=auth.{{ domain }}:{{ app_sources.edge }}` if it logs in through Authentik
 3. **Secrets** into the vault, from `ansible/`: `ansible-vault edit group_vars/all/vault.yml`, and the key with a placeholder in `vault.yml.example`
 4. **Config files** in `ansible/apps/<name>/config/`, private ones (logos, anything not for the public repo) in `<private_dir>/apps/<name>/config/`

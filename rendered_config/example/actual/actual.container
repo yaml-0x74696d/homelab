@@ -16,4 +16,3 @@ Environment=ACTUAL_OPENID_ENFORCE=true
 Environment=ACTUAL_TOKEN_EXPIRATION=openid-provider
 # container dns can't resolve auth.<domain>, go straight to traefik
 AddHost=auth.example.org:192.168.178.200
-HealthCmd=node scripts/health-check.js
