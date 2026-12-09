@@ -4,6 +4,8 @@ likec4 := "npx -y likec4@1.60.0"
 img_dir := "docs/img"
 container_cli := "podman"
 quadlet_image := "debian:trixie"   # same podman as the hosts, matches podman.yml
+podlet_image := "ghcr.io/containers/podlet:v0.3.2"
+podlet_podman := "5.4"   # trixie's podman, the drafts only use keys it knows
 
 # list recipes
 default:
@@ -46,6 +48,12 @@ render:
 quadlet:
     {{ container_cli }} run --rm -v "$PWD:/repo:ro" {{ quadlet_image }} bash -c \
         'apt-get update -qq && apt-get install -y -qq --no-install-recommends podman >/dev/null && bash /repo/scripts/check_quadlet.sh'
+
+# a new app's compose file as quadlet drafts on stdout, the start for its .j2 units. writes nothing.
+# e.g. just podlet ~/try/compose.yaml --pod (a pod for more than one service)
+podlet compose *flags:
+    {{ container_cli }} run --rm -v "$(realpath {{ compose }}):/compose.yaml:ro,Z" {{ podlet_image }} \
+        --podman-version {{ podlet_podman }} compose {{ flags }} /compose.yaml
 
 # export every view as png for the docs
 c4:
