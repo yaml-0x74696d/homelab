@@ -391,6 +391,15 @@ All on pve-3, one step at a time, stop at the first hit:
 5. PBS on the bay: `sudo proxmox-backup-manager task list --limit 5`. The nightly sync into datastore 2 writes at full speed for a while, the weekly verify reads
 6. Reads through virtiofs come from pod-3's apps (`/mnt/storage/bay-data`, `/mnt/storage/pool/data`): thumbnails, search indexing, Immich jobs. `apps logs <app>` on pod-3
 
+**Is a disk healthy, how worn is an SSD (before more logging, or once in a while)**
+On the node, as root. `lsblk -o NAME,TRAN,SIZE,MODEL` first, usb disks need `-d sat`:
+1. Overall: `smartctl -H /dev/<disk>` says PASSED or FAILED
+2. NVMe wear: `smartctl -a /dev/nvme0n1 | grep -E 'Percentage Used|Data Units Written|Media and Data Integrity|Unsafe Shutdowns'`. `Percentage Used` counts up to 100 (the rated writes), one data unit is 512,000 bytes
+3. SATA SSD wear: `smartctl -A /dev/sdX | grep -iE 'Wear_Leveling|Media_Wearout|Percent_Lifetime|Total_LBAs_Written|Reallocated'`. The normalized value of the wear attribute counts down from 100, `Total_LBAs_Written` times 512 bytes is what was written
+4. Spinning disks (the bay, `-d sat`): `smartctl -d sat -A /dev/sdX | grep -E 'Reallocated|Pending|Uncorrect|CRC'`. Anything above 0 and growing: scrub, then watch. CRC errors alone are mostly the usb cable or bridge
+5. Writes per day: note `Data Units Written` (or `Total_LBAs_Written`), read it again a day later, the difference is the daily load. Compare it with the rated TBW of the model, a few GB a day is nothing for an SSD
+6. Self-test once in a while: `smartctl -t long /dev/<disk>`, the result later in `smartctl -l selftest /dev/<disk>`. The bay spins down, a test keeps it awake for hours
+
 **The shares are down after a boot, CT 300 is stopped**
 - Cause: the pool disk didn't unlock or appear in time (`nofail` let the node boot without it), or the bay is missing. A bind source of the CT then sits on the root disk, and its hookscript (`storage-gate`, roles/pool) refuses the start. The start task log says which folder
 - Fix: `systemctl status cryptsetup@pool`, `lsblk`. Unlock by hand if the TPM refused (`cryptsetup open <partition> pool`), `mount /mnt/storage/pool`. The CT also binds the bay datasets: `zpool status bay` has to show ONLINE and `mountpoint /mnt/storage/bay/timemachine` and `/mnt/storage/bay/backups` have to answer, then `pct start 300`. Don't `mkdir` or copy into the bare folder
