@@ -5,12 +5,14 @@ argument_specs:
     options:
       aide_auto_accept_max_paths:
         type: int
-        description: More changed paths than this always wait for a person
-      aide_auto_accept_removed:
-        type: bool
+        description: Run time guard, one owner lookup per path. The count itself never blocks
+      aide_auto_accept_removed_trees:
+        type: list
+        elements: str
         description: >-
-          A removed file nobody owns blocks the accept. true: an upgraded owner of its dir can explain it.
-          A removed file a package still owns is always checked
+          Regexes (whole path). A removed file nobody owns inside one is explained by an upgraded owner of the closest
+          dir that is still there (an old kernel's tree), anywhere else it blocks. A removed file a package still owns
+          is always checked
       aide_auto_accept_ignore:
         type: list
         elements: str
@@ -23,6 +25,13 @@ argument_specs:
         description: >-
           Exact paths of the package manager's db (dpkg status, status-old, available), explained when a package
           was upgraded or installed from a repo since the last accept and only content or times changed
+      aide_auto_accept_generated:
+        type: list
+        elements: dict
+        description: >-
+          Files a package script writes, no package owns them (initramfs, ld.so.cache, locale.gen). Each is a path
+          regex and globs in `by`: explained when a matching package was upgraded or installed from a repo since
+          the last accept. Rule 1 still holds
       aide_auto_accept_wait_retries:
         type: int
         description: Tries while a daily aide check is running
@@ -35,7 +44,7 @@ argument_specs:
       aide_auto_accept_hosts:
         type: list
         elements: str
-        description: Hosts the summary covers (lxc_containers, pod_vms, podman_hosts, proxmox)
+        description: Hosts the summary covers (lxc_containers, pod_vms, podman_hosts, netbird_server, proxmox)
       aide_auto_accept_reason_lines:
         type: int
         description: Reasons printed per host

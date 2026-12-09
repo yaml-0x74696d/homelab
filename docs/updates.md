@@ -8,7 +8,7 @@ What updates itself, what waits for a run, and how the pinned parts move. Times 
 |---|---|---|---|
 | App images on a floating tag (`latest`, `stable`, ...) and the databases and caches on the tag of their major (`16-alpine`, `8-alpine`) | Sun 13:00 | `podman auto-update` per svc user, rolls back when the new container fails its health check ([ADR 0021](adr/0021-podman-quadlets.md)) | ntfy: updated, rolled back, failed |
 | Security updates, pod VMs, the NetBird VM, ctl-1 and LXCs | daily | unattended-upgrades (`dnf-automatic` on pod-3 and the NetBird VM), security origins only, no reboot ([ADR 0024](adr/0024-ansible-run-os-updates.md)) | |
-| AIDE changes that packages explain | daily 17:00, Semaphore | `aide-auto-accept.yml` accepts a host only if every changed path belongs to a package upgraded since the last accept and verifies clean ([ADR 0042](adr/0042-aide-auto-accept-after-package-upgrades.md)) | ntfy: counts. A host that waits is listed in the run output |
+| AIDE changes that packages explain | daily 17:00, Semaphore | `aide-auto-accept.yml` accepts a host only if every changed path belongs to a package upgraded since the last accept and verifies clean, or is a file a listed package script writes (initramfs, `ld.so.cache`). The number of paths doesn't matter, a kernel update passes ([ADR 0042](adr/0042-aide-auto-accept-after-package-upgrades.md)) | ntfy: counts. A host that waits is listed in the run output |
 | edge (NixOS) | 04:00 | `system.autoUpgrade`, reboots only inside its window | |
 | NetBird VM reboot | 03:00 to 04:00 | `netbird-reboot.timer` reboots when `needs-restarting -r` asks for it, only inside the window | |
 | Home Assistant OS | in HA | HA's own updates, Ansible never logs in | HA |
@@ -94,5 +94,5 @@ nixos/update.sh edge
 
 ## After any update
 
-- AIDE: `update.yml` accepts by itself, `aide-auto-accept.yml` what unattended-upgrades changed. Anything else (an edge switch, a manual package, the NetBird VM) needs `aide-accept.yml -l <host>` or `nixos/aide-accept.sh <host>`
+- AIDE: `update.yml` accepts by itself, `aide-auto-accept.yml` what unattended-upgrades changed. Anything else (an edge switch, a manual package, a deploy that changed files) needs `aide-accept.yml -l <host>` or `nixos/aide-accept.sh <host>`
 - Look at Gatus (every route and host) and Homepage once

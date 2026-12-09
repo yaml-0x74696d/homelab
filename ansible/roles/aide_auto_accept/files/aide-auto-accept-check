@@ -6,11 +6,18 @@ the answer is one json object on stdout: {"accept": bool, "reasons": [...], "pat
 Accept only if every changed path is owned by a package, that package was upgraded (or installed from a
 configured repo) since the last accept, it verifies clean (dpkg --verify / rpm -V) and the changed
 entries only differ in content or times: a perm, owner, link, acl or xattr change always refuses.
-  aide-auto-accept-check --since EPOCH [--db-file PATH]... [--ignore REGEX]... [--max-paths N] [--removed-ok]
+  aide-auto-accept-check --since EPOCH [--db-file PATH]... [--ignore REGEX]... [--generated REGEX=GLOB,...]...
+                         [--max-paths N] [--removed-tree REGEX]...
 --since is the accept time the controller recorded, empty refuses. --ignore is a regex, matched in full.
 --db-file is the package manager's own db: no owner, explained when any package qualified since the accept.
+--generated: a file a package script writes (initramfs, ld.so.cache, locale.gen), no owner. explained when a
+package matching one of the globs qualified since the accept. the attribute rule still applies.
+--max-paths only guards the run time (one owner lookup per path), the count itself never blocks.
+--removed-tree: a removed file nobody owns inside one of these (an old kernel's modules) is explained by an
+upgraded owner of the closest dir that is still there. anywhere else it blocks.
 """
 import argparse
+import fnmatch
 import glob
 import gzip
 import json
@@ -66,6 +73,14 @@ def parse(report):
         if kind and m:
             paths[kind].append(m.group(1))
     return paths, all(counts.get(k, 0) == len(v) for k, v in paths.items()), details
+
+
+def existing_parent(path):
+    """the closest dir above a removed path that is still there (a removed kernel takes its whole tree)"""
+    d = os.path.dirname(path)
+    while d != "/" and not os.path.isdir(d):
+        d = os.path.dirname(d)
+    return d
 
 
 def candidates(path):
@@ -164,8 +179,9 @@ def main():
     ap.add_argument("--since", default="")
     ap.add_argument("--db-file", action="append", default=[])
     ap.add_argument("--ignore", action="append", default=[])
-    ap.add_argument("--max-paths", type=int, default=500)
-    ap.add_argument("--removed-ok", action="store_true")
+    ap.add_argument("--generated", action="append", default=[])
+    ap.add_argument("--max-paths", type=int, default=20000)
+    ap.add_argument("--removed-tree", action="append", default=[])
     args = ap.parse_args()
 
     reasons, packages, db_seen = [], set(), False
@@ -186,7 +202,7 @@ def main():
         reasons.append("couldn't read the changed paths from the report")
         return out(False, total)
     if total > args.max_paths:
-        reasons.append(f"{total} changed paths, more than {args.max_paths}")
+        reasons.append(f"{total} changed paths, more than {args.max_paths} are too slow to look up")
         return out(False, total)
 
     pm = Debian() if shutil.which("dpkg-query") else Redhat() if shutil.which("rpm") else None
@@ -196,6 +212,11 @@ def main():
 
     upgraded, installed = pm.touched(since)
     ignore = [re.compile(x) for x in args.ignore]
+    removed_trees = [re.compile(x) for x in args.removed_tree]
+    generated = []
+    for g in args.generated:
+        rx, _, globs = g.rpartition("=")
+        generated.append((re.compile(rx), [x for x in globs.split(",") if x]))
     cache, repo = {}, {}
 
     def owners(p):
@@ -232,14 +253,21 @@ def main():
                 else:
                     reasons.append(f"package db changed but no package was upgraded or installed from a repo since the last accept: {p}")
                 continue
+            gen = [globs for rx, globs in generated if rx.fullmatch(p)]
+            if gen:
+                if not any(fnmatch.fnmatch(pkg, g) for globs in gen for g in globs for pkg in upgraded | installed if counts(pkg)):
+                    reasons.append(f"written by a package script, but none of {', '.join(gen[0])} changed since the last accept: {p}")
+                else:
+                    db_seen = True   # explained by a package that qualified, like the db files
+                continue
             isdir = os.path.isdir(p) and not os.path.islink(p)
             who = owners(p)
             if kind == "Removed" and not who:
-                # no owner left. its dir's owner has to explain it, if that is allowed
-                if not args.removed_ok:
+                # no owner left. inside a listed tree the closest remaining dir's owner has to explain it
+                if not any(rx.fullmatch(p) for rx in removed_trees):
                     reasons.append(f"removed, no package to check: {p}")
                     continue
-                who = owners(os.path.dirname(p))
+                who = owners(existing_parent(p))
                 if not {w for w in who if counts(w)}:
                     reasons.append(f"removed, its dir's owner wasn't upgraded since the last accept: {p}")
                 continue

@@ -1825,6 +1825,14 @@
    "parent": null,
    "title": "ctl-1 as the remote jumpbox, with a build CT for nix and Semaphore",
    "status": "Accepted"
+  },
+  {
+   "id": "adr:0062",
+   "kind": "adr",
+   "name": "0062",
+   "parent": null,
+   "title": "podlet drafts for new apps, compose only for trying",
+   "status": "Proposed"
   }
  ],
  "edges": [

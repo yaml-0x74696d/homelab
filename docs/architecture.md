@@ -276,6 +276,7 @@ Every guest keeps its logs locally and sends them to the log LXC.
 
 - journald keeps the journal in RAM only, rsyslog reads it and writes `/var/log/messages`, `secure`, `cron`, `maillog` and `boot.log` (4 weeks)
 - rsyslog forwards everything over RELP to the log LXC (CT 301 on pve-3), which writes `/var/log/remote/<host>/<program>.log` and keeps 90 days
+- The podman apps log into the journal too (`LogDriver=journald` in `roles/podman_app`), so their output reaches the log LXC and Loki. That includes file paths from OpenCloud, Paperless and Immich
 - A disk queue on each guest holds the messages while the log LXC is down
 - The log LXC only takes RELP from the known hosts (PVE firewall), the directory name comes from the sender's ip ([ADR 0043](adr/0043-central-logging-and-loki.md))
 - edge does the same from `nixos/base/logging.nix`, but journald pushes to rsyslog over the syslog socket, and there's no `cron` or `maillog`

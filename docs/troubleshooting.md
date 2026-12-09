@@ -47,6 +47,10 @@ Commands run on the pod VM (`ssh pod-1 ...`), edits in `ansible/`.
 - Cause: podman wants Go durations
 - Fix: `3m`, `10m`, `90s`
 
+**Authentik: forward-auth apps show "Not Found", normal OIDC logins work**
+- Cause: the embedded outpost couldn't fetch its config after a restart ("Failed to fetch outpost from API", 404 in the server log). Seen once after a restart on 2026.8.7, likely a start race between server and worker, not confirmed
+- Fix: `ssh pod-1 'sudo systemctl restart authentik-pod.service'`. The logs reach Loki now (`program` authentik), check them first next time
+
 **Authentik: `InconsistentMigrationHistory` after a killed start**
 - Cause: the first start on an empty database was killed halfway through the migrations
 - Fix: the database is unusable. Stop the pod, empty `/srv/apps/authentik/database`, start again (or restore it, [bootstrap step 7](bootstrap.md#7-restore-the-data))
@@ -174,6 +178,10 @@ Commands run on the client, `ansible/` for the role changes.
 **SELinux blocks something after a change**
 - Check: `sudo ausearch -m AVC -ts recent`
 - A new backend port needs `http_port_t`: `semanage port -l | grep http_port_t`, the role sets it (`community.general.seport`)
+
+**Gatus: netbird api red for a few minutes every few hours, `EOF` after about a second**
+- Cause: one nginx upstream with `keepalive` served grpc (http/2) and `/api` (http/1.0). An idle grpc connection from the pool got reused for an `/api` request, the server reset it. nginx logs `upstream sent no valid HTTP/1.0 header`. Dashboard calls, `/oauth2` logins and new relay connections failed the same way
+- Fix: one upstream per protocol, `netbird_grpc` with keepalive and `netbird_http` without (`nginx.conf.j2`, issue #65). Never share a keepalive upstream between `grpc_pass` and `proxy_pass`
 
 **Installing CrowdSec fails: "The GPG keys listed for the crowdsec repository are already installed but they are not correct for this package"**
 - Cause: packagecloud signs the repo metadata and the packages with different keys, the repo key alone doesn't verify a package
@@ -334,13 +342,24 @@ The database hashes are the integrity anchor ([ADR 0009](adr/0009-aide-with-manu
 - Cause: AIDE watches the admin's home. `podman` as the admin user creates `~/.local/share/containers`, a clone adds every file of it
 - Fix: scratch work in `/tmp`, remove leftovers before the accept
 
+**A scan runs into the 1 h limit (`Timeout exceeded`), only on one node**
+- Cause: something big under a watched path, a USB drive mounted under `/mnt` with 100k files on pve-3. The scan hashes all of it
+- Fix: unmount before the next run. `/mnt` is excluded on the PVE nodes now, other places go into `aide_excludes_by_group`
+
+**After an exclude change, the next run lists thousands of removed paths**
+- Cause: the excluded paths are still in the old database, the first scan without them shows them as removed (the CT disks on pve-3: 96k paths)
+- Fix: expected once. Check they all sit under the new exclude, then `aide-accept.yml -l <host>`
+
+**The report in the run output is cut off**
+- Cause: `aide_report_lines` limits the debug output to the first 150 lines
+- Fix: the whole report is on the controller, `ansible/aide/reports/<host>.txt`, the last run of `aide-accept.yml` or `aide-auto-accept.yml` per host
+
 **`--config-check` fails on EL: "unexpected character ':'" on the `database=` line**
 - Cause: the 0.16 syntax on a newer AIDE. Rocky 9.9 ships 0.19, older EL 9 images had 0.16
 - Fix: the role reads `aide --version` and writes `database_in=` from 0.17 (`aide_pre_017`). Rerun the playbook, the `database=` line gets replaced
 
 **Expected entries**
 - `/etc/lvm/archive/*.vg` on the PVE nodes: LVM keeps a copy of the metadata on every volume change, backup snapshots included
-- `/var/backups/dpkg.*`: dpkg rotates them after installs
 - `ASYNC FAILED` before a report: AIDE exits 1-7 when it finds changes, the task only fails from 14
 
 Accepting many hosts in parallel: [aide role](../ansible/roles/aide/README.md#accepting-many-hosts)
@@ -361,6 +380,25 @@ Commands run on the host being backed up.
 - Fix: `ansible storage -b -a 'journalctl -u pbs-backup -n 20 --no-pager'`. The first run is a full read, later ones use `metadata` mode and only read changed files
 
 ## Storage (pool disk and bay)
+
+**A disk is busy and you want to know who**
+All on pve-3, one step at a time, stop at the first hit:
+1. Which disks are on usb and mounted where: `lsblk -o NAME,TRAN,SIZE,MOUNTPOINTS`. The bay is the two LUKS mappings `bay-a`, `bay-b`
+2. Which one is working, 5 seconds of `/proc/diskstats` (sectors since boot, the difference is the load):
+   `a=$(grep -E " sd[a-z] " /proc/diskstats); sleep 5; b=$(grep -E " sd[a-z] " /proc/diskstats); paste <(echo "$a") <(echo "$b") | awk '{print $3, "read MB:", ($20-$6)*512/1e6, "write MB:", ($24-$10)*512/1e6}'`
+3. A plain disk or mount: `sudo fuser -vm <mountpoint>` (or `fuser -v /dev/sdX*`) lists the processes holding it. The bay disks show nothing there, dm-crypt holds them in the kernel
+4. The bay: `zpool status bay | grep -A2 scan` (a scrub), `zpool iostat -v bay 2 3` (reads or writes right now)
+5. PBS on the bay: `sudo proxmox-backup-manager task list --limit 5`. The nightly sync into datastore 2 writes at full speed for a while, the weekly verify reads
+6. Reads through virtiofs come from pod-3's apps (`/mnt/storage/bay-data`, `/mnt/storage/pool/data`): thumbnails, search indexing, Immich jobs. `apps logs <app>` on pod-3
+
+**Is a disk healthy, how worn is an SSD (before more logging, or once in a while)**
+On the node, as root. `lsblk -o NAME,TRAN,SIZE,MODEL` first, usb disks need `-d sat`:
+1. Overall: `smartctl -H /dev/<disk>` says PASSED or FAILED
+2. NVMe wear: `smartctl -a /dev/nvme0n1 | grep -E 'Percentage Used|Data Units Written|Media and Data Integrity|Unsafe Shutdowns'`. `Percentage Used` counts up to 100 (the rated writes), one data unit is 512,000 bytes
+3. SATA SSD wear: `smartctl -A /dev/sdX | grep -iE 'Wear_Leveling|Media_Wearout|Percent_Lifetime|Total_LBAs_Written|Reallocated'`. The normalized value of the wear attribute counts down from 100, `Total_LBAs_Written` times 512 bytes is what was written
+4. Spinning disks (the bay, `-d sat`): `smartctl -d sat -A /dev/sdX | grep -E 'Reallocated|Pending|Uncorrect|CRC'`. Anything above 0 and growing: scrub, then watch. CRC errors alone are mostly the usb cable or bridge
+5. Writes per day: note `Data Units Written` (or `Total_LBAs_Written`), read it again a day later, the difference is the daily load. Compare it with the rated TBW of the model, a few GB a day is nothing for an SSD
+6. Self-test once in a while: `smartctl -t long /dev/<disk>`, the result later in `smartctl -l selftest /dev/<disk>`. The bay spins down, a test keeps it awake for hours
 
 **The shares are down after a boot, CT 300 is stopped**
 - Cause: the pool disk didn't unlock or appear in time (`nofail` let the node boot without it), or the bay is missing. A bind source of the CT then sits on the root disk, and its hookscript (`storage-gate`, roles/pool) refuses the start. The start task log says which folder

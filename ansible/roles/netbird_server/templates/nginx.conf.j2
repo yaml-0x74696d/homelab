@@ -40,9 +40,15 @@ http {
     limit_conn_zone $wan_key zone=wan_per_ip:10m;
 
 {% endif %}
-    upstream netbird_server {
+    # one upstream per protocol: a shared keepalive pool handed idle grpc (http/2) connections
+    # to /api as http/1.0, the server reset them (#65)
+    upstream netbird_grpc {
         server 127.0.0.1:{{ netbird_server_backend_port }};
         keepalive 10;
+    }
+    # no keepalive: loopback, a new connection per request costs nothing and can't go stale
+    upstream netbird_http {
+        server 127.0.0.1:{{ netbird_server_backend_port }};
     }
     upstream netbird_dashboard {
         server 127.0.0.1:{{ netbird_server_dashboard_port }};
@@ -79,7 +85,7 @@ http {
             # the server trusts 127.0.0.1 for these: overwrite, never append what a client sent
             grpc_set_header X-Real-IP $remote_addr;
             grpc_set_header X-Forwarded-For $remote_addr;
-            grpc_pass grpc://netbird_server;
+            grpc_pass grpc://netbird_grpc;
             grpc_read_timeout 1d;
             grpc_send_timeout 1d;
             grpc_socket_keepalive on;
@@ -90,7 +96,7 @@ http {
 {% if netbird_server_limit_conn %}
             limit_conn wan_per_ip {{ netbird_server_limit_conn_max }};
 {% endif %}
-            proxy_pass http://netbird_server;
+            proxy_pass http://netbird_http;
             proxy_http_version 1.1;
             proxy_set_header Upgrade $http_upgrade;
             proxy_set_header Connection "Upgrade";
@@ -102,19 +108,19 @@ http {
         # lan only from here: a silent close for everyone else, fail2ban counts the 444s
         location /api {
             if ($from_lan = 0) { return 444; }
-            proxy_pass http://netbird_server;
+            proxy_pass http://netbird_http;
             include /etc/nginx/netbird-forwarded.conf;
         }
 
         location /oauth2 {
             if ($from_lan = 0) { return 444; }
-            proxy_pass http://netbird_server;
+            proxy_pass http://netbird_http;
             include /etc/nginx/netbird-forwarded.conf;
         }
 
         location /ws-proxy/ {
             if ($from_lan = 0) { return 444; }
-            proxy_pass http://netbird_server;
+            proxy_pass http://netbird_http;
             proxy_http_version 1.1;
             proxy_set_header Upgrade $http_upgrade;
             proxy_set_header Connection "Upgrade";
