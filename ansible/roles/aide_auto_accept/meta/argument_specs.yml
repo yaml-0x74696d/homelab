@@ -29,7 +29,9 @@ argument_specs:
         type: list
         elements: dict
         description: >-
-          Files a package script writes, no package owns them (initramfs, ld.so.cache, locale.gen). Each is a path regex and globs in `by`: explained when a matching package was upgraded or installed from a repo since the last accept. Rule 1 still holds
+          Files a package script writes, no package owns them (initramfs, ld.so.cache, locale.gen). Each is a path
+          regex and globs in `by`: explained when a matching package was upgraded or installed from a repo since
+          the last accept. Rule 1 still holds
       aide_auto_accept_wait_retries:
         type: int
         description: Tries while a daily aide check is running

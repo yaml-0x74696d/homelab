@@ -105,6 +105,7 @@
 | `aide_content_files` | see `defaults/main.yml` | Rewritten with the same content: owner, mode and checksum watched, times not (ContentFile) |
 | `aide_var_dirs` | see `defaults/main.yml` | Dirs whose files get replaced: owner and mode watched, times not (VarDir). Added and removed files still show |
 | `aide_report_lines` | `150` | diff lines shown by aide-accept.yml on accept |
+| `aide_report_dir` | `{{ aide_checksum_dir }}/reports` | the last full report per host, on the controller next to the hashes (aide-accept.yml, aide-auto-accept.yml) |
 <!-- settings:end -->
 
 Also from group_vars: `ntfy_url`, `ntfy_token`, `ntfy_timeout`, the shared ntfy settings. With an empty URL the check still runs, but nothing is pushed.
