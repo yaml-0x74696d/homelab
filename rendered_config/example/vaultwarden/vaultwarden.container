@@ -20,3 +20,5 @@ Environment=SSO_CLIENT_ID=<vault:vw_sso_id>
 Environment="SSO_SCOPES=email profile offline_access"
 # vault only via authentik (deliberate; authentik down = no new logins)
 Environment=SSO_ONLY=true
+# info logs every request url, the live sync ones carry ?access_token=. warn still has failed logins
+Environment=LOG_LEVEL=warn

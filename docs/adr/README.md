@@ -72,3 +72,4 @@ Format: status, context, decision, consequences.
 - [59. No kdump on the NetBird VM](0059-no-kdump-on-the-netbird-vm.md)
 - [60. Post-quantum key exchange where the software has it](0060-post-quantum-key-exchange.md) (proposed)
 - [61. ctl-1 as the remote jumpbox, with a build CT for nix and Semaphore](0061-ctl-1-as-the-remote-jumpbox.md)
+- [62. podlet drafts for new apps, compose only for trying](0062-podlet-drafts-for-new-apps.md) (proposed)
