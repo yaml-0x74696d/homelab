@@ -6,11 +6,13 @@ argument_specs:
       aide_auto_accept_max_paths:
         type: int
         description: Run time guard, one owner lookup per path. The count itself never blocks
-      aide_auto_accept_removed:
-        type: bool
+      aide_auto_accept_removed_trees:
+        type: list
+        elements: str
         description: >-
-          true: a removed file nobody owns is explained by an upgraded owner of the closest dir that is still there
-          (an old kernel's tree). false: it blocks the accept. A removed file a package still owns is always checked
+          Regexes (whole path). A removed file nobody owns inside one is explained by an upgraded owner of the closest
+          dir that is still there (an old kernel's tree), anywhere else it blocks. A removed file a package still owns
+          is always checked
       aide_auto_accept_ignore:
         type: list
         elements: str

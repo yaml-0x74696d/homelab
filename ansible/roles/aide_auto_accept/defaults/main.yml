@@ -2,10 +2,16 @@
 # run time guard only: one owner lookup per path. the count never blocks, a kernel update is 3000 paths
 aide_auto_accept_max_paths: 20000
 
-# a removed file that no package owns any more: true = the owner of its dir (upgraded since the last accept)
-# has to explain it, false = it blocks the accept. a removed file a package still owns is always checked
+# a removed file that no package owns any more blocks the accept, except inside these trees (regexes, whole path):
+# there the owner of the closest dir that is still there has to be upgraded since the last accept. an old kernel
+# goes with its package and takes its tree along. a removed file a package still owns is always checked
 # (dpkg --verify says missing)
-aide_auto_accept_removed: true   # an old kernel goes with its package, nobody owns its files any more
+aide_auto_accept_removed_trees:
+  - '/(usr/)?lib/modules/.*'
+  - '/usr/lib/firmware/.*'      # el: the kernel's microcode links
+  - '/usr/lib/\.build-id/.*'   # el: debug ids of replaced binaries
+  - '/boot/.*'
+  - '/usr/share/doc/.*'
 
 # regexes of paths that don't need an owner (generated files: initramfs, modules.dep, dpkg's own db).
 # empty = every path needs one. add only what the run output showed as noise, one by one

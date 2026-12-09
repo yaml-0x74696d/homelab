@@ -7,12 +7,14 @@ Accept only if every changed path is owned by a package, that package was upgrad
 configured repo) since the last accept, it verifies clean (dpkg --verify / rpm -V) and the changed
 entries only differ in content or times: a perm, owner, link, acl or xattr change always refuses.
   aide-auto-accept-check --since EPOCH [--db-file PATH]... [--ignore REGEX]... [--generated REGEX=GLOB,...]...
-                         [--max-paths N] [--removed-ok]
+                         [--max-paths N] [--removed-tree REGEX]...
 --since is the accept time the controller recorded, empty refuses. --ignore is a regex, matched in full.
 --db-file is the package manager's own db: no owner, explained when any package qualified since the accept.
 --generated: a file a package script writes (initramfs, ld.so.cache, locale.gen), no owner. explained when a
 package matching one of the globs qualified since the accept. the attribute rule still applies.
 --max-paths only guards the run time (one owner lookup per path), the count itself never blocks.
+--removed-tree: a removed file nobody owns inside one of these (an old kernel's modules) is explained by an
+upgraded owner of the closest dir that is still there. anywhere else it blocks.
 """
 import argparse
 import fnmatch
@@ -179,7 +181,7 @@ def main():
     ap.add_argument("--ignore", action="append", default=[])
     ap.add_argument("--generated", action="append", default=[])
     ap.add_argument("--max-paths", type=int, default=20000)
-    ap.add_argument("--removed-ok", action="store_true")
+    ap.add_argument("--removed-tree", action="append", default=[])
     args = ap.parse_args()
 
     reasons, packages, db_seen = [], set(), False
@@ -210,6 +212,7 @@ def main():
 
     upgraded, installed = pm.touched(since)
     ignore = [re.compile(x) for x in args.ignore]
+    removed_trees = [re.compile(x) for x in args.removed_tree]
     generated = []
     for g in args.generated:
         rx, _, globs = g.rpartition("=")
@@ -260,8 +263,8 @@ def main():
             isdir = os.path.isdir(p) and not os.path.islink(p)
             who = owners(p)
             if kind == "Removed" and not who:
-                # no owner left. its dir's owner has to explain it, if that is allowed
-                if not args.removed_ok:
+                # no owner left. inside a listed tree the closest remaining dir's owner has to explain it
+                if not any(rx.fullmatch(p) for rx in removed_trees):
                     reasons.append(f"removed, no package to check: {p}")
                     continue
                 who = owners(existing_parent(p))

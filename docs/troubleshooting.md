@@ -47,6 +47,10 @@ Commands run on the pod VM (`ssh pod-1 ...`), edits in `ansible/`.
 - Cause: podman wants Go durations
 - Fix: `3m`, `10m`, `90s`
 
+**Authentik: forward-auth apps show "Not Found", normal OIDC logins work**
+- Cause: the embedded outpost couldn't fetch its config after a restart ("Failed to fetch outpost from API", 404 in the server log). Seen once after a restart on 2026.8.7, likely a start race between server and worker, not confirmed
+- Fix: `ssh pod-1 'sudo systemctl restart authentik-pod.service'`. The logs reach Loki now (`program` authentik), check them first next time
+
 **Authentik: `InconsistentMigrationHistory` after a killed start**
 - Cause: the first start on an empty database was killed halfway through the migrations
 - Fix: the database is unusable. Stop the pod, empty `/srv/apps/authentik/database`, start again (or restore it, [bootstrap step 7](bootstrap.md#7-restore-the-data))
@@ -174,6 +178,10 @@ Commands run on the client, `ansible/` for the role changes.
 **SELinux blocks something after a change**
 - Check: `sudo ausearch -m AVC -ts recent`
 - A new backend port needs `http_port_t`: `semanage port -l | grep http_port_t`, the role sets it (`community.general.seport`)
+
+**Gatus: netbird api red for a few minutes every few hours, `EOF` after about a second**
+- Cause: one nginx upstream with `keepalive` served grpc (http/2) and `/api` (http/1.0). An idle grpc connection from the pool got reused for an `/api` request, the server reset it. nginx logs `upstream sent no valid HTTP/1.0 header`. Dashboard calls, `/oauth2` logins and new relay connections failed the same way
+- Fix: one upstream per protocol, `netbird_grpc` with keepalive and `netbird_http` without (`nginx.conf.j2`, issue #65). Never share a keepalive upstream between `grpc_pass` and `proxy_pass`
 
 **Installing CrowdSec fails: "The GPG keys listed for the crowdsec repository are already installed but they are not correct for this package"**
 - Cause: packagecloud signs the repo metadata and the packages with different keys, the repo key alone doesn't verify a package
@@ -334,13 +342,24 @@ The database hashes are the integrity anchor ([ADR 0009](adr/0009-aide-with-manu
 - Cause: AIDE watches the admin's home. `podman` as the admin user creates `~/.local/share/containers`, a clone adds every file of it
 - Fix: scratch work in `/tmp`, remove leftovers before the accept
 
+**A scan runs into the 1 h limit (`Timeout exceeded`), only on one node**
+- Cause: something big under a watched path, a USB drive mounted under `/mnt` with 100k files on pve-3. The scan hashes all of it
+- Fix: unmount before the next run. `/mnt` is excluded on the PVE nodes now, other places go into `aide_excludes_by_group`
+
+**After an exclude change, the next run lists thousands of removed paths**
+- Cause: the excluded paths are still in the old database, the first scan without them shows them as removed (the CT disks on pve-3: 96k paths)
+- Fix: expected once. Check they all sit under the new exclude, then `aide-accept.yml -l <host>`
+
+**The report in the run output is cut off**
+- Cause: `aide_report_lines` limits the debug output to the first 150 lines
+- Fix: the whole report is on the controller, `ansible/aide/reports/<host>.txt`, the last run of `aide-accept.yml` or `aide-auto-accept.yml` per host
+
 **`--config-check` fails on EL: "unexpected character ':'" on the `database=` line**
 - Cause: the 0.16 syntax on a newer AIDE. Rocky 9.9 ships 0.19, older EL 9 images had 0.16
 - Fix: the role reads `aide --version` and writes `database_in=` from 0.17 (`aide_pre_017`). Rerun the playbook, the `database=` line gets replaced
 
 **Expected entries**
 - `/etc/lvm/archive/*.vg` on the PVE nodes: LVM keeps a copy of the metadata on every volume change, backup snapshots included
-- `/var/backups/dpkg.*`: dpkg rotates them after installs
 - `ASYNC FAILED` before a report: AIDE exits 1-7 when it finds changes, the task only fails from 14
 
 Accepting many hosts in parallel: [aide role](../ansible/roles/aide/README.md#accepting-many-hosts)
