@@ -7,6 +7,8 @@ aide_check_io_class: idle
 aide_run_timeout: 3600
 aide_run_poll: 30
 aide_report_lines: 150   # diff lines shown by aide-accept.yml on accept
+# the last full report per host, on the controller next to the hashes (aide-accept.yml, aide-auto-accept.yml)
+aide_report_dir: "{{ aide_checksum_dir }}/reports"
 
 # the baseline and the one --update writes. the same on both families (el's gz default is switched off)
 aide_db_path: /var/lib/aide/aide.db
@@ -51,6 +53,13 @@ aide_excludes_common:
   - /var/lib/apt/lists
   - /var/lib/PackageKit
   - /var/lib/prometheus/node-exporter   # textfile collectors
+  - /var/lib/logrotate                  # last rotation per log
+  - /var/lib/apt/listchanges[^/]*       # apt-listchanges' seen db
+  - /var/backups                        # dpkg + passwd copies, rotated daily. the originals stay watched
+  - /var/cache/man
+  - /var/cache/ldconfig
+  - /var/tmp/systemd-private-[^/]+      # PrivateTmp of the services
+  - /tmp/tmp[^/]+                       # python tempfile dirs (ansible-lint, pre-commit)
 
 # interactive logins: history files may change, owner/mode/type stay watched (debian's VarFile/VarDir,
 # its own example in 31_aide_root-dotfiles). .ssh and the rc files keep the full rule
@@ -126,6 +135,7 @@ aide_excludes_by_group:
     - /etc/issue                    # pvebanner rewrites it at boot
     - /etc/apt/apt.conf.d/76pveproxy   # generated from datacenter.cfg, comes and goes
     - /dev                          # vm disks, isos, usb, corosync shm
+    - /mnt                          # mount points (pve storages, a usb drive): data, never system files
     - "{{ storage_pool_host }}"        # pve-3: pool disk (data only)
     - "{{ pbs_datastore_path }}"       # pve-3: datastore 1, on the ssd
     - "{{ storage_bay_host }}"         # pve-3: bay mirror (samba datasets)
@@ -143,6 +153,12 @@ aide_excludes_by_group:
     - "/home/{{ admin_user }}/homelab-work"   # ctl-1: the jumpbox's work clone, collections and hook caches in it
     - "/home/{{ admin_user }}/homelab-tofu"   # ctl-1: gpg copies of the tofu files, syncthing
     - "/home/{{ admin_user }}/\\.gnupg/random_seed"   # ctl-1: gpg rewrites it on every use
+    - "/home/{{ admin_user }}/\\.local/share/virtualenv"   # ctl-1: wheels for pre-commit's venvs
+    - "/home/{{ admin_user }}/\\.local/state/wireplumber"   # ctl-1: audio stream state
+    - /var/swap                     # ctl-1: the pi's swap file
+    - /var/lib/bluetooth            # ctl-1: paired devices, rewritten by bluetoothd
+    - /var/lib/cloud                # ctl-1: cloud-init state, rewritten every boot
+    - /dev                          # ctl-1: by-path links of hdmi, camera etc. change at boot
   lxc_containers:
     - "{{ storage_root }}"   # pool bind mount
     - "{{ storage_bay_root }}"   # bay bind mounts

@@ -26,10 +26,30 @@
     - name: Diff against baseline on {{ inventory_hostname }}
       ansible.builtin.command: "aide --config={{ aide_conf }} --update"
       register: aide_update
-      failed_when: aide_update.rc >= 14
+      failed_when: aide_update.rc | default(14) >= 14   # no rc: the async limit hit, msg says so
       changed_when: false
       async: "{{ aide_run_timeout }}"
       poll: "{{ aide_run_poll }}"
+
+    - name: Report dir on the controller
+      ansible.builtin.file:
+        path: "{{ aide_report_dir }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+      when: aide_update.rc != 0
+
+    # the whole report, the debug below only shows the start. paths only, private dir, not in git
+    - name: Keep the report for {{ inventory_hostname }}
+      ansible.builtin.copy:
+        content: "{{ aide_update.stdout }}\n"
+        dest: "{{ aide_report_dir }}/{{ inventory_hostname }}.txt"
+        mode: "0600"
+      delegate_to: localhost
+      become: false
+      diff: false   # thousands of lines
+      when: aide_update.rc != 0
 
     - name: Report for {{ inventory_hostname }}
       ansible.builtin.debug:

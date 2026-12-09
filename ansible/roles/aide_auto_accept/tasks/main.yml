@@ -37,7 +37,7 @@
     - name: Diff against baseline on {{ inventory_hostname }}
       ansible.builtin.command: "aide --config={{ aide_conf }} --update"   # el: /etc/aide.conf
       register: aide_auto_accept_update
-      failed_when: aide_auto_accept_update.rc >= 14
+      failed_when: aide_auto_accept_update.rc | default(14) >= 14   # no rc: the async limit hit, msg says so
       changed_when: false
       check_mode: false
       async: "{{ aide_run_timeout }}"
@@ -56,12 +56,35 @@
               '--since=' ~ aide_auto_accept_since, '--max-paths', aide_auto_accept_max_paths | string]
              + (['--removed-ok'] if aide_auto_accept_removed else [])
              + aide_auto_accept_db_files | map('regex_replace', '^', '--db-file=') | list
-             + aide_auto_accept_ignore | map('regex_replace', '^', '--ignore=') | list }}
+             + aide_auto_accept_ignore | map('regex_replace', '^', '--ignore=') | list
+             + aide_auto_accept_generated | map(attribute='path')
+               | zip(aide_auto_accept_generated | map(attribute='by') | map('join', ','))
+               | map('join', '=') | map('regex_replace', '^', '--generated=') | list }}
       args:
         stdin: "{{ aide_auto_accept_update.stdout }}"
       register: aide_auto_accept_report
       changed_when: false
       check_mode: false
+      when: aide_auto_accept_update.rc != 0
+
+    - name: Report dir on the controller
+      ansible.builtin.file:
+        path: "{{ aide_report_dir }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+      when: aide_auto_accept_update.rc != 0
+
+    # paths only, no secrets. private dir, not in git
+    - name: Keep the report for {{ inventory_hostname }}
+      ansible.builtin.copy:
+        content: "{{ aide_auto_accept_update.stdout }}\n"
+        dest: "{{ aide_report_dir }}/{{ inventory_hostname }}.txt"
+        mode: "0600"
+      delegate_to: localhost
+      become: false
+      diff: false   # thousands of lines
       when: aide_auto_accept_update.rc != 0
 
     - name: Swap in new baseline on {{ inventory_hostname }}
