@@ -381,6 +381,16 @@ Commands run on the host being backed up.
 
 ## Storage (pool disk and bay)
 
+**A disk is busy and you want to know who**
+All on pve-3, one step at a time, stop at the first hit:
+1. Which disks are on usb and mounted where: `lsblk -o NAME,TRAN,SIZE,MOUNTPOINTS`. The bay is the two LUKS mappings `bay-a`, `bay-b`
+2. Which one is working, 5 seconds of `/proc/diskstats` (sectors since boot, the difference is the load):
+   `a=$(grep -E " sd[a-z] " /proc/diskstats); sleep 5; b=$(grep -E " sd[a-z] " /proc/diskstats); paste <(echo "$a") <(echo "$b") | awk '{print $3, "read MB:", ($20-$6)*512/1e6, "write MB:", ($24-$10)*512/1e6}'`
+3. A plain disk or mount: `sudo fuser -vm <mountpoint>` (or `fuser -v /dev/sdX*`) lists the processes holding it. The bay disks show nothing there, dm-crypt holds them in the kernel
+4. The bay: `zpool status bay | grep -A2 scan` (a scrub), `zpool iostat -v bay 2 3` (reads or writes right now)
+5. PBS on the bay: `sudo proxmox-backup-manager task list --limit 5`. The nightly sync into datastore 2 writes at full speed for a while, the weekly verify reads
+6. Reads through virtiofs come from pod-3's apps (`/mnt/storage/bay-data`, `/mnt/storage/pool/data`): thumbnails, search indexing, Immich jobs. `apps logs <app>` on pod-3
+
 **The shares are down after a boot, CT 300 is stopped**
 - Cause: the pool disk didn't unlock or appear in time (`nofail` let the node boot without it), or the bay is missing. A bind source of the CT then sits on the root disk, and its hookscript (`storage-gate`, roles/pool) refuses the start. The start task log says which folder
 - Fix: `systemctl status cryptsetup@pool`, `lsblk`. Unlock by hand if the TPM refused (`cryptsetup open <partition> pool`), `mount /mnt/storage/pool`. The CT also binds the bay datasets: `zpool status bay` has to show ONLINE and `mountpoint /mnt/storage/bay/timemachine` and `/mnt/storage/bay/backups` have to answer, then `pct start 300`. Don't `mkdir` or copy into the bare folder
