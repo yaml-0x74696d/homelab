@@ -30,8 +30,11 @@ locals {
     "netbird" = { vmid = local.net.vmids.netbird, node = local.net.guest_nodes["netbird"], cores = 2, memory = 2048, balloon = 1536, disk = 24, ip = try(local.net.netbird_build_ip, local.net.netbird_ip), mac0 = try(local.macs.netbird_rocky.lan, local.macs.netbird.lan) }
     # haos: no balloon floor, ha keeps its state in ram and the esphome add-on compiles there
     "haos" = { vmid = local.net.vmids.haos, node = local.net.guest_nodes["haos"], cores = 2, memory = 3072, balloon = 0, disk = 32, ip = local.net.haos_ip, mac0 = local.macs.haos.lan }
+    # sandbox: compose trials (ADR 0063). off between trials, pve picks the mac (static ip, no lease to pin)
+    "sandbox" = { vmid = local.net.vmids.sandbox, node = local.net.guest_nodes["sandbox"], cores = 4, memory = 8192, balloon = 0, disk = 32, ip = local.net.sandbox_ip, mac0 = null, image = local.net.guest_os["sandbox"], on_boot = false }
   }
-  pod_vms = { for k, v in local.vms : k => v if startswith(k, "pod-") }
+  # the cloud-init debian/rocky vms, one resource for all of them
+  pod_vms = { for k, v in local.vms : k => v if startswith(k, "pod-") || k == "sandbox" }
 
   lxcs = {
     "storage" = { vmid = local.net.vmids.storage, node = local.net.guest_nodes["storage"], cores = 2, memory = 1024, swap = 512, disk = 24, ip = local.net.storage_ip, mac = local.macs.storage.lan }

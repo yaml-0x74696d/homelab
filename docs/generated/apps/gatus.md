@@ -63,3 +63,4 @@ Runtime: podman. Source: [`ansible/apps/gatus/`](../../../ansible/apps/gatus/).
 - [0054](../../adr/0054-opencloud-as-the-drive.md) OpenCloud as the drive
 - [0055](../../adr/0055-pool-on-the-old-sata-ssd.md) Pool on the old SATA SSD, PBS on the other SSD
 - [0056](../../adr/0056-usb-bay-sleeps-on-its-own.md) The USB bay sleeps on its own, kernel quirks keep the pool stable
+- [0063](../../adr/0063-sandbox-vm-for-compose-trials.md) A sandbox VM for trying apps with compose (proposed)

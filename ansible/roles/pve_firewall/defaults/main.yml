@@ -90,4 +90,4 @@ pve_firewall_haos_observer_port: 4357   # haos' supervisor health page
 # default-drops them without an explicit "enable: 0" per guest.
 # add every other vmid that shows firewall=1 or it breaks
 # edge filters itself (nftables), like the pod vms with ufw
-pve_firewall_open_guests: ["{{ vmids.edge }}", "{{ vmids.pod1 }}", "{{ vmids.pod2 }}", "{{ vmids.pod3 }}", "{{ vmids.storage }}"]
+pve_firewall_open_guests: ["{{ vmids.edge }}", "{{ vmids.pod1 }}", "{{ vmids.pod2 }}", "{{ vmids.pod3 }}", "{{ vmids.storage }}", "{{ vmids.sandbox }}"]

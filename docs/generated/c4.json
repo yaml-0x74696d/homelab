@@ -1,5 +1,5 @@
 {
- "digest": "71d9ea23420b646e7b9bd19930cb2bac3ed33a9929225cf2080a5fee259f1d59",
+ "digest": "0f608adb581fcce4a16b28d3273f9fd87ce648110bd8e7e9ecb05c0f9db5af66",
  "elements": {
   "admin": {
    "kind": "actor",
@@ -693,6 +693,17 @@
     "remote-session"
    ]
   },
+  "ops.sandbox": {
+   "kind": "container",
+   "tags": [
+    "ops"
+   ],
+   "title": "Sandbox",
+   "views": [
+    "physical",
+    "pve3"
+   ]
+  },
   "ops.semaphore": {
    "kind": "ui",
    "tags": [
@@ -935,6 +946,7 @@
   "home.pve3.pod3.podman-updates": "ops.podman-updates",
   "home.pve3.pod3.rsyslog": "observability.rsyslog",
   "home.pve3.rsyslog": "observability.rsyslog",
+  "home.pve3.sandbox.sandbox": "ops.sandbox",
   "home.pve3.squid.node-exporter": "observability.node-exporter",
   "home.pve3.squid.rsyslog": "observability.rsyslog",
   "home.pve3.squid.squid": "egress.squid",
@@ -1063,6 +1075,10 @@
     "pve3"
    ]
   },
+  "home.pve3.sandbox": {
+   "kind": "vm",
+   "title": "sandbox"
+  },
   "home.pve3.squid": {
    "kind": "lxc",
    "title": "squid",
@@ -1110,6 +1126,12 @@
    "kind": "",
    "title": "ssh over the mesh, unlocks key + vault password",
    "to": "ops.jumpbox"
+  },
+  {
+   "from": "admin",
+   "kind": "http",
+   "title": "tries apps",
+   "to": "ops.sandbox"
   },
   {
    "from": "admin",

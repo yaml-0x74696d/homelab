@@ -17,5 +17,6 @@ One page per host: inventory, pve nodes, guests from `guest_nodes`. Apps: [../ap
 | [pve-1](pve-1.md) | pve node | - | - |
 | [pve-2](pve-2.md) | pve node | - | - |
 | [pve-3](pve-3.md) | pve node | - | - |
+| [sandbox](sandbox.md) | guest | [pve-3](pve-3.md) | - |
 | [squid](squid.md) | guest | [pve-3](pve-3.md) | - |
 | [storage](storage.md) | guest | [pve-3](pve-3.md) | - |

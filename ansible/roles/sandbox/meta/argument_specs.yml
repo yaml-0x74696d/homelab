@@ -1,0 +1,21 @@
+---
+argument_specs:
+  main:
+    short_description: docker + caddy-docker-proxy on the sandbox vm, trial apps stay outside the repo
+    options:
+      sandbox_packages:
+        type: list
+        elements: str
+        description: Packages from debian's repo, docker and compose included
+      sandbox_dir:
+        type: path
+        description: Base dir, caddy/ is managed here, trial apps get their own folder by hand
+      sandbox_caddy_image:
+        type: str
+        description: caddy-docker-proxy image, pinned
+      sandbox_caddy_network:
+        type: str
+        description: Docker network caddy watches, trial apps join it as external
+      sandbox_test_domain:
+        type: str
+        description: Parent domain of the trial apps, *.<this> resolves to sandbox_ip

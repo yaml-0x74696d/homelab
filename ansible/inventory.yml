@@ -52,6 +52,11 @@ all:
       hosts:
         ctl-1:
           ansible_host: "{{ ctl1_ip }}"
+    sandbox:
+      # compose trials (ADR 0063), off between trials. own group only, none of the shared plays target it
+      hosts:
+        sandbox:
+          ansible_host: "{{ sandbox_ip }}"
     appliances:
       # vms ansible never logs in to (haos): only here so apps.yml can name them as a host
       hosts:

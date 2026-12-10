@@ -1,0 +1,7 @@
+---
+# docker + compose from debian's own repo, qemu-guest-agent for tofu and pve (no vm_base here)
+sandbox_packages: [docker.io, docker-compose, qemu-guest-agent]
+sandbox_dir: /opt/sandbox                 # one folder per trial app next to caddy/, never in git
+sandbox_caddy_image: docker.io/lucaslorentz/caddy-docker-proxy:2.13-alpine
+sandbox_caddy_network: caddy              # trial apps join it as an external network
+sandbox_test_domain: "test.{{ domain }}"  # adguard sends *.<this> to sandbox_ip

@@ -1,0 +1,8 @@
+---
+# docker + caddy on the sandbox vm for compose trials (ADR 0063)
+# first: tofu apply -target the vm, deploy-pve-firewall.yml, nixos rebuild of edge for the *.test wildcard.
+# the vm must be running, it is off between trials
+- name: Sandbox
+  hosts: sandbox
+  roles:
+    - sandbox

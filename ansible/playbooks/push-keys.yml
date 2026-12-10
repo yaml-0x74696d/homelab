@@ -1,6 +1,6 @@
 ---
 - name: Push ssh keys to cluster
-  hosts: all:!appliances
+  hosts: all:!appliances:!sandbox   # the sandbox gets no shared plays (ADR 0063)
   become: false
   # admin_ssh_pubkey for controllers without the key file (semaphore), the file lookup only runs without it.
   # ctl1_ssh_pubkey: ctl-1's own admin key, held by its gpg-agent (ADR 0061)

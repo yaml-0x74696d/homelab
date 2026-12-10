@@ -45,4 +45,4 @@ How it runs:
 
 - Trial: on the next new app. If the draft doesn't save noticeable work, the recipe and the docs line go again and this ADR is dropped. If it helps, the status becomes Accepted
 
-- Related: [0021](0021-podman-quadlets.md) (podman quadlets), [0047](0047-pod-3-on-rocky-linux-10.md) (pod-3 on Rocky Linux)
+- Related: [0021](0021-podman-quadlets.md) (podman quadlets), [0047](0047-pod-3-on-rocky-linux-10.md) (pod-3 on Rocky Linux), [0063](0063-sandbox-vm-for-compose-trials.md) (the sandbox for step 1)

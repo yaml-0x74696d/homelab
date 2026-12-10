@@ -141,6 +141,17 @@
    ]
   },
   {
+   "id": "host:sandbox",
+   "kind": "host",
+   "name": "sandbox",
+   "parent": "host:pve-3",
+   "role": "guest",
+   "groups": [
+    "all",
+    "sandbox"
+   ]
+  },
+  {
    "id": "host:squid",
    "kind": "host",
    "name": "squid",
@@ -215,6 +226,12 @@
    "id": "group:proxmox",
    "kind": "group",
    "name": "proxmox",
+   "parent": null
+  },
+  {
+   "id": "group:sandbox",
+   "kind": "group",
+   "name": "sandbox",
    "parent": null
   },
   {
@@ -991,6 +1008,12 @@
    "parent": null
   },
   {
+   "id": "playbook:deploy-sandbox.yml",
+   "kind": "playbook",
+   "name": "deploy-sandbox.yml",
+   "parent": null
+  },
+  {
    "id": "playbook:deploy-squid.yml",
    "kind": "playbook",
    "name": "deploy-squid.yml",
@@ -1312,6 +1335,12 @@
    "id": "role:samba",
    "kind": "role",
    "name": "samba",
+   "parent": null
+  },
+  {
+   "id": "role:sandbox",
+   "kind": "role",
+   "name": "sandbox",
    "parent": null
   },
   {
@@ -1833,6 +1862,14 @@
    "parent": null,
    "title": "podlet drafts for new apps, compose only for trying",
    "status": "Proposed"
+  },
+  {
+   "id": "adr:0063",
+   "kind": "adr",
+   "name": "0063",
+   "parent": null,
+   "title": "A sandbox VM for trying apps with compose",
+   "status": "Proposed"
   }
  ],
  "edges": [
@@ -1873,6 +1910,11 @@
   },
   {
    "from": "host:pod-3",
+   "to": "host:pve-3",
+   "kind": "placed_on"
+  },
+  {
+   "from": "host:sandbox",
    "to": "host:pve-3",
    "kind": "placed_on"
   },
@@ -1948,6 +1990,11 @@
   },
   {
    "from": "host:pve-3",
+   "to": "group:all",
+   "kind": "member_of"
+  },
+  {
+   "from": "host:sandbox",
    "to": "group:all",
    "kind": "member_of"
   },
@@ -2044,6 +2091,11 @@
   {
    "from": "host:pve-3",
    "to": "group:proxmox",
+   "kind": "member_of"
+  },
+  {
+   "from": "host:sandbox",
+   "to": "group:sandbox",
    "kind": "member_of"
   },
   {
@@ -3204,6 +3256,16 @@
   {
    "from": "playbook:deploy-pve-zfs.yml",
    "to": "role:pve_zfs",
+   "kind": "applies"
+  },
+  {
+   "from": "playbook:deploy-sandbox.yml",
+   "to": "group:sandbox",
+   "kind": "targets"
+  },
+  {
+   "from": "playbook:deploy-sandbox.yml",
+   "to": "role:sandbox",
    "kind": "applies"
   },
   {

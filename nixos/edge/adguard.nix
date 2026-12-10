@@ -1,5 +1,5 @@
 # adguard home: lan dns + blocking. config only from here (mutableSettings = false), ui changes
-# are gone after a restart. split horizon: every routed host -> edge, nb -> the netbird vm.
+# are gone after a restart. split horizon: every routed host -> edge, nb -> the netbird vm, *.test -> the sandbox.
 # ui on localhost, traefik serves it as dns.<domain> behind authentik; no adguard login.
 # break-glass: ssh -L 3000:127.0.0.1:3000 to edge (users would land in the world-readable store)
 { lib, facts, ... }:
@@ -51,7 +51,9 @@ in
       };
 
       filtering.rewrites = map (h: rewrite h facts.edge_ip) routedHosts
-        ++ [ (rewrite netbirdHost facts.netbird_ip) ];
+        ++ [ (rewrite netbirdHost facts.netbird_ip) ]
+        # compose trials on the sandbox vm (ADR 0063), caddy there sorts out the names
+        ++ [ (rewrite "*.test" facts.sandbox_ip) ];
 
       filters = [ (blocklist // { enabled = true; id = 1; }) ];
       whitelist_filters = [ ];

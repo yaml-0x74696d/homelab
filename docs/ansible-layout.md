@@ -86,6 +86,7 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`. File, Hosts and Roles 
 | `deploy-app.yml` | `pod_vms`, `podman_hosts` | `podman_app` | one Podman app, `-e app=<name>` | by hand, `just deploy-app` |
 | `deploy-authentik.yml` | `pod-1` | `podman_app` | Authentik with guards: no skipped release series, no downgrade | by hand, from `site.yml` |
 | `deploy-iot.yml` | `proxmox`, `iot` | `iot_node`, `lxc_base`, `iot_ap`, `mosquitto`, `mqtt_exporter`, `ota_server` | Wi-Fi card into the IoT LXC, broker, exporter, firmware server | by hand, from `site.yml` |
+| `deploy-sandbox.yml` | `sandbox` | `sandbox` | docker + caddy on the sandbox vm for compose trials (ADR 0063) | by hand |
 | `deploy-squid.yml` | `lxc_containers`, `pod_vms`, `squid` | `squid`, `squid_client` | egress proxy (CT 303) and its clients, after the tofu apply, `deploy-pve-firewall.yml` and `base.yml -l squid` | by hand |
 | `deploy-storage.yml` | `storage`, `pve-3` | `pool`, `pve_virtiofs`, `samba` | pool disk and bay, the virtiofs exports for pod-3, Samba shares | by hand, from `site.yml` |
 | `docs-hub.yml` | `localhost` | `docs_hub` | the docs hub (graph, docs, adrs) as a page on web.<domain>/hub/, built on the controller | by hand |
@@ -102,10 +103,10 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`. File, Hosts and Roles 
 | `deploy-netbird-agent.yml` | `netbird_agent` | `netbird_agent` | NetBird peer on the LAN routing host | by hand |
 | `deploy-netbird.yml` | `netbird_server` | `podman_base`, `podman_app`, `netbird_server`, `crowdsec` | the NetBird VM: Podman, the NetBird containers, nginx + certs, CrowdSec | by hand |
 | `journald.yml` | `proxmox` | - | journal size cap | by hand |
-| `login-banner.yml` | all but `appliances` | `login_banner` | fastfetch login banner | by hand |
+| `login-banner.yml` | all but `appliances`, `sandbox` | `login_banner` | fastfetch login banner | by hand |
 | `netbird-idp-files.yml` | `netbird` | - | the two input files of netbird-idp-migrate (cutover step 6), written on the controller from the vault, nothing in shell history. | by hand |
 | `nixos-secrets.yml` | `localhost` | - | edge's `/var/lib/secrets` from the vault, for `nixos-anywhere --extra-files` (bootstrap step 4) | by hand |
-| `push-keys.yml` | all but `appliances` | - | admin and Semaphore keys into `authorized_keys` | by hand |
+| `push-keys.yml` | all but `appliances`, `sandbox` | - | admin and Semaphore keys into `authorized_keys` | by hand |
 | `aide.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `reach`, `aide`, `gatus_push` | AIDE install, baseline, daily check, hash verify | by hand, Semaphore (daily) |
 | `aide-accept.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `aide`, `aide` | review and accept changes, one host at a time | by hand, Semaphore with `aide_accept=yes` |
 | `aide-auto-accept.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `reach`, `aide_auto_accept`, `gatus_push` | accepts the AIDE changes that package upgrades explain and that verify clean, the rest waits | Semaphore (daily) |

@@ -256,6 +256,11 @@ model {
     podman-updates = container "podman auto-update" { #ops; description "Auto-update with rollback + newer-tag check, per host" }
     chrony = container "chrony" { #ops; description "Time sync, per VM" }
     cockpit = container "Cockpit" { #ops; technology "web console"; description "Admin console on the pod VMs, only edge reaches it" }
+    sandbox = container "Sandbox" {
+      #ops
+      technology "Docker compose, caddy-docker-proxy"
+      description "Apps tried with their own compose files before a port, *.test names, off between trials"
+    }
   }
 
   // people
@@ -279,6 +284,7 @@ model {
   ops.semaphore -> ops.hosts "ansible: apps over ssh"
   ops.controller -[sync]-> ops.semaphore "aide hashes, overlays, vault.yml + private.yml, both ways"
   admin -> ops.jumpbox "ssh over the mesh, unlocks key + vault password"
+  admin -[http]-> ops.sandbox "tries apps"
   ops.controller -[sync]-> ops.jumpbox "tofu state + tfvars, gpg-encrypted, both ways"
   ops.jumpbox -> ops.proxmox "tofu: VMs + LXC"
   ops.jumpbox -> ops.hosts "ansible: apps over ssh"

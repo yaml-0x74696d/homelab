@@ -1,0 +1,11 @@
+galaxy_info:
+  role_name: sandbox
+  author: tim
+  description: docker + caddy-docker-proxy for compose trials
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

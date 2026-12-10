@@ -8,6 +8,7 @@ Role: pve node.
 - [haos](haos.md)
 - [log](log.md)
 - [pod-3](pod-3.md)
+- [sandbox](sandbox.md)
 - [squid](squid.md)
 - [storage](storage.md)
 
