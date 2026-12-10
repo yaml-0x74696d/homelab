@@ -29,7 +29,7 @@ The network is split into four zones.
 | WAN | Internet | The router forwards only to `.250`: 443/tcp, 3478/udp |
 
 - Only the IoT gateway LXC is in the IoT zone, no VM and no node ([ADR 0029](adr/0029-wifi-card-in-the-gateway.md))
-- Egress: the squid LXC is the way out to the internet for the IoT gateway and the log LXC, per client name list, locked by their guest firewalls. The nodes and the other guests go out directly ([ADR 0049](adr/0049-squid-egress-proxy.md))
+- Egress: the squid LXC is the way out to the internet for the IoT gateway, the log LXC and the build LXC, per client name list, locked by their guest firewalls. The nodes and the other guests go out directly ([ADR 0049](adr/0049-squid-egress-proxy.md))
 
 ## Nodes
 
@@ -48,7 +48,7 @@ Three Proxmox nodes, each with one pod VM.
 
 **pve-3**: small form factor PC, 64 GB RAM, always on
 - Disks: NVMe (the Proxmox host, and the VM and CT disks as a ZFS pool on a second LUKS partition), SATA SSD (PBS datastore 1, ext4 on LUKS), one HDD inside (the pool disk), two HDDs in a USB bay (the mirror)
-- Runs pod-3, the HAOS VM, the storage LXC, the log LXC and the squid LXC
+- Runs pod-3, the HAOS VM, the storage LXC, the log LXC, the squid LXC and the build LXC
 - Has the pool disk, the PBS SSD and the bay mirror
 - PBS is installed directly on the host
 - Every disk is LUKS, unlocked by the TPM while Secure Boot is on ([ADR 0046](adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md))
@@ -86,9 +86,9 @@ Each node runs one pod VM, grouped by what the apps need. Ingress and LAN DNS ru
 
 - Every app runs as a rootless Podman quadlet, no Docker. The three pod VMs run the PBS client and AIDE, the NetBird VM the PBS client too, the storage LXC runs the PBS client for the pool shares
 - SearXNG runs with a gluetun container in its pod, so every search leaves through a Mullvad tunnel and the pod has no other way out to the internet ([ADR 0048](adr/0048-searxng-egress-through-mullvad.md))
-- The squid LXC (CT 303 on pve-3) is the egress proxy for the IoT gateway and the log LXC: apt and ntfy by name, TLS spliced and never decrypted, no cache, an access log that stays local for 7 days ([ADR 0049](adr/0049-squid-egress-proxy.md))
+- The squid LXC (CT 303 on pve-3) is the egress proxy for the IoT gateway, the log LXC and the build LXC: apt and ntfy by name (build: also git, the hook downloads and the nix cache, plus ssh to GitHub tunnelled on 443), TLS spliced and never decrypted, no cache, an access log that stays local for 7 days ([ADR 0049](adr/0049-squid-egress-proxy.md))
 - Home Assistant runs as HAOS, an appliance VM on pve-3 (VM 210, `haos_ip`): it updates and configures itself inside, Ansible never logs in. It's down whenever pve-3 is
-- pod-3 runs the heavy services (24 GB, balloon floor 16 GB), pve-3 has the most RAM (64 GB, next to HAOS, the claude VM and three LXCs)
+- pod-3 runs the heavy services (24 GB, balloon floor 16 GB), pve-3 has the most RAM (64 GB, next to HAOS, the claude VM and four LXCs)
 - Jellyfin on pod-3 has no memory cap and transcodes on a tmpfs, the page cache holds what it reads from the pool ([apps.md](apps.md#jellyfin-and-pod-3s-ram))
 - The full per-node picture is in the deployment views under [Nodes](#nodes)
 
@@ -107,7 +107,7 @@ Memory:
 How an LXC is built:
 - OpenTofu creates it unprivileged from the Debian 13 template, Proxmox writes the IP, root's SSH key and the hostname (no cloud-init)
 - `base.yml` adds `roles/lxc_base`: SSH key-only, fail2ban, unattended security updates, node_exporter
-- The firewall depends on the LXC: ufw in storage, the PVE firewall in front of log and squid, both in front of iot's LAN leg, ufw alone on its WiFi
+- The firewall depends on the LXC: ufw in storage, the PVE firewall in front of log, squid and build, both in front of iot's LAN leg, ufw alone on its WiFi
 
 How an app is deployed:
 - Each app is an entry in `apps.yml` plus a folder `ansible/apps/<name>/` with its quadlet units
@@ -243,7 +243,7 @@ How a backup runs:
 
 What's in and out:
 - Which databases each host dumps is set in `pbs_jobs` in `host_vars/`
-- Left out: Jellyfin's cache and transcodes, OpenCloud's NATS, search index and thumbnails, the Prometheus TSDB (`pbs_exclude`). edge, the log and IoT LXCs and ctl-1 run no PBS client
+- Left out: Jellyfin's cache and transcodes, OpenCloud's NATS, search index and thumbnails, the Prometheus TSDB (`pbs_exclude`). edge, the log, IoT, squid and build LXCs and ctl-1 run no PBS client
 - OpenCloud's space data is the storage CT's `opencloud` archive of the pool backup (xattrs included), its own state (idm, secrets) is in pod-3's snapshot
 - the media (its content, the Media space keeps its folder) and the bay (`timemachine`, `backups`, the `archive` and `iso` folders) aren't in PBS; irreplaceable files are kept outside the lab
 - VM images only for HAOS (a vzdump job); the pod VMs and the storage and log LXCs are rebuilt with OpenTofu + Ansible and the data restored ([ADR 0013](adr/0013-pbs-file-level-backups.md))
@@ -269,7 +269,7 @@ Alerts:
 - Podman apps: `podman auto-update` pulls and rolls back on a failed health check, a newer-tag check reports pinned images ([ADR 0021](adr/0021-podman-quadlets.md))
 - ntfy (an ntfy.sh topic) is the only alert channel ([ADR 0019](adr/0019-ntfy-single-alert-channel.md))
 - PBS, AIDE, login-notify, the image updates, Gatus and Grafana all send there
-- Grafana's rules (`apps/grafana/config/provisioning/alerting/`): failed SSH logins above a level per hour, a password login, a fail2ban ban, a login from an address that isn't a known admin source (ctl-0, ctl-1, pod-2, the PVE nodes). The message has the host and a count only
+- Grafana's rules (`apps/grafana/config/provisioning/alerting/`): failed SSH logins above a level per hour, a password login, a fail2ban ban, a login from an address that isn't a known admin source (ctl-0, ctl-1, the build LXC, pod-2, the PVE nodes). The message has the host and a count only
 
 ## Logging and time
 

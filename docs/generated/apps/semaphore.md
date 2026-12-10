@@ -48,5 +48,5 @@ Runtime: podman. Source: [`ansible/apps/semaphore/`](../../../ansible/apps/semap
 - [0042](../../adr/0042-aide-auto-accept-after-package-upgrades.md) AIDE accepts package upgrades by itself, after checking them
 - [0046](../../adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md) Full-disk encryption with TPM2 and Secure Boot
 - [0047](../../adr/0047-pod-3-on-rocky-linux-10.md) pod-3 on Rocky Linux 10, the other guests stay Debian
-- [0061](../../adr/0061-ctl-1-as-the-remote-jumpbox.md) ctl-1 as the remote jumpbox, with a build CT for nix and Semaphore
+- [0061](../../adr/0061-ctl-1-as-the-remote-jumpbox.md) ctl-1 as the remote jumpbox, with a build CT next to it
 - [0065](../../adr/0065-pull-based-rollout-from-main.md) Pull-based rollout from main

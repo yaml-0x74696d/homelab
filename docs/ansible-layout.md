@@ -25,7 +25,7 @@ ansible/
 ├── requirements.yml     the collections, one major each, installed into collections/ (gitignored)
 ├── .ansible-lint        lint rules
 ├── ansible-navigator.yml.example  settings for the navigator container, the real file is gitignored
-├── inventory.yml        hosts and groups only: proxmox, pod_vms, podman_hosts (ctl-1), lxc_containers, netbird_agent, netbird_server, appliances (never logged in to)
+├── inventory.yml        hosts and groups only: proxmox, pod_vms, podman_hosts (ctl-1), lxc_containers (build in it), netbird_agent, netbird_server, appliances (never logged in to)
 ├── group_vars/all/      every shared variable, one topic per file
 ├── group_vars/<group>.yml  how a group is logged in to (user, become)
 ├── host_vars/<host>.yml what only one host has
@@ -85,6 +85,7 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`. File, Hosts and Roles 
 | `base.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `cronie`, `journald`, `rsyslog`, `chrony`, `lxc_base` | cron, journald, rsyslog, chrony, LXC hardening (the PVE nodes get rsyslog only) | by hand, from `site.yml` |
 | `deploy-app.yml` | `pod_vms`, `podman_hosts` | `podman_app` | one Podman app, `-e app=<name>` | by hand, `just deploy-app` |
 | `deploy-authentik.yml` | `pod-1` | `podman_app` | Authentik with guards: no skipped release series, no downgrade | by hand, from `site.yml` |
+| `deploy-build.yml` | `build` | `build` | the build CT (CT 304): nix, the controller tools, the work clone, Syncthing with ctl-1, after the tofu apply, `deploy-pve-firewall.yml`, `base.yml -l build` and `deploy-squid.yml` | by hand |
 | `deploy-iot.yml` | `proxmox`, `iot` | `iot_node`, `lxc_base`, `iot_ap`, `mosquitto`, `mqtt_exporter`, `ota_server` | Wi-Fi card into the IoT LXC, broker, exporter, firmware server | by hand, from `site.yml` |
 | `deploy-sandbox.yml` | `sandbox` | `sandbox` | docker + caddy on the sandbox vm for compose trials (ADR 0063) | by hand |
 | `deploy-squid.yml` | `lxc_containers`, `pod_vms`, `squid` | `squid`, `squid_client` | egress proxy (CT 303) and its clients, after the tofu apply, `deploy-pve-firewall.yml` and `base.yml -l squid` | by hand |
@@ -133,7 +134,7 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`. File, Hosts and Roles 
 | `hosts.yml` | SSH, journald size, the admin key, the login banner |
 | `schedules.yml` | every timer: edge upgrade + reboot windows, the NetBird VM reboot window, AIDE, PBS, Podman auto-update, the Gatus heartbeat windows, also read by nixos |
 | `base.yml` | time and logging, also read by nixos |
-| `squid.yml` | egress proxy policy: domain sets, clients and their lock flag, the probe host |
+| `squid.yml` | egress proxy policy: domain sets, clients with their lock flag, tunnel sets and proxy env, the probe host |
 | `storage.yml` | pool paths, Samba shares, the virtiofs exports and the shared data uid |
 | `vault.yml` | secrets, encrypted, not in git. `vault.yml.example` has the keys |
 | `private/private.yml` | the domain, MACs, disks. Not secret, not public, not in git. `private.yml.example` |
