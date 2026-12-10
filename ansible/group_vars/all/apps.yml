@@ -613,7 +613,9 @@ apps:
         middlewares: [authentik, local-only]
 
   # tasks. login through authentik only (oidc), local login and sign-up off. reminders go to the lan ntfy
-  # through webhooks, set per project (or in the user settings) in its ui: https://ntfy.<domain>/<topic>, events task.reminder.fired and task.overdue
+  # through webhooks, set per project in its ui (a url can't be edited, delete and make it again), events task.reminder.fired
+  # and task.overdue. ntfy templates the json into a readable push (title = task, message = project: event):
+  # https://ntfy.<domain>/vikunja?tpl=1&t=%7B%7B.data.task.title%7D%7D&m=%7B%7B.data.project.title%7D%7D%3A%20%7B%7B.event_name%7D%7D
   vikunja:
     host: pod-3
     uid: 2260
