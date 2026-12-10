@@ -525,7 +525,7 @@ Podman app with Postgres. `start <app>-db` alone isn't enough: a unit of the pod
 ```bash
 u="systemctl --user -M svc-<app>@"
 sudo $u stop <app>-pod
-sudo rsync -a --delete --exclude /<db dir> ${R:?}/podman-apps/<app>/ /srv/apps/<app>/   # <db dir>: postgres (immich), database (paperless)
+sudo rsync -a --delete --exclude /<db dir> ${R:?}/podman-apps/<app>/ /srv/apps/<app>/   # <db dir>: postgres (immich), database (paperless, docmost, vikunja)
 sudo $u start <app>-db && sudo $u stop <app>                        # <app>: the server unit, the rest of the pod stays
 sudo -u svc-<app> XDG_RUNTIME_DIR=/run/user/<uid> podman exec <app>-db \
   sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -c "drop database \"$POSTGRES_DB\" with (force)" -c "create database \"$POSTGRES_DB\""'

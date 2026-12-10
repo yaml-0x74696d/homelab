@@ -60,8 +60,9 @@ The zones themselves are in [architecture.md](architecture.md#zones).
 Apps:
 - Authentik with MFA is the login for the apps ([ADR 0014](adr/0014-authentik-as-idp.md))
 - OIDC for the apps that support it, NetBird and Semaphore included. OpenCloud's web client is a public client (PKCE, no secret) and its roles come from a claim: a user in none of the three Authentik groups can't log in. WebDAV from ctl-0 uses an app token the user makes, shown once and revocable
-- Forward-auth (`authentik` middleware in [`nixos/edge/traefik.nix`](../nixos/edge/traefik.nix)) for UIs without their own login: the Traefik dashboard, AdGuard Home, Prometheus, the Gatus status page, the Vaultwarden admin page, Excalidraw and Cockpit. Which route gets it is `middlewares:` in `apps.yml`
-- Each OIDC app keeps a local admin as break-glass, except Vaultwarden, Actual Budget and linkding (SSO only)
+- Forward-auth (`authentik` middleware in [`nixos/edge/traefik.nix`](../nixos/edge/traefik.nix)) for UIs without their own login: the Traefik dashboard, AdGuard Home, Prometheus, the Gatus status page, the Vaultwarden admin page, Excalidraw, Docmost and Cockpit. Docmost keeps its own local login behind it (its OIDC is enterprise-only). Which route gets it is `middlewares:` in `apps.yml`
+- Each OIDC app keeps a local admin as break-glass, except Vaultwarden, Actual Budget, linkding and Vikunja (SSO only)
+- No login on purpose: CyberChef and ntfy (pod-3). Their routes carry only the `local-only` middleware, they are reachable from the LAN and the VPN like every route, and a request that reaches them is trusted. ntfy has no accounts, so anyone on the LAN can read and publish to any topic, nothing secret goes in a topic ([ADR 0064](adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md))
 - The PVE and PBS web UIs keep their own login
 
 Hosts:

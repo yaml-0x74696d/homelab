@@ -75,7 +75,7 @@ Each node runs one pod VM, grouped by what the apps need. Ingress and LAN DNS ru
 
 - pod-1 (VM 201, pve-1): core, Authentik, Vaultwarden and the small everyday apps
 - pod-2 (VM 202, pve-2): monitoring, the VPN's dns-relay and routing peer, Actual Budget, the website
-- pod-3 (VM 203, pve-3): the home cloud (OpenCloud, Immich, Jellyfin, Paperless) on pve-3's disks over virtiofs, plus linkding, Memos, Excalidraw
+- pod-3 (VM 203, pve-3): the home cloud (OpenCloud, Immich, Jellyfin, Paperless) on pve-3's disks over virtiofs, plus linkding, Memos, Excalidraw, CyberChef, Docmost, Vikunja, ntfy
 - edge (VM 200, pve-1): ingress and DNS on NixOS, Traefik and AdGuard Home
 - netbird (VM 250, pve-2): the remote access control plane on Rocky Linux 9, NetBird server and dashboard, nginx, CrowdSec
 - Full app list: [README](../README.md#what-runs)
@@ -189,9 +189,10 @@ Authentik is the single login for the apps.
 
 - Authentik runs on pod-1 as one pod (server, worker and Postgres)
 - Its version is pinned and updated one release at a time (the tag in `apps.yml`, `authentik_series` in `app_settings.yml`, checked in `deploy-authentik.yml`)
-- Apps that support OIDC log in through Authentik: Gitea, OpenCloud (web client only, roles from a claim), Immich, Paperless, Vaultwarden, Grafana, Jellyfin, Actual Budget, linkding, Memos, NetBird, Semaphore
-- Each of those apps keeps a local admin as a break-glass account, except Vaultwarden, Actual Budget and linkding (SSO only)
-- UIs without their own login sit behind Traefik's forward-auth (`authentik@file`): Traefik dashboard, AdGuard Home, Prometheus, the Gatus status page, the Vaultwarden admin page, Excalidraw and Cockpit. Which route gets it is `middlewares:` in `apps.yml`
+- Apps that support OIDC log in through Authentik: Gitea, OpenCloud (web client only, roles from a claim), Immich, Paperless, Vaultwarden, Grafana, Jellyfin, Actual Budget, linkding, Memos, Vikunja, NetBird, Semaphore
+- Each of those apps keeps a local admin as a break-glass account, except Vaultwarden, Actual Budget, linkding and Vikunja (SSO only)
+- UIs without their own login sit behind Traefik's forward-auth (`authentik@file`): Traefik dashboard, AdGuard Home, Prometheus, the Gatus status page, the Vaultwarden admin page, Excalidraw, Docmost (plus its own login, its OIDC is enterprise-only) and Cockpit. Which route gets it is `middlewares:` in `apps.yml`
+- CyberChef and ntfy have no login at all: their routes carry only `local-only` and the LAN is the boundary ([ADR 0064](adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md))
 - Containers can't resolve internal names, so each app that logs in through Authentik pins `auth.<domain>` to edge with `AddHost=` (`app_sources.edge`)
 
 ## Remote access

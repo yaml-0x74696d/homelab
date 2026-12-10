@@ -58,6 +58,15 @@ The role only builds apps, it has no remove path (`state: absent` is refused). B
 5. Semaphore: delete its template, if it had one
 6. AIDE accept on the host: `ansible-playbook playbooks/aide-accept.yml -l <host>`
 
+## Vikunja and ntfy
+
+[ADR 0064](adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md). Vikunja (`todo.<domain>`) logs in through Authentik only, ntfy (`ntfy.<domain>`) is LAN only without accounts and exists for Vikunja's reminders. The lab's own alerts stay on ntfy.sh.
+
+- Authentik provider by hand ([adding a provider](authentik.md#adding-a-provider)): slug `vikunja`, confidential, redirect URI `https://todo.<domain>/auth/openid/authentik` (`authentik` is the provider key in `vikunja.container.j2`), scopes `openid`, `profile`, `email`. Client id and secret go in the vault as `vikunja_oidc_id` and `vikunja_oidc_secret`
+- Reminders: webhooks are on (`VIKUNJA_WEBHOOKS_ENABLED`), but each one is made in Vikunja's UI, under the project (Webhooks) or in the user settings. Target `https://ntfy.<domain>/<topic>`, events `task.reminder.fired` and `task.overdue`. Subscribe to the topic in the ntfy app. The pod pins `ntfy.<domain>` to edge (`AddHost=`) and `VIKUNJA_OUTGOINGREQUESTS_ALLOWNONROUTABLEIPS` lets Vikunja call a LAN address
+- Vikunja posts its event as JSON, so ntfy shows the raw body until the message is templated (ntfy's `?template=` on the webhook URL)
+- ntfy runs without `upstream-base-url`: no relay through ntfy.sh, so no iOS push. Android clients poll or hold a connection
+
 ## Retired apps
 
 An app that is removed from `apps.yml` is only in git history, there is no switch for it (an optional-apps mechanism may come later). To bring one back, restore its entry and its `apps/<name>/` folder from the commit before the removal.

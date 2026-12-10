@@ -31,12 +31,12 @@ Every provider and application is made by hand in the admin UI, and each app's s
 
 | Kind | Apps | Secret |
 |---|---|---|
-| OIDC, confidential | Grafana, Actual Budget, linkding, Paperless, Semaphore, Vaultwarden, NetBird | in the vault (`<app>_oidc_id` / `_secret`, `vw_sso_*`, `vault_netbird_oidc_client_secret`) |
+| OIDC, confidential | Grafana, Actual Budget, linkding, Vikunja, Paperless, Semaphore, Vaultwarden, NetBird | in the vault (`<app>_oidc_id` / `_secret`, `vw_sso_*`, `vault_netbird_oidc_client_secret`) |
 | OIDC, set in the app's own UI or CLI | Gitea (`gitea admin auth add-oauth`), Memos (admin UI), Immich, Jellyfin | in the app's database. check: Immich and Jellyfin, no vault key or unit setting in the repo |
 | OIDC, public (PKCE, no secret) | OpenCloud (client id `web`) | none |
-| Forward-auth (proxy provider, embedded outpost) | Traefik dashboard, AdGuard Home, Prometheus, Gatus status page, Vaultwarden admin page, Excalidraw, Cockpit | none |
+| Forward-auth (proxy provider, embedded outpost) | Traefik dashboard, AdGuard Home, Prometheus, Gatus status page, Vaultwarden admin page, Excalidraw, Docmost, Cockpit | none |
 
-- Vaultwarden, Actual Budget and linkding are SSO only. Every other OIDC app keeps a local admin as break-glass
+- Vaultwarden, Actual Budget, linkding and Vikunja are SSO only. Every other OIDC app keeps a local admin as break-glass
 - NetBird: Authentik is a connector in NetBird's embedded IdP. Provider `netbird`, confidential, signing key set, scopes `openid profile email groups`, the subject mode must stay the same ([netbird_server README](../ansible/roles/netbird_server/README.md))
 
 ### Forward-auth
@@ -129,7 +129,7 @@ The worked example. The app side: [apps.md](apps.md#opencloud). Per the [officia
 
 Authentik is a single point of failure for logins ([ADR 0014](adr/0014-authentik-as-idp.md)). While it is down:
 
-- OIDC apps: their local admin, except Vaultwarden, Actual Budget and linkding (SSO only). Vaultwarden clients that are already logged in keep their offline copy
+- OIDC apps: their local admin, except Vaultwarden, Actual Budget, linkding and Vikunja (SSO only). Vaultwarden clients that are already logged in keep their offline copy
 - Forward-auth UIs: AdGuard Home over an SSH tunnel to edge ([troubleshooting](troubleshooting.md)), Cockpit by setting `cockpit_allow_from` to `lan_cidr` or over ssh
 - NetBird: the break-glass owner (`netbird_owner_email`, `vault_netbird_owner_hash`), set only while needed ([netbird_server README](../ansible/roles/netbird_server/README.md))
 - check: no recovery path for a lost Authentik admin (or lost MFA device) is written down yet

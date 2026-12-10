@@ -78,6 +78,10 @@ Host comes from `apps.yml` for the rows that are apps there (`scripts/docgen`), 
 | Apps | linkding | pod-3 | Bookmarks, login through Authentik only |
 | Apps | Memos | pod-3 | Notes |
 | Apps | Excalidraw | pod-3 | Whiteboard, behind Authentik, a CSP keeps it off excalidraw.com |
+| Apps | CyberChef | pod-3 | Data tools in the browser, LAN only, no login |
+| Apps | Docmost | pod-3 | Wiki, behind Authentik plus its own login |
+| Apps | Vikunja | pod-3 | Tasks, login through Authentik only, reminders to the local ntfy |
+| Apps | ntfy | pod-3 | Push server for Vikunja, LAN only, no accounts |
 | Apps | nginx | pod-2 | The docs hub (`/hub/`, `/` forwards there), app versions (`/versions/`) |
 | Operations | Semaphore | ctl-1 | Playbook runs on a schedule + run history, from a git clone of `semaphore_repo_version` |
 <!-- gen:whatruns:end -->
@@ -102,7 +106,7 @@ Host comes from `apps.yml` for the rows that are apps there (`scripts/docgen`), 
 - 0031 Semaphore on a single-board computer as the always-on runner · 0032 Edge VM: Traefik and AdGuard Home on NixOS, routes from the apps map · 0033 No Kubernetes · 0034 TLS only via DNS-01, no port 80 from the WAN · 0035 NixOS for the NetBird VM and edge (superseded by [0050](docs/adr/0050-nixos-for-edge.md)) · 0036 AI assistant in a sandbox without access to the lab · 0037 Actual Budget on pod-2, login only through Authentik · 0038 Linkding, Memos and Excalidraw on pod-3 · 0039 Syncthing between ctl-0 and ctl-1 · 0040 What a VPN peer may reach is NetBird policy, in code
 - 0041 Grafana dashboards as code, provisioned by Ansible · 0042 AIDE accepts package upgrades by itself, after checking them · 0043 Central logging with rsyslog over RELP, and Loki for searching it · 0044 Pool on one disk, PBS on the SSD (superseded by [0055](docs/adr/0055-pool-on-the-old-sata-ssd.md)) · 0045 Second backup copy on a mirrored USB bay (superseded by [0056](docs/adr/0056-usb-bay-sleeps-on-its-own.md)) · 0046 Full-disk encryption with TPM2 and Secure Boot · 0047 pod-3 on Rocky Linux 10, the other guests stay Debian · 0048 SearXNG egress through Mullvad · 0049 Squid egress proxy for guests whose egress can be enforced from outside · 0050 NixOS for edge
 - 0051 NetBird VM on Rocky Linux 9 · 0052 CrowdSec on the NetBird VM · 0053 virtiofs for pod-3's data instead of CIFS · 0054 OpenCloud as the drive · 0055 Pool on the old SATA SSD, PBS on the other SSD · 0056 The USB bay sleeps on its own, kernel quirks keep the pool stable · 0057 Root-only API calls from tofu use a short-lived root ticket, 2FA stays on · 0058 Access to apps through Authentik groups and application bindings · 0059 No kdump on the NetBird VM · 0060 Post-quantum key exchange where the software has it (proposed)
-- 0061 ctl-1 as the remote jumpbox, with a build CT for nix and Semaphore · 0062 podlet drafts for new apps, compose only for trying (proposed) · 0063 A sandbox VM for trying apps with compose (proposed)
+- 0061 ctl-1 as the remote jumpbox, with a build CT for nix and Semaphore · 0062 podlet drafts for new apps, compose only for trying (proposed) · 0063 A sandbox VM for trying apps with compose (proposed) · 0064 CyberChef, Docmost, Vikunja and ntfy on pod-3 (proposed)
 <!-- gen:adrs:end -->
 
 ## Docs

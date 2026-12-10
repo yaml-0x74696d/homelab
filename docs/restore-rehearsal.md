@@ -51,7 +51,7 @@ Built by hand with `qm` from the cloud image tofu already downloaded to every VM
 
 ### Make room
 
-pod-3 goes off, so the restore can't lean on the source. pod-3's apps (Immich, Jellyfin, Paperless, linkding, Memos, Excalidraw) are down until step 7, Gatus alerts on them are expected.
+pod-3 goes off, so the restore can't lean on the source. pod-3's apps (Immich, Jellyfin, Paperless, linkding, Memos, Excalidraw, CyberChef, Docmost, Vikunja, ntfy) are down until step 7, Gatus alerts on them are expected.
 
 ```bash
 qm shutdown 203 --timeout 180    # clean guest shutdown, the apps' user units stop
@@ -283,7 +283,7 @@ sudo docker compose up -d --wait
 - The library is on the virtiofs share and not in this backup. Immich refuses to start when its storage folders lack their `.immich` marker, so they're created empty
 - The `sed` is from Immich's restore docs: `pg_dump` sets an empty `search_path`, and the vector indexes don't find their functions without it
 - The dump has no `CREATE DATABASE`, the db container creates the empty db on its first start. `--clean --if-exists` only drops what exists
-- Same pattern for Paperless and Authentik (container `<app>-db`, no `sed`)
+- Same pattern for Paperless, Docmost, Vikunja and Authentik (container `<app>-db`, no `sed`)
 
 ## 6. Verify
 
