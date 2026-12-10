@@ -96,6 +96,8 @@ gatus_semaphore_templates:
   - { name: aide, id: 3, heartbeat: "{{ heartbeat_daily }}" }
   - { name: aide-auto-accept, id: 35, heartbeat: "{{ heartbeat_daily }}" }
   - { name: drift-check, id: 39, heartbeat: "{{ heartbeat_daily }}" }
+  - { name: apps-converge, id: 40, heartbeat: "{{ heartbeat_daily }}" }
+  - { name: docs-publish, id: 41, heartbeat: "{{ heartbeat_daily }}" }
   - { name: update, id: 32, heartbeat: "{{ heartbeat_weekly }}" }   # heartbeat: see the schedules in schedules.yml
 gatus_semaphore_interval: 10m
 
