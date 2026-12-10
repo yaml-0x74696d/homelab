@@ -600,7 +600,7 @@ apps:
         after: [docmost-db, docmost-redis]
       - name: docmost-db
         image: docker.io/library/postgres
-        tag: 16-alpine
+        tag: 18-alpine
         health_cmd: "pg_isready -d docmost -U docmost"
       - name: docmost-redis
         image: docker.io/library/redis
@@ -639,7 +639,7 @@ apps:
         after: [vikunja-db]
       - name: vikunja-db
         image: docker.io/library/postgres
-        tag: 16-alpine
+        tag: 18-alpine
         health_cmd: "pg_isready -d vikunja -U vikunja"
     homepage: {group: Tools, icon: sh-vikunja, label: Vikunja}
     routes:

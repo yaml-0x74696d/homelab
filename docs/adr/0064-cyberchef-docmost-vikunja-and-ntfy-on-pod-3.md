@@ -28,7 +28,7 @@ The setup:
 - All four run as rootless Podman apps on pod-3 (`apps/cyberchef`, `apps/docmost`, `apps/vikunja`, `apps/ntfy`, [0021](0021-podman-quadlets.md)), served by Traefik as `chef.<domain>`, `wiki.<domain>`, `todo.<domain>` and `ntfy.<domain>`
 - Tiles in Homepage's Tools group, uptime checks in Gatus, both from `apps.yml`
 - CyberChef is the static image `ghcr.io/gchq/cyberchef`, nothing to keep
-- Docmost and Vikunja are a pod each with their own Postgres (`16-alpine`), Docmost also with Redis. Both Postgres data dirs get a `pbs_jobs` entry on pod-3
+- Docmost and Vikunja are a pod each with their own Postgres (`18-alpine`, the version every db moves to), Docmost also with Redis. Both Postgres data dirs get a `pbs_jobs` entry on pod-3
 
 Login:
 - CyberChef: none. The route has `local-only` (`nixos/edge/traefik.nix`), the CSP that keeps the page on its own origin
