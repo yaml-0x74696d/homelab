@@ -320,6 +320,7 @@ Deploying, from the controller:
 - `ansible-playbook` for the hosts and the apps
 - `nixos/update.sh edge` for the NixOS VM
 - Semaphore on ctl-1 (a single-board computer outside the cluster) runs scheduled playbooks from a git clone of `main`, kept current by `repo-pull.yml`. Only `vault.yml` and `private.yml` are copied from the controller
+- Rollout is pull-based: nothing from outside pushes into the lab. Edge rebuilds from `main` every night, `apps-converge.yml` deploys the config-only apps (`converge_apps`: Gatus, Homepage, nginx, Prometheus, Grafana) from `main` daily, `docs-publish.yml` publishes the hub and the Docmost wiki. Every other app is deployed by hand
 
 Checking:
 - `just check` runs the same pre-commit hooks as CI ([ADR 0020](adr/0020-same-checks-locally-and-in-ci.md))

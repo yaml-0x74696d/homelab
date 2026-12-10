@@ -87,6 +87,8 @@ gatus_db_file: data.db
 # the apps drift-check.yml runs in check mode every night: the ones built from the whole map (gatus, prometheus,
 # homepage) and the ones whose config is easy to forget (grafana's dashboards, nginx's pages)
 drift_check_apps: [gatus, prometheus, grafana, homepage, nginx]
+# deployed daily from main by apps-converge.yml (semaphore): whatever main has for them goes live, tag and secrets too
+converge_apps: [gatus, prometheus, grafana, homepage, nginx]
 
 # scheduled semaphore templates: gatus alerts when a template's last run failed. ids from the ui's urls
 gatus_semaphore_templates:

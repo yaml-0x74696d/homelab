@@ -116,6 +116,7 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`. File, Hosts and Roles 
 | `postgres-major.yml` | `pod_vms`, `podman_hosts` | `postgres_major` | one app's Postgres to a higher major: dump, swap the data dir, import, `-e app=<name>` | by hand |
 | `repo-pull.yml` | `podman_hosts` | `gatus_push` | pulls Semaphore's checkout on ctl-1 | Semaphore (daily) |
 | `app-versions.yml` | `pod_vms`, `podman_hosts` | `app_versions` | running and newest version of every app image, page on `web.<domain>/versions/` | Semaphore (daily), by hand |
+| `apps-converge.yml` | `pod_vms`, `podman_hosts` | `podman_app` | daily (semaphore, after repo-pull): deploys the apps in `converge_apps` from main, so a merge goes live by itself and a hand change gets put back | Semaphore (daily) |
 | `render-podman.yml` | `pod_vms`, `netbird_server`, `podman_hosts` | `podman_app` | renders every app with example values, touches no host | `just render` |
 | `ci-validate-apps.yml` | `localhost` | - | `apps.yml` against the `podman_app` argument spec | pre-commit hook `apps-schema` |
 <!-- gen:playbooks:end -->

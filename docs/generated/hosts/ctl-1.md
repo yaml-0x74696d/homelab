@@ -21,6 +21,7 @@ Role: bare metal.
 - [`aide-auto-accept.yml`](../../../ansible/playbooks/aide-auto-accept.yml)
 - [`aide.yml`](../../../ansible/playbooks/aide.yml)
 - [`app-versions.yml`](../../../ansible/playbooks/app-versions.yml)
+- [`apps-converge.yml`](../../../ansible/playbooks/apps-converge.yml)
 - [`base.yml`](../../../ansible/playbooks/base.yml)
 - [`ctl-preparation.yml`](../../../ansible/playbooks/ctl-preparation.yml)
 - [`deploy-app.yml`](../../../ansible/playbooks/deploy-app.yml)
