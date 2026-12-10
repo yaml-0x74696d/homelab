@@ -9,7 +9,6 @@ then rewrites the sections between <!-- gen:NAME:start --> and <!-- gen:NAME:end
 and whole files:
   docs/generated/apps/<app>.md, docs/generated/hosts/<host>.md, an index in each. docs/generated is
   docgen's alone: a file that shouldn't be there is stale, a normal run deletes it
-  ansible/apps/nginx/config/html/graph/graph.json  graph() for the viewer nginx serves
   docs/generated/gaps.md  what the graph v2 classifiers miss (hub.py)
 docs/generated/c4.json and c4-views.json are check_c4.py's (docgen has no likec4), docgen only reads them and fails
 when one is stale.
@@ -33,7 +32,6 @@ from render import (PLAYBOOK_DOC, README, adr_lines, graph, markers, pages,  # n
                     playbook_table, replace, section, sync, what_runs)
 
 REPO = Path(__file__).resolve().parent.parent.parent
-GRAPH_JSON = "ansible/apps/nginx/config/html/graph/graph.json"
 
 
 def lines_of(text, name):
@@ -85,7 +83,7 @@ def main():
                 path.write_text(new)
 
     m.errors += check_vendor(REPO)
-    files = {**pages(m), GRAPH_JSON: graph(m) + "\n", GAPS_PAGE: gaps_page(graph2(m))}
+    files = {**pages(m), GAPS_PAGE: gaps_page(graph2(m))}
     stale += sync(REPO, files, check, keep=[C4_JSON, C4_VIEWS_JSON])
     say(f"files: {len(files)} generated")
 
