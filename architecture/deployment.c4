@@ -89,6 +89,10 @@ deployment {
         instanceOf apps.linkding
         instanceOf apps.memos
         instanceOf apps.excalidraw
+        instanceOf apps.cyberchef
+        instanceOf apps.docmost
+        instanceOf apps.vikunja
+        instanceOf apps.ntfy-local
         instanceOf ops.podman-updates
         instanceOf storage.pbs-client
         instanceOf observability.node-exporter
