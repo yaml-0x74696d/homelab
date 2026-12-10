@@ -64,3 +64,4 @@ Runtime: podman. Source: [`ansible/apps/gatus/`](../../../ansible/apps/gatus/).
 - [0055](../../adr/0055-pool-on-the-old-sata-ssd.md) Pool on the old SATA SSD, PBS on the other SSD
 - [0056](../../adr/0056-usb-bay-sleeps-on-its-own.md) The USB bay sleeps on its own, kernel quirks keep the pool stable
 - [0063](../../adr/0063-sandbox-vm-for-compose-trials.md) A sandbox VM for trying apps with compose (proposed)
+- [0064](../../adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md) CyberChef, Docmost, Vikunja and ntfy on pod-3 (proposed)

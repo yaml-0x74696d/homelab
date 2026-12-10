@@ -357,6 +357,23 @@
    "parent": "app:cloudflare-ddns"
   },
   {
+   "id": "app:cyberchef",
+   "kind": "app",
+   "name": "cyberchef",
+   "parent": "host:pod-3",
+   "routes": [
+    "chef"
+   ],
+   "sso": false,
+   "secrets": []
+  },
+  {
+   "id": "container:cyberchef/cyberchef",
+   "kind": "container",
+   "name": "cyberchef/cyberchef",
+   "parent": "app:cyberchef"
+  },
+  {
    "id": "app:dns-relay",
    "kind": "app",
    "name": "dns-relay",
@@ -370,6 +387,39 @@
    "kind": "container",
    "name": "dns-relay/dns-relay",
    "parent": "app:dns-relay"
+  },
+  {
+   "id": "app:docmost",
+   "kind": "app",
+   "name": "docmost",
+   "parent": "host:pod-3",
+   "routes": [
+    "wiki"
+   ],
+   "sso": true,
+   "secrets": [
+    "docmost-db-pass",
+    "docmost-app-secret",
+    "docmost-database-url"
+   ]
+  },
+  {
+   "id": "container:docmost/docmost",
+   "kind": "container",
+   "name": "docmost/docmost",
+   "parent": "app:docmost"
+  },
+  {
+   "id": "container:docmost/docmost-db",
+   "kind": "container",
+   "name": "docmost/docmost-db",
+   "parent": "app:docmost"
+  },
+  {
+   "id": "container:docmost/docmost-redis",
+   "kind": "container",
+   "name": "docmost/docmost-redis",
+   "parent": "app:docmost"
   },
   {
    "id": "app:excalidraw",
@@ -601,6 +651,23 @@
    "parent": "app:nginx"
   },
   {
+   "id": "app:ntfy",
+   "kind": "app",
+   "name": "ntfy",
+   "parent": "host:pod-3",
+   "routes": [
+    "ntfy"
+   ],
+   "sso": false,
+   "secrets": []
+  },
+  {
+   "id": "container:ntfy/ntfy",
+   "kind": "container",
+   "name": "ntfy/ntfy",
+   "parent": "app:ntfy"
+  },
+  {
    "id": "app:opencloud",
    "kind": "app",
    "name": "opencloud",
@@ -774,6 +841,33 @@
    "parent": "app:vaultwarden"
   },
   {
+   "id": "app:vikunja",
+   "kind": "app",
+   "name": "vikunja",
+   "parent": "host:pod-3",
+   "routes": [
+    "todo"
+   ],
+   "sso": false,
+   "secrets": [
+    "vikunja-db-pass",
+    "vikunja-secret",
+    "vikunja-oidc"
+   ]
+  },
+  {
+   "id": "container:vikunja/vikunja",
+   "kind": "container",
+   "name": "vikunja/vikunja",
+   "parent": "app:vikunja"
+  },
+  {
+   "id": "container:vikunja/vikunja-db",
+   "kind": "container",
+   "name": "vikunja/vikunja-db",
+   "parent": "app:vikunja"
+  },
+  {
    "id": "backup:netbird/netbird-store",
    "kind": "backup",
    "name": "netbird/netbird-store",
@@ -855,6 +949,18 @@
    "id": "backup:pod-3/memos",
    "kind": "backup",
    "name": "pod-3/memos",
+   "parent": "host:pod-3"
+  },
+  {
+   "id": "backup:pod-3/docmost",
+   "kind": "backup",
+   "name": "pod-3/docmost",
+   "parent": "host:pod-3"
+  },
+  {
+   "id": "backup:pod-3/vikunja",
+   "kind": "backup",
+   "name": "pod-3/vikunja",
    "parent": "host:pod-3"
   },
   {
@@ -1870,6 +1976,14 @@
    "parent": null,
    "title": "A sandbox VM for trying apps with compose",
    "status": "Proposed"
+  },
+  {
+   "id": "adr:0064",
+   "kind": "adr",
+   "name": "0064",
+   "parent": null,
+   "title": "CyberChef, Docmost, Vikunja and ntfy on pod-3",
+   "status": "Proposed"
   }
  ],
  "edges": [
@@ -2149,6 +2263,26 @@
    "kind": "runs_on"
   },
   {
+   "from": "app:cyberchef",
+   "to": "host:pod-3",
+   "kind": "runs_on"
+  },
+  {
+   "from": "source:edge",
+   "to": "app:cyberchef",
+   "kind": "allowed_to"
+  },
+  {
+   "from": "source:netbird",
+   "to": "app:cyberchef",
+   "kind": "allowed_to"
+  },
+  {
+   "from": "app:homepage",
+   "to": "app:cyberchef",
+   "kind": "allowed_to"
+  },
+  {
    "from": "app:dns-relay",
    "to": "host:pod-2",
    "kind": "runs_on"
@@ -2156,6 +2290,26 @@
   {
    "from": "source:vpn",
    "to": "app:dns-relay",
+   "kind": "allowed_to"
+  },
+  {
+   "from": "app:docmost",
+   "to": "host:pod-3",
+   "kind": "runs_on"
+  },
+  {
+   "from": "source:edge",
+   "to": "app:docmost",
+   "kind": "allowed_to"
+  },
+  {
+   "from": "source:netbird",
+   "to": "app:docmost",
+   "kind": "allowed_to"
+  },
+  {
+   "from": "app:homepage",
+   "to": "app:docmost",
    "kind": "allowed_to"
   },
   {
@@ -2389,6 +2543,26 @@
    "kind": "allowed_to"
   },
   {
+   "from": "app:ntfy",
+   "to": "host:pod-3",
+   "kind": "runs_on"
+  },
+  {
+   "from": "source:edge",
+   "to": "app:ntfy",
+   "kind": "allowed_to"
+  },
+  {
+   "from": "source:netbird",
+   "to": "app:ntfy",
+   "kind": "allowed_to"
+  },
+  {
+   "from": "app:homepage",
+   "to": "app:ntfy",
+   "kind": "allowed_to"
+  },
+  {
    "from": "app:opencloud",
    "to": "host:pod-3",
    "kind": "runs_on"
@@ -2529,6 +2703,26 @@
    "kind": "allowed_to"
   },
   {
+   "from": "app:vikunja",
+   "to": "host:pod-3",
+   "kind": "runs_on"
+  },
+  {
+   "from": "source:edge",
+   "to": "app:vikunja",
+   "kind": "allowed_to"
+  },
+  {
+   "from": "source:netbird",
+   "to": "app:vikunja",
+   "kind": "allowed_to"
+  },
+  {
+   "from": "app:homepage",
+   "to": "app:vikunja",
+   "kind": "allowed_to"
+  },
+  {
    "from": "backup:netbird/netbird-store",
    "to": "host:netbird",
    "kind": "runs_on"
@@ -2666,6 +2860,26 @@
   {
    "from": "app:memos",
    "to": "backup:pod-3/memos",
+   "kind": "backed_up_by"
+  },
+  {
+   "from": "backup:pod-3/docmost",
+   "to": "host:pod-3",
+   "kind": "runs_on"
+  },
+  {
+   "from": "app:docmost",
+   "to": "backup:pod-3/docmost",
+   "kind": "backed_up_by"
+  },
+  {
+   "from": "backup:pod-3/vikunja",
+   "to": "host:pod-3",
+   "kind": "runs_on"
+  },
+  {
+   "from": "app:vikunja",
+   "to": "backup:pod-3/vikunja",
    "kind": "backed_up_by"
   },
   {
@@ -3591,6 +3805,26 @@
   {
    "from": "playbook:site.yml",
    "to": "playbook:deploy-loki.yml",
+   "kind": "imports"
+  },
+  {
+   "from": "playbook:site.yml",
+   "to": "playbook:deploy-app.yml",
+   "kind": "imports"
+  },
+  {
+   "from": "playbook:site.yml",
+   "to": "playbook:deploy-app.yml",
+   "kind": "imports"
+  },
+  {
+   "from": "playbook:site.yml",
+   "to": "playbook:deploy-app.yml",
+   "kind": "imports"
+  },
+  {
+   "from": "playbook:site.yml",
+   "to": "playbook:deploy-app.yml",
    "kind": "imports"
   },
   {

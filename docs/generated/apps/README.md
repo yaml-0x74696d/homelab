@@ -8,7 +8,9 @@ One page per app in `apps.yml`. Hosts: [../hosts/](../hosts/README.md).
 | [actual](actual.md) | [pod-2](../hosts/pod-2.md) | `actual` |
 | [authentik](authentik.md) | [pod-1](../hosts/pod-1.md) | `auth` |
 | [cloudflare-ddns](cloudflare-ddns.md) | [pod-1](../hosts/pod-1.md), [pod-2](../hosts/pod-2.md) | - |
+| [cyberchef](cyberchef.md) | [pod-3](../hosts/pod-3.md) | `chef` |
 | [dns-relay](dns-relay.md) | [pod-2](../hosts/pod-2.md) | - |
+| [docmost](docmost.md) | [pod-3](../hosts/pod-3.md) | `wiki` |
 | [excalidraw](excalidraw.md) | [pod-3](../hosts/pod-3.md) | `draw` |
 | [gatus](gatus.md) | [pod-2](../hosts/pod-2.md) | `status` |
 | [gitea](gitea.md) | [pod-1](../hosts/pod-1.md) | `git` |
@@ -21,6 +23,7 @@ One page per app in `apps.yml`. Hosts: [../hosts/](../hosts/README.md).
 | [memos](memos.md) | [pod-3](../hosts/pod-3.md) | `memos` |
 | [netbird](netbird.md) | [netbird](../hosts/netbird.md) | - |
 | [nginx](nginx.md) | [pod-2](../hosts/pod-2.md) | `web` |
+| [ntfy](ntfy.md) | [pod-3](../hosts/pod-3.md) | `ntfy` |
 | [opencloud](opencloud.md) | [pod-3](../hosts/pod-3.md) | `drive` |
 | [paperless](paperless.md) | [pod-3](../hosts/pod-3.md) | `paperless` |
 | [pdfcraft](pdfcraft.md) | [pod-1](../hosts/pod-1.md) | `pdf` |
@@ -28,3 +31,4 @@ One page per app in `apps.yml`. Hosts: [../hosts/](../hosts/README.md).
 | [searxng](searxng.md) | [pod-1](../hosts/pod-1.md) | `search` |
 | [semaphore](semaphore.md) | [ctl-1](../hosts/ctl-1.md) | `semaphore` |
 | [vaultwarden](vaultwarden.md) | [pod-1](../hosts/pod-1.md) | `vault`, `vault/admin` |
+| [vikunja](vikunja.md) | [pod-3](../hosts/pod-3.md) | `todo` |

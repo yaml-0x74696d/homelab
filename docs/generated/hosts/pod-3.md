@@ -10,13 +10,17 @@ Role: guest, on [pve-3](pve-3.md).
 
 ## Apps
 
+- [cyberchef](../apps/cyberchef.md)
+- [docmost](../apps/docmost.md)
 - [excalidraw](../apps/excalidraw.md)
 - [immich](../apps/immich.md)
 - [jellyfin](../apps/jellyfin.md)
 - [linkding](../apps/linkding.md)
 - [memos](../apps/memos.md)
+- [ntfy](../apps/ntfy.md)
 - [opencloud](../apps/opencloud.md)
 - [paperless](../apps/paperless.md)
+- [vikunja](../apps/vikunja.md)
 
 ## Backups
 
@@ -25,6 +29,8 @@ Role: guest, on [pve-3](pve-3.md).
 - `jellyfin`, app [jellyfin](../apps/jellyfin.md)
 - `linkding`, app [linkding](../apps/linkding.md)
 - `memos`, app [memos](../apps/memos.md)
+- `docmost`, app [docmost](../apps/docmost.md)
+- `vikunja`, app [vikunja](../apps/vikunja.md)
 
 ## Playbooks
 

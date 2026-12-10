@@ -54,3 +54,4 @@ Runtime: podman. Source: [`ansible/apps/paperless/`](../../../ansible/apps/paper
 - [0053](../../adr/0053-virtiofs-for-pod-3-data.md) virtiofs for pod-3's data instead of CIFS
 - [0054](../../adr/0054-opencloud-as-the-drive.md) OpenCloud as the drive
 - [0055](../../adr/0055-pool-on-the-old-sata-ssd.md) Pool on the old SATA SSD, PBS on the other SSD
+- [0064](../../adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md) CyberChef, Docmost, Vikunja and ntfy on pod-3 (proposed)
