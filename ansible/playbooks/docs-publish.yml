@@ -1,0 +1,31 @@
+---
+# the docs out of the checkout: the hub on web.<domain>/hub/ and the Homelab space in docmost.
+# semaphore runs it daily after repo-pull, so it publishes what's on main
+- name: Docs hub
+  ansible.builtin.import_playbook: docs-hub.yml
+
+- name: Docmost wiki
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    # straight to the app port, the route has forward-auth in front. docmost's allow_from lets this host in
+    - name: Replace the Homelab space
+      ansible.builtin.command:
+        argv:
+          - python3
+          - "{{ playbook_dir | dirname | dirname }}/scripts/wiki_sync.py"
+          - --url
+          - "http://{{ hostvars[apps.docmost.host].ansible_host }}:{{ apps.docmost.port }}"
+      environment:
+        DOCMOST_EMAIL: "{{ docmost_bot_email }}"
+        DOCMOST_PASSWORD: "{{ docmost_bot_pass }}"
+      register: docs_publish_wiki
+      no_log: true   # the env holds the password
+      failed_when: false
+      changed_when: docs_publish_wiki.rc == 0
+
+    - name: Check the sync
+      ansible.builtin.assert:
+        that: docs_publish_wiki.rc == 0
+        fail_msg: "{{ docs_publish_wiki.stderr | default('no output') }}"
+        success_msg: "{{ docs_publish_wiki.stdout | default('') }}"

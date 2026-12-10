@@ -39,7 +39,9 @@ paperless_ocr_language: eng+deu   # apps/paperless, tesseract codes joined by +
 # straight onto the disk, not through the guest mount) raise no inotify event in the guest
 paperless_consumer_polling: 60
 
-jellyfin_transcode_size: 6G        # apps/jellyfin, tmpfs for transcodes, counts against pod-3's ram
+ntfy_cache_duration: 72h   # apps/ntfy, how long a message stays for clients that were offline
+
+jellyfin_transcode_size: 6G       # apps/jellyfin, tmpfs for transcodes, counts against pod-3's ram
 # cifs read-ahead for mounts with `readahead: true` in apps.yml (the cifs fallback, no app uses it now). rasize needs 1M..32M (fs/smb/client/fs_context.c)
 jellyfin_cifs_rsize: 4194304
 jellyfin_cifs_rasize: 16777216
@@ -85,6 +87,8 @@ gatus_db_file: data.db
 # the apps drift-check.yml runs in check mode every night: the ones built from the whole map (gatus, prometheus,
 # homepage) and the ones whose config is easy to forget (grafana's dashboards, nginx's pages)
 drift_check_apps: [gatus, prometheus, grafana, homepage, nginx]
+# deployed daily from main by apps-converge.yml (semaphore): whatever main has for them goes live, tag and secrets too
+converge_apps: [gatus, prometheus, grafana, homepage, nginx]
 
 # scheduled semaphore templates: gatus alerts when a template's last run failed. ids from the ui's urls
 gatus_semaphore_templates:
@@ -161,6 +165,7 @@ app_sources:
   pod-3: "{{ pod3_ip }}"
   storage: "{{ storage_ip }}"   # pool backup heartbeat
   pve-3: "{{ pve3_ip }}"        # pbs webhook, the sync heartbeat
+  ctl-1: "{{ ctl1_ip }}"        # semaphore's docs-publish reaches docmost
   netbird-vm: "{{ netbird_host_ip }}"   # the NetBird VM (pod-2 is `netbird` above): its backup heartbeat
 # more ingress ips while two traefiks run side by side (firewall only), empty otherwise
 ingress_extra_sources: []

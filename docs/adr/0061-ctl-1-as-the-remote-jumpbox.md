@@ -62,4 +62,4 @@ Phase 3, the Semaphore runner on `build`:
 - Accepted: the plain tfvars and state on ctl-0 stay in the secure storage as before, only the synced copies are encrypted. vault.yml and private.yml leave it, the secure storage keeps their daily copy
 - Accepted: edge gets ctl-1's key through `admin_ssh_pubkeys` and a rebuild, push-keys doesn't reach NixOS
 
-- Related: [0016](0016-ansible-vault-for-secrets.md) (vault), [0031](0031-semaphore-on-a-single-board-computer.md) (ctl-1), [0039](0039-syncthing-between-ctl-0-and-ctl-1.md) (Syncthing), [0049](0049-squid-egress-proxy.md) (squid), [0050](0050-nixos-for-edge.md) (edge), [0003](0003-netbird-instead-of-port-forwards.md) (NetBird)
+- Related: [0016](0016-ansible-vault-for-secrets.md) (vault), [0031](0031-semaphore-on-a-single-board-computer.md) (ctl-1), [0039](0039-syncthing-between-ctl-0-and-ctl-1.md) (Syncthing), [0049](0049-squid-egress-proxy.md) (squid), [0050](0050-nixos-for-edge.md) (edge), [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0065](0065-pull-based-rollout-from-main.md)

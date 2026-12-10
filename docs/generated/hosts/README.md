@@ -13,7 +13,7 @@ One page per host: inventory, pve nodes, guests from `guest_nodes`. Apps: [../ap
 | [netbird](netbird.md) | guest | [pve-2](pve-2.md) | [netbird](../apps/netbird.md) |
 | [pod-1](pod-1.md) | guest | [pve-1](pve-1.md) | [authentik](../apps/authentik.md), [cloudflare-ddns](../apps/cloudflare-ddns.md), [gitea](../apps/gitea.md), [homepage](../apps/homepage.md), [pdfcraft](../apps/pdfcraft.md), [searxng](../apps/searxng.md), [vaultwarden](../apps/vaultwarden.md) |
 | [pod-2](pod-2.md) | guest | [pve-2](pve-2.md) | [actual](../apps/actual.md), [cloudflare-ddns](../apps/cloudflare-ddns.md), [dns-relay](../apps/dns-relay.md), [gatus](../apps/gatus.md), [grafana](../apps/grafana.md), [nginx](../apps/nginx.md), [prometheus](../apps/prometheus.md) |
-| [pod-3](pod-3.md) | guest | [pve-3](pve-3.md) | [excalidraw](../apps/excalidraw.md), [immich](../apps/immich.md), [jellyfin](../apps/jellyfin.md), [linkding](../apps/linkding.md), [memos](../apps/memos.md), [opencloud](../apps/opencloud.md), [paperless](../apps/paperless.md) |
+| [pod-3](pod-3.md) | guest | [pve-3](pve-3.md) | [cyberchef](../apps/cyberchef.md), [docmost](../apps/docmost.md), [excalidraw](../apps/excalidraw.md), [immich](../apps/immich.md), [jellyfin](../apps/jellyfin.md), [linkding](../apps/linkding.md), [memos](../apps/memos.md), [ntfy](../apps/ntfy.md), [opencloud](../apps/opencloud.md), [paperless](../apps/paperless.md), [vikunja](../apps/vikunja.md) |
 | [pve-1](pve-1.md) | pve node | - | - |
 | [pve-2](pve-2.md) | pve node | - | - |
 | [pve-3](pve-3.md) | pve node | - | - |

@@ -94,6 +94,22 @@
   import_playbook: deploy-app.yml
   vars:
     app: excalidraw
+- name: Deploy cyberchef
+  import_playbook: deploy-app.yml
+  vars:
+    app: cyberchef
+- name: Deploy docmost
+  import_playbook: deploy-app.yml
+  vars:
+    app: docmost
+- name: Deploy vikunja
+  import_playbook: deploy-app.yml
+  vars:
+    app: vikunja
+- name: Deploy ntfy
+  import_playbook: deploy-app.yml
+  vars:
+    app: ntfy
 # backup clients: after the apps (their data) and the storage ct (the pool shares)
 - name: Deploy pbs backup client
   import_playbook: deploy-pbs.yml

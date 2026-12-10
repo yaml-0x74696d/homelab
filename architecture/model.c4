@@ -101,7 +101,7 @@ model {
   }
 
   apps = system "Apps" {
-    technology "Vaultwarden, Gitea, SearXNG, Homepage, linkding, Memos, …"
+    technology "Vaultwarden, Gitea, SearXNG, Homepage, linkding, Memos, Docmost, Vikunja, …"
     description "Everyday self-hosted tools"
     vaultwarden = container "Vaultwarden" { technology "password manager, sqlite" }
     gitea = container "Gitea" { technology "git, sqlite" }
@@ -118,6 +118,23 @@ model {
     memos = container "Memos" { technology "notes, sqlite" }
     nginx = container "Web pages" { technology "nginx, static"; description "Static site on web.<domain>: landing page, app versions, the graph" }
     excalidraw = ui "Excalidraw" { technology "whiteboard, local-only csp" }
+    cyberchef = ui "CyberChef" { technology "data tools, static, local-only csp" }
+    docmost = app "Docmost" {
+      web = container "Docmost" { technology "wiki" }
+      pg = db "Docmost Postgres" { style { icon tech:postgresql } }
+      redis = cache "Docmost Redis" { style { icon tech:redis } }
+      web -> pg
+      web -> redis
+    }
+    vikunja = app "Vikunja" {
+      web = container "Vikunja" { technology "tasks" }
+      pg = db "Vikunja Postgres" { style { icon tech:postgresql } }
+      web -> pg
+    }
+    ntfy-local = container "ntfy (self-hosted)" {
+      technology "push server, lan only, sqlite cache"
+      metadata { app 'ntfy' }
+    }
   }
 
   media = system "Home cloud" {
@@ -282,6 +299,7 @@ model {
   ops.semaphore -> github "pulls the repo (main)"
   ops.semaphore -> ops.proxmox "ansible: pve nodes over ssh"
   ops.semaphore -> ops.hosts "ansible: apps over ssh"
+  ops.semaphore -[http]-> apps.docmost.web "imports the docs (docs-publish)"
   ops.controller -[sync]-> ops.semaphore "aide hashes, overlays, vault.yml + private.yml, both ways"
   admin -> ops.jumpbox "ssh over the mesh, unlocks key + vault password"
   admin -[http]-> ops.sandbox "tries apps"
@@ -304,6 +322,10 @@ model {
   edge.traefik -[http]-> apps.linkding "routes"
   edge.traefik -[http]-> apps.memos "routes"
   edge.traefik -[http]-> apps.excalidraw "routes, behind forward-auth"
+  edge.traefik -[http]-> apps.cyberchef "routes, lan only"
+  edge.traefik -[http]-> apps.docmost.web "routes, behind forward-auth"
+  edge.traefik -[http]-> apps.vikunja.web "routes"
+  edge.traefik -[http]-> apps.ntfy-local "routes, lan only"
   edge.traefik -[http]-> media.immich.server "routes"
   edge.traefik -[http]-> media.opencloud "routes (drive.)"
   edge.traefik -[http]-> media.jellyfin "routes"
@@ -330,6 +352,7 @@ model {
   apps.gitea -[oidc]-> identity.authentik.server "login"
   apps.linkding -[oidc]-> identity.authentik.server "login"
   apps.memos -[oidc]-> identity.authentik.server "login"
+  apps.vikunja.web -[oidc]-> identity.authentik.server "login"
   observability.grafana -[oidc]-> identity.authentik.server "login"
   media.immich.server -[oidc]-> identity.authentik.server "login"
   media.opencloud -[oidc]-> identity.authentik.server "login, roles claim"
@@ -352,6 +375,8 @@ model {
   storage.pbs-client -> identity.authentik.pg "pg_dump"
   storage.pbs-client -> media.immich.pg "pg_dump"
   storage.pbs-client -> media.paperless.pg "pg_dump"
+  storage.pbs-client -> apps.docmost.pg "pg_dump"
+  storage.pbs-client -> apps.vikunja.pg "pg_dump"
   storage.pbs-client -> ntfy "job alerts"
   storage.pbs-client -[http]-> observability.gatus "heartbeat after a good run"
 
@@ -374,6 +399,7 @@ model {
   observability.grafana -> ntfy "security alerts"
   observability.gatus -[https]-> edge.traefik "probes every route"
   observability.gatus -> ntfy "down alerts"
+  apps.vikunja.web -[https]-> apps.ntfy-local "reminder webhooks"
   observability.gatus -[http]-> observability.prometheus "thin pool and zpool fill"
   observability.gatus -[http]-> observability.loki "ready check"
   ops.semaphore -[http]-> observability.gatus "heartbeat after a good run"

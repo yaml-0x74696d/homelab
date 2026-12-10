@@ -49,3 +49,4 @@ Runtime: podman. Source: [`ansible/apps/prometheus/`](../../../ansible/apps/prom
 - [0049](../../adr/0049-squid-egress-proxy.md) Squid egress proxy for guests whose egress can be enforced from outside
 - [0051](../../adr/0051-netbird-vm-on-rocky-linux-9.md) NetBird VM on Rocky Linux 9
 - [0052](../../adr/0052-crowdsec-on-the-netbird-vm.md) CrowdSec on the NetBird VM
+- [0065](../../adr/0065-pull-based-rollout-from-main.md) Pull-based rollout from main

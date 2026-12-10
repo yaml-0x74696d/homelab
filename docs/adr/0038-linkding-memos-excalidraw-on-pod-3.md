@@ -54,4 +54,4 @@ Data:
 - Accepted: an Excalidraw drawing is only as safe as the browser's storage, a cleared browser loses what wasn't exported
 - Accepted: all three follow `latest` or `stable`, like the other apps
 
-- Related: [0013](0013-pbs-file-level-backups.md) (backups), [0014](0014-authentik-as-idp.md) (SSO), [0021](0021-podman-quadlets.md) (Podman apps), [0037](0037-actual-budget-on-pod-2.md) (pod-2's RAM)
+- Related: [0013](0013-pbs-file-level-backups.md) (backups), [0014](0014-authentik-as-idp.md) (SSO), [0021](0021-podman-quadlets.md) (Podman apps), [0037](0037-actual-budget-on-pod-2.md) (pod-2's RAM), [0064](0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md) (Docmost, taken later)

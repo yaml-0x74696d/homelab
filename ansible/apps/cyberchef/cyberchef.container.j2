@@ -1,0 +1,6 @@
+[Unit]
+Description=cyberchef
+
+[Container]
+# static files only, nothing to keep
+PublishPort={{ podman_app_entry.port }}:8080

@@ -1,0 +1,10 @@
+# image, pod, house rules: drop-ins from roles/podman_app
+[Unit]
+Description=vikunja db
+
+[Container]
+# pg 18+ keeps its data under 18/docker and refuses a mount on the old /data path
+Volume={{ podman_app_dir }}/database:/var/lib/postgresql:Z
+Secret=vikunja-db-pass,type=env,target=POSTGRES_PASSWORD
+Environment=POSTGRES_USER=vikunja
+Environment=POSTGRES_DB=vikunja

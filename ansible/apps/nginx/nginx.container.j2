@@ -2,7 +2,6 @@
 Description=nginx
 
 [Container]
-Volume={{ podman_app_dir }}/config/html:/usr/share/nginx/html:ro
 Volume={{ podman_app_dir }}/versions:/usr/share/nginx/versions:ro
 Volume={{ podman_app_dir }}/hub:/usr/share/nginx/hub:ro
 Volume={{ podman_app_dir }}/config/conf.d/default.conf:/etc/nginx/conf.d/default.conf:ro

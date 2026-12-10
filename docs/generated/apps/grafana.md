@@ -46,3 +46,4 @@ Runtime: podman. Source: [`ansible/apps/grafana/`](../../../ansible/apps/grafana
 - [0043](../../adr/0043-central-logging-and-loki.md) Central logging with rsyslog over RELP, and Loki for searching it
 - [0046](../../adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md) Full-disk encryption with TPM2 and Secure Boot
 - [0052](../../adr/0052-crowdsec-on-the-netbird-vm.md) CrowdSec on the NetBird VM
+- [0065](../../adr/0065-pull-based-rollout-from-main.md) Pull-based rollout from main

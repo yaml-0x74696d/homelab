@@ -30,6 +30,7 @@ Role: guest, on [pve-1](pve-1.md).
 - [`aide-auto-accept.yml`](../../../ansible/playbooks/aide-auto-accept.yml)
 - [`aide.yml`](../../../ansible/playbooks/aide.yml)
 - [`app-versions.yml`](../../../ansible/playbooks/app-versions.yml)
+- [`apps-converge.yml`](../../../ansible/playbooks/apps-converge.yml)
 - [`base.yml`](../../../ansible/playbooks/base.yml)
 - [`deploy-app.yml`](../../../ansible/playbooks/deploy-app.yml)
 - [`deploy-authentik.yml`](../../../ansible/playbooks/deploy-authentik.yml)

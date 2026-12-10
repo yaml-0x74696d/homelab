@@ -556,6 +556,117 @@ apps:
       - host: draw
         middlewares: [authentik, local-only]
 
+  # data tools in the browser, nothing leaves it. no login, lan only: the local-only csp keeps the page from calling out
+  cyberchef:
+    host: pod-3
+    uid: 2240
+    port: 8092
+    allow_from: [edge, netbird, homepage]
+    secrets: []
+    containers:
+      - name: cyberchef
+        image: ghcr.io/gchq/cyberchef
+        tag: latest
+        health_cmd: "wget -qO /dev/null http://127.0.0.1:8080/"
+    homepage: {group: Tools, icon: sh-cyberchef, label: CyberChef}
+    routes:
+      - host: chef
+        middlewares: [local-only]
+
+  # wiki. docmost's oidc and saml are enterprise-only, so authentik forward-auth in front and its own local login behind it
+  docmost:
+    host: pod-3
+    uid: 2250
+    port: 8093
+    allow_from: [edge, netbird, homepage, ctl-1]   # ctl-1: the wiki sync (docs-publish.yml)
+    secrets:
+      - name: docmost-db-pass
+        vault: docmost_db_pass
+      - name: docmost-app-secret
+        vault: docmost_app_secret
+      - name: docmost-database-url
+        template: database-url.j2   # the db pass inside the url
+    dirs:
+      - path: storage   # attachments and uploads
+        owner: 1000   # the image runs as node (1000)
+      - path: database
+        owner: 70   # postgres in the alpine image
+        mode: "0700"   # initdb sets it, 0750 would flip back each run
+    containers:
+      - name: docmost
+        image: docker.io/docmost/docmost
+        tag: latest
+        # no shell in the image, so the exec form (a json list): node fetches the health route
+        health_cmd: '["node","-e","fetch(`http://127.0.0.1:3000/api/health`).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]'
+        after: [docmost-db, docmost-redis]
+      - name: docmost-db
+        image: docker.io/library/postgres
+        tag: 18-alpine
+        health_cmd: "pg_isready -d docmost -U docmost"
+      - name: docmost-redis
+        image: docker.io/library/redis
+        tag: 8-alpine
+        health_cmd: "sh -c 'redis-cli ping | grep -q PONG'"
+    homepage: {group: Tools, icon: sh-docmost, label: Docmost}
+    routes:
+      - host: wiki
+        middlewares: [authentik, local-only]
+
+  # tasks. login through authentik only (oidc), local login and sign-up off. reminders go to the lan ntfy
+  # through webhooks, set per project in its ui (a url can't be edited, delete and make it again), events task.reminder.fired
+  # and task.overdue. ntfy templates the json into a readable push (title = task, message = project: event):
+  # https://ntfy.<domain>/vikunja?tpl=1&t=%7B%7B.data.task.title%7D%7D&m=%7B%7B.data.project.title%7D%7D%3A%20%7B%7B.event_name%7D%7D
+  vikunja:
+    host: pod-3
+    uid: 2260
+    port: 8094
+    allow_from: [edge, netbird, homepage]
+    secrets:
+      - name: vikunja-db-pass
+        vault: vikunja_db_pass
+      - name: vikunja-secret
+        vault: vikunja_jwt_secret
+      - name: vikunja-oidc
+        vault: vikunja_oidc_secret
+    dirs:
+      - path: files   # task attachments, avatars
+        owner: 1000   # the image runs as 1000
+      - path: database
+        owner: 70   # postgres in the alpine image
+        mode: "0700"   # initdb sets it, 0750 would flip back each run
+    containers:
+      - name: vikunja
+        image: docker.io/vikunja/vikunja
+        tag: latest
+        health_cmd: '["/app/vikunja/vikunja","healthcheck"]'   # scratch image, no shell: exec form
+        after: [vikunja-db]
+      - name: vikunja-db
+        image: docker.io/library/postgres
+        tag: 18-alpine
+        health_cmd: "pg_isready -d vikunja -U vikunja"
+    homepage: {group: Tools, icon: sh-vikunja, label: Vikunja}
+    routes:
+      - host: todo
+
+  # push server for vikunja's reminders, lan only and no accounts. the lab's own alerts stay on ntfy.sh
+  ntfy:
+    host: pod-3
+    uid: 2270
+    port: 8095
+    allow_from: [edge, netbird, homepage]
+    secrets: []
+    dirs:
+      - path: data   # cache.db
+    containers:
+      - name: ntfy
+        image: docker.io/binwiederhier/ntfy
+        tag: latest
+        health_cmd: "wget -qO /dev/null http://127.0.0.1:80/v1/health"
+    homepage: {group: Tools, icon: sh-ntfy, label: ntfy}
+    routes:
+      - host: ntfy
+        middlewares: [local-only]
+
   # haos vm, home assistant updates and configures itself inside, ansible never deploys it
   homeassistant:
     host: haos

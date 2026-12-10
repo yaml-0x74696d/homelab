@@ -14,6 +14,9 @@ pbs_jobs:
   - { name: jellyfin, type: sqlite, path: jellyfin/config/data/jellyfin.db, app: jellyfin }
   - { name: linkding, type: sqlite, path: linkding/data/db.sqlite3, app: linkding }
   - { name: memos, type: sqlite, path: memos/data/memos_prod.db, app: memos }
+  - { name: docmost, type: postgres, container: docmost-db, data_dir: docmost/database, app: docmost }
+  - { name: vikunja, type: postgres, container: vikunja-db, data_dir: vikunja/database, app: vikunja }
+  # ntfy: cache.db only holds 72h of messages, the file-level archive takes it as is
 
 pbs_exclude:
   - jellyfin/cache

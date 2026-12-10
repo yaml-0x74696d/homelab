@@ -740,7 +740,7 @@ class Site(unittest.TestCase):
         index = (out / "hub/index.html").read_text()
         self.assertNotIn("hub/v1/index.html", files)   # only the newest version goes out
         self.assertIn('content="0; url=v2/"', index)
-        self.assertIn('href="../graph/"', index)
+        self.assertNotIn("../graph/", index)   # the v1 page is gone
         self.assertIn('rel="icon" href="data:image/svg+xml', index)
         g = json.loads((out / "hub/data/graph.json").read_text())
         self.assertEqual(g["meta"]["schema"], 3)

@@ -1,0 +1,6 @@
+[Unit]
+Description=cyberchef
+
+[Container]
+# static files only, nothing to keep
+PublishPort=8092:8080

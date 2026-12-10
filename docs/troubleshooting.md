@@ -47,8 +47,8 @@ Commands run on the pod VM (`ssh pod-1 ...`), edits in `ansible/`.
 - Cause: podman wants Go durations
 - Fix: `3m`, `10m`, `90s`
 
-**Authentik: forward-auth apps show "Not Found", normal OIDC logins work**
-- Cause: the embedded outpost couldn't fetch its config after a restart ("Failed to fetch outpost from API", 404 in the server log). Seen once after a restart on 2026.8.7, likely a start race between server and worker, not confirmed
+**Authentik: forward-auth apps show "Not Found" or loop after the login, normal OIDC logins work**
+- Cause: the embedded outpost couldn't fetch its config after a restart ("Failed to fetch outpost from API", 404 in the server log). Seen after a restart on 2026.8.7 ("Not Found") and after the upgrade to 2026.11.0: there the token exchange 404s too ("failed to redeem callback; restarting auth flow"), so every new login bounces between `/application/o/authorize` and `/outpost.goauthentik.io/callback`. Old outpost cookies hide it, test in a private window. Likely a start race between server and worker, not confirmed
 - Fix: `ssh pod-1 'sudo systemctl restart authentik-pod.service'`. The logs reach Loki now (`program` authentik), check them first next time
 
 **Authentik: `InconsistentMigrationHistory` after a killed start**

@@ -58,6 +58,25 @@ The role only builds apps, it has no remove path (`state: absent` is refused). B
 5. Semaphore: delete its template, if it had one
 6. AIDE accept on the host: `ansible-playbook playbooks/aide-accept.yml -l <host>`
 
+## Vikunja and ntfy
+
+[ADR 0064](adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md). Vikunja (`todo.<domain>`) logs in through Authentik only, ntfy (`ntfy.<domain>`) is LAN only without accounts and exists for Vikunja's reminders. The lab's own alerts stay on ntfy.sh.
+
+- Authentik provider by hand ([adding a provider](authentik.md#adding-a-provider)): slug `vikunja`, confidential, redirect URI `https://todo.<domain>/auth/openid/authentik` (`authentik` is the provider key in `vikunja.container.j2`), scopes `openid`, `profile`, `email`. Client id and secret go in the vault as `vikunja_oidc_id` and `vikunja_oidc_secret`
+- Reminders: webhooks are on (`VIKUNJA_WEBHOOKS_ENABLED`), but each one is made in Vikunja's UI, under the project (Webhooks) or in the user settings. Target `https://ntfy.<domain>/<topic>`, events `task.reminder.fired` and `task.overdue`. Subscribe to the topic in the ntfy app. The pod pins `ntfy.<domain>` to edge (`AddHost=`) and `VIKUNJA_OUTGOINGREQUESTS_ALLOWNONROUTABLEIPS` lets Vikunja call a LAN address
+- Vikunja posts its event as JSON, so ntfy shows the raw body until the message is templated (ntfy's `?template=` on the webhook URL)
+- ntfy runs without `upstream-base-url`: no relay through ntfy.sh, so no iOS push. Android clients poll or hold a connection
+
+## Docmost: the repo docs as a wiki space
+
+A one-way copy, git stays the source. Edits made in the wiki are lost on the next sync.
+
+- The ZIP: `just wiki-zip` builds `dist/wiki-homelab.zip` from the local clone: README as "Start here", the docs sorted into Operate and Build, the ADRs grouped by status, one page per role README, the generated app and host pages, `docs/img` as attachments. Links that leave the bundle turn into the repo path as code text, nothing points at GitHub. A doc that isn't sorted into a section (`OPERATE`/`BUILD` in `scripts/wiki_zip.py`) is left out, the script names it
+- The sync: `playbooks/docs-publish.yml` (Semaphore, daily after repo-pull, together with the docs hub) runs `scripts/wiki_sync.py`. It logs in as a local Docmost user, imports the ZIP into the space `homelab`, waits for the import, then deletes the top-level pages from before. A failed import leaves the old copy. Page links change on every sync
+- Docmost's REST API is in the paid edition, so the script uses the endpoints Docmost's own web app calls (`auth/login`, `spaces`, `pages/sidebar-pages`, `pages/import-zip`, `file-tasks/info`, `pages/delete`). A Docmost update can break that: the job fails, nothing is lost
+- It talks to the app port on pod-3, past the forward-auth on the route: `ctl-1` is in Docmost's `allow_from`
+- Once, by hand: the space Homelab (slug `homelab`), a local user that is a member of the workspace and space admin of Homelab only (permanent delete needs space admin), its login in the vault as `docmost_bot_email` and `docmost_bot_pass`, the Semaphore template `docs-publish`
+
 ## Retired apps
 
 An app that is removed from `apps.yml` is only in git history, there is no switch for it (an optional-apps mechanism may come later). To bring one back, restore its entry and its `apps/<name>/` folder from the commit before the removal.

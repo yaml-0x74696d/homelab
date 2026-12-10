@@ -1,5 +1,5 @@
 {
- "digest": "0f608adb581fcce4a16b28d3273f9fd87ce648110bd8e7e9ecb05c0f9db5af66",
+ "digest": "ef5de3f0a460801040398d2ffe02bf21a1cb7cf3e1fa2491c17659062a3d1c87",
  "elements": {
   "admin": {
    "kind": "actor",
@@ -22,7 +22,45 @@
     "edge",
     "identity",
     "index",
-    "landscape"
+    "landscape",
+    "storage"
+   ]
+  },
+  "apps.cyberchef": {
+   "kind": "ui",
+   "title": "CyberChef",
+   "views": [
+    "apps",
+    "pve3"
+   ]
+  },
+  "apps.docmost": {
+   "kind": "app",
+   "title": "Docmost",
+   "views": [
+    "apps",
+    "pve3"
+   ]
+  },
+  "apps.docmost.pg": {
+   "kind": "db",
+   "title": "Docmost Postgres",
+   "views": [
+    "apps"
+   ]
+  },
+  "apps.docmost.redis": {
+   "kind": "cache",
+   "title": "Docmost Redis",
+   "views": [
+    "apps"
+   ]
+  },
+  "apps.docmost.web": {
+   "kind": "container",
+   "title": "Docmost",
+   "views": [
+    "apps"
    ]
   },
   "apps.excalidraw": {
@@ -73,6 +111,15 @@
     "pve2"
    ]
   },
+  "apps.ntfy-local": {
+   "app": "ntfy",
+   "kind": "container",
+   "title": "ntfy (self-hosted)",
+   "views": [
+    "apps",
+    "pve3"
+   ]
+  },
   "apps.pdfcraft": {
    "kind": "ui",
    "title": "PDFCraft",
@@ -116,6 +163,28 @@
    "views": [
     "apps",
     "pve1"
+   ]
+  },
+  "apps.vikunja": {
+   "kind": "app",
+   "title": "Vikunja",
+   "views": [
+    "apps",
+    "pve3"
+   ]
+  },
+  "apps.vikunja.pg": {
+   "kind": "db",
+   "title": "Vikunja Postgres",
+   "views": [
+    "apps"
+   ]
+  },
+  "apps.vikunja.web": {
+   "kind": "container",
+   "title": "Vikunja",
+   "views": [
+    "apps"
    ]
   },
   "automation": {
@@ -811,6 +880,7 @@
    "kind": "system",
    "title": "Storage & backup",
    "views": [
+    "apps",
     "identity",
     "index",
     "landscape",
@@ -934,17 +1004,21 @@
   "home.pve3.pbs.pbs-copy": "storage.pbs-copy",
   "home.pve3.pod3.chrony": "ops.chrony",
   "home.pve3.pod3.cockpit": "ops.cockpit",
+  "home.pve3.pod3.cyberchef": "apps.cyberchef",
+  "home.pve3.pod3.docmost": "apps.docmost",
   "home.pve3.pod3.excalidraw": "apps.excalidraw",
   "home.pve3.pod3.immich": "media.immich",
   "home.pve3.pod3.jellyfin": "media.jellyfin",
   "home.pve3.pod3.linkding": "apps.linkding",
   "home.pve3.pod3.memos": "apps.memos",
   "home.pve3.pod3.node-exporter": "observability.node-exporter",
+  "home.pve3.pod3.ntfy-local": "apps.ntfy-local",
   "home.pve3.pod3.opencloud": "media.opencloud",
   "home.pve3.pod3.paperless": "media.paperless",
   "home.pve3.pod3.pbs-client": "storage.pbs-client",
   "home.pve3.pod3.podman-updates": "ops.podman-updates",
   "home.pve3.pod3.rsyslog": "observability.rsyslog",
+  "home.pve3.pod3.vikunja": "apps.vikunja",
   "home.pve3.rsyslog": "observability.rsyslog",
   "home.pve3.sandbox.sandbox": "ops.sandbox",
   "home.pve3.squid.node-exporter": "observability.node-exporter",
@@ -1146,6 +1220,18 @@
    "to": "remote.netbird.dash"
   },
   {
+   "from": "apps.docmost.web",
+   "kind": "",
+   "title": "",
+   "to": "apps.docmost.pg"
+  },
+  {
+   "from": "apps.docmost.web",
+   "kind": "",
+   "title": "",
+   "to": "apps.docmost.redis"
+  },
+  {
    "from": "apps.gitea",
    "kind": "oidc",
    "title": "login",
@@ -1183,6 +1269,24 @@
   },
   {
    "from": "apps.vaultwarden",
+   "kind": "oidc",
+   "title": "login",
+   "to": "identity.authentik.server"
+  },
+  {
+   "from": "apps.vikunja.web",
+   "kind": "https",
+   "title": "reminder webhooks",
+   "to": "apps.ntfy-local"
+  },
+  {
+   "from": "apps.vikunja.web",
+   "kind": "",
+   "title": "",
+   "to": "apps.vikunja.pg"
+  },
+  {
+   "from": "apps.vikunja.web",
    "kind": "oidc",
    "title": "login",
    "to": "identity.authentik.server"
@@ -1238,6 +1342,18 @@
   {
    "from": "edge.traefik",
    "kind": "http",
+   "title": "routes, lan only",
+   "to": "apps.cyberchef"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes, behind forward-auth",
+   "to": "apps.docmost.web"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
    "title": "routes, behind forward-auth",
    "to": "apps.excalidraw"
   },
@@ -1274,6 +1390,12 @@
   {
    "from": "edge.traefik",
    "kind": "http",
+   "title": "routes, lan only",
+   "to": "apps.ntfy-local"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
    "title": "routes",
    "to": "apps.pdfcraft"
   },
@@ -1288,6 +1410,12 @@
    "kind": "http",
    "title": "routes",
    "to": "apps.vaultwarden"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
+   "title": "routes",
+   "to": "apps.vikunja.web"
   },
   {
    "from": "edge.traefik",
@@ -1675,6 +1803,12 @@
   },
   {
    "from": "ops.semaphore",
+   "kind": "http",
+   "title": "imports the docs (docs-publish)",
+   "to": "apps.docmost.web"
+  },
+  {
+   "from": "ops.semaphore",
    "kind": "",
    "title": "pulls the repo (main)",
    "to": "github"
@@ -1756,6 +1890,18 @@
    "kind": "copy",
    "title": "syncs verified snapshots",
    "to": "storage.pbs-copy"
+  },
+  {
+   "from": "storage.pbs-client",
+   "kind": "",
+   "title": "pg_dump",
+   "to": "apps.docmost.pg"
+  },
+  {
+   "from": "storage.pbs-client",
+   "kind": "",
+   "title": "pg_dump",
+   "to": "apps.vikunja.pg"
   },
   {
    "from": "storage.pbs-client",

@@ -1,0 +1,13 @@
+# image, pod, auto-update, house rules: drop-ins from roles/podman_app
+[Unit]
+Description=docmost
+
+[Container]
+Volume={{ podman_app_dir }}/storage:/app/data/storage:Z
+Secret=docmost-app-secret,type=env,target=APP_SECRET
+Secret=docmost-database-url,type=env,target=DATABASE_URL
+Environment=APP_URL=https://{{ podman_app_entry.routes[0].host }}.{{ domain }}
+Environment=REDIS_URL=redis://127.0.0.1:6379
+Environment=DISABLE_TELEMETRY=true
+# first start runs the migrations before it listens
+HealthStartPeriod=3m

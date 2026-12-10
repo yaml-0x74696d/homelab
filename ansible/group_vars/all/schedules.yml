@@ -33,7 +33,8 @@ pbs_pool_backup_time: "*-*-* 22:00:00"
 podman_auto_update_time: "Sun *-*-* 13:00:00"   # midday, someone is around to fix it
 
 # heartbeat windows (gatus alerts when a job's push is later than this): the schedule plus a margin.
-# semaphore's schedules are set in its ui (adr 0031): repo-pull, aide, aide-auto-accept and drift-check daily, update weekly (saturday).
+# semaphore's schedules are set in its ui (adr 0031): repo-pull, aide, aide-auto-accept, drift-check,
+# apps-converge and docs-publish daily, update weekly (saturday).
 # gatus durations stop at hours
 heartbeat_daily_margin: 2         # hours, covers the timer delays and the run
 heartbeat_weekly_margin: 24

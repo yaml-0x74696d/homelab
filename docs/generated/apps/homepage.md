@@ -43,3 +43,5 @@ Runtime: podman. Source: [`ansible/apps/homepage/`](../../../ansible/apps/homepa
 - [0047](../../adr/0047-pod-3-on-rocky-linux-10.md) pod-3 on Rocky Linux 10, the other guests stay Debian
 - [0048](../../adr/0048-searxng-egress-through-mullvad.md) SearXNG egress through Mullvad
 - [0054](../../adr/0054-opencloud-as-the-drive.md) OpenCloud as the drive
+- [0064](../../adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md) CyberChef, Docmost, Vikunja and ntfy on pod-3 (proposed)
+- [0065](../../adr/0065-pull-based-rollout-from-main.md) Pull-based rollout from main

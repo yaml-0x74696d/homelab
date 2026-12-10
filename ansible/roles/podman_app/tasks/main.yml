@@ -548,11 +548,12 @@
         state: enabled
       loop: "{{ podman_app_rules }}"
 
+# the template lookup puts the source file's final newline back, an env var secret can't have it
 - name: Render the secrets of {{ podman_app_name }}
   ansible.builtin.set_fact:
     podman_app_secret_data: >-
       {{ podman_app_secret_data | default({}) | combine({item.name:
-         lookup('ansible.builtin.template', podman_app_src + '/' + item.template) if item.template is defined
+         lookup('ansible.builtin.template', podman_app_src + '/' + item.template) | regex_replace('\n+$', '') if item.template is defined
          else lookup('ansible.builtin.vars', item.vault)}) }}
   loop: "{{ podman_app_entry.secrets }}"
   loop_control:

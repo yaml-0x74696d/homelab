@@ -43,7 +43,7 @@
 |---|---|---|
 | pod-1 | Authentik (Postgres), Gitea, Vaultwarden (SQLite) | nothing |
 | pod-2 | Grafana, Gatus, Actual Budget (SQLite) | Prometheus TSDB (bulky, old metrics aren't worth keeping) |
-| pod-3 | Immich, Paperless (Postgres), Jellyfin, Linkding, Memos (SQLite); OpenCloud's idm and secrets as files | Jellyfin cache and transcodes, OpenCloud's NATS, search and thumbnails, and the virtiofs shares (`pod_virtiofs` fails the run if an archive path lies on one) |
+| pod-3 | Immich, Paperless, Docmost, Vikunja (Postgres), Jellyfin, Linkding, Memos (SQLite); OpenCloud's idm and secrets as files | Jellyfin cache and transcodes, OpenCloud's NATS, search and thumbnails, and the virtiofs shares (`pod_virtiofs` fails the run if an archive path lies on one) |
 | netbird (VM 250, Rocky) | the store: `store.db`, `events.db`, `idp.db` (SQLite) | – |
 | storage (CT 300) | none, pushes `paperless`, `homelab`, `photos` and `opencloud` from the pool disk as `pool` (`data/` is mounted read-only in the CT) | the Media space's files (`pbs_exclude`), and the bay |
 
