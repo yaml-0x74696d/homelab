@@ -25,6 +25,7 @@ Role: bare metal.
 - [`base.yml`](../../../ansible/playbooks/base.yml)
 - [`ctl-preparation.yml`](../../../ansible/playbooks/ctl-preparation.yml)
 - [`deploy-app.yml`](../../../ansible/playbooks/deploy-app.yml)
+- [`docs-publish.yml`](../../../ansible/playbooks/docs-publish.yml)
 - [`drift-check.yml`](../../../ansible/playbooks/drift-check.yml)
 - [`login-banner.yml`](../../../ansible/playbooks/login-banner.yml)
 - [`postgres-major.yml`](../../../ansible/playbooks/postgres-major.yml)
