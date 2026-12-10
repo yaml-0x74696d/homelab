@@ -1,0 +1,39 @@
+# managed by ansible (roles/pve_firewall). build lxc (ADR 0061): ssh in from ctl-1 and the admins, out only what a controller needs
+[OPTIONS]
+
+enable: 1
+ipfilter: 1
+policy_in: DROP
+policy_out: DROP
+
+[RULES]
+
+{% for h in pve_firewall_build_ssh_sources %}
+IN ACCEPT -source {{ h.ip }} -p tcp -dport {{ ssh_port }} -log nolog # {{ h.c }}
+{% endfor %}
+{% for ip in pve_firewall_routing_peers %}
+IN ACCEPT -source {{ ip }} -p tcp -dport {{ ssh_port }} -log nolog # routing peer
+{% endfor %}
+IN ACCEPT -source {{ pve_firewall_build_syncthing_peer }} -p tcp -dport {{ syncthing_port }} -log nolog # syncthing
+IN ACCEPT -source {{ pve_firewall_prometheus_ip }} -p tcp -dport {{ node_exporter_port }} -log nolog
+IN ACCEPT -source {{ pve_firewall_lan_cidr }} -p icmp -log nolog
+
+# egress on the lan: ssh to the hosts (ansible, edge's nixos-rebuild), the pve api and netbird's for tofu,
+# syncthing with ctl-1, relp to the log lxc and the proxy
+OUT ACCEPT -dest {{ pve_firewall_lan_cidr }} -p tcp -dport {{ ssh_port }} -log nolog
+{% for ip in pve_firewall_node_ips %}
+OUT ACCEPT -dest {{ ip }} -p tcp -dport {{ pve_ui_port }} -log nolog
+{% endfor %}
+OUT ACCEPT -dest {{ pve_firewall_build_netbird_ip }} -p tcp -dport {{ https_port }} -log nolog
+OUT ACCEPT -dest {{ pve_firewall_build_syncthing_peer }} -p tcp -dport {{ syncthing_port }} -log nolog
+OUT ACCEPT -dest {{ pve_firewall_log_ip }} -p tcp -dport {{ pve_firewall_log_port }} -log nolog
+OUT ACCEPT -dest {{ pve_firewall_squid_ip }} -p tcp -dport {{ pve_firewall_squid_port }} -log nolog
+{% if not pve_firewall_build_locked %}
+
+# not locked yet: dns to the router (what tofu set as resolver) and http/https to the internet, the rest of the lan stays shut
+OUT ACCEPT -dest {{ pve_firewall_gateway_ip }} -p udp -dport 53 -log nolog
+OUT ACCEPT -dest {{ pve_firewall_gateway_ip }} -p tcp -dport 53 -log nolog
+OUT DROP -dest {{ pve_firewall_lan_cidr }} -log nolog
+OUT ACCEPT -p tcp -dport 80 -log nolog
+OUT ACCEPT -p tcp -dport {{ https_port }} -log nolog
+{% endif %}

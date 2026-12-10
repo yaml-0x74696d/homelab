@@ -46,6 +46,7 @@ netbird_owner_email: ""
 # devices that may ssh to the pve nodes and open the pve ui
 admin_hosts:
   - { ip: 192.168.178.2, c: controller }
+  - { ip: 192.168.178.154, c: build }   # build_ip: ansible + tofu on the nodes (ADR 0061)
 # extra devices for the pve ui only (no ssh)
 admin_ui_hosts: []
 

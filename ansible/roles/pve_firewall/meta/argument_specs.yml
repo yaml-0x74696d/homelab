@@ -5,7 +5,7 @@ argument_specs:
     options:
       pve_firewall_cluster_enabled:
         type: bool
-        description: Master switch. On means the NetBird VM, the log, IoT and squid LXCs and the HAOS VM are filtered
+        description: Master switch. On means the NetBird VM, the log, IoT, squid and build LXCs and the HAOS VM are filtered
       pve_firewall_host_enabled:
         type: bool
         description: Host management lockdown, the layer that can lock you out
@@ -82,7 +82,7 @@ argument_specs:
       pve_firewall_log_sources:
         type: list
         elements: str
-        description: Hosts that may send RELP to the log LXC, default pod-1/2/3, storage, iot, netbird, edge, ctl-1, the pve nodes
+        description: Hosts that may send RELP to the log LXC, default pod-1/2/3, storage, iot, squid, build, netbird, edge, ctl-1, the pve nodes
       pve_firewall_loki_port:
         type: raw
         description: Loki's HTTP port on the log LXC
@@ -123,6 +123,23 @@ argument_specs:
       pve_firewall_log_locked:
         type: bool
         description: The log LXC gets out through squid only
+      pve_firewall_build_vmid:
+        type: raw
+        description: The build LXC
+      pve_firewall_build_locked:
+        type: bool
+        description: The build LXC gets out through squid only, besides its LAN targets
+      pve_firewall_build_ssh_sources:
+        type: list
+        elements: dict
+        description: May SSH to the build LXC, default ctl-1 and `admin_hosts`. The routing peers come on top
+        options: *hosts
+      pve_firewall_build_syncthing_peer:
+        type: str
+        description: The build LXC's only Syncthing peer (ctl-1), both ways
+      pve_firewall_build_netbird_ip:
+        type: str
+        description: The NetBird VM, target of tofu's NetBird provider on the HTTPS port
       pve_firewall_haos_vmid:
         type: raw
         description: The HAOS VM
