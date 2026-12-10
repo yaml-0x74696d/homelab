@@ -290,3 +290,68 @@ resource "proxmox_virtual_environment_container" "squid" {
     ignore_changes = [operating_system[0].template_file_id, initialization[0].user_account]
   }
 }
+
+# work box (ADR 0061): git, pre-commit, ansible, tofu and the nix build of edge, reached from ctl-1 with ssh -A.
+# no backup: the clone is on github, the vars and tofu files on the other controllers
+resource "proxmox_virtual_environment_container" "build" {
+  node_name     = local.lxcs.build.node
+  vm_id         = local.lxcs.build.vmid
+  unprivileged  = true
+  start_on_boot = true
+
+  cpu {
+    cores = local.lxcs.build.cores
+  }
+
+  memory {
+    dedicated = local.lxcs.build.memory
+    swap      = local.lxcs.build.swap
+  }
+
+  # systemd 257 (debian 13) needs it, and nix's build sandbox (namespaces, its own /proc)
+  features {
+    nesting = true
+  }
+
+  operating_system {
+    type             = "debian"
+    template_file_id = var.lxc_template
+  }
+
+  disk {
+    datastore_id = local.datastore[local.lxcs.build.node]
+    size         = local.lxcs.build.disk
+    replicate    = false
+  }
+
+  # firewall bit on: roles/pve_firewall filters it (build.fw). no mac: static ip, no lease to pin, pve picks one
+  network_interface {
+    name     = "eth0"
+    bridge   = local.net.lan_bridge
+    firewall = true
+  }
+
+  initialization {
+    hostname = "build"
+    ip_config {
+      ipv4 {
+        address = "${local.lxcs.build.ip}/${local.lan_prefix}"
+        gateway = local.net.gateway_ip
+      }
+    }
+    dns {
+      servers = [local.net.gateway_ip]
+    }
+    user_account {
+      keys     = local.ssh_keys
+      password = var.vm_password
+    }
+  }
+
+  # template and first user only count at creation: a new template is for new cts, existing ones update
+  # through apt; the api never returns keys/password, so an imported ct would otherwise always be replaced.
+  # the mac pve generated stays whatever it is
+  lifecycle {
+    ignore_changes = [operating_system[0].template_file_id, initialization[0].user_account, network_interface[0].mac_address]
+  }
+}

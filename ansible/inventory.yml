@@ -10,6 +10,12 @@ all:
           ansible_host: "{{ log_ip }}"
         iot:
           ansible_host: "{{ iot_lan_ip }}"
+      children:
+        build:
+          # work box (ADR 0061): its own group for the controller tools and the aide excludes
+          hosts:
+            build:
+              ansible_host: "{{ build_ip }}"
     proxmox:
       hosts:
         pve-1:
