@@ -39,7 +39,9 @@ paperless_ocr_language: eng+deu   # apps/paperless, tesseract codes joined by +
 # straight onto the disk, not through the guest mount) raise no inotify event in the guest
 paperless_consumer_polling: 60
 
-jellyfin_transcode_size: 6G        # apps/jellyfin, tmpfs for transcodes, counts against pod-3's ram
+ntfy_cache_duration: 72h   # apps/ntfy, how long a message stays for clients that were offline
+
+jellyfin_transcode_size: 6G       # apps/jellyfin, tmpfs for transcodes, counts against pod-3's ram
 # cifs read-ahead for mounts with `readahead: true` in apps.yml (the cifs fallback, no app uses it now). rasize needs 1M..32M (fs/smb/client/fs_context.c)
 jellyfin_cifs_rsize: 4194304
 jellyfin_cifs_rasize: 16777216

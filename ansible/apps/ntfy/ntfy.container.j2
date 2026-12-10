@@ -1,0 +1,13 @@
+[Unit]
+Description=ntfy
+
+[Container]
+Exec=serve
+Volume={{ podman_app_dir }}/data:/var/lib/ntfy:Z
+PublishPort={{ podman_app_entry.port }}:80
+Environment=NTFY_BASE_URL=https://{{ podman_app_entry.routes[0].host }}.{{ domain }}
+Environment=NTFY_CACHE_FILE=/var/lib/ntfy/cache.db
+Environment=NTFY_CACHE_DURATION={{ ntfy_cache_duration }}
+Environment=NTFY_BEHIND_PROXY=true
+Environment=TZ={{ timezone }}
+# no upstream-base-url: no relay through ntfy.sh, so no ios push, android polls

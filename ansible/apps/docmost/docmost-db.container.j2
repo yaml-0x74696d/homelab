@@ -1,0 +1,9 @@
+# image, pod, house rules: drop-ins from roles/podman_app
+[Unit]
+Description=docmost db
+
+[Container]
+Volume={{ podman_app_dir }}/database:/var/lib/postgresql/data:Z
+Secret=docmost-db-pass,type=env,target=POSTGRES_PASSWORD
+Environment=POSTGRES_USER=docmost
+Environment=POSTGRES_DB=docmost

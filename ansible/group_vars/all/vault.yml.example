@@ -43,6 +43,14 @@ paperless_secret_key: "CHANGE_ME"
 paperless_oidc_id: "CHANGE_ME"
 paperless_oidc_secret: "CHANGE_ME"
 
+docmost_db_pass: "CHANGE_ME"   # alphanumeric only, it sits inside a postgres url
+docmost_app_secret: "CHANGE_ME"   # 32+ chars, openssl rand -hex 32
+
+vikunja_db_pass: "CHANGE_ME"
+vikunja_jwt_secret: "CHANGE_ME"   # openssl rand -hex 32
+vikunja_oidc_id: "CHANGE_ME"
+vikunja_oidc_secret: "CHANGE_ME"
+
 proxmox_secret: "CHANGE_ME"
 pbs_homepage_token: "CHANGE_ME"
 homepage_ha_token: "CHANGE_ME"   # ha long-lived token, the haos tile reads system monitor sensors
