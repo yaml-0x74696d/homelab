@@ -1,0 +1,7 @@
+# image, pod, house rules: drop-ins from roles/podman_app
+[Unit]
+Description=docmost redis
+
+[Container]
+# queues must not evict, upstream's compose does the same
+Exec=redis-server --maxmemory-policy noeviction

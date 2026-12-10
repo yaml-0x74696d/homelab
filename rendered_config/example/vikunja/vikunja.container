@@ -1,0 +1,27 @@
+# image, pod, auto-update, house rules: drop-ins from roles/podman_app
+[Unit]
+Description=vikunja
+
+[Container]
+Volume=/srv/apps/vikunja/files:/app/vikunja/files:Z
+Secret=vikunja-db-pass,type=env,target=VIKUNJA_DATABASE_PASSWORD
+Secret=vikunja-secret,type=env,target=VIKUNJA_SERVICE_SECRET
+Secret=vikunja-oidc,type=env,target=VIKUNJA_AUTH_OPENID_PROVIDERS_AUTHENTIK_CLIENTSECRET
+Environment=VIKUNJA_SERVICE_PUBLICURL=https://todo.example.org/
+Environment=VIKUNJA_SERVICE_TIMEZONE=Europe/Berlin
+Environment=VIKUNJA_DATABASE_TYPE=postgres
+Environment=VIKUNJA_DATABASE_HOST=127.0.0.1
+Environment=VIKUNJA_DATABASE_USER=vikunja
+Environment=VIKUNJA_DATABASE_DATABASE=vikunja
+# authentik only, no sign-up and no password form
+Environment=VIKUNJA_SERVICE_ENABLEREGISTRATION=false
+Environment=VIKUNJA_AUTH_LOCAL_ENABLED=false
+Environment=VIKUNJA_AUTH_OPENID_ENABLED=true
+Environment=VIKUNJA_AUTH_OPENID_PROVIDERS_AUTHENTIK_NAME=Authentik
+Environment=VIKUNJA_AUTH_OPENID_PROVIDERS_AUTHENTIK_AUTHURL=https://auth.example.org/application/o/vikunja/
+Environment=VIKUNJA_AUTH_OPENID_PROVIDERS_AUTHENTIK_CLIENTID=<vault:vikunja_oidc_id>
+# reminders: webhooks on, ntfy sits on a lan address and vikunja blocks those by default
+Environment=VIKUNJA_WEBHOOKS_ENABLED=true
+Environment=VIKUNJA_OUTGOINGREQUESTS_ALLOWNONROUTABLEIPS=true
+# first start runs the migrations before it listens
+HealthStartPeriod=3m

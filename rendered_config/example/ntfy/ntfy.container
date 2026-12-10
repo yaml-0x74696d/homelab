@@ -1,0 +1,13 @@
+[Unit]
+Description=ntfy
+
+[Container]
+Exec=serve
+Volume=/srv/apps/ntfy/data:/var/lib/ntfy:Z
+PublishPort=8095:80
+Environment=NTFY_BASE_URL=https://ntfy.example.org
+Environment=NTFY_CACHE_FILE=/var/lib/ntfy/cache.db
+Environment=NTFY_CACHE_DURATION=72h
+Environment=NTFY_BEHIND_PROXY=true
+Environment=TZ=Europe/Berlin
+# no upstream-base-url: no relay through ntfy.sh, so no ios push, android polls
