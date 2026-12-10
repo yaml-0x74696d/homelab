@@ -1,7 +1,7 @@
 ---
 argument_specs:
   main:
-    short_description: apt through the egress proxy, drop-in removed for hosts that aren't clients
+    short_description: apt, logins and chosen units through the egress proxy, removed for hosts that aren't clients
     options:
       squid_proxy_url:
         type: str
@@ -9,3 +9,17 @@ argument_specs:
       squid_client_apt_conf:
         type: path
         description: apt drop-in written (client) or removed (not a client)
+      squid_client_env:
+        type: bool
+        description: Proxy variables in /etc/environment for every login, from the client's `env` in squid_clients
+      squid_client_units:
+        type: list
+        elements: str
+        description: Systemd units that get the proxy variables as a drop-in, from the client's `units` in squid_clients
+      squid_client_no_proxy:
+        type: list
+        elements: str
+        description: Hosts and ranges that stay direct (no_proxy), the LAN and the lab's own names
+      squid_client_dropin:
+        type: str
+        description: File name of the unit drop-ins

@@ -17,3 +17,41 @@
     path: "{{ squid_client_apt_conf }}"
     state: absent
   when: squid_proxy_url | length == 0
+
+# lower and upper case: curl and nix read the first, go (tofu, pre-commit's go) and python both
+- name: Proxy for every login
+  ansible.builtin.blockinfile:
+    path: /etc/environment
+    marker: "# {mark} squid (roles/squid_client)"
+    block: |
+      http_proxy={{ squid_proxy_url }}
+      https_proxy={{ squid_proxy_url }}
+      HTTP_PROXY={{ squid_proxy_url }}
+      HTTPS_PROXY={{ squid_proxy_url }}
+      no_proxy={{ squid_client_no_proxy | join(',') }}
+      NO_PROXY={{ squid_client_no_proxy | join(',') }}
+    state: "{{ 'present' if squid_proxy_url | length > 0 and squid_client_env | bool else 'absent' }}"
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+
+# daemons don't read /etc/environment (nix-daemon fetches from the binary cache itself)
+- name: Drop-in dirs of the proxied units
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.d"
+    state: directory
+    mode: "0755"
+  loop: "{{ squid_client_units }}"
+  when: squid_proxy_url | length > 0
+
+- name: Proxy for the units
+  ansible.builtin.template:
+    src: proxy.conf.j2
+    dest: "/etc/systemd/system/{{ item }}.d/{{ squid_client_dropin }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ squid_client_units }}"
+  when: squid_proxy_url | length > 0
+  notify: Proxied units changed

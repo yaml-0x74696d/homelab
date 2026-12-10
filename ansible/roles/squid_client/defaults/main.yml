@@ -1,3 +1,9 @@
 ---
 # squid_proxy_url comes from group_vars/all/squid.yml: set for the squid_clients, empty for everyone else
 squid_client_apt_conf: /etc/apt/apt.conf.d/80squid
+# the client's own entry in squid_clients, for env and units
+squid_client_env: "{{ (squid_clients[inventory_hostname] | default({})).env | default(false) }}"
+squid_client_units: "{{ (squid_clients[inventory_hostname] | default({})).units | default([]) }}"
+# straight there, not through squid: ssh/api targets on the lan (pve, netbird by its name) and local names
+squid_client_no_proxy: ["localhost", "127.0.0.1", "{{ lan_cidr }}", ".{{ domain }}"]
+squid_client_dropin: 80squid.conf   # file name of the unit drop-ins

@@ -14,7 +14,7 @@ argument_specs:
         description: Named domain lists, set name to list of host names
       squid_clients:
         type: dict
-        description: Inventory host to its allowed sets (allow) and the lock flag (lock, read by pve_firewall)
+        description: Inventory host to its allowed sets (allow), the sets tunnelled without TLS (tunnel), the lock flag (lock, read by pve_firewall), env and units (read by squid_client)
       squid_probe_host:
         type: str
         description: Inventory host of the Gatus probe, allowed the probe set only

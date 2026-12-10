@@ -45,6 +45,15 @@ ssl_bump splice client_{{ name }} sni_{{ s }}
 {% endfor %}
 ssl_bump terminate all
 
+# non-tls after the CONNECT (ssh to github on 443): squid can't read a name in it, so only the CONNECT name limits it.
+# tunnelled for the client's tunnel sets, an error for everything else
+{% for name, c in squid_clients | dictsort %}
+{% for s in c.tunnel | default([]) %}
+on_unsupported_protocol tunnel client_{{ name }} dst_{{ s }}
+{% endfor %}
+{% endfor %}
+on_unsupported_protocol respond all
+
 # no cache, no disk
 cache deny all
 cache_mem {{ squid_cache_mem }} MB

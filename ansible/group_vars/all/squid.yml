@@ -8,11 +8,28 @@ squid_sets:
   ntfy: [ntfy.sh]
   grafana: [apt.grafana.com]   # loki and alloy on the log lxc
   probe: [deb.debian.org]   # what gatus' check fetches
+  # the build ct (ADR 0061): git, pre-commit's hook envs, galaxy, tofu, nix
+  github: [github.com, codeload.github.com, api.github.com, release-assets.githubusercontent.com]
+  github_ssh: [ssh.github.com]   # git push, ssh over 443 (tunnel below)
+  python: [pypi.org, files.pythonhosted.org]
+  golang: [proxy.golang.org, sum.golang.org, go.dev, dl.google.com]   # gitleaks + actionlint hooks, no apt go
+  node: [registry.npmjs.org, nodejs.org]   # likec4 hooks, nodeenv fetches node itself
+  galaxy: [galaxy.ansible.com, ansible-galaxy-ng.s3.dualstack.us-east-1.amazonaws.com]
+  opentofu: [registry.opentofu.org, packages.opentofu.org]
+  nix: [cache.nixos.org]
 
 # key = inventory host. allow: the sets it may reach. lock: its pve guest firewall lets it out through squid only (no dns, no 80/443)
+# optional: tunnel = sets whose non-tls traffic (ssh) squid passes through untouched, they must be in allow too.
+# env: proxy vars in /etc/environment for every login. units: systemd units that get the proxy vars (roles/squid_client)
 squid_clients:
   iot: {allow: [debian, ntfy], lock: false}
   log: {allow: [debian, ntfy, grafana], lock: false}
+  build:
+    allow: [debian, github, github_ssh, python, golang, node, galaxy, opentofu, nix]
+    tunnel: [github_ssh]
+    env: true
+    units: [nix-daemon.service]
+    lock: false
 
 # gatus' host. allowed the probe set only, no proxy settings there (a down squid has to show up)
 squid_probe_host: pod-2
