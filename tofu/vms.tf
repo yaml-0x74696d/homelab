@@ -51,7 +51,7 @@ resource "proxmox_virtual_environment_vm" "pod" {
   name      = each.key
   node_name = each.value.node
   vm_id     = each.value.vmid
-  on_boot   = true
+  on_boot   = try(each.value.on_boot, true)
   started   = true
 
   # changes that need a restart stay pending until a planned reboot, tofu never reboots on its own
@@ -60,8 +60,9 @@ resource "proxmox_virtual_environment_vm" "pod" {
   # stateful: app data and dbs live on the vm disk, never let tofu recreate these
   lifecycle {
     prevent_destroy = true
-    # the image only counts when the disk is created (and imported vms have none)
-    ignore_changes = [disk[0].import_from]
+    # the image only counts when the disk is created (and imported vms have none).
+    # started: power is done by hand (the sandbox is off between trials), a plan never starts or stops a vm
+    ignore_changes = [disk[0].import_from, started]
   }
 
   # agent package comes from vm_base

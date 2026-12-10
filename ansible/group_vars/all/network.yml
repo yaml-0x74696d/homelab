@@ -21,6 +21,7 @@ netbird_overlay_cidr: 100.64.0.0/10   # netbird's peer range (its default), vpn 
 edge_ip: 192.168.178.200       # nixos vm on pve-1: traefik + adguard home
 cockpit_allow_from: "{{ edge_ip }}"   # who may reach cockpit on the pod vms (lan_cidr = direct access)
 haos_ip: 192.168.178.210       # home assistant os vm on pve-3, appliance (no ansible). lease pinned by its mac
+sandbox_ip: 192.168.178.199    # vm on pve-3 for trying apps with compose (adr 0063), off between trials
 ctl1_ip: 192.168.178.100       # single-board computer, semaphore. bare metal, static in its own network config
 lan_bridge: vmbr0             # proxmox bridge (tofu)
 iot_cidr: 192.168.50.0/24      # sensor wifi: static .2-.49, dhcp iot_dhcp_range (dnsmasq in CT 302)
@@ -45,6 +46,7 @@ guest_nodes:
   log: pve-3
   iot: pve-1                   # the node with the wifi card
   squid: pve-3
+  sandbox: pve-3
 
 # os of every host. tofu reads the pod vms' as their image (debian or rocky), homepage as their icon,
 # the docs hub as a colour. the roles read the os from the host itself
@@ -63,6 +65,7 @@ guest_os:
   log: debian
   iot: debian
   squid: debian
+  sandbox: debian
 
 # its version, only for the hub. not known here: edge (nixos-unstable), haos (updates itself)
 guest_os_version:
@@ -78,6 +81,7 @@ guest_os_version:
   log: "13"
   iot: "13"
   squid: "13"
+  sandbox: "13"
 
 # proxmox guest ids (tofu creates them with the same ids)
-vmids: { edge: 200, pod1: 201, pod2: 202, pod3: 203, haos: 210, netbird: 250, storage: 300, log: 301, iot: 302, squid: 303 }
+vmids: { edge: 200, pod1: 201, pod2: 202, pod3: 203, haos: 210, netbird: 250, storage: 300, log: 301, iot: 302, squid: 303, sandbox: 199 }

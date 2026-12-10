@@ -1,0 +1,22 @@
+# managed by ansible (roles/sandbox). trial apps get their name from labels:
+#   caddy: http://<app>.{{ sandbox_test_domain }}
+#   caddy.reverse_proxy: "{{ '{{' }}upstreams <port>{{ '}}' }}"
+# and join the {{ sandbox_caddy_network }} network as external
+name: caddy
+services:
+  caddy:
+    image: {{ sandbox_caddy_image }}
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    environment:
+      CADDY_INGRESS_NETWORKS: {{ sandbox_caddy_network }}
+    networks: [{{ sandbox_caddy_network }}]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - data:/data
+networks:
+  {{ sandbox_caddy_network }}:
+    name: {{ sandbox_caddy_network }}
+volumes:
+  data:

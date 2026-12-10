@@ -131,7 +131,7 @@ Every guest's network card has `firewall=1`, so turning on the master switch dro
 | `pve_firewall_haos_port` | `apps['homeassistant'].port` | HA's web port |
 | `pve_firewall_haos_callers` | see `defaults/main.yml` | May reach HA's port, default `app_sources.edge` and Homepage's host |
 | `pve_firewall_haos_observer_port` | `4357` | The Supervisor's health page, admins only |
-| `pve_firewall_open_guests` | see `defaults/main.yml` | VMIDs that stay unfiltered, default edge, pod-1/2/3, storage |
+| `pve_firewall_open_guests` | see `defaults/main.yml` | VMIDs that stay unfiltered, default edge, pod-1/2/3, storage, sandbox |
 <!-- settings:end -->
 
 ## Notes

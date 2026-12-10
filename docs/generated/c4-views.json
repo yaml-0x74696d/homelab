@@ -1,5 +1,5 @@
 {
- "digest": "71d9ea23420b646e7b9bd19930cb2bac3ed33a9929225cf2080a5fee259f1d59",
+ "digest": "0f608adb581fcce4a16b28d3273f9fd87ce648110bd8e7e9ecb05c0f9db5af66",
  "views": [
   {
    "bounds": {
@@ -11085,7 +11085,7 @@
      "shape": "component",
      "title": "node-exporter",
      "width": 330,
-     "x": 1883,
+     "x": 1622,
      "y": 150
     },
     {
@@ -11126,6 +11126,20 @@
      "width": 330,
      "x": 2147,
      "y": 1696
+    },
+    {
+     "color": "primary",
+     "height": 180,
+     "id": "home.pve3.sandbox",
+     "kind": "vm",
+     "parent": "home.pve3",
+     "ref": "ops.sandbox",
+     "shape": "component",
+     "technology": "Docker compose, caddy-docker-proxy",
+     "title": "Sandbox",
+     "width": 392,
+     "x": 2083,
+     "y": 150
     },
     {
      "color": "primary",
@@ -12788,7 +12802,7 @@
   {
    "bounds": {
     "height": 1159,
-    "width": 8820,
+    "width": 9342,
     "x": 0,
     "y": 0
    },
@@ -12830,19 +12844,19 @@
      "points": [
       [
        6871,
-       651
+       640
       ],
       [
-       7133,
-       717
+       7228,
+       705
       ],
       [
-       7637,
-       843
+       8059,
+       857
       ],
       [
-       7912,
-       912
+       8434,
+       925
       ]
      ],
      "source": "home.pve3.log.log-server",
@@ -13468,32 +13482,32 @@
      "line": "dotted",
      "points": [
       [
-       7977,
+       8501,
        330
       ],
       [
-       7958,
-       342
+       8481,
+       343
       ],
       [
-       7938,
+       8461,
        354
       ],
       [
-       7918,
+       8440,
        362
       ],
       [
-       7570,
-       514
+       8159,
+       475
       ],
       [
-       7125,
-       572
+       7266,
+       560
       ],
       [
        6882,
-       594
+       593
       ]
      ],
      "source": "home.pve3.squid.rsyslog",
@@ -13665,7 +13679,7 @@
      "ref": "home.pve3",
      "shape": "rectangle",
      "title": "pve-3",
-     "width": 8804,
+     "width": 9326,
      "x": 8,
      "y": 8
     },
@@ -14008,6 +14022,20 @@
     },
     {
      "color": "primary",
+     "height": 180,
+     "id": "home.pve3.sandbox",
+     "kind": "vm",
+     "parent": "home.pve3",
+     "ref": "ops.sandbox",
+     "shape": "component",
+     "technology": "Docker compose, caddy-docker-proxy",
+     "title": "Sandbox",
+     "width": 392,
+     "x": 7922,
+     "y": 150
+    },
+    {
+     "color": "primary",
      "height": 1022,
      "id": "home.pve3.squid",
      "kind": "lxc",
@@ -14016,7 +14044,7 @@
      "shape": "rectangle",
      "title": "squid",
      "width": 890,
-     "x": 7872,
+     "x": 8394,
      "y": 79
     },
     {
@@ -14029,7 +14057,7 @@
      "shape": "component",
      "title": "node-exporter",
      "width": 330,
-     "x": 8382,
+     "x": 8904,
      "y": 150
     },
     {
@@ -14042,7 +14070,7 @@
      "shape": "component",
      "title": "rsyslog",
      "width": 330,
-     "x": 7922,
+     "x": 8444,
      "y": 150
     },
     {
@@ -14056,7 +14084,7 @@
      "technology": "forward proxy, SNI splice",
      "title": "Squid",
      "width": 360,
-     "x": 7922,
+     "x": 8444,
      "y": 871
     },
     {

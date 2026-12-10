@@ -1,0 +1,38 @@
+---
+- name: Install docker, compose and the guest agent
+  ansible.builtin.apt:
+    name: "{{ sandbox_packages }}"
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Start docker and the guest agent
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop: [docker, qemu-guest-agent]
+
+- name: Caddy dir
+  ansible.builtin.file:
+    path: "{{ sandbox_dir }}/caddy"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Caddy compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ sandbox_dir }}/caddy/compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: docker compose -f %s config --quiet
+
+# compose prints what it changed on stderr, nothing when all is up to date
+- name: Caddy up
+  ansible.builtin.command:
+    cmd: docker compose up -d
+    chdir: "{{ sandbox_dir }}/caddy"
+  register: _sandbox_up
+  changed_when: _sandbox_up.stderr is search('Created|Recreated|Started|Pulled')

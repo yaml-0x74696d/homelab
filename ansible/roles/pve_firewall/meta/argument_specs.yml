@@ -140,4 +140,4 @@ argument_specs:
       pve_firewall_open_guests:
         type: list
         elements: raw
-        description: VMIDs that stay unfiltered, default edge, pod-1/2/3, storage
+        description: VMIDs that stay unfiltered, default edge, pod-1/2/3, storage, sandbox

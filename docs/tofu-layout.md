@@ -83,6 +83,20 @@ tofu apply iot.plan; rm -f iot.plan
 - `-out` makes the apply run exactly what was reviewed. The plan file holds `vm_password` unmasked, so it's removed right after
 - A guest that exists already is taken over with `tofu import`, then the code is fixed until the plan is empty
 
+## Quick VMs by hand
+
+For something to try out quickly, outside tofu: two templates on pve-3, made by hand and not managed here. IDs from 9000 up are kept for them.
+
+| ID | Template | |
+|---|---|---|
+| 9001 | `rocky9-tmpl` | Rocky 9 GenericCloud |
+| 9002 | `debian13-tmpl` | Debian 13 genericcloud, the image tofu already downloads |
+
+- Both: 2 vCPU, 2 GB, `x86-64-v2-AES` (runs on every node's CPU), guest agent, the admin keys via cloud-init, no automatic upgrade at first boot (`ciupgrade 0`), no IP
+- A new VM, on pve-3: `qm clone 9001 <id> --name <name>`, then `qm set <id> --ipconfig0 ip=<ip>/24,gw=<gateway>` and `qm start <id>`. Without `--full` it's a linked clone: seconds, almost no disk
+- A linked clone needs its template: a template only goes once no clone uses it. A newer image gets a new template with the next ID
+- Not for the guests in `locals.tf`: those import the cloud image themselves, a hand-made template would drift from the code
+
 ## Conventions
 
 - A value that Ansible or NixOS also needs goes in group_vars and is read in `locals.tf`, never typed twice
