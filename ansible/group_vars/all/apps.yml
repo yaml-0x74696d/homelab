@@ -596,7 +596,8 @@ apps:
       - name: docmost
         image: docker.io/docmost/docmost
         tag: latest
-        health_cmd: "curl -fsS -o /dev/null http://127.0.0.1:3000/api/health"
+        # no shell in the image, so the exec form (a json list): node fetches the health route
+        health_cmd: '["node","-e","fetch(`http://127.0.0.1:3000/api/health`).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]'
         after: [docmost-db, docmost-redis]
       - name: docmost-db
         image: docker.io/library/postgres
@@ -635,7 +636,7 @@ apps:
       - name: vikunja
         image: docker.io/vikunja/vikunja
         tag: latest
-        health_cmd: "/app/vikunja/vikunja healthcheck"
+        health_cmd: '["/app/vikunja/vikunja","healthcheck"]'   # scratch image, no shell: exec form
         after: [vikunja-db]
       - name: vikunja-db
         image: docker.io/library/postgres

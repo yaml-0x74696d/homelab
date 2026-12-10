@@ -38,3 +38,4 @@ Runtime: podman. Source: [`ansible/apps/excalidraw/`](../../../ansible/apps/exca
 
 - [0014](../../adr/0014-authentik-as-idp.md) Authentik as the identity provider
 - [0038](../../adr/0038-linkding-memos-excalidraw-on-pod-3.md) Linkding, Memos and Excalidraw on pod-3
+- [0064](../../adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md) CyberChef, Docmost, Vikunja and ntfy on pod-3 (proposed)
