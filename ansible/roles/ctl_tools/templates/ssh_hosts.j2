@@ -1,4 +1,4 @@
-# managed by ansible (roles/ctl_base): the inventory's hosts by name
+# managed by ansible (roles/ctl_tools): the inventory's hosts by name
 {% for h in groups['all'] | difference(groups['appliances'] | default([]) + [inventory_hostname]) | sort %}
 Host {{ h }}
   HostName {{ hostvars[h].ansible_host }}

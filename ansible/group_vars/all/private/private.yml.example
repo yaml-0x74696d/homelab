@@ -52,6 +52,13 @@ admin_ui_hosts: []
 
 # ctl-0's syncthing device id (`syncthing device-id` there, 2.x), roles/ctl_base pairs ctl-1 with it
 syncthing_ctl0_id: ""
+# ctl-1's and the build ct's (`syncthing --device-id`, debian ships 1.x): they pair with each other, roles/ctl_base + roles/build
+syncthing_ctl1_id: ""
+syncthing_build_id: ""
+
+# commit author on the controllers that commit (roles/ctl_tools), the same everywhere. empty = left alone
+git_user_name: ""
+git_user_email: ""
 
 # homepage weather widget: where you live
 homepage_weather_label: Home

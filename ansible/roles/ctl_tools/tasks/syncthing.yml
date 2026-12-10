@@ -1,0 +1,92 @@
+---
+# syncthing for the admin user, lan only: devices and folders come from the caller (ctl_base, build).
+# a device without an id (not in private.yml yet) is left out, a folder without any device too
+- name: Install syncthing
+  ansible.builtin.apt:
+    name: syncthing
+    state: present
+
+- name: Syncthing for {{ ctl_tools_user }}
+  ansible.builtin.systemd_service:
+    name: "syncthing@{{ ctl_tools_user }}.service"
+    enabled: true
+    state: started
+  ignore_errors: "{{ ansible_check_mode }}"   # the package isn't really there in check mode
+
+# needs the running service and its config.xml, neither exists in check mode
+- name: Configure syncthing over its api
+  when: not ansible_check_mode
+  vars:
+    _devices: "{{ ctl_tools_syncthing_devices | selectattr('id') | list }}"
+    _ids: "{{ _devices | map(attribute='id') | list }}"
+  block:
+    - name: Wait for the syncthing config
+      ansible.builtin.wait_for:
+        path: "{{ ctl_tools_syncthing_home }}/config.xml"
+        search_regex: "<apikey>"
+        timeout: "{{ ctl_tools_syncthing_start_timeout }}"
+
+    - name: Read the syncthing config
+      ansible.builtin.slurp:
+        src: "{{ ctl_tools_syncthing_home }}/config.xml"
+      register: ctl_tools_syncthing_xml
+      no_log: true
+
+    - name: Syncthing api key
+      ansible.builtin.set_fact:
+        ctl_tools_syncthing_key: "{{ ctl_tools_syncthing_xml.content | b64decode | regex_search('<apikey>([^<]+)</apikey>', '\\1') | first }}"
+      no_log: true
+
+    # lan only: no global discovery, relays, nat or usage reports. the peers dial the fixed addresses
+    - name: Syncthing options
+      ansible.builtin.uri:
+        url: "{{ ctl_tools_syncthing_api }}/config/options"
+        method: PATCH
+        headers: { X-API-Key: "{{ ctl_tools_syncthing_key }}" }
+        body_format: json
+        body:
+          listenAddresses: ["tcp://0.0.0.0:{{ syncthing_port }}"]
+          globalAnnounceEnabled: false
+          localAnnounceEnabled: false
+          relaysEnabled: false
+          natEnabled: false
+          urAccepted: -1
+          crashReportingEnabled: false
+          startBrowser: false
+      no_log: true
+
+    - name: Syncthing devices
+      ansible.builtin.uri:
+        url: "{{ ctl_tools_syncthing_api }}/config/devices/{{ item.id }}"
+        method: PUT
+        headers: { X-API-Key: "{{ ctl_tools_syncthing_key }}" }
+        body_format: json
+        body:
+          deviceID: "{{ item.id }}"
+          name: "{{ item.name }}"
+          addresses: "{{ item.addresses }}"
+      loop: "{{ _devices }}"
+      loop_control:
+        label: "{{ item.name }}"
+      no_log: true
+
+    # ignorePerms: a chmod would reset the acl mask (ctl-1: semaphore's group reads these)
+    - name: Syncthing folders
+      ansible.builtin.uri:
+        url: "{{ ctl_tools_syncthing_api }}/config/folders/{{ item.id }}"
+        method: PUT
+        headers: { X-API-Key: "{{ ctl_tools_syncthing_key }}" }
+        body_format: json
+        body:
+          id: "{{ item.id }}"
+          label: "{{ item.id }}"
+          path: "{{ item.path }}"
+          type: sendreceive
+          ignorePerms: true
+          fsWatcherEnabled: true
+          devices: "{{ item.devices | select('in', _ids) | map('community.general.dict_kv', 'deviceID') | list }}"
+      loop: "{{ ctl_tools_syncthing_folders }}"
+      loop_control:
+        label: "{{ item.id }}"
+      when: item.devices | select('in', _ids) | list | length > 0
+      no_log: true

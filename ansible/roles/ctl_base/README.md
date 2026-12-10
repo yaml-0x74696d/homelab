@@ -20,7 +20,7 @@
 9. Checkout access: the home dir gets `g:<svc-semaphore gid>:x`, the clone and the private dir `rX` plus a default ACL that covers later pulls. The `rX` pass reruns with `-t private-files`. Syncthing runs with `ignorePerms`, so it never touches the mask. Set by gid, so it works before the group exists. In the rootless container that gid is gid 0, which the image's `semaphore` user runs as
 10. AIDE hashes: Semaphore keeps them in its own rw dir (`/srv/apps/semaphore/aide`, `AIDE_CHECKSUM_DIR` in the quadlet, passed to tasks through `SEMAPHORE_FORWARDED_ENV_VARS`), the reference for every host. Syncthing keeps it and ctl-0's `ansible/aide` the same, both ways: an accept on either side reaches the other within seconds. The ACLs give `admin_user` (Syncthing) and Semaphore's container user (`ctl_base_semaphore_uid`) write access
 
-11. Jumpbox (`tasks/jumpbox.yml`, tag `jumpbox`): ansible, just, pre-commit, jq and tofu, a work clone at `ctl_base_work_dir` pushed over ssh, gpg-agent as the ssh agent with the TTLs, a script that decrypts the vault password for ansible, ssh host names from the inventory and a third Syncthing folder for the tofu files. The key and the encrypted vault password are made by hand: [docs/jumpbox.md](../../../docs/jumpbox.md)
+11. Jumpbox (`tasks/jumpbox.yml`, tag `jumpbox`): the shared part comes from [`ctl_tools`](../ctl_tools/README.md) (ansible, just, pre-commit, jq and tofu, a work clone at `~/homelab-work` pushed over ssh, ssh host names from the inventory, a keepalive to GitHub, the commit author). On top, ctl-1 only: gpg-agent as the ssh agent with the TTLs, a script that decrypts the vault password for ansible, and the shell part that points `SSH_AUTH_SOCK` at gpg-agent. The key and the encrypted vault password are made by hand: [docs/jumpbox.md](../../../docs/jumpbox.md)
 
 ## First setup, by hand
 
@@ -37,14 +37,14 @@
 
 ## Syncthing with ctl-0
 
-ctl-1's side is this role (`tasks/syncthing.yml`, tag `syncthing`): the Debian package as `syncthing@<admin_user>`, LAN only (no global discovery, relays, NAT traversal or usage reports), GUI and API on `127.0.0.1:8384`. Four folders, both send and receive:
+ctl-1's side is this role (`tasks/syncthing.yml`, tag `syncthing`, the Syncthing part itself from `ctl_tools`): the Debian package as `syncthing@<admin_user>`, LAN only (no global discovery, relays, NAT traversal or usage reports), GUI and API on `127.0.0.1:8384`. Four folders, both send and receive. ctl-1 is the hub: the build CT (`syncthing_build_id`) gets three of them, and never talks to ctl-0 directly:
 
-| Folder id | ctl-1 | ctl-0 |
-|---|---|---|
-| `homelab-aide` | `/srv/apps/semaphore/aide` | `~/homelab-sync/aide` (`ansible/aide` links here) |
-| `homelab-private` | `<ctl_base_private_dir>/apps` | `~/homelab-sync/apps` (`private_dir`) |
-| `homelab-tofu` | `ctl_base_tofu_sync_dir` | `~/homelab-sync/tofu` (`TOFU_SYNC_DIR`), gpg -c copies only |
-| `homelab-vars` | `ctl_base_vars_dir` | `~/homelab-sync/vars`, vault.yml (encrypted) and private.yml |
+| Folder id | ctl-1 | ctl-0 | build CT |
+|---|---|---|---|
+| `homelab-aide` | `/srv/apps/semaphore/aide` | `~/homelab-sync/aide` (`ansible/aide` links here) | - |
+| `homelab-private` | `<ctl_base_private_dir>/apps` | `~/homelab-sync/apps` (`private_dir`) | the same path as ctl-1 |
+| `homelab-tofu` | `ctl_base_tofu_sync_dir` | `~/homelab-sync/tofu` (`TOFU_SYNC_DIR`), gpg -c copies only | the same path as ctl-1 |
+| `homelab-vars` | `ctl_base_vars_dir` | `~/homelab-sync/vars`, vault.yml (encrypted) and private.yml | the same path as ctl-1 |
 
 On ctl-0 both folders live in `~/homelab-sync`, outside the secure storage: Syncthing never touches the folder with the vault password, keys and tofu state. A daily rsync on ctl-0 copies the folder into the secure storage, one way (step 8). `private_dir` points at it, `ansible/aide` is a symlink into it.
 
@@ -74,20 +74,12 @@ ctl-0 by hand, once:
 | `ctl_base_private_files` | see `defaults/main.yml` | Gitignored files copied from the controller's checkout, relative to the repo root |
 | `ctl_base_private_dir` | `semaphore_private_dir` | ctl-1's copy of private_dir (`/home/<admin_user>/homelab-private`), readable by svc-semaphore, mounted into semaphore at the same path |
 | `ctl_base_private_excludes` | `[.git]` | Patterns syncthing ignores in the overlays (.stignore) |
-| `ctl_base_syncthing_peer_id` | `syncthing_ctl0_id \| default('')` | ctl-0's syncthing device id from private.yml. empty = syncthing runs without a device or folders |
-| `ctl_base_syncthing_home` | `/home/{{ admin_user }}/.local/state/syncthing` | Syncthing's state dir for the admin user, holds config.xml with the api key |
-| `ctl_base_syncthing_api` | `http://127.0.0.1:8384/rest` | Syncthing's rest api on ctl-1, localhost only |
-| `ctl_base_syncthing_start_timeout` | `60` | Seconds to wait for syncthing's first config.xml |
+| `ctl_base_syncthing_peer_id` | `syncthing_ctl0_id \| default('')` | ctl-0's syncthing device id from private.yml. empty = it gets no device or folders |
+| `ctl_base_syncthing_build_id` | `syncthing_build_id \| default('')` | The build CT's syncthing device id from private.yml. empty = it gets no device or folders |
 | `ctl_base_syncthing_aide_dir` | `{{ podman_apps_root }}/semaphore/aide` | Semaphore's aide hash dir, synced with ctl-0's ansible/aide |
 | `ctl_base_semaphore_uid` | `apps['semaphore'].uid * 65536 + 1000` | Semaphore's container user as seen on the host, gets write access to the aide dir |
 | `ctl_base_vars_dir` | `{{ ctl_base_private_dir }}/vars` | Syncthing folder with vault.yml (encrypted) and private.yml, the clones link to it |
 | `ctl_base_vault_pass_dummy` | `ansible/.vault_pass` | Placeholder for ansible.cfg's vault_password_file, relative to the repo root |
-| `ctl_base_work_dir` | `/home/{{ admin_user }}/homelab-work` | The admin's own clone for work on ctl-1 (jumpbox, ADR 0061) |
-| `ctl_base_work_version` | `testing` | Branch of the work clone's first checkout |
-| `ctl_base_work_push_url` | see `defaults/main.yml` | Push url of the work clone, over ssh with the key in gpg-agent |
-| `ctl_base_jumpbox_packages` | see `defaults/main.yml` | Controller tools from apt (tofu from the opentofu repo) |
-| `ctl_base_tofu_apt_uri` | `https://packages.opentofu.org/opentofu/tofu/any/` | OpenTofu's apt repo |
-| `ctl_base_tofu_apt_key_url` | `https://packages.opentofu.org/opentofu/tofu/gpgkey` | Key that signs OpenTofu's repo, kept in /etc/apt/keyrings |
 | `ctl_base_gpg_cache_ttl` | `3600` | Seconds without use before gpg-agent forgets a passphrase or the ssh key |
 | `ctl_base_gpg_cache_ttl_max` | `14400` | Seconds after the unlock, forgotten either way |
 | `ctl_base_vault_pass_gpg` | `/home/{{ admin_user }}/.config/homelab/vault-pass.gpg` | The gpg -c encrypted vault password, made by hand (docs/jumpbox.md) |
@@ -106,4 +98,4 @@ ctl-0 by hand, once:
 
 - [ADR 0031: Semaphore on a single-board computer](../../../docs/adr/0031-semaphore-on-a-single-board-computer.md)
 - [ADR 0039: Syncthing between ctl-0 and ctl-1](../../../docs/adr/0039-syncthing-between-ctl-0-and-ctl-1.md)
-- `vm_base`, `podman_base` roles (run before this one), `apps/semaphore`
+- `vm_base`, `podman_base` roles (run before this one), `ctl_tools` (shared with the build CT, `roles/build`), `apps/semaphore`

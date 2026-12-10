@@ -23,24 +23,15 @@ ctl_base_vars_dir: "{{ ctl_base_private_dir }}/vars"
 # ansible.cfg's vault_password_file has to exist. the real password comes from semaphore's key store, ansible tries both
 ctl_base_vault_pass_dummy: ansible/.vault_pass
 
-# syncthing with ctl-0 (tasks/syncthing.yml). empty peer id: syncthing runs, but no device or folders yet
+# syncthing (tasks/syncthing.yml, roles/ctl_tools) with ctl-0 and the build ct. empty id: that peer and its folders are left out
 ctl_base_syncthing_peer_id: "{{ syncthing_ctl0_id | default('') }}"   # private.yml, `syncthing device-id` on ctl-0
-ctl_base_syncthing_home: "/home/{{ admin_user }}/.local/state/syncthing"
-ctl_base_syncthing_api: http://127.0.0.1:8384/rest
-ctl_base_syncthing_start_timeout: 60
+ctl_base_syncthing_build_id: "{{ syncthing_build_id | default('') }}"   # private.yml, `syncthing --device-id` on the build ct
 ctl_base_syncthing_aide_dir: "{{ podman_apps_root }}/semaphore/aide"
 # semaphore's container user (1001) on the host: subuid start + 1000, see roles/podman_app
 ctl_base_semaphore_uid: "{{ apps['semaphore'].uid * 65536 + 1000 }}"
 
-# jumpbox (tasks/jumpbox.yml, ADR 0061): the admin's own clone and the controller tools, for work from outside over netbird.
+# jumpbox (tasks/jumpbox.yml, ADR 0061): the controller tools and the work clone come from roles/ctl_tools.
 # secrets at rest only gpg-encrypted, gpg-agent holds the unlocked ones for a while
-ctl_base_work_dir: "/home/{{ admin_user }}/homelab-work"
-ctl_base_work_version: testing
-# push over ssh with the key in gpg-agent, no token on disk. the first clone fetches over https
-ctl_base_work_push_url: "{{ semaphore_repo_url | regex_replace('^https://github.com/', 'git@github.com:') }}"
-ctl_base_jumpbox_packages: [gnupg, pinentry-tty, ansible, just, pre-commit, jq, curl, tofu]
-ctl_base_tofu_apt_uri: https://packages.opentofu.org/opentofu/tofu/any/
-ctl_base_tofu_apt_key_url: https://packages.opentofu.org/opentofu/tofu/gpgkey   # signs the repo's Release file
 ctl_base_gpg_cache_ttl: 3600       # seconds without use before gpg-agent forgets a passphrase (also the ssh key's)
 ctl_base_gpg_cache_ttl_max: 14400  # seconds after the unlock, forgotten either way
 # gpg -c of the vault password, made by hand (docs/jumpbox.md). the script ansible calls decrypts it

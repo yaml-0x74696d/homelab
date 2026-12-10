@@ -1,0 +1,9 @@
+# managed by ansible (roles/ctl_tools): github over ssh
+Host github.com
+  ServerAliveInterval {{ ctl_tools_github_alive_interval }}
+{% if ctl_tools_github_proxy | length > 0 %}
+  # no port 22 out here: ssh over 443 through squid, which tunnels it for this name only
+  Hostname {{ ctl_tools_github_ssh_host }}
+  Port {{ ctl_tools_github_ssh_port }}
+  ProxyCommand nc -X connect -x {{ ctl_tools_github_proxy }} %h %p
+{% endif %}
