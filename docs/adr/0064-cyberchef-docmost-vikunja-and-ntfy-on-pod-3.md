@@ -56,6 +56,7 @@ ntfy for Vikunja only:
 - Accepted: nobody on the LAN or the VPN is stopped from reading or publishing to an ntfy topic, and CyberChef has no login. The `local-only` CSP is the only control on both
 - Accepted: no `upstream-base-url`, so no iOS push. Android clients poll or keep a connection
 - Accepted: `VIKUNJA_OUTGOINGREQUESTS_ALLOWNONROUTABLEIPS` also opens Vikunja's other outgoing requests (avatars, imports) to LAN addresses
+- Accepted: the `local-only` CSP has no `frame-src`, so Docmost's draw.io editor (embed.diagrams.net) and video embeds don't load. Excalidraw and Mermaid inside Docmost still work
 - Accepted: all four follow `latest`, like the other apps
 
 - Related: [0013](0013-pbs-file-level-backups.md) (backups), [0014](0014-authentik-as-idp.md) (SSO), [0021](0021-podman-quadlets.md) (Podman apps), [0038](0038-linkding-memos-excalidraw-on-pod-3.md) (the first pod-3 apps)
