@@ -1,0 +1,33 @@
+---
+# CT 304, the work box (ADR 0061, docs/jumpbox.md). ansible logs in as root, the admin works as admin_user with the
+# agent forwarded from ctl-1 (ssh -A). no key, no vault password and no gpg-agent cache that outlives a run
+build_user: "{{ admin_user }}"
+build_home: "/home/{{ build_user }}"
+# sudo + acl: ansible becomes the admin for its files. tmux for long runs, no auto-attach
+build_packages: [sudo, acl, tmux, nix-setup-systemd]
+# keys that may log in as the admin: the admin key and ctl-1's (its agent is the one forwarded)
+build_admin_keys: >-
+  {{ [admin_ssh_pubkey | default('', true) or lookup('file', admin_ssh_pubkey_file | expanduser),
+      ctl1_ssh_pubkey | default('')] | select | list }}
+
+# nix from debian (nix-setup-systemd): the daemon, the nixbld users, nix-users may talk to it.
+# flakes and nix-command are still experimental in 2.26, edge's flake needs both
+build_nix_group: nix-users
+build_nix_conf: /etc/nix/nix.conf
+build_nix_features: nix-command flakes
+build_nix_gc_calendar: weekly       # systemd OnCalendar
+build_nix_gc_keep: 14d              # generations older than this go, then the store paths nothing points at
+
+# synced with ctl-1 only (roles/ctl_tools syncthing): the overlays, the vars, the encrypted tofu files. same paths as on ctl-1
+build_private_dir: "{{ semaphore_private_dir }}"
+build_vars_dir: "{{ build_private_dir }}/vars"
+build_private_excludes: [.git]   # syncthing's .stignore in the overlays
+build_tofu_sync_dir: "{{ build_home }}/homelab-tofu"
+build_syncthing_peer_id: "{{ syncthing_ctl1_id | default('') }}"   # private.yml, `syncthing --device-id` on ctl-1
+
+# the vault password is typed every run: the script ansible calls asks on the terminal
+build_vault_pass_script: "{{ build_home }}/.local/bin/homelab-vault-pass"
+# gpg-agent asks for the tofu passphrase and forgets it again soon: long enough for one `just tofu` (pull, tofu, push)
+build_gpg_cache_ttl: 300   # seconds
+# the forwarded agent's socket changes every login, shells in an old tmux keep this link
+build_agent_link: "{{ build_home }}/.ssh/agent.sock"

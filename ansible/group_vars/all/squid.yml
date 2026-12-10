@@ -36,6 +36,12 @@ squid_probe_host: pod-2
 
 # empty for everyone who isn't a client: roles/squid_client removes the apt drop-in, the scripts skip curl -x
 squid_proxy_url: "{{ 'http://' ~ squid_ip ~ ':' ~ squid_port if inventory_hostname in squid_clients else '' }}"
+# straight there, not through squid: the lan (ssh, the pve and netbird apis) and the lab's own names
+squid_no_proxy: ["localhost", "127.0.0.1", "{{ lan_cidr }}", ".{{ domain }}"]
+# the same as an environment: for plays that fetch from the internet on a client (deploy-build.yml), empty elsewhere
+squid_proxy_env: >-
+  {{ {'http_proxy': squid_proxy_url, 'https_proxy': squid_proxy_url, 'no_proxy': squid_no_proxy | join(',')}
+     if squid_proxy_url | length > 0 else {} }}
 
 # denied requests per client, a textfile metric from the local access log. gatus asks prometheus for it
 squid_denied_metric: squid_denied_total

@@ -24,7 +24,7 @@
 | `squid_client_apt_conf` | `/etc/apt/apt.conf.d/80squid` | apt drop-in written (client) or removed (not a client) |
 | `squid_client_env` | see `defaults/main.yml` | Proxy variables in /etc/environment for every login, from the client's `env` in squid_clients |
 | `squid_client_units` | see `defaults/main.yml` | Systemd units that get the proxy variables as a drop-in, from the client's `units` in squid_clients |
-| `squid_client_no_proxy` | `[localhost, 127.0.0.1, '{{ lan_cidr }}', '.{{ domain }}']` | Hosts and ranges that stay direct (no_proxy), the LAN and the lab's own names |
+| `squid_client_no_proxy` | `squid_no_proxy` | Hosts and ranges that stay direct (no_proxy), the LAN and the lab's own names |
 | `squid_client_dropin` | `80squid.conf` | File name of the unit drop-ins |
 <!-- settings:end -->
 

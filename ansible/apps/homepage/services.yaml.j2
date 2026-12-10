@@ -211,6 +211,14 @@
                 showStats: true
                 fields: ["cpu", "mem"]
 {{ node_metrics('squid') }}
+            - build:
+                icon: sh-linux-containers-lxc
+                proxmoxNode: pve-3
+                proxmoxVMID: {{ vmids.build }}
+                proxmoxType: lxc
+                showStats: true
+                fields: ["cpu", "mem"]
+{{ node_metrics('build') }}
 
 - Homecloud:
 {{ tiles('Homecloud') }}

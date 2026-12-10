@@ -1,0 +1,5 @@
+# managed by ansible (roles/build), ADR 0061. no ssh support: the agent forwarded from ctl-1 does that
+# tty, not curses: curses needs the client's terminfo (kitty and others), the plain prompt works from any terminal
+pinentry-program /usr/bin/pinentry-tty
+default-cache-ttl {{ build_gpg_cache_ttl }}
+max-cache-ttl {{ build_gpg_cache_ttl }}

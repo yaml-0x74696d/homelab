@@ -1,0 +1,10 @@
+# the tofu passphrase is asked on this terminal
+export GPG_TTY=$(tty)
+# a login with ssh -A points the link at its agent, shells in a tmux from an older login follow it
+if [ -S "${SSH_AUTH_SOCK:-}" ] && [ "$SSH_AUTH_SOCK" != "{{ build_agent_link }}" ]; then
+  ln -sfn "$SSH_AUTH_SOCK" "{{ build_agent_link }}"
+fi
+[ -L "{{ build_agent_link }}" ] && export SSH_AUTH_SOCK="{{ build_agent_link }}"
+# private.yml's private_dir is ctl-0's path, podman_app reads this first
+export HOMELAB_PRIVATE_DIR={{ build_private_dir }}
+export TOFU_SYNC_DIR={{ build_tofu_sync_dir }}

@@ -1,0 +1,10 @@
+# managed by ansible (roles/build)
+[Unit]
+Description=nix store garbage collection, {{ build_nix_gc_calendar }}
+
+[Timer]
+OnCalendar={{ build_nix_gc_calendar }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target
