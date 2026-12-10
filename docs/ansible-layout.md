@@ -89,7 +89,8 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`. File, Hosts and Roles 
 | `deploy-sandbox.yml` | `sandbox` | `sandbox` | docker + caddy on the sandbox vm for compose trials (ADR 0063) | by hand |
 | `deploy-squid.yml` | `lxc_containers`, `pod_vms`, `squid` | `squid`, `squid_client` | egress proxy (CT 303) and its clients, after the tofu apply, `deploy-pve-firewall.yml` and `base.yml -l squid` | by hand |
 | `deploy-storage.yml` | `storage`, `pve-3` | `pool`, `pve_virtiofs`, `samba` | pool disk and bay, the virtiofs exports for pod-3, Samba shares | by hand, from `site.yml` |
-| `docs-hub.yml` | `localhost` | `docs_hub` | the docs hub (graph, docs, adrs) as a page on web.<domain>/hub/, built on the controller | by hand |
+| `docs-hub.yml` | `localhost` | `docs_hub` | the docs hub (graph, docs, adrs) as a page on web.<domain>/hub/, built on the controller | by hand, or in `docs-publish.yml` |
+| `docs-publish.yml` | `localhost` | - | the docs out of the checkout: the hub on web.<domain>/hub/ and the Homelab space in docmost (`scripts/wiki_sync.py`) | Semaphore (daily) |
 | `drift-check.yml` | `pod_vms`, `podman_hosts` | `podman_app`, `gatus_push` | nightly (semaphore): drift_check_apps in check mode. an app that a deploy would change fails the run, | by hand |
 | `deploy-loki.yml` | `log` | `loki` | Loki and Alloy on the log LXC | by hand, from `site.yml` |
 | `deploy-pbs.yml` | `pbs_clients` | `pbs` | PBS backup client and timer | by hand, from `site.yml` |

@@ -1,5 +1,5 @@
 {
- "digest": "65065cd5bbcb325f9217323992f8304e3c47cb98d75a2930ecd599340dddd41a",
+ "digest": "ef5de3f0a460801040398d2ffe02bf21a1cb7cf3e1fa2491c17659062a3d1c87",
  "elements": {
   "admin": {
    "kind": "actor",
@@ -1800,6 +1800,12 @@
    "kind": "",
    "title": "update alerts",
    "to": "ntfy"
+  },
+  {
+   "from": "ops.semaphore",
+   "kind": "http",
+   "title": "imports the docs (docs-publish)",
+   "to": "apps.docmost.web"
   },
   {
    "from": "ops.semaphore",

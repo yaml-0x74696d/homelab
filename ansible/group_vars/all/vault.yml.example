@@ -45,6 +45,8 @@ paperless_oidc_secret: "CHANGE_ME"
 
 docmost_db_pass: "CHANGE_ME"   # alphanumeric only, it sits inside a postgres url
 docmost_app_secret: "CHANGE_ME"   # 32+ chars, openssl rand -hex 32
+docmost_bot_email: "CHANGE_ME"   # local docmost user for docs-publish.yml, space admin of Homelab only
+docmost_bot_pass: "CHANGE_ME"
 
 vikunja_db_pass: "CHANGE_ME"
 vikunja_jwt_secret: "CHANGE_ME"   # openssl rand -hex 32

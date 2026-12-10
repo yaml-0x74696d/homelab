@@ -101,13 +101,8 @@ def rewrite(src: Path, dest: str, pages: dict[Path, str], images: dict[Path, str
     return LINK.sub(sub, src.read_text(encoding="utf-8"))
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("-o", "--out", default=str(ROOT / "dist" / "wiki-homelab.zip"))
-    args = ap.parse_args()
-    out = Path(args.out)
+def build(out: Path) -> str:
     out.parent.mkdir(parents=True, exist_ok=True)
-
     pages = build_map()
     images: dict[Path, str] = {}
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
@@ -115,7 +110,13 @@ def main() -> int:
             z.writestr(f"{SPACE}/{dest}", rewrite(src, dest, pages, images))
         for src, dest in images.items():
             z.write(src, f"{SPACE}/{dest}")
-    print(f"{out}: {len(pages)} pages, {len(images)} images")
+    return f"{out}: {len(pages)} pages, {len(images)} images"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("-o", "--out", default=str(ROOT / "dist" / "wiki-homelab.zip"))
+    print(build(Path(ap.parse_args().out)))
     return 0
 
 

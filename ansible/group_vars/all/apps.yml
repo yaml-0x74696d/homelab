@@ -578,7 +578,7 @@ apps:
     host: pod-3
     uid: 2250
     port: 8093
-    allow_from: [edge, netbird, homepage]
+    allow_from: [edge, netbird, homepage, ctl-1]   # ctl-1: the wiki sync (docs-publish.yml)
     secrets:
       - name: docmost-db-pass
         vault: docmost_db_pass

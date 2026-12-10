@@ -69,11 +69,13 @@ The role only builds apps, it has no remove path (`state: absent` is refused). B
 
 ## Docmost: the repo docs as a wiki space
 
-A one-way copy, git stays the source. Docmost's REST API is in the paid edition, so there's no sync job, only a ZIP for its import.
+A one-way copy, git stays the source. Edits made in the wiki are lost on the next sync.
 
-1. `just wiki-zip` builds `dist/wiki-homelab.zip` from the local clone: README as "Start here", the docs sorted into Operate and Build, the ADRs grouped by status, one page per role README, the generated app and host pages, `docs/img` as attachments. Links that leave the bundle turn into the repo path as code text, nothing points at GitHub
-2. In Docmost: delete the space "Homelab", make it again, Import, ZIP
-3. Edits made in the wiki are lost on the next import. A doc that isn't sorted into a section (`OPERATE`/`BUILD` in `scripts/wiki_zip.py`) is left out, the script names it
+- The ZIP: `just wiki-zip` builds `dist/wiki-homelab.zip` from the local clone: README as "Start here", the docs sorted into Operate and Build, the ADRs grouped by status, one page per role README, the generated app and host pages, `docs/img` as attachments. Links that leave the bundle turn into the repo path as code text, nothing points at GitHub. A doc that isn't sorted into a section (`OPERATE`/`BUILD` in `scripts/wiki_zip.py`) is left out, the script names it
+- The sync: `playbooks/docs-publish.yml` (Semaphore, daily after repo-pull, together with the docs hub) runs `scripts/wiki_sync.py`. It logs in as a local Docmost user, imports the ZIP into the space `homelab`, waits for the import, then deletes the top-level pages from before. A failed import leaves the old copy. Page links change on every sync
+- Docmost's REST API is in the paid edition, so the script uses the endpoints Docmost's own web app calls (`auth/login`, `spaces`, `pages/sidebar-pages`, `pages/import-zip`, `file-tasks/info`, `pages/delete`). A Docmost update can break that: the job fails, nothing is lost
+- It talks to the app port on pod-3, past the forward-auth on the route: `ctl-1` is in Docmost's `allow_from`
+- Once, by hand: the space Homelab (slug `homelab`), a local user that is a member of the workspace and space admin of Homelab only (permanent delete needs space admin), its login in the vault as `docmost_bot_email` and `docmost_bot_pass`, the Semaphore template `docs-publish`
 
 ## Retired apps
 
