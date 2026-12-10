@@ -43,3 +43,4 @@ Runtime: podman. Source: [`ansible/apps/docmost/`](../../../ansible/apps/docmost
 
 - [0038](../../adr/0038-linkding-memos-excalidraw-on-pod-3.md) Linkding, Memos and Excalidraw on pod-3
 - [0064](../../adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md) CyberChef, Docmost, Vikunja and ntfy on pod-3 (proposed)
+- [0065](../../adr/0065-pull-based-rollout-from-main.md) Pull-based rollout from main

@@ -75,3 +75,4 @@ Format: status, context, decision, consequences.
 - [62. podlet drafts for new apps, compose only for trying](0062-podlet-drafts-for-new-apps.md) (proposed)
 - [63. A sandbox VM for trying apps with compose](0063-sandbox-vm-for-compose-trials.md) (proposed)
 - [64. CyberChef, Docmost, Vikunja and ntfy on pod-3](0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md) (proposed)
+- [65. Pull-based rollout from main](0065-pull-based-rollout-from-main.md)

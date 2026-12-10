@@ -45,3 +45,4 @@ Runtime: podman. Source: [`ansible/apps/nginx/`](../../../ansible/apps/nginx/).
 - [0051](../../adr/0051-netbird-vm-on-rocky-linux-9.md) NetBird VM on Rocky Linux 9
 - [0052](../../adr/0052-crowdsec-on-the-netbird-vm.md) CrowdSec on the NetBird VM
 - [0060](../../adr/0060-post-quantum-key-exchange.md) Post-quantum key exchange where the software has it (proposed)
+- [0065](../../adr/0065-pull-based-rollout-from-main.md) Pull-based rollout from main
