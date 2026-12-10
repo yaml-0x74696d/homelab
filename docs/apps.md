@@ -67,6 +67,14 @@ The role only builds apps, it has no remove path (`state: absent` is refused). B
 - Vikunja posts its event as JSON, so ntfy shows the raw body until the message is templated (ntfy's `?template=` on the webhook URL)
 - ntfy runs without `upstream-base-url`: no relay through ntfy.sh, so no iOS push. Android clients poll or hold a connection
 
+## Docmost: the repo docs as a wiki space
+
+A one-way copy, git stays the source. Docmost's REST API is in the paid edition, so there's no sync job, only a ZIP for its import.
+
+1. `just wiki-zip` builds `dist/wiki-homelab.zip` from the local clone: README as "Start here", the docs sorted into Operate and Build, the ADRs grouped by status, one page per role README, the generated app and host pages, `docs/img` as attachments. Links that leave the bundle turn into the repo path as code text, nothing points at GitHub
+2. In Docmost: delete the space "Homelab", make it again, Import, ZIP
+3. Edits made in the wiki are lost on the next import. A doc that isn't sorted into a section (`OPERATE`/`BUILD` in `scripts/wiki_zip.py`) is left out, the script names it
+
 ## Retired apps
 
 An app that is removed from `apps.yml` is only in git history, there is no switch for it (an optional-apps mechanism may come later). To bring one back, restore its entry and its `apps/<name>/` folder from the commit before the removal.

@@ -62,3 +62,7 @@ c4:
 # render the d2 diagrams as svg for the docs
 diagrams:
     for f in docs/diagrams/*.d2; do d2 "$f" {{ img_dir }}/$(basename "$f" .d2).svg; done
+
+# the docs as a zip for docmost's import (docs/apps.md#docmost-the-repo-docs-as-a-wiki-space)
+wiki-zip:
+    python3 scripts/wiki_zip.py

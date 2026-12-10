@@ -50,3 +50,4 @@ luks-header-*
 *.tfvars.json
 netbird-inventory/
 __pycache__/
+/dist/
