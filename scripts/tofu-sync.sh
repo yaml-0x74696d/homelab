@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# tofu state + tfvars between the two controllers (ADR 0061): gpg -c copies in a syncthing folder.
+# tofu state + tfvars between the controllers (ADR 0061): gpg -c copies in a syncthing folder.
+# ctl-0, ctl-1 and the build ct; ctl-1 is the hub, the others only see it.
 #   pull  before a plan: the synced state if it's newer, the tfvars if they're missing here
 #   push  after an apply or a tfvars edit: both back into the folder
-# TOFU_SYNC_DIR is the synced folder. one passphrase on both sides, gpg-agent caches it.
+# TOFU_SYNC_DIR is the synced folder. one passphrase everywhere, gpg-agent caches it.
 # no lock: two applies from the same serial end in "conflict" here, sort it out by hand.
-# syncthing: pull waits until the folder caught up with the other controller, push until it got there.
-# the other one offline is a warning, not an error. TOFU_SYNC_NO_WAIT=1 skips it (tests)
+# syncthing: pull waits until the folder caught up with the peers that are on, push until each of them got it.
+# a peer offline is a warning, not an error, louder when it wrote the last state. TOFU_SYNC_NO_WAIT=1 skips it (tests)
 set -euo pipefail
 
 dir=${TOFU_SYNC_DIR:?set TOFU_SYNC_DIR to the synced folder}
@@ -38,36 +39,54 @@ api_key() {
     [ -r "$c" ] && sed -n 's:.*<apikey>\(.*\)</apikey>.*:\1:p' "$c" && return
   done
 }
-# the other controller's device id, empty when it isn't connected
-peer_online() {
+# the folder's other devices, one id per line
+peer_ids() {
   local me
   me=$(st system/status | jq -r .myID)
-  st "config/folders/$folder" | jq -r --arg me "$me" '.devices[].deviceID | select(. != $me)' | while read -r p; do
-    if [ "$(st system/connections | jq -r --arg p "$p" '.connections[$p].connected // false')" = true ]; then echo "$p"; fi
-  done
+  st "config/folders/$folder" | jq -r --arg me "$me" '.devices[].deviceID | select(. != $me)'
 }
-# $1 = pull: this side has everything the other announced. push: the other side has this side's files
+connected() { [ "$(st system/connections | jq -r --arg p "$1" '.connections[$p].connected // false')" = true ]; }
+name_of() { st "config/devices/$1" | jq -r --arg p "$1" '.name // $p'; }
+# short id of the device that wrote the newest synced state, empty when there's none yet
+last_writer() { st "db/file?folder=$folder&file=$(basename "$state_gpg")" 2>/dev/null | jq -r '.global.modifiedBy // empty' || true; }
+
+# $1 = pull: this side has everything the peers announced. push: every peer that's on has this side's files
 wait_sync() {
   [ -z "${TOFU_SYNC_NO_WAIT:-}" ] || return 0
   key=$(api_key)
   [ -n "$key" ] || { warn "no syncthing config found, the sync isn't checked"; return 0; }
   [ "$1" = pull ] || st "db/scan?folder=$folder" -X POST >/dev/null
-  peers=$(peer_online)
-  if [ -z "$peers" ]; then
-    if [ "$1" = pull ]; then warn "the other controller is offline: its last apply may not be here yet"
-    else warn "the other controller is offline: it gets this state when both are on, keep this one running till then"; fi
-    return 0
-  fi
+  local p name writer online=()
+  writer=$([ "$1" = pull ] && last_writer || true)
+  while read -r p; do
+    [ -n "$p" ] || continue
+    if connected "$p"; then online+=("$p"); continue; fi
+    name=$(name_of "$p")
+    if [ "$1" = push ]; then
+      warn "$name is offline: it gets this state when both are on, keep this one running till then"
+    elif [ -n "$writer" ] && [[ $p == "$writer"* ]]; then
+      warn "$name wrote the last state and is offline: an apply it made after that isn't here, check before you apply"
+    else
+      warn "$name is offline: its last apply may not be here yet"
+    fi
+  done < <(peer_ids)
+  [ "${#online[@]}" -gt 0 ] || return 0
+  local all
   for _ in $(seq "$timeout"); do
     if [ "$1" = pull ]; then
       st "db/status?folder=$folder" | jq -e '.needTotalItems == 0 and .state == "idle"' >/dev/null && return 0
     else
-      st "db/completion?folder=$folder&device=$peers" | jq -e '.completion == 100' >/dev/null && return 0
+      # one query per peer, every one at 100
+      all=1
+      for p in "${online[@]}"; do
+        st "db/completion?folder=$folder&device=$p" | jq -e '.completion == 100' >/dev/null || all=""
+      done
+      [ -z "$all" ] || return 0
     fi
     sleep 1
   done
   [ "$1" = pull ] && die "folder $folder not in sync after ${timeout}s, look at syncthing"
-  warn "the other controller hasn't confirmed the state after ${timeout}s, look at syncthing"
+  warn "not every peer confirmed the state after ${timeout}s, look at syncthing"
 }
 
 # compares the local state with the synced one: sets r_state, l_serial, r_serial
