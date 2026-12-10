@@ -37,7 +37,7 @@
   ansible.builtin.command: nix config show experimental-features
   register: build_nix_features_live
   changed_when: false
-  failed_when: build_nix_features_live.stdout | trim != build_nix_features
+  failed_when: build_nix_features_live.stdout.split() | sort != build_nix_features.split() | sort   # nix prints them in its own order
   when: not ansible_check_mode
 
 - name: Nix gc units
