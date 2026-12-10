@@ -13,7 +13,6 @@ import sys
 import time
 import urllib.request
 import uuid
-from http.cookiejar import CookieJar
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -27,16 +26,23 @@ PAGE_LIMIT = 100
 class Docmost:
     def __init__(self, url: str):
         self.url = url.rstrip("/")
-        self.http = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
+        self.token = ""
 
     def call(self, path: str, body: dict | None = None, data: bytes | None = None,
              ctype: str = "application/json"):
         if data is None:
             data = json.dumps(body or {}).encode()
-        req = urllib.request.Request(f"{self.url}/api/{path}", data=data, method="POST",
-                                     headers={"Content-Type": ctype})
-        with self.http.open(req, timeout=120) as r:
+        headers = {"Content-Type": ctype}
+        if self.token:
+            # by hand: the cookie is Secure (app url is https), a cookie jar won't send it over http
+            headers["Cookie"] = f"authToken={self.token}"
+            headers["Authorization"] = f"Bearer {self.token}"
+        req = urllib.request.Request(f"{self.url}/api/{path}", data=data, method="POST", headers=headers)
+        with urllib.request.urlopen(req, timeout=120) as r:
             raw = r.read()
+            for c in r.headers.get_all("Set-Cookie") or []:
+                if c.startswith("authToken="):
+                    self.token = c.split(";", 1)[0].split("=", 1)[1]
         out = json.loads(raw) if raw else {}
         return out.get("data", out) if isinstance(out, dict) else out
 
@@ -81,6 +87,9 @@ def main() -> int:
 
     d = Docmost(args.url)
     d.call("auth/login", {"email": email, "password": password})
+    if not d.token:
+        print("login gave no authToken cookie", file=sys.stderr)
+        return 1
     space = next((s for s in d.items("spaces", {}) if s.get("slug") == args.space), None)
     if not space:
         print(f"no space with the slug {args.space}, or the user isn't in it", file=sys.stderr)
