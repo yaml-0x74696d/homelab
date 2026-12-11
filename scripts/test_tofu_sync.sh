@@ -17,10 +17,11 @@ for a in "$@"; do [ "$prev" = -o ] && out=$a; prev=$a; done
 if [[ " $* " == *" --decrypt "* ]]; then cat "${!#}"; else cp "${!#}" "$out"; fi
 GPG
 # curl: a syncthing with the peers in FAKE_PEERS (default one, PEER), all offline. FAKE_ONLINE = the connected ones,
-# FAKE_BEHIND = online but not at 100%, FAKE_WRITER = who wrote the synced state. a url with a space or newline fails, like curl
+# FAKE_BEHIND = online but not at 100%, FAKE_WRITER = who wrote the synced state, FAKE_DOWN = the api doesn't answer. a url with a space or newline fails, like curl
 cat >"$t/bin/curl" <<'CURL'
 #!/usr/bin/env bash
 url=${!#}
+[ -z "${FAKE_DOWN:-}" ] || { echo "curl: (7) Failed to connect" >&2; exit 7; }
 [[ $url != *[[:space:]]* ]] || { echo "curl: (3) URL rejected: Malformed input" >&2; exit 3; }
 peers=${FAKE_PEERS:-PEER}
 has() { [[ " $1 " == *" $2 "* ]]; }
@@ -127,6 +128,15 @@ expect 0 "name-PB is offline: it gets this state" env FAKE_ONLINE=P0 "$s" push
 expect 0 "name-P0 wrote the last state and is offline" env FAKE_ONLINE=PB FAKE_WRITER=P0 "$s" pull
 expect_not "name-P0 wrote" env FAKE_ONLINE="P0 PB" FAKE_WRITER=P0 "$s" pull
 unset FAKE_PEERS
+# real ids, and syncthing's modifiedBy is only the short id (the first group): the prefix has to match
+export FAKE_PEERS="AAAAAAA-BBBBBBB-CCCCCCC DDDDDDD-EEEEEEE-FFFFFFF"
+expect 0 "name-AAAAAAA-BBBBBBB-CCCCCCC wrote the last state and is offline" env FAKE_ONLINE=DDDDDDD-EEEEEEE-FFFFFFF FAKE_WRITER=AAAAAAA "$s" pull
+expect 0 "name-DDDDDDD-EEEEEEE-FFFFFFF is offline: its last apply" env FAKE_WRITER=AAAAAAA "$s" pull
+unset FAKE_PEERS
+# syncthing's api down: stop, don't carry on as if nobody were there
+expect 1 "not reachable" env FAKE_DOWN=1 "$s" pull
+echo '{"serial":12,"lineage":"a"}' >"$st"
+expect 1 "not reachable" env FAKE_DOWN=1 "$s" push
 expect 1 "usage" "$s" nope
 
 if [ "$fails" != 0 ]; then

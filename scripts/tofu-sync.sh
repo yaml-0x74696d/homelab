@@ -42,12 +42,13 @@ api_key() {
 # the folder's other devices, one id per line
 peer_ids() {
   local me
-  me=$(st system/status | jq -r .myID)
+  me=$(st system/status | jq -r .myID) || return 1
   st "config/folders/$folder" | jq -r --arg me "$me" '.devices[].deviceID | select(. != $me)'
 }
 connected() { [ "$(st system/connections | jq -r --arg p "$1" '.connections[$p].connected // false')" = true ]; }
 name_of() { st "config/devices/$1" | jq -r --arg p "$1" '.name // $p'; }
-# short id of the device that wrote the newest synced state, empty when there's none yet
+# short id of the device that wrote the newest synced state, empty when there's none yet.
+# only the direct peers can be matched: from ctl-0 or the build ct the writer may sit behind ctl-1
 last_writer() { st "db/file?folder=$folder&file=$(basename "$state_gpg")" 2>/dev/null | jq -r '.global.modifiedBy // empty' || true; }
 
 # $1 = pull: this side has everything the peers announced. push: every peer that's on has this side's files
@@ -55,8 +56,9 @@ wait_sync() {
   [ -z "${TOFU_SYNC_NO_WAIT:-}" ] || return 0
   key=$(api_key)
   [ -n "$key" ] || { warn "no syncthing config found, the sync isn't checked"; return 0; }
+  local p ids name writer online=()
+  ids=$(peer_ids) || die "syncthing api at $api not reachable, the sync can't be checked"
   [ "$1" = pull ] || st "db/scan?folder=$folder" -X POST >/dev/null
-  local p name writer online=()
   writer=$([ "$1" = pull ] && last_writer || true)
   while read -r p; do
     [ -n "$p" ] || continue
@@ -69,7 +71,7 @@ wait_sync() {
     else
       warn "$name is offline: its last apply may not be here yet"
     fi
-  done < <(peer_ids)
+  done <<<"$ids"
   [ "${#online[@]}" -gt 0 ] || return 0
   local all
   for _ in $(seq "$timeout"); do
