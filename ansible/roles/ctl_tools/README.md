@@ -13,7 +13,7 @@
 1. OpenTofu's apt repo (key in `/etc/apt/keyrings`), then `ctl_tools_packages`: git, gnupg, pinentry-tty, ansible, just, pre-commit, jq, curl, tofu. `netcat-openbsd` too when GitHub goes through a proxy
 2. `/etc/hosts` pins `nb.<domain>` to the NetBird VM's LAN address for tofu's NetBird provider
 3. The admin's files, as the admin (`ctl_tools_become` is true where Ansible logs in as root):
-   - `~/.ssh/config.d/homelab`: every inventory host by name, `~/.ssh/config` includes `config.d/*`
+   - `~/.ssh/config.d/homelab`: every inventory host by name, as its `ssh_login_user` where it has one (the build CT: the admin) and its `ansible_user` otherwise. `~/.ssh/config` includes `config.d/*`
    - `~/.ssh/config.d/github`: `ServerAliveInterval` for github.com, so a push survives minutes of pre-push hooks. With `ctl_tools_github_proxy` set, `github.com` goes to `ssh.github.com:443` through squid (`nc -X connect`), and GitHub's host keys are pinned in `known_hosts` as `[ssh.github.com]:443`, the name ssh looks up there
    - The work clone at `ctl_tools_work_dir` on `testing`, cloned once over https, pushed over ssh (`remote.origin.pushurl`)
    - The commit author in `~/.gitconfig` from `git_user_name` / `git_user_email` (private.yml), the same on every controller
@@ -45,7 +45,7 @@
 | `ctl_tools_github_alive_interval` | `30` | ServerAliveInterval to github in seconds, keeps a push alive through slow pre-push hooks |
 | `ctl_tools_github_proxy` | `""` | host:port of an http proxy for ssh to github (squid), empty = direct on port 22 |
 | `ctl_tools_github_ssh_host` | `ssh.github.com` | GitHub's ssh-over-443 name, used with the proxy |
-| `ctl_tools_github_ssh_port` | `https_port` | Its port |
+| `ctl_tools_github_ssh_port` | `443` | Its port |
 | `ctl_tools_github_host_keys` | see `defaults/main.yml` | GitHub's ssh host keys (type and key), pinned in known_hosts for the proxy name |
 | `ctl_tools_syncthing_home` | `{{ ctl_tools_home }}/.local/state/syncthing` | Syncthing's state dir for the user, holds config.xml with the api key |
 | `ctl_tools_syncthing_api` | `http://127.0.0.1:8384/rest` | Syncthing's rest api, localhost only |

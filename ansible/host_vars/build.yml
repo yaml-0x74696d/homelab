@@ -1,0 +1,3 @@
+---
+# ansible logs in as root (lxc_containers), people as the admin: the ssh names on ctl-1 and the ct use this
+ssh_login_user: "{{ admin_user }}"
