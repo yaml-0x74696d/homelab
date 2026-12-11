@@ -211,7 +211,7 @@ The lint hooks by hand: `just check` (all, as in CI), `pre-commit run <hook> --a
   ```
   nix build --no-link --impure --expr 'derivation { name = "sbtest-${toString builtins.currentTime}"; system = "x86_64-linux"; builder = "/bin/sh"; args = [ "-c" "if [ -d /home ]; then echo NO SANDBOX; exit 1; fi; echo ok > $out" ]; }'
   ```
-  `--option sandbox-fallback false` from the command line doesn't help: the admin isn't a trusted nix user, the daemon ignores it
+  `--option sandbox-fallback false` from the command line doesn't help (the admin isn't a trusted nix user), the role sets it in `nix.conf` instead
 
 ### Maintenance
 

@@ -32,6 +32,16 @@
   notify: Restart nix-daemon
   ignore_errors: "{{ ansible_check_mode }}"
 
+# no quiet build without the sandbox: if the ct ever can't make one, nix stops instead
+- name: Nix sandbox or nothing
+  ansible.builtin.lineinfile:
+    path: "{{ build_nix_conf }}"
+    regexp: '^sandbox-fallback\s*='
+    line: "sandbox-fallback = false"
+    mode: "0644"
+  notify: Restart nix-daemon
+  ignore_errors: "{{ ansible_check_mode }}"
+
 # nix.conf has no checker, nix reads it back instead
 - name: Nix reads its config
   ansible.builtin.command: nix config show experimental-features
@@ -39,6 +49,13 @@
   changed_when: false
   # ours must all be on, nix adds what they pull in (flakes brings fetch-tree)
   failed_when: build_nix_features.split() | difference(build_nix_features_live.stdout.split()) | length > 0
+  when: not ansible_check_mode
+
+- name: Nix reads the sandbox fallback
+  ansible.builtin.command: nix config show sandbox-fallback
+  register: build_nix_fallback_live
+  changed_when: false
+  failed_when: build_nix_fallback_live.stdout | trim != 'false'
   when: not ansible_check_mode
 
 - name: Nix gc units
