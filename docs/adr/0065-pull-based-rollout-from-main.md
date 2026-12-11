@@ -24,7 +24,7 @@ Touches: playbook:apps-converge.yml, playbook:docs-publish.yml, playbook:docs-hu
 ## Decision
 
 The setup:
-- `playbooks/apps-converge.yml` deploys the apps in `converge_apps` (`app_settings.yml`: gatus, prometheus, grafana, homepage, nginx) with `roles/podman_app`. It restarts only what changed and puts hand changes back
+- `playbooks/apps-converge.yml` imports `deploy-app.yml` once per app (gatus, prometheus, grafana, homepage, nginx). Not an `include_role` loop: the handlers of a looped role see the last app's variables, the first run restarted nginx for a Gatus change. It restarts only what changed and puts hand changes back
 - `playbooks/docs-publish.yml` runs `docs-hub.yml`, then `scripts/wiki_sync.py`, which replaces the Docmost space `homelab` with the docs from the checkout. It logs in as a local Docmost user that is space admin of Homelab only (`docmost_bot_email`, `docmost_bot_pass` in the vault) and talks to the app port, so `ctl-1` is in Docmost's `allow_from`
 - Edge keeps its nightly `autoUpgrade` from `main` (`edge_upgrade_time`)
 - Every other app is deployed by hand with `deploy-app.yml`. `drift-check.yml` stays as the guard for the five

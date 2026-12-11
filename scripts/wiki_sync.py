@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 import time
 import urllib.request
 import uuid
@@ -75,14 +76,20 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--url", required=True, help="docmost, straight to the app (not through the sso)")
     ap.add_argument("--space", default="homelab", help="space slug")
-    ap.add_argument("--zip", default=str(wiki_zip.ROOT / "dist" / "wiki-homelab.zip"))
+    ap.add_argument("--zip", help="keep the zip here (default: a temp dir, semaphore's clone is read-only)")
     args = ap.parse_args()
     email, password = os.environ.get("DOCMOST_EMAIL"), os.environ.get("DOCMOST_PASSWORD")
     if not email or not password:
         print("DOCMOST_EMAIL and DOCMOST_PASSWORD must be set", file=sys.stderr)
         return 2
 
-    zip_path = Path(args.zip)
+    if args.zip:
+        return sync(args, Path(args.zip), email, password)
+    with tempfile.TemporaryDirectory(prefix="wiki-") as tmp:
+        return sync(args, Path(tmp) / "wiki-homelab.zip", email, password)
+
+
+def sync(args, zip_path: Path, email: str, password: str) -> int:
     print(wiki_zip.build(zip_path))
 
     d = Docmost(args.url)

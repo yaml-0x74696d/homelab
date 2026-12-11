@@ -1,23 +1,29 @@
 ---
-# daily (semaphore, after repo-pull): the config-only apps in converge_apps deployed from main, so a merge
-# goes live by itself and a hand change gets put back. podman_app restarts only what changed
-- name: Converge the config-only apps
-  hosts: pod_vms:podman_hosts
-  become: true
-  any_errors_fatal: true   # a failed host is dropped from later plays, the heartbeat would still go out without this
-  tasks:
-    - name: Deploy the apps on this host
-      ansible.builtin.include_role:
-        name: podman_app
-      vars:
-        podman_app_name: "{{ converge_app }}"
-        podman_app_entry: "{{ apps[converge_app] }}"
-      loop: "{{ converge_apps | select('in', apps) | list }}"
-      loop_control:
-        loop_var: converge_app   # the role's own loops use item, the vars above are read lazily
-      when: inventory_hostname in apps[converge_app].hosts | default([apps[converge_app].host])
+# daily (semaphore, after repo-pull): the config-only apps deployed from main, so a merge goes live by itself
+# and a hand change gets put back. podman_app restarts only what changed.
+# one import per app, not an include_role loop: handlers of a looped role see the last item's vars
+- name: Converge gatus
+  ansible.builtin.import_playbook: deploy-app.yml
+  vars:
+    app: gatus
+- name: Converge prometheus
+  ansible.builtin.import_playbook: deploy-app.yml
+  vars:
+    app: prometheus
+- name: Converge grafana
+  ansible.builtin.import_playbook: deploy-app.yml
+  vars:
+    app: grafana
+- name: Converge homepage
+  ansible.builtin.import_playbook: deploy-app.yml
+  vars:
+    app: homepage
+- name: Converge nginx
+  ansible.builtin.import_playbook: deploy-app.yml
+  vars:
+    app: nginx
 
-# only reached when nothing above failed
+# a host that failed above is left out here, gatus_push then pushes nothing
 - name: Heartbeat
   hosts: pod_vms:podman_hosts
   gather_facts: false
