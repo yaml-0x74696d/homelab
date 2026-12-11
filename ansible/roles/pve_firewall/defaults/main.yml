@@ -86,6 +86,9 @@ pve_firewall_build_locked: "{{ (squid_clients.build | default({})).lock | defaul
 pve_firewall_build_ssh_sources: "{{ [{'ip': ctl1_ip, 'c': 'ctl-1'}] + admin_hosts }}"   # the routing peers come on top in the template
 pve_firewall_build_syncthing_peer: "{{ ctl1_ip }}"
 pve_firewall_build_netbird_ip: "{{ netbird_ip }}"   # tofu's netbird provider, nb.<domain> is pinned to it in /etc/hosts
+pve_firewall_build_netbird_port: 443   # nginx in front of netbird's api on that vm
+pve_firewall_build_dns_port: 53        # the router, until the lock
+pve_firewall_build_web_ports: [80, 443]   # the internet, until the lock
 
 # the haos vm: ha's port only from its callers (traefik follows app_sources.edge to the edge vm), admins also direct + the observer
 pve_firewall_haos_vmid: "{{ vmids.haos }}"

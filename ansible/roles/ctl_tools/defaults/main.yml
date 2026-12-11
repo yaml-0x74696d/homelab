@@ -31,7 +31,7 @@ ctl_tools_tofu_sync_dir: "{{ ctl_tools_home }}/homelab-tofu"
 ctl_tools_github_alive_interval: 30   # seconds
 ctl_tools_github_proxy: ""
 ctl_tools_github_ssh_host: ssh.github.com
-ctl_tools_github_ssh_port: "{{ https_port }}"
+ctl_tools_github_ssh_port: 443   # github's ssh on the https port, squid lets CONNECT through to 443 only
 # from https://api.github.com/meta (ssh_keys), the same on github.com and ssh.github.com
 ctl_tools_github_host_keys:
   - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl

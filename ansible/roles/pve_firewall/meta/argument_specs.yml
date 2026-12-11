@@ -139,7 +139,17 @@ argument_specs:
         description: The build LXC's only Syncthing peer (ctl-1), both ways
       pve_firewall_build_netbird_ip:
         type: str
-        description: The NetBird VM, target of tofu's NetBird provider on the HTTPS port
+        description: The NetBird VM, target of tofu's NetBird provider
+      pve_firewall_build_netbird_port:
+        type: int
+        description: Port of NetBird's API on that VM (nginx)
+      pve_firewall_build_dns_port:
+        type: int
+        description: DNS to the router, only while the build LXC isn't locked
+      pve_firewall_build_web_ports:
+        type: list
+        elements: int
+        description: TCP ports to the internet, only while the build LXC isn't locked
       pve_firewall_haos_vmid:
         type: raw
         description: The HAOS VM

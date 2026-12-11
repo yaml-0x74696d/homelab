@@ -30,11 +30,13 @@
       HTTPS_PROXY={{ squid_proxy_url }}
       no_proxy={{ squid_client_no_proxy | join(',') }}
       NO_PROXY={{ squid_client_no_proxy | join(',') }}
-    state: "{{ 'present' if squid_proxy_url | length > 0 and squid_client_env | bool else 'absent' }}"
-    create: true
+    state: "{{ 'present' if _squid_env_on else 'absent' }}"
+    create: "{{ _squid_env_on }}"   # other clients never get an empty file
     owner: root
     group: root
     mode: "0644"
+  vars:
+    _squid_env_on: "{{ squid_proxy_url | length > 0 and squid_client_env | bool }}"
 
 # daemons don't read /etc/environment (nix-daemon fetches from the binary cache itself)
 - name: Drop-in dirs of the proxied units

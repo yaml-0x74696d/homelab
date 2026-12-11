@@ -24,16 +24,17 @@ OUT ACCEPT -dest {{ pve_firewall_lan_cidr }} -p tcp -dport {{ ssh_port }} -log n
 {% for ip in pve_firewall_node_ips %}
 OUT ACCEPT -dest {{ ip }} -p tcp -dport {{ pve_ui_port }} -log nolog
 {% endfor %}
-OUT ACCEPT -dest {{ pve_firewall_build_netbird_ip }} -p tcp -dport {{ https_port }} -log nolog
+OUT ACCEPT -dest {{ pve_firewall_build_netbird_ip }} -p tcp -dport {{ pve_firewall_build_netbird_port }} -log nolog
 OUT ACCEPT -dest {{ pve_firewall_build_syncthing_peer }} -p tcp -dport {{ syncthing_port }} -log nolog
 OUT ACCEPT -dest {{ pve_firewall_log_ip }} -p tcp -dport {{ pve_firewall_log_port }} -log nolog
 OUT ACCEPT -dest {{ pve_firewall_squid_ip }} -p tcp -dport {{ pve_firewall_squid_port }} -log nolog
 {% if not pve_firewall_build_locked %}
 
 # not locked yet: dns to the router (what tofu set as resolver) and http/https to the internet, the rest of the lan stays shut
-OUT ACCEPT -dest {{ pve_firewall_gateway_ip }} -p udp -dport 53 -log nolog
-OUT ACCEPT -dest {{ pve_firewall_gateway_ip }} -p tcp -dport 53 -log nolog
+OUT ACCEPT -dest {{ pve_firewall_gateway_ip }} -p udp -dport {{ pve_firewall_build_dns_port }} -log nolog
+OUT ACCEPT -dest {{ pve_firewall_gateway_ip }} -p tcp -dport {{ pve_firewall_build_dns_port }} -log nolog
 OUT DROP -dest {{ pve_firewall_lan_cidr }} -log nolog
-OUT ACCEPT -p tcp -dport 80 -log nolog
-OUT ACCEPT -p tcp -dport {{ https_port }} -log nolog
+{% for p in pve_firewall_build_web_ports %}
+OUT ACCEPT -p tcp -dport {{ p }} -log nolog
+{% endfor %}
 {% endif %}

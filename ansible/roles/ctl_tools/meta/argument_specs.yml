@@ -75,7 +75,7 @@ argument_specs:
         type: str
         description: GitHub's ssh-over-443 name, used with the proxy
       ctl_tools_github_ssh_port:
-        type: raw
+        type: int
         description: Its port
       ctl_tools_github_host_keys:
         type: list
