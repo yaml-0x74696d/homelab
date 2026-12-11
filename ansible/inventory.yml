@@ -11,8 +11,8 @@ all:
         iot:
           ansible_host: "{{ iot_lan_ip }}"
       children:
-        build:
-          # work box (ADR 0061): its own group for the controller tools and the aide excludes
+        build_ct:
+          # work box (ADR 0061): its own group for the aide excludes. not "build", that is the host
           hosts:
             build:
               ansible_host: "{{ build_ip }}"

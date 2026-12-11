@@ -25,7 +25,7 @@ ansible/
 ├── requirements.yml     the collections, one major each, installed into collections/ (gitignored)
 ├── .ansible-lint        lint rules
 ├── ansible-navigator.yml.example  settings for the navigator container, the real file is gitignored
-├── inventory.yml        hosts and groups only: proxmox, pod_vms, podman_hosts (ctl-1), lxc_containers (build in it), netbird_agent, netbird_server, appliances (never logged in to)
+├── inventory.yml        hosts and groups only: proxmox, pod_vms, podman_hosts (ctl-1), lxc_containers (+ build_ct), netbird_agent, netbird_server, appliances (never logged in to)
 ├── group_vars/all/      every shared variable, one topic per file
 ├── group_vars/<group>.yml  how a group is logged in to (user, become)
 ├── host_vars/<host>.yml what only one host has
