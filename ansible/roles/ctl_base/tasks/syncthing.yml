@@ -18,12 +18,13 @@
     ctl_tools_syncthing_devices:
       - { id: "{{ ctl_base_syncthing_peer_id }}", name: ctl-0, addresses: [dynamic] }   # ctl-0 dials in
       - { id: "{{ ctl_base_syncthing_build_id }}", name: build, addresses: ["tcp://{{ build_ip }}:{{ syncthing_port }}"] }
-    _both: ["{{ ctl_base_syncthing_peer_id }}", "{{ ctl_base_syncthing_build_id }}"]
     ctl_tools_syncthing_folders:
       - { id: homelab-aide, path: "{{ ctl_base_syncthing_aide_dir }}", devices: ["{{ ctl_base_syncthing_peer_id }}"] }
-      - { id: homelab-private, path: "{{ ctl_base_private_dir }}/apps", devices: "{{ _both }}" }
-      - { id: homelab-tofu, path: "{{ ctl_base_tofu_sync_dir }}", devices: "{{ _both }}" }   # gpg -c only, scripts/tofu-sync.sh
-      - { id: homelab-vars, path: "{{ ctl_base_vars_dir }}", devices: "{{ _both }}" }   # vault.yml (encrypted) + private.yml
+      - id: homelab-private
+        path: "{{ ctl_base_private_dir }}/apps"
+        devices: &both ["{{ ctl_base_syncthing_peer_id }}", "{{ ctl_base_syncthing_build_id }}"]
+      - { id: homelab-tofu, path: "{{ ctl_base_tofu_sync_dir }}", devices: *both }   # gpg -c only, scripts/tofu-sync.sh
+      - { id: homelab-vars, path: "{{ ctl_base_vars_dir }}", devices: *both }   # vault.yml (encrypted) + private.yml
 
 # tim syncs the hashes, semaphore's container user writes new ones: both need the dir
 - name: Aide dir for syncthing and semaphore

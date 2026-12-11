@@ -46,7 +46,7 @@
 | `ctl_tools_github_proxy` | `""` | host:port of an http proxy for ssh to github (squid), empty = direct on port 22 |
 | `ctl_tools_github_ssh_host` | `ssh.github.com` | GitHub's ssh-over-443 name, used with the proxy |
 | `ctl_tools_github_ssh_port` | `443` | Its port |
-| `ctl_tools_github_host_keys` | see `defaults/main.yml` | GitHub's ssh host keys (type and key), pinned in known_hosts for the proxy name |
+| `ctl_tools_github_host_keys` | see `defaults/main.yml` | GitHub's ssh host keys (type and key) from `files/github_host_keys`, pinned in known_hosts for the proxy name |
 | `ctl_tools_syncthing_home` | `{{ ctl_tools_home }}/.local/state/syncthing` | Syncthing's state dir for the user, holds config.xml with the api key |
 | `ctl_tools_syncthing_api` | `http://127.0.0.1:8384/rest` | Syncthing's rest api, localhost only |
 | `ctl_tools_syncthing_start_timeout` | `60` | Seconds to wait for syncthing's first config.xml |

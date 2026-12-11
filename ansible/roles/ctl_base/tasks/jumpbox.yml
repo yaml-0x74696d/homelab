@@ -21,9 +21,8 @@
       - { dest: ansible/group_vars/all/private/private.yml, src: "{{ ctl_base_vars_dir }}/private.yml" }
       - { dest: ansible/.vault_pass, src: "{{ ctl_base_vault_pass_script }}" }
       - { dest: ansible/aide, src: "{{ ctl_base_syncthing_aide_dir }}" }
-      - { dest: tofu/terraform.tfvars, src: "/run/user/{{ _uid }}/homelab-tofu/terraform.tfvars" }
-      - { dest: tofu/terraform.tfstate, src: "/run/user/{{ _uid }}/homelab-tofu/terraform.tfstate" }
-    _uid: "{{ ansible_facts.getent_passwd[admin_user][1] }}"
+      - { dest: tofu/terraform.tfvars, src: "/run/user/{{ ansible_facts.getent_passwd[admin_user][1] }}/homelab-tofu/terraform.tfvars" }
+      - { dest: tofu/terraform.tfstate, src: "/run/user/{{ ansible_facts.getent_passwd[admin_user][1] }}/homelab-tofu/terraform.tfstate" }
 
 # gpg-agent, the vault password script and the shell part: ctl-1 only
 - name: Admin user's files

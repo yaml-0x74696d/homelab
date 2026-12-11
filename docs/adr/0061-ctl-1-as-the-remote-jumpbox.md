@@ -2,7 +2,7 @@
 
 Status: Accepted
 
-Touches: host:ctl-1, host:build, role:ctl_base, role:ctl_tools, role:build, playbook:ctl-preparation.yml, playbook:deploy-build.yml, playbook:push-keys.yml
+Touches: host:ctl-1, host:build, role:ctl_base, role:build, playbook:ctl-preparation.yml, playbook:deploy-build.yml, playbook:push-keys.yml
 
 ## Context
 
