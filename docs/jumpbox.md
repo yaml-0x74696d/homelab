@@ -96,6 +96,18 @@ The build LXC (CT 304 on pve-3, `build_ip`, [roles/build](../ansible/roles/build
 | Tofu state, tfvars | `~/homelab-tofu/*.gpg` (Syncthing with ctl-1), plain in the clone's `tofu/` | `just tofu` |
 | nix | Debian's `nix-setup-systemd`, flakes on, the store gc weekly | the role |
 
+### What works where
+
+| Task | On build | Else | Why |
+|---|---|---|---|
+| Edit, commit, push, the hooks | yes | ctl-0 | ctl-1 is too small for pre-commit |
+| Playbooks, `just deploy-app` | yes | ctl-0, ctl-1 | |
+| `just tofu` | yes | ctl-0, ctl-1 | the state goes through ctl-1 (Syncthing hub) |
+| Edge: `nixos/update.sh edge` | yes | ctl-0 | ctl-1 has no nix |
+| AIDE plays (`aide.yml`, `aide-accept.yml`) | no | ctl-0, ctl-1 | the hash dir `ansible/aide` isn't synced here |
+| `sudo`, the system journal | no | the log CT, Loki | the admin has no sudo and isn't in `adm`. build's logs: `/var/log/remote/build/` on the log CT, `{host="build"}` in Loki |
+| Pull requests | no | GitHub, `gh` on ctl-0 | no `gh` and no token here |
+
 ### Setup, once
 
 1. From ctl-0 (or ctl-1), in this order:
@@ -123,10 +135,11 @@ The build LXC (CT 304 on pve-3, `build_ip`, [roles/build](../ansible/roles/build
    ssh -T git@github.com
    cd tofu && tofu init && cd ../nixos
    P=$(mktemp -d); cp "$(realpath ../ansible/group_vars/all/private/private.yml)" $P/
-   nix build --no-link --option sandbox-fallback false --override-input private path:$P .#nixosConfigurations.edge.config.system.build.toplevel
+   nix build --no-link --override-input private path:$P .#nixosConfigurations.edge.config.system.build.toplevel
    ```
+   and the sandbox check from [Troubleshooting](#troubleshooting)
    While `just setup` and the first `pre-commit install-hooks` run, watch squid for denials from the CT: `ssh squid tail -f /var/log/squid/access.log | grep -E 'TCP_DENIED|terminate'`. A name the hooks need that isn't in a set (a Go module mirror redirecting to another host, say) shows up there and goes into `squid_sets`.
-   `ssh -T` must greet the account through squid. The `nix build` must work with the sandbox forced on, otherwise nix's sandbox doesn't run in this CT and quietly builds without it
+   `ssh -T` must greet the account through squid
 
 ### Every session
 
@@ -137,11 +150,77 @@ tmux new -A -s work
 cd ~/homelab-work && git pull
 ```
 
-- `ssh -A` on both hops: ctl-1 hands its own agent on, the CT never holds the key. Inside tmux the shells use `~/.ssh/agent.sock`, which every new login points at its agent, so a reattached tmux keeps working
-- Every playbook asks for the vault password, `just tofu` for the tofu passphrase (gpg-agent keeps it 5 minutes, one run). The ansible-lint hook gets a dummy (`HOMELAB_VAULT_DUMMY`), it never needs the vault
-- AIDE plays (`aide.yml`, `aide-accept.yml`) run from ctl-0 or ctl-1: the hash dir isn't synced to the CT
-- Commit and push from here, the hooks run on the CT. Back on ctl-1 `git pull` in its clone
-- Edge: `nixos/update.sh edge` from the clone, it builds on the CT and switches edge over ssh. Its `nix run nixpkgs#...` reads the global flake registry from channels.nixos.org, which is in the build CT's `nix` set
+- `ssh -A` on both hops: ctl-1 hands its own agent on, the CT never holds the key. The first ssh to GitHub or a host asks for its passphrase on ctl-1's side
+- `tmux new -A -s work` attaches to the session if it's still there. Its shells use `~/.ssh/agent.sock`, which every new login points at its agent, so a reattached tmux keeps working
+- Every playbook asks for the vault password, `just tofu` for the tofu passphrase (gpg-agent keeps it 5 minutes, one run)
+
+### Daily work
+
+A small fix, straight to `testing`:
+```
+git switch testing && git pull
+# edit
+git commit -am "short plain line"
+git push
+```
+The hooks run on commit and push. A failing hook stops it, fix and commit again.
+
+A feature, on its own branch:
+```
+git switch testing && git pull && git switch -c <name>
+# commits
+git switch testing && git merge <name> && git push
+```
+Then the PR `testing` -> `main` on GitHub (or `gh` on ctl-0). Semaphore's `repo-pull` takes `main` at 11:45, `apps-converge` and `docs-publish` follow ([ADR 0065](adr/0065-pull-based-rollout-from-main.md)).
+
+A playbook, dry run first:
+```
+cd ansible
+ansible-playbook playbooks/<name>.yml --check --diff
+ansible-playbook playbooks/<name>.yml
+```
+`--diff` only where no secret is in the file. `just deploy-app <app>` for one podman app.
+
+Tofu, targeted only:
+```
+just tofu plan -target=<resource>
+just tofu apply -target=<resource>
+```
+It pulls the synced state first and pushes it after, like on ctl-1 ([above](#every-session)).
+
+Edge, after a change in `nixos/` or `apps.yml`:
+```
+nixos/update.sh edge
+```
+It builds here and switches edge over ssh. Without it edge builds `main` at night by itself.
+
+The lint hooks by hand: `just check` (all, as in CI), `pre-commit run <hook> --all-files` (one).
+
+### Troubleshooting
+
+- **A download hangs or fails with a certificate error**: squid blocked a name, its error page is the self-signed cert. Watch it from ctl-0 or ctl-1:
+  ```
+  ssh squid 'tail -f /var/log/squid/access.log' | grep -E 'TCP_DENIED|terminate'
+  ```
+  A `TCP_DENIED` for a name the tool really needs (often a redirect to a CDN) goes into its set in `squid_sets` (`group_vars/all/squid.yml`), a new set also into `squid_clients.build.allow`, then `deploy-squid.yml`. Not everything denied is needed: apt-listchanges asks `metadata.ftp-master.debian.org` once after installs, that stays shut
+- **`Permission denied (publickey)` inside tmux**: the login behind the link is gone. Log in again with `ssh -A`, the new login renews `~/.ssh/agent.sock`
+- **`ssh -T git@github.com` asks about a host key**: GitHub changed its keys, update `roles/ctl_tools/files/github_host_keys` from `https://api.github.com/meta` and run `deploy-build.yml`
+- **`just tofu` waits or refuses**: Syncthing hasn't caught up, ctl-1 has to be on. The messages are explained [above](#every-session)
+- **Vault or private.yml missing**: the links in the clone point into `~/homelab-private/vars`. Empty means Syncthing hasn't synced yet, `syncthing cli show connections` shows if ctl-1 is connected
+- **Is nix's sandbox on?** A build that fails if it sees `/home`, which the sandbox hides. The name changes every run, so it never comes from the cache:
+  ```
+  nix build --no-link --impure --expr 'derivation { name = "sbtest-${toString builtins.currentTime}"; system = "x86_64-linux"; builder = "/bin/sh"; args = [ "-c" "if [ -d /home ]; then echo NO SANDBOX; exit 1; fi; echo ok > $out" ]; }'
+  ```
+  `--option sandbox-fallback false` from the command line doesn't help: the admin isn't a trusted nix user, the daemon ignores it
+
+### Maintenance
+
+- Packages: unattended-upgrades on the CT, `update.yml` like every Debian guest. tofu comes from OpenTofu's apt repo
+- The nix store: `nix-gc.timer` weekly, generations older than 14 days go. By hand: `nix-collect-garbage --delete-older-than 14d`
+- Hook environments: `pre-commit gc` drops the unused ones, `pre-commit clean` all of them (the next commit builds them again)
+- After a change to the role or `ctl_tools`: `deploy-build.yml` from ctl-0 or ctl-1
+- A new CT from scratch: `just tofu apply -target=proxmox_virtual_environment_container.build`, then [Setup, once](#setup-once-1) from step 1. Its Syncthing id is new: `syncthing_build_id` in `private.yml`, then step 2 again. AIDE needs a first `aide.yml -l build`
+- ctl-1 rebuilt (new Syncthing id): `syncthing_ctl1_id` in `private.yml`, then step 2
 
 ## If ctl-1 is lost
 
