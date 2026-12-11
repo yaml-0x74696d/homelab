@@ -16,7 +16,7 @@ squid_sets:
   node: [registry.npmjs.org, nodejs.org]   # likec4 hooks, nodeenv fetches node itself
   galaxy: [galaxy.ansible.com, ansible-galaxy-ng.s3.dualstack.us-east-1.amazonaws.com]
   opentofu: [registry.opentofu.org, packages.opentofu.org]
-  nix: [cache.nixos.org]
+  nix: [cache.nixos.org, channels.nixos.org]   # channels: the global flake registry, update.sh's nix run nixpkgs#...
 
 # key = inventory host. allow: the sets it may reach. lock: its pve guest firewall lets it out through squid only (no dns, no 80/443)
 # optional: tunnel = sets whose non-tls traffic (ssh) squid passes through untouched, they must be in allow too.
@@ -25,7 +25,7 @@ squid_clients:
   iot: {allow: [debian, ntfy], lock: false}
   log: {allow: [debian, ntfy, grafana], lock: false}
   build:
-    allow: [debian, github, github_ssh, python, golang, node, galaxy, opentofu, nix]
+    allow: [debian, ntfy, github, github_ssh, python, golang, node, galaxy, opentofu, nix]   # ntfy: aide-check's alerts
     tunnel: [github_ssh]
     env: true
     units: [nix-daemon.service]
