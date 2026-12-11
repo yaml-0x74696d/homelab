@@ -137,7 +137,7 @@ Every guest's network card has `firewall=1`, so turning on the master switch dro
 | `pve_firewall_log_locked` | see `defaults/main.yml` | The log LXC gets out through squid only |
 | `pve_firewall_build_vmid` | `vmids.build` | The build LXC |
 | `pve_firewall_build_locked` | see `defaults/main.yml` | The build LXC gets out through squid only, besides its LAN targets |
-| `pve_firewall_build_ssh_sources` | `{{ [{'ip': ctl1_ip, 'c': 'ctl-1'}] + admin_hosts }}` | May SSH to the build LXC, default ctl-1 and `admin_hosts`. The routing peers come on top |
+| `pve_firewall_build_ssh_sources` | see `defaults/main.yml` | May SSH to the build LXC, default ctl-1 and `admin_hosts` without the build CT, once per ip. The routing peers come on top |
 | `pve_firewall_build_syncthing_peer` | `ctl1_ip` | The build LXC's only Syncthing peer (ctl-1), both ways |
 | `pve_firewall_build_netbird_ip` | `netbird_ip` | The NetBird VM, target of tofu's NetBird provider |
 | `pve_firewall_build_netbird_port` | `443` | Port of NetBird's API on that VM (nginx) |
@@ -147,6 +147,7 @@ Every guest's network card has `firewall=1`, so turning on the master switch dro
 | `pve_firewall_haos_port` | `apps['homeassistant'].port` | HA's web port |
 | `pve_firewall_haos_callers` | see `defaults/main.yml` | May reach HA's port, default `app_sources.edge` and Homepage's host |
 | `pve_firewall_haos_observer_port` | `4357` | The Supervisor's health page, admins only |
+| `pve_firewall_haos_admins` | `admin_hosts \| rejectattr('ip', 'eq', build_ip) \| list` | Reach HA directly and the observer, default `admin_hosts` without the build CT |
 | `pve_firewall_open_guests` | see `defaults/main.yml` | VMIDs that stay unfiltered, default edge, pod-1/2/3, storage, sandbox |
 <!-- settings:end -->
 

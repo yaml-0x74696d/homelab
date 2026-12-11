@@ -132,7 +132,7 @@ argument_specs:
       pve_firewall_build_ssh_sources:
         type: list
         elements: dict
-        description: May SSH to the build LXC, default ctl-1 and `admin_hosts`. The routing peers come on top
+        description: May SSH to the build LXC, default ctl-1 and `admin_hosts` without the build CT, once per ip. The routing peers come on top
         options: *hosts
       pve_firewall_build_syncthing_peer:
         type: str
@@ -164,6 +164,10 @@ argument_specs:
       pve_firewall_haos_observer_port:
         type: int
         description: The Supervisor's health page, admins only
+      pve_firewall_haos_admins:
+        type: list
+        elements: dict
+        description: Reach HA directly and the observer, default `admin_hosts` without the build CT
       pve_firewall_open_guests:
         type: list
         elements: raw
