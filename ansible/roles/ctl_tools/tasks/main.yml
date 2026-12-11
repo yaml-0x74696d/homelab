@@ -28,6 +28,7 @@
     components: [main]
     signed_by: /etc/apt/keyrings/opentofu.asc
     state: present
+  register: ctl_tools_tofu_repo
 
 # nc only where github goes through the proxy (its ProxyCommand)
 - name: Controller tools
@@ -35,7 +36,7 @@
     name: "{{ ctl_tools_packages + (['netcat-openbsd'] if ctl_tools_github_proxy | length > 0 else []) }}"
     state: present
     update_cache: true
-    cache_valid_time: "{{ ctl_tools_apt_cache_valid }}"
+    cache_valid_time: "{{ 0 if ctl_tools_tofu_repo is changed else ctl_tools_apt_cache_valid }}"   # a new repo needs a fresh list
   ignore_errors: "{{ ansible_check_mode }}"   # check mode doesn't add the repo, so tofu isn't known yet
 
 # tofu's netbird provider: dns here is the router only, which hands out the wan address and doesn't loop it back
