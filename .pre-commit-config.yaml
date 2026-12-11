@@ -70,7 +70,8 @@ repos:
         name: ansible-lint
         language: python
         additional_dependencies: [ansible-lint==26.10.1]
-        entry: bash -c 'cd ansible && ansible-lint'
+        # HOMELAB_VAULT_DUMMY: the build ct's .vault_pass answers with a dummy instead of asking per playbook, other boxes ignore it
+        entry: bash -c 'cd ansible && HOMELAB_VAULT_DUMMY=1 ansible-lint'
         files: ^ansible/
         pass_filenames: false
 
