@@ -41,16 +41,10 @@ argument_specs:
         description: Patterns syncthing ignores in the overlays (.stignore)
       ctl_base_syncthing_peer_id:
         type: str
-        description: ctl-0's syncthing device id from private.yml. empty = syncthing runs without a device or folders
-      ctl_base_syncthing_home:
-        type: path
-        description: Syncthing's state dir for the admin user, holds config.xml with the api key
-      ctl_base_syncthing_api:
+        description: ctl-0's syncthing device id from private.yml. empty = it gets no device or folders
+      ctl_base_syncthing_build_id:
         type: str
-        description: Syncthing's rest api on ctl-1, localhost only
-      ctl_base_syncthing_start_timeout:
-        type: int
-        description: Seconds to wait for syncthing's first config.xml
+        description: The build CT's syncthing device id from private.yml. empty = it gets no device or folders
       ctl_base_syncthing_aide_dir:
         type: path
         description: Semaphore's aide hash dir, synced with ctl-0's ansible/aide
@@ -63,25 +57,6 @@ argument_specs:
       ctl_base_vault_pass_dummy:
         type: str
         description: Placeholder for ansible.cfg's vault_password_file, relative to the repo root
-      ctl_base_work_dir:
-        type: path
-        description: The admin's own clone for work on ctl-1 (jumpbox, ADR 0061)
-      ctl_base_work_version:
-        type: str
-        description: Branch of the work clone's first checkout
-      ctl_base_work_push_url:
-        type: str
-        description: Push url of the work clone, over ssh with the key in gpg-agent
-      ctl_base_jumpbox_packages:
-        type: list
-        elements: str
-        description: Controller tools from apt (tofu from the opentofu repo)
-      ctl_base_tofu_apt_uri:
-        type: str
-        description: OpenTofu's apt repo
-      ctl_base_tofu_apt_key_url:
-        type: str
-        description: Key that signs OpenTofu's repo, kept in /etc/apt/keyrings
       ctl_base_gpg_cache_ttl:
         type: int
         description: Seconds without use before gpg-agent forgets a passphrase or the ssh key

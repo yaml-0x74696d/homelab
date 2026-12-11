@@ -23,11 +23,12 @@ Touches: service:squid, role:squid, role:squid_client
 
 ## Decision
 
-- A Debian LXC `squid` (CT 303 on pve-3, 1 core, 256 MB) with `squid-openssl`, listening on `squid_ip:squid_port` only. The IoT gateway and the log LXC are clients now, the camera comes later
+- A Debian LXC `squid` (CT 303 on pve-3, 1 core, 256 MB) with `squid-openssl`, listening on `squid_ip:squid_port` only. The IoT gateway, the log LXC and the build LXC ([0061](0061-ctl-1-as-the-remote-jumpbox.md)) are clients now, the camera comes later
 - Policy lives in `group_vars/all/squid.yml`: named domain sets, and per client the sets it may reach plus a `lock` flag. The deny rules come before any allow: localhost, link-local, the LAN, `CONNECT` to anything but 443
 - TLS is peeked for the server name and spliced when the name is in the client's sets, everything else is terminated. Nothing is decrypted, the cert on the listener is self-signed and signs nothing
 - No cache. `forwarded_for` is deleted and `via` is off
-- `lock: false`: apt and the ntfy scripts use the proxy, the guest firewall doesn't force it. `lock: true`: the guest firewall (`iot.fw`, `log.fw`) lets the client out to squid only
+- Non-TLS traffic after a `CONNECT` gets an error, except a client's `tunnel` sets: the build LXC's `git push` to `ssh.github.com:443`. Squid sees no name in it, only the `CONNECT` line limits it
+- `lock: false`: apt and the ntfy scripts use the proxy, the guest firewall doesn't force it. `lock: true`: the guest firewall (`iot.fw`, `log.fw`, `build.fw`) lets the client out to squid only (build keeps its LAN targets)
 - A locked client gets no DNS. The client hands squid the host name, squid resolves it
 - The PVE nodes stay direct. A rule on the node is no enforcement against root, and squid would be a single point of failure for hypervisor updates and login alerts
 - The access log is a local file with the client, status, URL, server name and bump mode, rotated daily, 7 days. It doesn't go to the log LXC: the camera's push times would sit there for 90 days
@@ -35,7 +36,7 @@ Touches: service:squid, role:squid, role:squid_client
 - The curl calls of AIDE and login-notify use the proxy when the host is a client, and retry on every error
 - Rollout: after the pve-3 swap. `macs.squid` into the real `private.yml` (tofu reads it on every plan), targeted `tofu apply` of the squid CT, `deploy-pve-firewall.yml`, `base.yml -l squid`, `deploy-squid.yml`, `aide.yml -l squid,iot,log` (the proxy URL is baked into `aide-check`), `deploy-app.yml` for prometheus and gatus, `base.yml -l log`. Clients start unlocked, the log is watched for a few days and the deny counter's regex is checked on the CT, then `lock: true` and `deploy-pve-firewall.yml`
 
-- Enforced by: the PVE guest firewall (`iot.fw`, `log.fw`, `squid.fw` in `roles/pve_firewall`), `squid -k parse` before the config lands, the Gatus checks `squid` and `squid denied <client>`
+- Enforced by: the PVE guest firewall (`iot.fw`, `log.fw`, `build.fw`, `squid.fw` in `roles/pve_firewall`), `squid -k parse` before the config lands, the Gatus checks `squid` and `squid denied <client>`
 
 ## Consequences
 

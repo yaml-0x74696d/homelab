@@ -407,6 +407,7 @@ done
 tofu apply -target=proxmox_virtual_environment_container.storage -var pve_api_token=
 ```
 
+- The squid and build LXCs come later, each with its own rollout: [roles/squid](../ansible/roles/squid/README.md#rollout), then [docs/jumpbox.md](jumpbox.md#working-on-build)
 - `tofu apply` asks nothing with a saved plan, so read each plan as it goes by, or run the targets one at a time
 - The plan file sits inside `tofu/` (`*.plan` is gitignored) and is removed after each target, because plans hold secrets in clear
 - **(hand)** Router: a DHCP reservation for HAOS on `macs.haos` (HAOS has no cloud-init), and port forwards to the NetBird VM only: 443/tcp, 3478/udp

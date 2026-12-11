@@ -1,0 +1,43 @@
+---
+# what every controller box needs (ctl-1, the build ct; ADR 0061): the tools, the work clone, ssh names, git, syncthing.
+# whose files: the admin's. ansible logs in as them on ctl-1 and as root on the ct, so become only where it differs
+ctl_tools_user: "{{ admin_user }}"
+ctl_tools_home: "/home/{{ ctl_tools_user }}"
+ctl_tools_become: "{{ ansible_user != ctl_tools_user }}"
+
+ctl_tools_packages: [git, gnupg, pinentry-tty, ansible, just, pre-commit, jq, curl, tofu]
+ctl_tools_tofu_apt_uri: https://packages.opentofu.org/opentofu/tofu/any/
+ctl_tools_tofu_apt_key_url: https://packages.opentofu.org/opentofu/tofu/gpgkey   # signs the repo's Release file
+ctl_tools_apt_cache_valid: 3600   # seconds, no apt update while the cache is younger
+
+# the admin's own clone. push over ssh with the forwarded or gpg-agent key, no token on disk. the first clone fetches over https
+ctl_tools_work_dir: "{{ ctl_tools_home }}/homelab-work"
+ctl_tools_work_version: testing
+ctl_tools_work_repo_url: "{{ semaphore_repo_url }}"
+ctl_tools_work_push_url: "{{ semaphore_repo_url | regex_replace('^https://github.com/', 'git@github.com:') }}"
+# gitignored files in the clone as links: {dest: path in the clone, src: link target}
+ctl_tools_work_links: []
+# the commits' author, the same on every controller (private.yml). empty = left alone
+ctl_tools_git_name: "{{ git_user_name | default('') }}"
+ctl_tools_git_email: "{{ git_user_email | default('') }}"
+
+# syncthing folders: overlays + vars (vault.yml encrypted, private.yml) and the gpg -c tofu files (scripts/tofu-sync.sh)
+ctl_tools_private_dir: "{{ semaphore_private_dir }}"
+ctl_tools_vars_dir: "{{ ctl_tools_private_dir }}/vars"
+ctl_tools_tofu_sync_dir: "{{ ctl_tools_home }}/homelab-tofu"
+
+# github over ssh: a keepalive, so a push after minutes of pre-push hooks doesn't find the connection gone.
+# with a proxy (host:port) ssh goes to ssh.github.com on 443 through it, the host keys are pinned for that name
+ctl_tools_github_alive_interval: 30   # seconds
+ctl_tools_github_proxy: ""
+ctl_tools_github_ssh_host: ssh.github.com
+ctl_tools_github_ssh_port: 443   # github's ssh on the https port, squid lets CONNECT through to 443 only
+# from https://api.github.com/meta (ssh_keys), the same on github.com and ssh.github.com, one per line
+ctl_tools_github_host_keys: "{{ lookup('ansible.builtin.file', 'github_host_keys').splitlines() }}"   # files/github_host_keys
+
+# syncthing (tasks/syncthing.yml): lan only, the devices and folders come from the calling role
+ctl_tools_syncthing_home: "{{ ctl_tools_home }}/.local/state/syncthing"
+ctl_tools_syncthing_api: http://127.0.0.1:8384/rest
+ctl_tools_syncthing_start_timeout: 60   # seconds for syncthing's first config.xml
+ctl_tools_syncthing_devices: []
+ctl_tools_syncthing_folders: []

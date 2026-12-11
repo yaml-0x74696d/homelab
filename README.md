@@ -42,6 +42,7 @@ Domain, MACs and keys are placeholders; the real values live in a gitignored `pr
 | log | CT 301 | pve-3 | 1 | 1 GB + 256 MB swap | 32 GB + 16 GB for Loki | .151 |
 | iot | CT 302 | pve-1 | 1 | 512 MB + 256 MB swap | 8 GB | .152 + IoT `.50.10` on its WiFi card |
 | squid | CT 303 | pve-3 | 1 | 512 MB + 256 MB swap | 8 GB | .153 |
+| build | CT 304 | pve-3 | 2 | 4 GB + 512 MB swap | 20 GB | .154 |
 
 - Specs in `tofu/locals.tf`, IDs + IPs in `ansible/group_vars/all/network.yml`
 
@@ -106,7 +107,7 @@ Host comes from `apps.yml` for the rows that are apps there (`scripts/docgen`), 
 - 0031 Semaphore on a single-board computer as the always-on runner · 0032 Edge VM: Traefik and AdGuard Home on NixOS, routes from the apps map · 0033 No Kubernetes · 0034 TLS only via DNS-01, no port 80 from the WAN · 0035 NixOS for the NetBird VM and edge (superseded by [0050](docs/adr/0050-nixos-for-edge.md)) · 0036 AI assistant in a sandbox without access to the lab · 0037 Actual Budget on pod-2, login only through Authentik · 0038 Linkding, Memos and Excalidraw on pod-3 · 0039 Syncthing between ctl-0 and ctl-1 · 0040 What a VPN peer may reach is NetBird policy, in code
 - 0041 Grafana dashboards as code, provisioned by Ansible · 0042 AIDE accepts package upgrades by itself, after checking them · 0043 Central logging with rsyslog over RELP, and Loki for searching it · 0044 Pool on one disk, PBS on the SSD (superseded by [0055](docs/adr/0055-pool-on-the-old-sata-ssd.md)) · 0045 Second backup copy on a mirrored USB bay (superseded by [0056](docs/adr/0056-usb-bay-sleeps-on-its-own.md)) · 0046 Full-disk encryption with TPM2 and Secure Boot · 0047 pod-3 on Rocky Linux 10, the other guests stay Debian · 0048 SearXNG egress through Mullvad · 0049 Squid egress proxy for guests whose egress can be enforced from outside · 0050 NixOS for edge
 - 0051 NetBird VM on Rocky Linux 9 · 0052 CrowdSec on the NetBird VM · 0053 virtiofs for pod-3's data instead of CIFS · 0054 OpenCloud as the drive · 0055 Pool on the old SATA SSD, PBS on the other SSD · 0056 The USB bay sleeps on its own, kernel quirks keep the pool stable · 0057 Root-only API calls from tofu use a short-lived root ticket, 2FA stays on · 0058 Access to apps through Authentik groups and application bindings · 0059 No kdump on the NetBird VM · 0060 Post-quantum key exchange where the software has it (proposed)
-- 0061 ctl-1 as the remote jumpbox, with a build CT for nix and Semaphore · 0062 podlet drafts for new apps, compose only for trying (proposed) · 0063 A sandbox VM for trying apps with compose (proposed) · 0064 CyberChef, Docmost, Vikunja and ntfy on pod-3 (proposed) · 0065 Pull-based rollout from main
+- 0061 ctl-1 as the remote jumpbox, with a build CT next to it · 0062 podlet drafts for new apps, compose only for trying (proposed) · 0063 A sandbox VM for trying apps with compose (proposed) · 0064 CyberChef, Docmost, Vikunja and ntfy on pod-3 (proposed) · 0065 Pull-based rollout from main
 <!-- gen:adrs:end -->
 
 ## Docs
@@ -126,6 +127,7 @@ Host comes from `apps.yml` for the rows that are apps there (`scripts/docgen`), 
 - OpenTofu: tfvars from the example, `tofu apply`
 - Ansible: `vm-preparation.yml`, then `site.yml` or one `deploy-<app>.yml`
 - ctl-1: admin user by hand (`roles/ctl_base/README.md`), then `ctl-preparation.yml`, `base.yml`, `deploy-app.yml -e app=semaphore`
+- The build CT: `base.yml -l build`, `deploy-squid.yml`, `deploy-build.yml` ([docs/jumpbox.md](docs/jumpbox.md#working-on-build))
 - Plain `ansible-playbook` is the main path; for an EE run copy `ansible-navigator.yml.example` → `ansible-navigator.yml` and mount the private folder
 - NixOS: nixos-anywhere once, then `nixos/update.sh edge`. `nix flake check` needs builds (facts.nix), `--no-build` fails
 
@@ -136,8 +138,8 @@ tofu/            VMs + LXCs on Proxmox (bpg/proxmox, Debian cloud image + Rocky 
 ansible/
   group_vars/all/  Variables: network, ports, storage, hosts, apps, base (+ vault.yml.example, private/private.yml.example)
   group_vars/<group>.yml  login per group (user, become)
-  inventory.yml    hosts only: pod_vms, podman_hosts (ctl-1), proxmox, lxc_containers, netbird_agent, netbird_server, appliances (haos)
-  roles/           app_versions, aide, chrony, cronie, crowdsec, ctl_base, gatus_push, iot_ap, iot_node, journald, login_notify, loki, lxc_base, mosquitto, mqtt_exporter, netbird_agent, netbird_server, ota_server, pbs, podman_app, podman_base, pool, pve_apparmor, pve_fail2ban, pve_firewall, pve_grub, pve_thinpool, pve_zfs, reach, rsyslog, samba, update, vm_base
+  inventory.yml    hosts only: pod_vms, podman_hosts (ctl-1), proxmox, lxc_containers (+ build_ct), netbird_agent, netbird_server, appliances (haos)
+  roles/           app_versions, aide, build, chrony, cronie, crowdsec, ctl_base, ctl_tools, gatus_push, iot_ap, iot_node, journald, login_notify, loki, lxc_base, mosquitto, mqtt_exporter, netbird_agent, netbird_server, ota_server, pbs, podman_app, podman_base, pool, pve_apparmor, pve_fail2ban, pve_firewall, pve_grub, pve_thinpool, pve_zfs, reach, rsyslog, samba, update, vm_base
   apps/<name>/     Quadlet units + templates per app
   playbooks/       deploy-<app>.yml, deploy-app.yml (podman), site.yml, vm-preparation, update, aide, push-keys, ...
 nixos/           Flake for the edge VM (+ update.sh, aide-accept.sh)

@@ -1,0 +1,9 @@
+---
+# the build ct (CT 304, ADR 0061). first: tofu apply (the ct), deploy-pve-firewall.yml, base.yml -l build,
+# deploy-squid.yml (apt and nix-daemon through squid). after: aide.yml -l build, deploy-app prometheus + gatus.
+# fetches go through squid here too (git clone, the tofu key)
+- name: Build ct
+  hosts: build
+  environment: "{{ squid_proxy_env }}"
+  roles:
+    - build

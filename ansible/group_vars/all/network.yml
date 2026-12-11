@@ -14,6 +14,7 @@ storage_ip: 192.168.178.150    # CT 300 on pve-3
 log_ip: 192.168.178.151        # CT 301 on pve-3, central rsyslog
 iot_lan_ip: 192.168.178.152    # CT 302, iot gateway (mqtt broker + exporter), lan leg
 squid_ip: 192.168.178.153      # CT 303 on pve-3, egress proxy (roles/squid)
+build_ip: 192.168.178.154      # CT 304 on pve-3, work box: git, ansible, tofu, nix build of edge (ADR 0061)
 netbird_ip: 192.168.178.250    # dmz vm on pve-2 (rocky linux 9)
 # where ansible reaches the netbird vm (inventory). a rebuild beside the live vm sets netbird_build_ip (.251)
 netbird_host_ip: "{{ netbird_build_ip | default(netbird_ip) }}"
@@ -46,6 +47,7 @@ guest_nodes:
   log: pve-3
   iot: pve-1                   # the node with the wifi card
   squid: pve-3
+  build: pve-3
   sandbox: pve-3
 
 # os of every host. tofu reads the pod vms' as their image (debian or rocky), homepage as their icon,
@@ -65,6 +67,7 @@ guest_os:
   log: debian
   iot: debian
   squid: debian
+  build: debian
   sandbox: debian
 
 # its version, only for the hub. not known here: edge (nixos-unstable), haos (updates itself)
@@ -81,7 +84,8 @@ guest_os_version:
   log: "13"
   iot: "13"
   squid: "13"
+  build: "13"
   sandbox: "13"
 
 # proxmox guest ids (tofu creates them with the same ids)
-vmids: { edge: 200, pod1: 201, pod2: 202, pod3: 203, haos: 210, netbird: 250, storage: 300, log: 301, iot: 302, squid: 303, sandbox: 199 }
+vmids: { edge: 200, pod1: 201, pod2: 202, pod3: 203, haos: 210, netbird: 250, storage: 300, log: 301, iot: 302, squid: 303, build: 304, sandbox: 199 }

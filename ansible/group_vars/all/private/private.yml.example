@@ -11,7 +11,8 @@ private_dir: ~/homelab-sync   # synced with ctl-1 by syncthing, docs/bootstrap.m
 admin_ssh_pubkeys:
   - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA_CHANGE_ME admin@controller"
 
-# admin_ssh_pubkey_file's content, for push-keys.yml run from semaphore (no ~/.ssh there). empty = read the file
+# admin_ssh_pubkey_file's content, for semaphore and the build ct (no key file there: tofu, push-keys.yml and
+# deploy-build.yml read this). empty = read the file, only works on ctl-0
 admin_ssh_pubkey: ""
 # semaphore's own key (its key store on ctl-1), push-keys.yml adds it next to the admin key. empty = none yet
 semaphore_ssh_pubkey: ""
@@ -46,11 +47,19 @@ netbird_owner_email: ""
 # devices that may ssh to the pve nodes and open the pve ui
 admin_hosts:
   - { ip: 192.168.178.2, c: controller }
+  - { ip: 192.168.178.154, c: build }   # build_ip: ansible + tofu on the nodes (ADR 0061)
 # extra devices for the pve ui only (no ssh)
 admin_ui_hosts: []
 
 # ctl-0's syncthing device id (`syncthing device-id` there, 2.x), roles/ctl_base pairs ctl-1 with it
 syncthing_ctl0_id: ""
+# ctl-1's and the build ct's (`syncthing --device-id`, debian ships 1.x): they pair with each other, roles/ctl_base + roles/build
+syncthing_ctl1_id: ""
+syncthing_build_id: ""
+
+# commit author on the controllers that commit (roles/ctl_tools), the same everywhere. empty = left alone
+git_user_name: ""
+git_user_email: ""
 
 # homepage weather widget: where you live
 homepage_weather_label: Home

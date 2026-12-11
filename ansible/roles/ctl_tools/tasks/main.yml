@@ -1,0 +1,137 @@
+---
+# the controller tools and the admin's work setup, shared by roles/ctl_base (ctl-1) and roles/build (CT 304)
+- name: Keyrings dir
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Opentofu apt key
+  ansible.builtin.get_url:
+    url: "{{ ctl_tools_tofu_apt_key_url }}"
+    dest: /etc/apt/keyrings/opentofu.asc
+    mode: "0644"
+
+# for real in check mode too: deb822_repository refuses check mode without it. a small library, nothing else changes
+- name: Deb822 support
+  ansible.builtin.apt:
+    name: python3-debian   # needed by deb822_repository
+    state: present
+  check_mode: false
+
+- name: Opentofu repo
+  ansible.builtin.deb822_repository:
+    name: opentofu
+    types: [deb]
+    uris: "{{ ctl_tools_tofu_apt_uri }}"
+    suites: [any]
+    components: [main]
+    signed_by: /etc/apt/keyrings/opentofu.asc
+    state: present
+  register: ctl_tools_tofu_repo
+
+# nc only where github goes through the proxy (its ProxyCommand)
+- name: Controller tools
+  ansible.builtin.apt:
+    name: "{{ ctl_tools_packages + (['netcat-openbsd'] if ctl_tools_github_proxy | length > 0 else []) }}"
+    state: present
+    update_cache: true
+    cache_valid_time: "{{ 0 if ctl_tools_tofu_repo is changed else ctl_tools_apt_cache_valid }}"   # a new repo needs a fresh list
+  ignore_errors: "{{ ansible_check_mode }}"   # check mode doesn't add the repo, so tofu isn't known yet
+
+# tofu's netbird provider: dns here is the router only, which hands out the wan address and doesn't loop it back
+- name: Netbird api on its lan address
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '\s{{ netbird_fqdn | regex_escape }}$'
+    line: "{{ netbird_ip }} {{ netbird_fqdn }}"
+    mode: "0644"
+
+# everything below belongs to the admin user. the vars beat the inventory's become, the keyword wouldn't
+- name: Admin user's files
+  become: "{{ ctl_tools_become }}"
+  become_user: "{{ ctl_tools_user }}"
+  vars:
+    ansible_become: "{{ ctl_tools_become }}"
+    ansible_become_user: "{{ ctl_tools_user }}"
+  block:
+    - name: Dirs
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0700"
+      loop:
+        - "{{ ctl_tools_home }}/.ssh"
+        - "{{ ctl_tools_home }}/.ssh/config.d"
+        - "{{ ctl_tools_tofu_sync_dir }}"
+
+    # the hosts by name, like ctl-0's ssh config. from the inventory, so a new host shows up by itself
+    - name: Ssh host names
+      ansible.builtin.template:
+        src: ssh_hosts.j2
+        dest: "{{ ctl_tools_home }}/.ssh/config.d/homelab"
+        mode: "0600"
+
+    - name: Ssh to github
+      ansible.builtin.template:
+        src: github.ssh.j2
+        dest: "{{ ctl_tools_home }}/.ssh/config.d/github"
+        mode: "0600"
+
+    - name: Ssh config includes them
+      ansible.builtin.lineinfile:
+        path: "{{ ctl_tools_home }}/.ssh/config"
+        line: Include config.d/*
+        insertbefore: BOF
+        create: true
+        mode: "0600"
+
+    # through the proxy ssh asks for [ssh.github.com]:443, not github.com
+    - name: Github host keys
+      ansible.builtin.known_hosts:
+        path: "{{ ctl_tools_home }}/.ssh/known_hosts"
+        name: "[{{ ctl_tools_github_ssh_host }}]:{{ ctl_tools_github_ssh_port }}"
+        key: "[{{ ctl_tools_github_ssh_host }}]:{{ ctl_tools_github_ssh_port }} {{ item }}"
+        state: present
+      loop: "{{ ctl_tools_github_host_keys }}"
+      loop_control:
+        label: "{{ item.split(' ')[0] }}"
+      when: ctl_tools_github_proxy | length > 0
+
+    # first clone only, after that it's a normal working copy
+    - name: Work clone
+      ansible.builtin.git:
+        repo: "{{ ctl_tools_work_repo_url }}"
+        dest: "{{ ctl_tools_work_dir }}"
+        version: "{{ ctl_tools_work_version }}"
+        update: false
+
+    - name: Push over ssh
+      community.general.git_config:
+        scope: local
+        repo: "{{ ctl_tools_work_dir }}"
+        name: remote.origin.pushurl
+        value: "{{ ctl_tools_work_push_url }}"
+      ignore_errors: "{{ ansible_check_mode }}"   # no clone yet on a first check run
+
+    - name: Commit author
+      community.general.git_config:
+        scope: global
+        name: "{{ item.name }}"
+        value: "{{ item.value }}"
+      loop:
+        - { name: user.name, value: "{{ ctl_tools_git_name }}" }
+        - { name: user.email, value: "{{ ctl_tools_git_email }}" }
+      when: item.value | length > 0
+
+    - name: Private files in the work clone
+      ansible.builtin.file:
+        src: "{{ item.src }}"
+        dest: "{{ ctl_tools_work_dir }}/{{ item.dest }}"
+        state: link
+        force: true
+        follow: false
+      loop: "{{ ctl_tools_work_links }}"
+      loop_control:
+        label: "{{ item.dest }}"
+      ignore_errors: "{{ ansible_check_mode }}"

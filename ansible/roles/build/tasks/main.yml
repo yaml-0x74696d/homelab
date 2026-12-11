@@ -1,0 +1,153 @@
+---
+- name: Install the build packages
+  ansible.builtin.apt:
+    name: "{{ build_packages }}"
+    state: present
+    update_cache: true
+
+# the admin works here, ansible stays root. nix-users may use the nix daemon
+- name: Admin user
+  ansible.builtin.user:
+    name: "{{ build_user }}"
+    shell: /bin/bash
+    groups: ["{{ build_nix_group }}"]
+    append: true
+    create_home: true
+  ignore_errors: "{{ ansible_check_mode }}"   # the group comes with the package
+
+- name: Admin keys
+  ansible.posix.authorized_key:
+    user: "{{ build_user }}"
+    key: "{{ item }}"
+    state: present
+  loop: "{{ build_admin_keys }}"
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Nix features
+  ansible.builtin.lineinfile:
+    path: "{{ build_nix_conf }}"
+    regexp: '^experimental-features\s*='
+    line: "experimental-features = {{ build_nix_features }}"
+    mode: "0644"
+  notify: Restart nix-daemon
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# no quiet build without the sandbox: if the ct ever can't make one, nix stops instead
+- name: Nix sandbox or nothing
+  ansible.builtin.lineinfile:
+    path: "{{ build_nix_conf }}"
+    regexp: '^sandbox-fallback\s*='
+    line: "sandbox-fallback = false"
+    mode: "0644"
+  notify: Restart nix-daemon
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# nix.conf has no checker, nix reads it back instead
+- name: Nix reads its config
+  ansible.builtin.command: nix config show experimental-features
+  register: build_nix_features_live
+  changed_when: false
+  # ours must all be on, nix adds what they pull in (flakes brings fetch-tree)
+  failed_when: build_nix_features.split() | difference(build_nix_features_live.stdout.split()) | length > 0
+  when: not ansible_check_mode
+
+- name: Nix reads the sandbox fallback
+  ansible.builtin.command: nix config show sandbox-fallback
+  register: build_nix_fallback_live
+  changed_when: false
+  failed_when: build_nix_fallback_live.stdout | trim != 'false'
+  when: not ansible_check_mode
+
+- name: Nix gc units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [nix-gc.service, nix-gc.timer]
+  register: build_gc_units
+
+- name: Nix gc timer
+  ansible.builtin.systemd_service:
+    name: nix-gc.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ build_gc_units is changed }}"
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# tools, work clone, ssh names, github over squid. the vars and the vault prompt are links in the clone.
+# the tofu files stay plain in the clone (tofu's default), scripts/tofu-sync.sh fills them
+- name: Controller tools
+  ansible.builtin.import_role:
+    name: ctl_tools
+  vars:
+    ctl_tools_user: "{{ build_user }}"
+    ctl_tools_private_dir: "{{ build_private_dir }}"
+    ctl_tools_vars_dir: "{{ build_vars_dir }}"
+    ctl_tools_tofu_sync_dir: "{{ build_tofu_sync_dir }}"
+    ctl_tools_github_proxy: "{{ squid_ip }}:{{ squid_port }}"
+    ctl_tools_work_links:
+      - { dest: ansible/group_vars/all/vault.yml, src: "{{ build_vars_dir }}/vault.yml" }
+      - { dest: ansible/group_vars/all/private/private.yml, src: "{{ build_vars_dir }}/private.yml" }
+      - { dest: ansible/.vault_pass, src: "{{ build_vault_pass_script }}" }
+
+- name: Admin user's files
+  become: true
+  become_user: "{{ build_user }}"
+  vars:
+    ansible_become: true   # lxc_containers' become: false beats the keyword
+  block:
+    - name: Dirs
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        mode: "{{ item.mode }}"
+      loop:
+        - { path: "{{ build_home }}/.gnupg", mode: "0700" }
+        - { path: "{{ build_vault_pass_script | dirname }}", mode: "0755" }
+        - { path: "{{ build_private_dir }}", mode: "0700" }
+        - { path: "{{ build_private_dir }}/apps", mode: "0700" }
+        - { path: "{{ build_vars_dir }}", mode: "0700" }
+
+    - name: Gpg-agent config
+      ansible.builtin.template:
+        src: gpg-agent.conf.j2
+        dest: "{{ build_home }}/.gnupg/gpg-agent.conf"
+        mode: "0600"
+
+    - name: Vault password prompt
+      ansible.builtin.copy:
+        src: homelab-vault-prompt.sh
+        dest: "{{ build_vault_pass_script }}"
+        mode: "0755"
+
+    # interactive shells only, debian's .bashrc returns early for the rest
+    - name: Shell setup
+      ansible.builtin.blockinfile:
+        path: "{{ build_home }}/.bashrc"
+        marker: "# {mark} homelab build (roles/build)"
+        block: "{{ lookup('ansible.builtin.template', 'build.bashrc.j2') }}"
+        create: true
+        mode: "0644"
+
+    # never synced itself, each side keeps its own
+    - name: Syncthing ignores in the private overlays
+      ansible.builtin.copy:
+        content: "{{ build_private_excludes | join('\n') }}\n"
+        dest: "{{ build_private_dir }}/apps/.stignore"
+        mode: "0640"
+
+# ctl-1 only: it relays to ctl-0, the ct never talks to ctl-0
+- name: Syncthing with ctl-1
+  ansible.builtin.import_role:
+    name: ctl_tools
+    tasks_from: syncthing
+  vars:
+    ctl_tools_user: "{{ build_user }}"
+    ctl_tools_syncthing_devices:
+      - { id: "{{ build_syncthing_peer_id }}", name: ctl-1, addresses: ["tcp://{{ ctl1_ip }}:{{ syncthing_port }}"] }
+    ctl_tools_syncthing_folders:
+      - { id: homelab-private, path: "{{ build_private_dir }}/apps", devices: ["{{ build_syncthing_peer_id }}"] }
+      - { id: homelab-tofu, path: "{{ build_tofu_sync_dir }}", devices: ["{{ build_syncthing_peer_id }}"] }
+      - { id: homelab-vars, path: "{{ build_vars_dir }}", devices: ["{{ build_syncthing_peer_id }}"] }

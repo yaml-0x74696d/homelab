@@ -10,7 +10,7 @@ policy_out: ACCEPT
 {% for h in pve_firewall_haos_callers | unique(attribute='ip') %}
 IN ACCEPT -source {{ h.ip }} -p tcp -dport {{ pve_firewall_haos_port }} -log nolog # {{ h.c }}
 {% endfor %}
-{% for h in pve_firewall_ssh_hosts %}
+{% for h in pve_firewall_haos_admins %}
 IN ACCEPT -source {{ h.ip }} -p tcp -dport {{ pve_firewall_haos_port }} -log nolog # {{ h.c }}, ha without traefik
 IN ACCEPT -source {{ h.ip }} -p tcp -dport {{ pve_firewall_haos_observer_port }} -log nolog # {{ h.c }}, observer
 {% endfor %}

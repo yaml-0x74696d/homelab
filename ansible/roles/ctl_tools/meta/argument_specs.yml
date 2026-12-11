@@ -1,0 +1,134 @@
+---
+argument_specs:
+  main:
+    short_description: Controller tools, work clone, ssh names, github ssh and git author for the admin user
+    options:
+      ctl_tools_user:
+        type: str
+        description: Owner of the work files, `admin_user`
+      ctl_tools_home:
+        type: path
+        description: That user's home
+      ctl_tools_become:
+        type: bool
+        description: Become that user for its files, true where ansible logs in as someone else (root on the build CT)
+      ctl_tools_packages:
+        type: list
+        elements: str
+        description: Controller tools from apt (tofu from the OpenTofu repo)
+      ctl_tools_tofu_apt_uri:
+        type: str
+        description: OpenTofu's apt repo
+      ctl_tools_tofu_apt_key_url:
+        type: str
+        description: Key that signs OpenTofu's repo, kept in /etc/apt/keyrings
+      ctl_tools_apt_cache_valid:
+        type: int
+        description: Seconds an apt cache counts as fresh
+      ctl_tools_work_dir:
+        type: path
+        description: The admin's own clone to work in and push from
+      ctl_tools_work_version:
+        type: str
+        description: Branch of the work clone's first checkout
+      ctl_tools_work_repo_url:
+        type: str
+        description: Repo the work clone fetches from (https)
+      ctl_tools_work_push_url:
+        type: str
+        description: Push url of the work clone, over ssh
+      ctl_tools_work_links:
+        type: list
+        elements: dict
+        description: Gitignored files in the work clone as links
+        options:
+          dest:
+            type: str
+            required: true
+            description: Path in the clone
+          src:
+            type: str
+            required: true
+            description: Link target
+      ctl_tools_git_name:
+        type: str
+        description: Commit author name, `git_user_name` from private.yml, empty = left alone
+      ctl_tools_git_email:
+        type: str
+        description: Commit author email, `git_user_email` from private.yml, empty = left alone
+      ctl_tools_private_dir:
+        type: path
+        description: The synced copy of `private_dir` (overlays in apps/, vars in vars/)
+      ctl_tools_vars_dir:
+        type: path
+        description: Syncthing folder with vault.yml (encrypted) and private.yml, the clones link to it
+      ctl_tools_tofu_sync_dir:
+        type: path
+        description: Syncthing folder with the gpg -c copies of the tofu state and tfvars (scripts/tofu-sync.sh)
+      ctl_tools_github_alive_interval:
+        type: int
+        description: ServerAliveInterval to github in seconds, keeps a push alive through slow pre-push hooks
+      ctl_tools_github_proxy:
+        type: str
+        description: host:port of an http proxy for ssh to github (squid), empty = direct on port 22
+      ctl_tools_github_ssh_host:
+        type: str
+        description: GitHub's ssh-over-443 name, used with the proxy
+      ctl_tools_github_ssh_port:
+        type: int
+        description: Its port
+      ctl_tools_github_host_keys:
+        type: list
+        elements: str
+        description: GitHub's ssh host keys (type and key) from `files/github_host_keys`, pinned in known_hosts for the proxy name
+  syncthing:
+    short_description: Syncthing for the admin user, LAN only, devices and folders over its REST API
+    options:
+      ctl_tools_user:
+        type: str
+        description: Runs syncthing@<user>
+      ctl_tools_syncthing_home:
+        type: path
+        description: Syncthing's state dir for the user, holds config.xml with the api key
+      ctl_tools_syncthing_api:
+        type: str
+        description: Syncthing's rest api, localhost only
+      ctl_tools_syncthing_start_timeout:
+        type: int
+        description: Seconds to wait for syncthing's first config.xml
+      ctl_tools_syncthing_devices:
+        type: list
+        elements: dict
+        description: The peers. One with an empty id is left out
+        options:
+          id:
+            type: str
+            required: true
+            description: Device id, from private.yml
+          name:
+            type: str
+            required: true
+            description: Its name in syncthing
+          addresses:
+            type: list
+            elements: str
+            required: true
+            description: Where to dial it (`tcp://<ip>:<port>`), or `dynamic` when it dials in
+      ctl_tools_syncthing_folders:
+        type: list
+        elements: dict
+        description: Folders, send and receive. One whose devices are all left out isn't set up
+        options:
+          id:
+            type: str
+            required: true
+            description: Folder id, the same on every peer
+          path:
+            type: path
+            required: true
+            description: Local path
+          devices:
+            type: list
+            elements: str
+            required: true
+            description: Device ids it is shared with

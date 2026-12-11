@@ -5,6 +5,7 @@ Role: pve node.
 
 ## Guests
 
+- [build](build.md)
 - [haos](haos.md)
 - [log](log.md)
 - [pod-3](pod-3.md)

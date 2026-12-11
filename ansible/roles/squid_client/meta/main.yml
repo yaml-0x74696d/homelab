@@ -1,7 +1,7 @@
 galaxy_info:
   role_name: squid_client
   author: tim
-  description: apt through the egress proxy
+  description: apt, logins and chosen units through the egress proxy
   license: MIT
   min_ansible_version: "2.15"
   platforms:

@@ -4,7 +4,7 @@ https_port: 443   # edge, what the household vpn group may reach
 pbs_port: 8007
 cockpit_port: 9090
 node_exporter_port: 9100
-syncthing_port: 22000   # ctl-0 <-> ctl-1, lan only
+syncthing_port: 22000   # ctl-0 <-> ctl-1 <-> build, lan only
 mqtt_port: 1883
 mqtt_exporter_port: 9641   # on the iot lxc, prometheus scrapes it
 ota_port: 80   # firmware downloads on the iot lxc, iot leg only (roles/ota_server)

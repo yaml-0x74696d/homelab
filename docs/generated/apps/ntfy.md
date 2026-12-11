@@ -49,4 +49,5 @@ Runtime: podman. Source: [`ansible/apps/ntfy/`](../../../ansible/apps/ntfy/).
 - [0042](../../adr/0042-aide-auto-accept-after-package-upgrades.md) AIDE accepts package upgrades by itself, after checking them
 - [0043](../../adr/0043-central-logging-and-loki.md) Central logging with rsyslog over RELP, and Loki for searching it
 - [0049](../../adr/0049-squid-egress-proxy.md) Squid egress proxy for guests whose egress can be enforced from outside
+- [0061](../../adr/0061-ctl-1-as-the-remote-jumpbox.md) ctl-1 as the remote jumpbox, with a build CT next to it
 - [0064](../../adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md) CyberChef, Docmost, Vikunja and ntfy on pod-3 (proposed)

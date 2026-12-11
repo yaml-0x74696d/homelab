@@ -1,0 +1,7 @@
+# managed by ansible (roles/ctl_tools): the inventory's hosts by name, as ssh_login_user where a host has one
+{% for h in groups['all'] | difference(groups['appliances'] | default([]) + [inventory_hostname]) | sort %}
+Host {{ h }}
+  HostName {{ hostvars[h].ansible_host }}
+  User {{ hostvars[h].ssh_login_user | default(hostvars[h].ansible_user | default(admin_user)) }}
+  Port {{ ssh_port }}
+{% endfor %}

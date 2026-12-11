@@ -47,6 +47,7 @@ The zones themselves are in [architecture.md](architecture.md#zones).
 | Log LXC | PVE guest firewall | RELP from the known hosts (the PVE nodes too) only ([ADR 0043](adr/0043-central-logging-and-loki.md)), Loki (3100) from Grafana's and Gatus' host only ([ADR 0043](adr/0043-central-logging-and-loki.md)) |
 | IoT gateway LXC | PVE guest firewall and ufw, same inbound rules | MQTT from Home Assistant, exporters from Prometheus, SSH. WiFi side: MQTT, firmware HTTP, DHCP. No forwarding ([ADR 0028](adr/0028-iot-gateway-lxc.md)) |
 | Squid LXC | PVE guest firewall | The proxy port from the clients in `squid_clients` and the Gatus probe, 80/443 out. A locked IoT gateway or log LXC reaches squid only, no DNS ([ADR 0049](adr/0049-squid-egress-proxy.md)) |
+| Build LXC | PVE guest firewall | SSH from ctl-1, `admin_hosts` and the NetBird routing peers, Syncthing with ctl-1, node-exporter from Prometheus. Out: SSH to the LAN, the PVE and NetBird APIs, RELP, squid; until it's locked also DNS and 80/443 ([ADR 0061](adr/0061-ctl-1-as-the-remote-jumpbox.md)) |
 | HAOS VM | PVE guest firewall | HA from Traefik and Homepage, admins direct ([ADR 0030](adr/0030-haos-vm-on-pve-3.md)) |
 | PVE nodes | cluster firewall, policy drop for the filtered guests | Management lockdown is written but off (`pve_firewall_host_enabled: false`): SSH and the web UI answer the LAN |
 | ctl-1 | ufw | Semaphore's port from its `allow_from`, SSH from the LAN ([ADR 0031](adr/0031-semaphore-on-a-single-board-computer.md)) |
@@ -75,6 +76,7 @@ Hosts:
 Automation:
 - Semaphore on ctl-1 holds the vault password and its SSH key in its encrypted key store ([ADR 0031](adr/0031-semaphore-on-a-single-board-computer.md))
 - ctl-1 as the jumpbox: its own admin key in gpg-agent, the vault password and the tofu files gpg-encrypted at rest, unlocked for 1 h without use and 4 h at most ([ADR 0061](adr/0061-ctl-1-as-the-remote-jumpbox.md), [jumpbox.md](jumpbox.md))
+- The build LXC: no key and no vault password on it. The agent comes forwarded from ctl-1 (`ssh -A`), the vault password is typed every run, the tofu passphrase is kept for 5 minutes. The vars and the gpg tofu files come by Syncthing from ctl-1, the plain tofu state sits in its clone ([jumpbox.md](jumpbox.md#working-on-build))
 - OpenTofu uses a PVE API token from the gitignored tfvars ([ADR 0001](adr/0001-tofu-and-cloud-init-for-vms.md)) and a NetBird service user token ([ADR 0040](adr/0040-netbird-policy-as-code.md))
 - The PBS client token can add backups and restore, not prune or delete ([`roles/pbs`](../ansible/roles/pbs/README.md))
 - The AI assistant works in a sandbox without SSH keys or LAN access ([ADR 0036](adr/0036-ai-assistant-in-a-sandbox.md))

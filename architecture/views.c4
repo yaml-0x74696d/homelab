@@ -49,7 +49,7 @@ views "Deployment" {
   }
   deployment view pve3 {
     title "pve-3: what runs where"
-    include home.pve3, home.pve3.*, home.pve3.pod3.*, home.pve3.haos.*, home.pve3.storage.*, home.pve3.log.*, home.pve3.squid.*, home.pve3.pbs.*
+    include home.pve3, home.pve3.*, home.pve3.pod3.*, home.pve3.haos.*, home.pve3.storage.*, home.pve3.log.*, home.pve3.squid.*, home.pve3.build.*, home.pve3.pbs.*
   }
 }
 
@@ -227,10 +227,9 @@ views "Flows" {
     ops.controller -> ops.jumpbox "tofu state + tfvars (tofu-sync pull)"
     ops.jumpbox -> ops.proxmox "tofu apply, targeted"
     ops.jumpbox -> ops.hosts "ansible: renders + starts apps"
-    ops.jumpbox -> ops.build "builds + deploys edge (agent forwarded)"
-    ops.build -> edge "nixos-rebuild switch"
     ops.jumpbox -> github "pushes the repo (testing)"
-    ops.semaphore -> ops.build "runs its tasks on the runner"
+    ops.jumpbox -> ops.build "ssh -A, the agent forwarded"
+    ops.build -> edge "nixos-rebuild switch"
   }
 
   dynamic view delivery {

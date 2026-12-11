@@ -5,6 +5,7 @@ One page per host: inventory, pve nodes, guests from `guest_nodes`. Apps: [../ap
 
 | Host | Role | Node | Apps |
 |---|---|---|---|
+| [build](build.md) | guest | [pve-3](pve-3.md) | - |
 | [ctl-1](ctl-1.md) | bare metal | - | [semaphore](../apps/semaphore.md) |
 | [edge](edge.md) | guest | [pve-1](pve-1.md) | - |
 | [haos](haos.md) | guest | [pve-3](pve-3.md) | [homeassistant](../apps/homeassistant.md) |

@@ -1,4 +1,4 @@
-# pinentry asks on this terminal, ssh goes through gpg-agent (also over a forwarded agent from ssh -A)
+# pinentry asks on this terminal, ssh goes through gpg-agent and ctl-1's key in it. ctl-1 only: on the build ct the agent forwarded with ssh -A has to stay
 export GPG_TTY=$(tty)
 export SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket)
 gpg-connect-agent updatestartuptty /bye >/dev/null

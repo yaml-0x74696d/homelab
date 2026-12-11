@@ -72,6 +72,7 @@
 - podman_hosts: root and rootless podman storage, `/dev/shm`, the svc users' ansible payloads, `podman_apps_root`, and on ctl-1 the Semaphore checkout (`semaphore_repo_dir`, kept current by `playbooks/repo-pull.yml`) and its `private_dir` copy (`semaphore_private_dir`, synced by `roles/ctl_base`), Syncthing's index db
 - proxmox: `/etc/pve` (pmxcfs), `/var/lib/pve-cluster`, rrdcached, `/var/lib/vz`, state pve rebuilds itself (`/var/lib/lxc`, `/var/cache/lxc`, lxcfs, corosync, `/var/lib/proxmox-backup`, `/var/lib/pve-firewall`, replication state, smartmontools, `/etc/zfs/zpool.cache`, `/etc/issue`, `76pveproxy` from `datacenter.cfg`), all of `/dev`, and on pve-3 the pool disk, datastore 1 (`pbs_datastore_path`, on the SSD), the bay mirror, its export dataset and datastore 2
 - lxc_containers: `/dev/.lxc` (procfs), the pool, bay and data bind mounts, `/var/lib/mosquitto` (broker persistence), `/var/lib/loki` and `/var/lib/alloy` (log LXC: Loki's data, Alloy's read positions)
+- build_ct: all of `/nix`, the work clone, the synced dirs (overlays, vars, tofu files, Syncthing's db), the tool caches (virtualenv, npm, go's telemetry, `~/.terraform.d`; `~/.cache` and `~/.ansible` are common), gpg's `random_seed`, the forwarded agent's link and `~/.ssh/known_hosts`
 
 ## Settings
 

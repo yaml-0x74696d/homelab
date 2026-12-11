@@ -47,6 +47,7 @@ pve_firewall_log_sources:
   - "{{ storage_ip }}"
   - "{{ iot_lan_ip }}"
   - "{{ squid_ip }}"
+  - "{{ build_ip }}"
   - "{{ netbird_ip }}"
   - "{{ netbird_host_ip }}"     # the build ip while it is set, the template drops the duplicate
   - "{{ edge_ip }}"
@@ -78,6 +79,20 @@ pve_firewall_squid_probe_host: "{{ squid_probe_host }}"
 pve_firewall_iot_locked: "{{ (squid_clients.iot | default({})).lock | default(false) }}"
 pve_firewall_log_locked: "{{ (squid_clients.log | default({})).lock | default(false) }}"
 
+# the build ct (ADR 0061): ssh in from ctl-1 (ssh -A), the admins and the netbird routing peers (vpn clients).
+# out: what a controller needs on the lan, syncthing with ctl-1, the rest through squid
+pve_firewall_build_vmid: "{{ vmids.build }}"
+pve_firewall_build_locked: "{{ (squid_clients.build | default({})).lock | default(false) }}"
+# ctl-1 + the admins, routing peers on top in the template. build itself out, ctl-1 only once
+pve_firewall_build_ssh_sources: >-
+  {{ ([{'ip': ctl1_ip, 'c': 'ctl-1'}] + admin_hosts) | rejectattr('ip', 'eq', build_ip)
+  | unique(attribute='ip') | list }}
+pve_firewall_build_syncthing_peer: "{{ ctl1_ip }}"
+pve_firewall_build_netbird_ip: "{{ netbird_ip }}"   # tofu's netbird provider, nb.<domain> is pinned to it in /etc/hosts
+pve_firewall_build_netbird_port: 443   # nginx in front of netbird's api on that vm
+pve_firewall_build_dns_port: 53        # the router, until the lock
+pve_firewall_build_web_ports: [80, 443]   # the internet, until the lock
+
 # the haos vm: ha's port only from its callers (traefik follows app_sources.edge to the edge vm), admins also direct + the observer
 pve_firewall_haos_vmid: "{{ vmids.haos }}"
 pve_firewall_haos_port: "{{ apps['homeassistant'].port }}"
@@ -85,6 +100,7 @@ pve_firewall_haos_callers:   # traefik + homepage's status dot, the same host un
   - { ip: "{{ app_sources.edge }}", c: traefik }
   - { ip: "{{ hostvars[apps['homepage'].host].ansible_host }}", c: homepage }
 pve_firewall_haos_observer_port: 4357   # haos' supervisor health page
+pve_firewall_haos_admins: "{{ admin_hosts | rejectattr('ip', 'eq', build_ip) | list }}"   # direct + observer, the build ct is an admin host but needs no ha
 
 # guests that stay unfiltered: their nic firewall bit is on, so the master switch
 # default-drops them without an explicit "enable: 0" per guest.

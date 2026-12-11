@@ -155,10 +155,27 @@ aide_excludes_by_group:
     - "/home/{{ admin_user }}/\\.gnupg/random_seed"   # ctl-1: gpg rewrites it on every use
     - "/home/{{ admin_user }}/\\.local/share/virtualenv"   # ctl-1: wheels for pre-commit's venvs
     - "/home/{{ admin_user }}/\\.local/state/wireplumber"   # ctl-1: audio stream state
+    - "/home/{{ admin_user }}/\\.npm"   # ctl-1: npm cache of the node hooks
+    - "/home/{{ admin_user }}/\\.config/go/telemetry"   # ctl-1: go toolchain counters (golang hooks)
+    - "/home/{{ admin_user }}/\\.local/share/containers"   # ctl-1: rootless podman storage of the admin user
     - /var/swap                     # ctl-1: the pi's swap file
     - /var/lib/bluetooth            # ctl-1: paired devices, rewritten by bluetoothd
     - /var/lib/cloud                # ctl-1: cloud-init state, rewritten every boot
     - /dev                          # ctl-1: by-path links of hdmi, camera etc. change at boot
+  build_ct:
+    # ~/.cache (pre-commit, nix) and ~/.ansible are in aide_excludes_common
+    - /nix                                                 # the nix store and its db, every build writes there
+    - "/home/{{ admin_user }}/homelab-work"                # the work clone, tofu files and collections in it
+    - "/home/{{ admin_user }}/homelab-tofu"                # gpg copies of the tofu files, syncthing
+    - "{{ semaphore_private_dir }}"                        # overlays and vars, syncthing
+    - "/home/{{ admin_user }}/\\.local/state/syncthing"    # syncthing's index db
+    - "/home/{{ admin_user }}/\\.local/share/virtualenv"   # wheels for pre-commit's venvs
+    - "/home/{{ admin_user }}/\\.npm"                      # npx's cache (likec4)
+    - "/home/{{ admin_user }}/\\.config/go/telemetry"      # go's local telemetry counters
+    - "/home/{{ admin_user }}/\\.terraform\\.d"            # tofu's plugin cache
+    - "/home/{{ admin_user }}/\\.gnupg/random_seed"        # gpg rewrites it on every use
+    - "/home/{{ admin_user }}/\\.ssh/agent\\.sock"         # moves to the new forwarded agent on every login
+    - "/home/{{ admin_user }}/\\.ssh/known_hosts"          # learns every host the admin reaches
   lxc_containers:
     - "{{ storage_root }}"   # pool bind mount
     - "{{ storage_bay_root }}"   # bay bind mounts

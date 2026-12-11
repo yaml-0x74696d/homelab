@@ -47,5 +47,5 @@ layout:
     tab: Infra
   LXCs:
     style: row
-    columns: 4
+    columns: 5
     tab: Infra

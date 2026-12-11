@@ -266,9 +266,9 @@ model {
       description "ctl-1 as a second controller from outside, secrets encrypted at rest"
     }
     build = container "Build CT" {
-      #ops #parked
-      technology "nix, semaphore runner"
-      description "CT 304 on pve-3: builds edge, runs Semaphore's tasks"
+      #ops
+      technology "nix, ansible, opentofu"
+      description "CT 304 on pve-3: git, pre-commit, ansible and tofu next to ctl-1, builds + deploys edge"
     }
     podman-updates = container "podman auto-update" { #ops; description "Auto-update with rollback + newer-tag check, per host" }
     chrony = container "chrony" { #ops; description "Time sync, per VM" }
@@ -307,9 +307,14 @@ model {
   ops.jumpbox -> ops.proxmox "tofu: VMs + LXC"
   ops.jumpbox -> ops.hosts "ansible: apps over ssh"
   ops.jumpbox -> github "pushes the repo (testing)"
-  ops.jumpbox -> ops.build "builds + deploys edge (agent forwarded)"
+  ops.jumpbox -> ops.build "ssh -A, the agent forwarded"
+  ops.jumpbox -[sync]-> ops.build "tofu state, vars, overlays, both ways"
+  ops.build -> ops.proxmox "tofu: VMs + LXC"
+  ops.build -[https]-> remote.netbird.mgmt "tofu: groups, policies, network"
+  ops.build -> ops.hosts "ansible: apps over ssh"
+  ops.build -> github "pushes the repo (testing)"
   ops.build -> edge "nixos-rebuild switch"
-  ops.semaphore -> ops.build "runs its tasks on the runner"
+  ops.build -[http]-> egress.squid "git, packages, nix cache"
 
   // ingress
   edge.traefik -[http]-> identity.authentik.server "forward-auth"

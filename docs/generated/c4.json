@@ -1,5 +1,5 @@
 {
- "digest": "ef5de3f0a460801040398d2ffe02bf21a1cb7cf3e1fa2491c17659062a3d1c87",
+ "digest": "04104a24db79af3d65695248440d875abeb40226776c24f5d39a1a3a1fcd5a86",
  "elements": {
   "admin": {
    "kind": "actor",
@@ -672,11 +672,11 @@
   "ops.build": {
    "kind": "container",
    "tags": [
-    "ops",
-    "parked"
+    "ops"
    ],
    "title": "Build CT",
    "views": [
+    "pve3",
     "remote-session"
    ]
   },
@@ -781,8 +781,7 @@
    "title": "Semaphore",
    "views": [
     "delivery",
-    "physical",
-    "remote-session"
+    "physical"
    ]
   },
   "phone": {
@@ -995,6 +994,9 @@
   "home.pve2.pod2.router-peer": "remote.router-peer",
   "home.pve2.pod2.rsyslog": "observability.rsyslog",
   "home.pve2.rsyslog": "observability.rsyslog",
+  "home.pve3.build.build": "ops.build",
+  "home.pve3.build.node-exporter": "observability.node-exporter",
+  "home.pve3.build.rsyslog": "observability.rsyslog",
   "home.pve3.haos.homeassistant": "automation.homeassistant",
   "home.pve3.log.log-server": "observability.log-server",
   "home.pve3.log.loki": "observability.loki",
@@ -1116,6 +1118,14 @@
   "home.pve3": {
    "kind": "node",
    "title": "pve-3",
+   "views": [
+    "physical",
+    "pve3"
+   ]
+  },
+  "home.pve3.build": {
+   "kind": "lxc",
+   "title": "build",
    "views": [
     "physical",
     "pve3"
@@ -1736,6 +1746,36 @@
    "to": "edge"
   },
   {
+   "from": "ops.build",
+   "kind": "http",
+   "title": "git, packages, nix cache",
+   "to": "egress.squid"
+  },
+  {
+   "from": "ops.build",
+   "kind": "",
+   "title": "pushes the repo (testing)",
+   "to": "github"
+  },
+  {
+   "from": "ops.build",
+   "kind": "",
+   "title": "ansible: apps over ssh",
+   "to": "ops.hosts"
+  },
+  {
+   "from": "ops.build",
+   "kind": "",
+   "title": "tofu: VMs + LXC",
+   "to": "ops.proxmox"
+  },
+  {
+   "from": "ops.build",
+   "kind": "https",
+   "title": "tofu: groups, policies, network",
+   "to": "remote.netbird.mgmt"
+  },
+  {
    "from": "ops.chrony",
    "kind": "nts",
    "title": "authenticated time",
@@ -1780,7 +1820,13 @@
   {
    "from": "ops.jumpbox",
    "kind": "",
-   "title": "builds + deploys edge (agent forwarded)",
+   "title": "ssh -A, the agent forwarded",
+   "to": "ops.build"
+  },
+  {
+   "from": "ops.jumpbox",
+   "kind": "sync",
+   "title": "tofu state, vars, overlays, both ways",
    "to": "ops.build"
   },
   {
@@ -1824,12 +1870,6 @@
    "kind": "http",
    "title": "heartbeat after a good run",
    "to": "observability.gatus"
-  },
-  {
-   "from": "ops.semaphore",
-   "kind": "",
-   "title": "runs its tasks on the runner",
-   "to": "ops.build"
   },
   {
    "from": "ops.semaphore",

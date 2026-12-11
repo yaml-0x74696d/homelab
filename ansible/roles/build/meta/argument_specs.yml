@@ -1,0 +1,59 @@
+---
+argument_specs:
+  main:
+    short_description: The build CT, a work box with nix and the controller tools, the agent forwarded from ctl-1
+    options:
+      build_user:
+        type: str
+        description: The admin's login on the CT, `admin_user`
+      build_home:
+        type: path
+        description: Its home
+      build_packages:
+        type: list
+        elements: str
+        description: Packages on top of the controller tools (sudo and acl for ansible's become, tmux, nix)
+      build_admin_keys:
+        type: list
+        elements: str
+        description: Keys that may log in as the admin, the admin key and ctl-1's
+      build_nix_group:
+        type: str
+        description: Group that may use the nix daemon, the admin joins it
+      build_nix_conf:
+        type: path
+        description: nix's system config
+      build_nix_features:
+        type: str
+        description: experimental-features in it, flakes for edge
+      build_nix_gc_calendar:
+        type: str
+        description: When the store gc runs (systemd OnCalendar)
+      build_nix_gc_keep:
+        type: str
+        description: Generations older than this go first (nix-collect-garbage --delete-older-than)
+      build_private_dir:
+        type: path
+        description: The synced copy of private_dir, same path as on ctl-1
+      build_vars_dir:
+        type: path
+        description: Syncthing folder with vault.yml (encrypted) and private.yml, the clone links to it
+      build_private_excludes:
+        type: list
+        elements: str
+        description: Patterns syncthing ignores in the overlays (.stignore)
+      build_tofu_sync_dir:
+        type: path
+        description: Syncthing folder with the gpg -c tofu files (scripts/tofu-sync.sh)
+      build_syncthing_peer_id:
+        type: str
+        description: ctl-1's syncthing device id from private.yml. empty = no device or folders yet
+      build_vault_pass_script:
+        type: path
+        description: Script that asks for the vault password on the terminal, the clone's ansible/.vault_pass links to it
+      build_gpg_cache_ttl:
+        type: int
+        description: Seconds gpg-agent keeps the tofu passphrase, about one `just tofu` run
+      build_agent_link:
+        type: path
+        description: Link to the forwarded agent's socket, renewed on every ssh -A login

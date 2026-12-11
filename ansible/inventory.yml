@@ -10,6 +10,12 @@ all:
           ansible_host: "{{ log_ip }}"
         iot:
           ansible_host: "{{ iot_lan_ip }}"
+      children:
+        build_ct:
+          # work box (ADR 0061): its own group for the aide excludes. not "build", that is the host
+          hosts:
+            build:
+              ansible_host: "{{ build_ip }}"
     proxmox:
       hosts:
         pve-1:
@@ -52,7 +58,7 @@ all:
       hosts:
         ctl-1:
           ansible_host: "{{ ctl1_ip }}"
-    sandbox:
+    sandboxes:
       # compose trials (ADR 0063), off between trials. own group only, none of the shared plays target it
       hosts:
         sandbox:

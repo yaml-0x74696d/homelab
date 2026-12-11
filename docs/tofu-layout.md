@@ -30,7 +30,7 @@ tofu/
 ├── locals.tf                  group_vars read in, the guest maps
 ├── netbird.tf                 NetBird groups, network, policies, DNS, setup keys
 ├── vms.tf                     cloud images (Debian, Rocky 9), pod-1/2/3, netbird, edge, haos
-├── lxc.tf                     storage, log, iot
+├── lxc.tf                     storage, log, iot, squid, build
 ├── terraform.tfvars.example   the keys for terraform.tfvars
 └── README.md                  first setup, step by step
 ```

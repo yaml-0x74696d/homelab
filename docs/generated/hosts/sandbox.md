@@ -5,7 +5,7 @@ Role: guest, on [pve-3](pve-3.md).
 
 ## Groups
 
-- `sandbox`
+- `sandboxes`
 
 ## Apps
 
