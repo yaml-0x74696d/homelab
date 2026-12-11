@@ -15,7 +15,7 @@ squid_sets:
   golang: [proxy.golang.org, sum.golang.org, go.dev, dl.google.com]   # gitleaks + actionlint hooks, no apt go
   node: [registry.npmjs.org, nodejs.org]   # likec4 hooks, nodeenv fetches node itself
   galaxy: [galaxy.ansible.com, ansible-galaxy-ng.s3.dualstack.us-east-1.amazonaws.com]
-  opentofu: [registry.opentofu.org, packages.opentofu.org]
+  opentofu: [registry.opentofu.org, packages.opentofu.org, d3fo0g5hm7lbuv.cloudfront.net]   # packages redirects to that cdn
   nix: [cache.nixos.org, channels.nixos.org]   # channels: the global flake registry, update.sh's nix run nixpkgs#...
 
 # key = inventory host. allow: the sets it may reach. lock: its pve guest firewall lets it out through squid only (no dns, no 80/443)
