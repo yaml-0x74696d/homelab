@@ -78,6 +78,7 @@ ansible-playbook playbooks/<name>.yml --check --diff
   It pulls the synced state first and pushes it after, also after a failed apply. Before the pull it waits until Syncthing caught up with the peers that are on, after the push until each of them has it
 - A peer offline is a warning, not a stop, and it names the peer: "<peer> is offline: its last apply may not be here yet" means anything it applied before going off isn't here. "<peer> wrote the last state and is offline" is the same, louder: the newest state came from the box that is off now. "keep this one running" means the new state waits on this side until both are on. Back at ctl-0 after working on ctl-1: boot it, `just tofu plan` waits for the sync by itself
 - ctl-1 is the hub: ctl-0 and the build LXC each only see ctl-1. A state pushed on the build LXC reaches ctl-0 through ctl-1, so ctl-1 has to be on (it always is)
+- The "wrote the last state" check only knows direct peers. On ctl-1 it names ctl-0 or build. On ctl-0 and build the writer behind ctl-1 is invisible: ctl-0 off with an apply ctl-1 never got gives no warning on build. Check `just tofu plan` for surprises when ctl-0 was used last
 - Run by hand, `scripts/tofu-sync.sh` refuses a stale pull or push: "push first", "pull first", "conflict"
 - A new VM: `ansible-playbook playbooks/push-keys.yml` afterwards, tofu only puts the admin key on it, not ctl-1's
 - `gpg-connect-agent reloadagent /bye` locks everything again before the TTL
@@ -106,7 +107,7 @@ The build LXC (CT 304 on pve-3, `build_ip`, [roles/build](../ansible/roles/build
    ansible-playbook playbooks/deploy-squid.yml
    ansible-playbook playbooks/deploy-build.yml
    ```
-   `admin_hosts` in `private.yml` gets `build_ip` first (the PVE nodes let it in for ansible and tofu). The MAC is Proxmox's own, nothing to pin
+   `admin_hosts` in `private.yml` gets `build_ip` first (the PVE nodes let it in for ansible and tofu). `admin_ssh_pubkey` must be set there too: the CT has no key file, the agent is forwarded, and tofu (`locals.tf`) and `deploy-build.yml` fall back to the file otherwise. The MAC is Proxmox's own, nothing to pin
 2. Syncthing ids into `private.yml`: `ssh ctl-1 syncthing --device-id` as `syncthing_ctl1_id`, `ssh build sudo -u <admin_user> syncthing --device-id` as `syncthing_build_id`. Then:
    ```
    ansible-playbook playbooks/ctl-preparation.yml -l ctl-1 -t syncthing
@@ -124,6 +125,7 @@ The build LXC (CT 304 on pve-3, `build_ip`, [roles/build](../ansible/roles/build
    P=$(mktemp -d); cp "$(realpath ../ansible/group_vars/all/private/private.yml)" $P/
    nix build --no-link --option sandbox-fallback false --override-input private path:$P .#nixosConfigurations.edge.config.system.build.toplevel
    ```
+   While `just setup` and the first `pre-commit install-hooks` run, watch squid for denials from the CT: `ssh squid tail -f /var/log/squid/access.log | grep -E 'TCP_DENIED|terminate'`. A name the hooks need that isn't in a set (a Go module mirror redirecting to another host, say) shows up there and goes into `squid_sets`.
    `ssh -T` must greet the account through squid. The `nix build` must work with the sandbox forced on, otherwise nix's sandbox doesn't run in this CT and quietly builds without it
 
 ### Every session
@@ -136,9 +138,10 @@ cd ~/homelab-work && git pull
 ```
 
 - `ssh -A` on both hops: ctl-1 hands its own agent on, the CT never holds the key. Inside tmux the shells use `~/.ssh/agent.sock`, which every new login points at its agent, so a reattached tmux keeps working
-- Every playbook asks for the vault password, `just tofu` for the tofu passphrase (gpg-agent keeps it 5 minutes, one run)
+- Every playbook asks for the vault password, `just tofu` for the tofu passphrase (gpg-agent keeps it 5 minutes, one run). The ansible-lint hook gets a dummy (`HOMELAB_VAULT_DUMMY`), it never needs the vault
+- AIDE plays (`aide.yml`, `aide-accept.yml`) run from ctl-0 or ctl-1: the hash dir isn't synced to the CT
 - Commit and push from here, the hooks run on the CT. Back on ctl-1 `git pull` in its clone
-- Edge: `nixos/update.sh edge` from the clone, it builds on the CT and switches edge over ssh. Its `nix run nixpkgs#...` looks `nixpkgs` up in the global flake registry on channels.nixos.org, which isn't in the build CT's squid sets: until that is sorted the script stops there
+- Edge: `nixos/update.sh edge` from the clone, it builds on the CT and switches edge over ssh. Its `nix run nixpkgs#...` reads the global flake registry from channels.nixos.org, which is in the build CT's `nix` set
 
 ## If ctl-1 is lost
 

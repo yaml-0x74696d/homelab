@@ -5,7 +5,7 @@
 
 ## Runs on
 
-- `build` (a child group of `lxc_containers`), `playbooks/deploy-build.yml`, after `base.yml` and `deploy-squid.yml`
+- The host `build`, in the group `build_ct` (a child of `lxc_containers`), `playbooks/deploy-build.yml`, after `base.yml` and `deploy-squid.yml`
 
 ## How it works
 
@@ -44,8 +44,10 @@
 ## Notes
 
 - Egress: apt, logins (`/etc/environment`) and `nix-daemon` go through squid (`squid_clients.build`), the LAN stays direct (`squid_no_proxy`). pre-commit downloads node (nodeenv) and go itself, there is no apt nodejs or go on purpose: Debian's node is older than likec4 wants, and with node on the PATH pre-commit would take it
+- The ansible-lint hook sets `HOMELAB_VAULT_DUMMY=1`, the prompt script then answers `dummy`: lint loads the password file once per playbook and never needs the vault (vault.yml is gitignored, lint skips it). `apps-schema` (manual stage) does read group_vars and asks
+- `admin_ssh_pubkey` must be set in `private.yml`: `build_admin_keys` and tofu fall back to `admin_ssh_pubkey_file`, which only exists on ctl-0
 - `nix build --option sandbox-fallback false` once after the first deploy: nix's sandbox in an unprivileged CT with nesting is untested, and nix quietly builds without it when it fails
-- The guest firewall is `build.fw` (`roles/pve_firewall`), AIDE skips `/nix`, the clone and the tool caches (`aide_excludes_by_group.build`)
+- The guest firewall is `build.fw` (`roles/pve_firewall`), AIDE skips `/nix`, the clone and the tool caches (`aide_excludes_by_group.build_ct`). Run `aide.yml`, `aide-accept.yml` and the other AIDE plays from ctl-0 or ctl-1, not from the CT: `ansible/aide` (the hash dir) isn't synced here
 
 ## Related
 

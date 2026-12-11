@@ -11,7 +11,8 @@ private_dir: ~/homelab-sync   # synced with ctl-1 by syncthing, docs/bootstrap.m
 admin_ssh_pubkeys:
   - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA_CHANGE_ME admin@controller"
 
-# admin_ssh_pubkey_file's content, for push-keys.yml run from semaphore (no ~/.ssh there). empty = read the file
+# admin_ssh_pubkey_file's content, for semaphore and the build ct (no key file there: tofu, push-keys.yml and
+# deploy-build.yml read this). empty = read the file, only works on ctl-0
 admin_ssh_pubkey: ""
 # semaphore's own key (its key store on ctl-1), push-keys.yml adds it next to the admin key. empty = none yet
 semaphore_ssh_pubkey: ""

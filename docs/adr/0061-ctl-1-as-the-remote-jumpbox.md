@@ -44,7 +44,7 @@ Phase 2, CT 304 `build` on pve-3 (`build_ip` .154, 2 cores, 4 GB, 20 GB, nesting
 - No vault password on the CT: `ansible/.vault_pass` asks on the terminal every run. gpg-agent there only holds the tofu passphrase for one `just tofu` run (`build_gpg_cache_ttl`)
 - Syncthing with ctl-1 only (`homelab-private`, `homelab-tofu`, `homelab-vars`), ctl-1 relays to ctl-0. `tofu-sync.sh` handles several peers and names the one that is offline, louder when it wrote the last state
 - nix from Debian (`nix-setup-systemd`) with flakes on, the store gc weekly
-- Egress through squid ([0049](0049-squid-egress-proxy.md)): apt, the logins and `nix-daemon`, its own sets (GitHub, PyPI, the Go and npm proxies, Galaxy, OpenTofu, the nix cache). `git push` goes over `ssh.github.com:443`, squid tunnels that one name without TLS. No apt nodejs or go, pre-commit fetches its own. Unlocked first, locked once the list is known
+- Egress through squid ([0049](0049-squid-egress-proxy.md)): apt, the logins and `nix-daemon`, its own sets (GitHub, PyPI, the Go and npm proxies, Galaxy, OpenTofu, the nix cache and flake registry, ntfy for the AIDE alerts). `git push` goes over `ssh.github.com:443`, squid tunnels that one name without TLS. No apt nodejs or go, pre-commit fetches its own. Unlocked first, locked once the list is known
 - Its guest firewall (`build.fw`): SSH in from ctl-1, the admins and the routing peers, out SSH to the LAN, the PVE and NetBird APIs, RELP, Syncthing to ctl-1 and squid
 - No backup: the clone is on GitHub, the vars and tofu files on the other controllers
 
@@ -71,5 +71,7 @@ Phase 2, CT 304 `build` on pve-3 (`build_ip` .154, 2 cores, 4 GB, 20 GB, nesting
 - Accepted: root on the CT can use the forwarded agent while I'm logged in
 - Accepted: the plain tofu state and tfvars sit in the CT's clone on disk, like on ctl-0
 - Accepted: squid can't see into the ssh tunnel to `ssh.github.com`, only the `CONNECT` name limits it
+- Accepted: `tofu-sync.sh` only knows its direct peers. On ctl-0 and the CT the box behind ctl-1 is invisible, so a state ctl-0 never handed to ctl-1 gives no warning on the CT
+- Accepted: `admin_ssh_pubkey` has to be in `private.yml`, the CT has no key file to fall back to
 
 - Related: [0016](0016-ansible-vault-for-secrets.md) (vault), [0031](0031-semaphore-on-a-single-board-computer.md) (ctl-1), [0039](0039-syncthing-between-ctl-0-and-ctl-1.md) (Syncthing), [0049](0049-squid-egress-proxy.md) (squid), [0050](0050-nixos-for-edge.md) (edge), [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0065](0065-pull-based-rollout-from-main.md)
