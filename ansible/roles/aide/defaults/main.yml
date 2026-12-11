@@ -155,6 +155,9 @@ aide_excludes_by_group:
     - "/home/{{ admin_user }}/\\.gnupg/random_seed"   # ctl-1: gpg rewrites it on every use
     - "/home/{{ admin_user }}/\\.local/share/virtualenv"   # ctl-1: wheels for pre-commit's venvs
     - "/home/{{ admin_user }}/\\.local/state/wireplumber"   # ctl-1: audio stream state
+    - "/home/{{ admin_user }}/\\.npm"   # ctl-1: npm cache of the node hooks
+    - "/home/{{ admin_user }}/\\.config/go/telemetry"   # ctl-1: go toolchain counters (golang hooks)
+    - "/home/{{ admin_user }}/\\.local/share/containers"   # ctl-1: rootless podman storage of the admin user
     - /var/swap                     # ctl-1: the pi's swap file
     - /var/lib/bluetooth            # ctl-1: paired devices, rewritten by bluetoothd
     - /var/lib/cloud                # ctl-1: cloud-init state, rewritten every boot
