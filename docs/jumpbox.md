@@ -114,7 +114,7 @@ The build LXC (CT 304 on pve-3, `build_ip`, [roles/build](../ansible/roles/build
    ansible-playbook playbooks/deploy-build.yml
    ```
    Both sides add each other and share `homelab-private`, `homelab-tofu`, `homelab-vars`. The links in the clone work once `vars` arrived
-3. After that: `aide.yml -l build`, `deploy-app.yml -e app=prometheus` and `-e app=gatus` (the scrape and the ping come from `lxc_containers`), `deploy-app.yml -e app=homepage`
+3. After that: `base.yml -l log` (the log CT files a source by its ip, a new one lands in `unknown/` until then), `aide.yml -l build`, `deploy-app.yml -e app=prometheus` and `-e app=gatus` (the scrape and the ping come from `lxc_containers`), `deploy-app.yml -e app=homepage`
 4. On build, a first session:
    ```
    ssh -A ctl-1
