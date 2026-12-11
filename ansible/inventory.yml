@@ -58,7 +58,7 @@ all:
       hosts:
         ctl-1:
           ansible_host: "{{ ctl1_ip }}"
-    sandbox:
+    sandboxes:
       # compose trials (ADR 0063), off between trials. own group only, none of the shared plays target it
       hosts:
         sandbox:

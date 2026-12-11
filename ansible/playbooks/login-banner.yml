@@ -2,6 +2,6 @@
 # fastfetch instead of the motd, fleet-wide. on el the motd.d snippets (cockpit) stay.
 # become/user come from inventory per group (pod vms=sudo, pve/storage=root).
 - name: Fastfetch login banner
-  hosts: all:!appliances:!sandbox   # the sandbox gets no shared plays (ADR 0063)
+  hosts: all:!appliances:!sandboxes   # the sandbox gets no shared plays (ADR 0063)
   roles:
     - login_banner

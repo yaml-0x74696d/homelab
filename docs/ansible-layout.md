@@ -105,10 +105,10 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`. File, Hosts and Roles 
 | `deploy-netbird-agent.yml` | `netbird_agent` | `netbird_agent` | NetBird peer on the LAN routing host | by hand |
 | `deploy-netbird.yml` | `netbird_server` | `podman_base`, `podman_app`, `netbird_server`, `crowdsec` | the NetBird VM: Podman, the NetBird containers, nginx + certs, CrowdSec | by hand |
 | `journald.yml` | `proxmox` | - | journal size cap | by hand |
-| `login-banner.yml` | all but `appliances`, `sandbox` | `login_banner` | fastfetch login banner | by hand |
+| `login-banner.yml` | all but `appliances`, `sandboxes` | `login_banner` | fastfetch login banner | by hand |
 | `netbird-idp-files.yml` | `netbird` | - | the two input files of netbird-idp-migrate (cutover step 6), written on the controller from the vault, nothing in shell history. | by hand |
 | `nixos-secrets.yml` | `localhost` | - | edge's `/var/lib/secrets` from the vault, for `nixos-anywhere --extra-files` (bootstrap step 4) | by hand |
-| `push-keys.yml` | all but `appliances`, `sandbox` | - | admin and Semaphore keys into `authorized_keys` | by hand |
+| `push-keys.yml` | all but `appliances`, `sandboxes` | - | admin and Semaphore keys into `authorized_keys` | by hand |
 | `aide.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `reach`, `aide`, `gatus_push` | AIDE install, baseline, daily check, hash verify | by hand, Semaphore (daily) |
 | `aide-accept.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `aide`, `aide` | review and accept changes, one host at a time | by hand, Semaphore with `aide_accept=yes` |
 | `aide-auto-accept.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `reach`, `aide_auto_accept`, `gatus_push` | accepts the AIDE changes that package upgrades explain and that verify clean, the rest waits | Semaphore (daily) |
