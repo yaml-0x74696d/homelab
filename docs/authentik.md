@@ -79,7 +79,8 @@ Groups that decide who gets into an app and with which role. Made by hand in Aut
 | `opencloud-admins` | OpenCloud | `opencloudAdmin`: users, spaces, settings | the admin user |
 | `opencloud-space-admins` | OpenCloud | `opencloudSpaceAdmin`: makes and manages spaces | nobody yet |
 | `opencloud-users` | OpenCloud | `opencloudUser`: own space, shares | the household |
-| `donetick-users` | Donetick | gets in at all (binding only), roles stay in Donetick | the household |
+| `donetick-admins` | Donetick | circle admin (`admin_groups`): members, circle webhooks | the admin user |
+| `donetick-users` | Donetick | member of the household circle | the household |
 
 - A role is mapped from the group by a scope mapping on the provider (OpenCloud: `opencloud roles`). A user in none of an app's groups can't log in there
 - One group per role is enough: OpenCloud takes the highest role it finds, the admin needs no second membership in `opencloud-users`

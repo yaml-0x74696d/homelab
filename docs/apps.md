@@ -46,11 +46,13 @@ The role only builds apps, it has no remove path (`state: absent` is refused). B
    cd /
    systemctl --user -M svc-<app>@ stop <app>       # or <app>-pod for a pod
    loginctl disable-linger svc-<app>
+   loginctl terminate-user svc-<app>               # the user manager outlives the linger, userdel refuses while it runs
    userdel -r svc-<app>                            # home with quadlets, images, podman secrets
    grep svc-<app> /etc/subuid /etc/subgid          # nothing left, or remove the line
    rm -rf /srv/apps/<app>
-   ufw status numbered                             # delete the app's port rules, highest number first
+   ufw status numbered                             # debian: delete the app's port rules, highest number first
    ```
+   - EL hosts (pod-3) have firewalld, one rich rule per source: `firewall-cmd --permanent --list-rich-rules | grep -w <port> | while read -r r; do firewall-cmd --permanent --remove-rich-rule "$r"; done; firewall-cmd --reload`
    - CIFS (only an app that still uses the fallback): its lines in `/etc/fstab` and `/etc/cifs/<share>.creds`, if no other app on the host uses that share
    - `data_uid`: the extra `svc-<app>:102900:1` line in `/etc/subuid` and `/etc/subgid` goes with the user (`userdel` leaves it, remove it)
 3. In the repo: the `apps.yml` entry, `ansible/apps/<name>/`, its `site.yml` import, its `pbs_jobs` and `pbs_exclude` lines, its vault keys (vault and example). `just check` removes its rendered example
@@ -64,9 +66,9 @@ The role only builds apps, it has no remove path (`state: absent` is refused). B
 
 - Config: `apps/donetick/config/selfhosted.yaml.j2`, mounted as `/config/selfhosted.yaml` (`DT_ENV=selfhosted`). The secrets in it stay empty, the quadlet sets them as `DT_DATABASE_PASSWORD`, `DT_JWT_SECRET` and `DT_OAUTH2_CLIENT_SECRET` (Donetick reads `DT_` + the yaml path with `_`)
 - One household: `single_circle_instance` puts every user into one shared circle, nobody makes or joins circles
-- Authentik provider by hand ([adding a provider](authentik.md#adding-a-provider)): slug `donetick`, confidential, redirect URI `https://done.<domain>/auth/oauth2`, scopes `openid`, `profile`, `email`. Binding: the group `donetick-users`. Client id and secret go in the vault as `donetick_oidc_id` and `donetick_oidc_secret`
-- SSO only: `disable_password_auth` hides the password form, `is_user_creation_disabled` closes sign-up. A user is made on the first SSO login. The first one is the circle's admin, roles are set in Donetick
-- Reminders: a webhook per user in Donetick's settings, target `https://ntfy.<domain>/<topic>`. The pod pins `ntfy.<domain>` to edge (`AddHost=`)
+- Authentik provider by hand ([adding a provider](authentik.md#adding-a-provider)): slug `donetick`, confidential, redirect URI `https://done.<domain>/auth/oauth2`, scopes `openid`, `profile`, `email`. Bindings: the groups `donetick-admins` and `donetick-users`. Client id and secret go in the vault as `donetick_oidc_id` and `donetick_oidc_secret`
+- SSO only: `disable_password_auth` hides the password form, `is_user_creation_disabled` closes sign-up. A user is made on the first SSO login and joins the household circle as a member. `donetick-admins` makes a user circle admin (`admin_groups`, set again on every login), only an admin can set the circle webhook
+- Reminders: the circle webhook (Settings, Webhooks, admins only), each user picks it under Custom Notification. Target `https://ntfy.<domain>/<topic>`. The pod pins `ntfy.<domain>` to edge (`AddHost=`)
 - API: the eAPI with long-lived tokens (made in the user settings) is the one for scripts and Home Assistant
 - ntfy runs without `upstream-base-url`: no relay through ntfy.sh, so no iOS push. Android clients poll or hold a connection
 

@@ -46,3 +46,6 @@ oauth2:
   # the frontend's /auth/:provider route
   redirect_url: "https://{{ podman_app_entry.routes[0].host }}.{{ domain }}/auth/oauth2"
   scopes: ["openid", "profile", "email"]
+  # authentik's profile scope carries the groups claim, the role is set again on every login
+  admin_groups:
+    - "donetick-admins"
