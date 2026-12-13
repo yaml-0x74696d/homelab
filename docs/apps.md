@@ -13,7 +13,7 @@ Every app is an entry in `ansible/group_vars/all/apps.yml` plus a folder `ansibl
    - `containers`: fully qualified image, a tag. More than one container makes a pod: the main one is named like the app, the rest `<name>-<role>`, databases and caches pin their major and auto-update, only Immich's Postgres gets `auto_update: false`
    - `routes` (the hostname edge serves) and a `homepage` block for the tile
 2. **The units** in `ansible/apps/<name>/`: `<container>.container.j2` per container, `<name>.pod.j2` for a pod (ports and `AddHost=` go there). Copy a similar app: single container `vaultwarden`, pod with Postgres `paperless` or `authentik`
-   - From a compose file: try the app with compose first, then `just podlet <compose file>` (`--pod` for more than one service) prints quadlet drafts. Port them by hand: ports to `{{ podman_app_entry.port }}`, passwords to `Secret=` and the vault, volumes to `{{ podman_app_dir }}`, health checks and restarts out (the entry and the role's drop-ins do those). Compose is only for trying, the `.j2` units are the source
+   - Optional, from a compose file ([0062](adr/0062-podlet-drafts-for-new-apps.md) was declined, the helper stays): try the app with compose first, then `just podlet <compose file>` (`--pod` for more than one service) prints quadlet drafts. Port them by hand: ports to `{{ podman_app_entry.port }}`, passwords to `Secret=` and the vault, volumes to `{{ podman_app_dir }}`, health checks and restarts out (the entry and the role's drop-ins do those). Compose is only for trying, the `.j2` units are the source
    - `health_cmd` per container in the entry: a check the image can run (or `healthcheck: false` with the reason). `vital: true` on the entry for checks every minute instead of every 5. In the unit only a `HealthStartPeriod=` if the first start is slow
    - `AddHost=auth.{{ domain }}:{{ app_sources.edge }}` if it logs in through Authentik
 3. **Secrets** into the vault, from `ansible/`: `ansible-vault edit group_vars/all/vault.yml`, and the key with a placeholder in `vault.yml.example`
@@ -58,14 +58,23 @@ The role only builds apps, it has no remove path (`state: absent` is refused). B
 5. Semaphore: delete its template, if it had one
 6. AIDE accept on the host: `ansible-playbook playbooks/aide-accept.yml -l <host>`
 
-## Vikunja and ntfy
+## Donetick and ntfy
 
-[ADR 0064](adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md). Vikunja (`todo.<domain>`) logs in through Authentik only, ntfy (`ntfy.<domain>`) is LAN only without accounts and exists for Vikunja's reminders. The lab's own alerts stay on ntfy.sh.
+[ADR 0066](adr/0066-donetick-for-household-chores.md). Donetick (`done.<domain>`) is for household chores: a chore repeats from its due date or from when it was done, and can rotate between people. It logs in through Authentik only, ntfy (`ntfy.<domain>`) is LAN only without accounts and carries its reminders. The lab's own alerts stay on ntfy.sh.
 
-- Authentik provider by hand ([adding a provider](authentik.md#adding-a-provider)): slug `vikunja`, confidential, redirect URI `https://todo.<domain>/auth/openid/authentik` (`authentik` is the provider key in `vikunja.container.j2`), scopes `openid`, `profile`, `email`. Client id and secret go in the vault as `vikunja_oidc_id` and `vikunja_oidc_secret`
-- Reminders: webhooks are on (`VIKUNJA_WEBHOOKS_ENABLED`), but each one is made in Vikunja's UI, under the project (Webhooks) or in the user settings. Target `https://ntfy.<domain>/<topic>`, events `task.reminder.fired` and `task.overdue`. Subscribe to the topic in the ntfy app. The pod pins `ntfy.<domain>` to edge (`AddHost=`) and `VIKUNJA_OUTGOINGREQUESTS_ALLOWNONROUTABLEIPS` lets Vikunja call a LAN address
-- Vikunja posts its event as JSON, so ntfy shows the raw body until the message is templated (ntfy's `?template=` on the webhook URL)
+- Config: `apps/donetick/config/selfhosted.yaml.j2`, mounted as `/config/selfhosted.yaml` (`DT_ENV=selfhosted`). The secrets in it stay empty, the quadlet sets them as `DT_DATABASE_PASSWORD`, `DT_JWT_SECRET` and `DT_OAUTH2_CLIENT_SECRET` (Donetick reads `DT_` + the yaml path with `_`)
+- One household: `single_circle_instance` puts every user into one shared circle, nobody makes or joins circles
+- Authentik provider by hand ([adding a provider](authentik.md#adding-a-provider)): slug `donetick`, confidential, redirect URI `https://done.<domain>/auth/oauth2`, scopes `openid`, `profile`, `email`. Binding: the group `donetick-users`. Client id and secret go in the vault as `donetick_oidc_id` and `donetick_oidc_secret`
+- SSO only: `disable_password_auth` hides the password form, `is_user_creation_disabled` closes sign-up. A user is made on the first SSO login. The first one is the circle's admin, roles are set in Donetick
+- Reminders: a webhook per user in Donetick's settings, target `https://ntfy.<domain>/<topic>`. The pod pins `ntfy.<domain>` to edge (`AddHost=`)
+- API: the eAPI with long-lived tokens (made in the user settings) is the one for scripts and Home Assistant
 - ntfy runs without `upstream-base-url`: no relay through ntfy.sh, so no iOS push. Android clients poll or hold a connection
+
+## Parked apps
+
+A parked app isn't deployed, but its files stay in the repo: `apps/<name>/` keeps the unit templates, and its old `apps.yml` entry sits in `apps/<name>/apps-entry.yml`, which nothing loads. To bring one back, paste the entry under `apps:` in `group_vars/all/apps.yml`, add its play to `site.yml` (and its pg_dump line in `host_vars`, if it has a database), put its vault keys back (listed in the file's header), then `just deploy-app <name>`.
+
+- **Vikunja** (`todo.`), parked for Donetick ([ADR 0067](adr/0067-park-vikunja.md)). Its data on pod-3 was removed without a dump. Coming back means a new Authentik provider (slug `vikunja`, redirect URI `https://todo.<domain>/auth/openid/authentik`), webhooks to ntfy per project, events `task.reminder.fired` and `task.overdue`, templated with ntfy's `?template=`
 
 ## Docmost: the repo docs as a wiki space
 

@@ -1,7 +1,7 @@
 # name + keep-id: drop-in from roles/podman_app. one netns, the db is on 127.0.0.1
 [Pod]
-PublishPort=8094:3456
+PublishPort={{ podman_app_entry.port }}:2021
 # token exchange goes straight to traefik, container dns can't resolve auth.<domain>
-AddHost=auth.example.org:192.168.178.200
+AddHost=auth.{{ domain }}:{{ app_sources.edge }}
 # same for the webhooks to ntfy
-AddHost=ntfy.example.org:192.168.178.200
+AddHost=ntfy.{{ domain }}:{{ app_sources.edge }}

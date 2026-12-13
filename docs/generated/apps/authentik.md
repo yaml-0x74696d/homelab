@@ -56,3 +56,5 @@ Runtime: podman. Source: [`ansible/apps/authentik/`](../../../ansible/apps/authe
 - [0054](../../adr/0054-opencloud-as-the-drive.md) OpenCloud as the drive
 - [0058](../../adr/0058-access-through-authentik-groups-and-bindings.md) Access to apps through Authentik groups and application bindings
 - [0064](../../adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md) CyberChef, Docmost, Vikunja and ntfy on pod-3 (proposed)
+- [0066](../../adr/0066-donetick-for-household-chores.md) Donetick for household chores (proposed)
+- [0067](../../adr/0067-park-vikunja.md) Park Vikunja (proposed)

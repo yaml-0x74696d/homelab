@@ -7,6 +7,7 @@ Format: status, context, decision, consequences.
 - An ADR is for a real trade-off: a reasonable engineer could have chosen differently, or it is costly to undo
 - Where an app runs and small ops details go into the docs (`apps.md` and the like), not into an ADR
 - An accepted ADR is a frozen record. It isn't rewritten to refresh wording
+- A decision that was tried and turned down gets `Status: Declined`. The file stays as the record of why
 - A changed decision gets a new ADR that supersedes the old one, the old one gets `Status: Superseded by` plus a link to the new one
 - The docs carry the current state, the ADRs carry why it was chosen
 - `Touches:` under the status line lists the graph ids the decision is about (`app:paperless, role:pool`), or `none`. It's metadata for the docs hub, not part of the record: it follows renames, and the hub build fails on an id that doesn't exist
@@ -72,7 +73,9 @@ Format: status, context, decision, consequences.
 - [59. No kdump on the NetBird VM](0059-no-kdump-on-the-netbird-vm.md)
 - [60. Post-quantum key exchange where the software has it](0060-post-quantum-key-exchange.md) (proposed)
 - [61. ctl-1 as the remote jumpbox, with a build CT next to it](0061-ctl-1-as-the-remote-jumpbox.md)
-- [62. podlet drafts for new apps, compose only for trying](0062-podlet-drafts-for-new-apps.md) (proposed)
-- [63. A sandbox VM for trying apps with compose](0063-sandbox-vm-for-compose-trials.md) (proposed)
+- [62. podlet drafts for new apps, compose only for trying](0062-podlet-drafts-for-new-apps.md) (declined)
+- [63. A sandbox VM for trying apps with compose](0063-sandbox-vm-for-compose-trials.md)
 - [64. CyberChef, Docmost, Vikunja and ntfy on pod-3](0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md) (proposed)
 - [65. Pull-based rollout from main](0065-pull-based-rollout-from-main.md)
+- [66. Donetick for household chores](0066-donetick-for-household-chores.md) (proposed)
+- [67. Park Vikunja](0067-park-vikunja.md) (proposed)

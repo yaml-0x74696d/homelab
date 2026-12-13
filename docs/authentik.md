@@ -31,12 +31,12 @@ Every provider and application is made by hand in the admin UI, and each app's s
 
 | Kind | Apps | Secret |
 |---|---|---|
-| OIDC, confidential | Grafana, Actual Budget, linkding, Vikunja, Paperless, Semaphore, Vaultwarden, NetBird | in the vault (`<app>_oidc_id` / `_secret`, `vw_sso_*`, `vault_netbird_oidc_client_secret`) |
+| OIDC, confidential | Grafana, Actual Budget, linkding, Donetick, Paperless, Semaphore, Vaultwarden, NetBird | in the vault (`<app>_oidc_id` / `_secret`, `vw_sso_*`, `vault_netbird_oidc_client_secret`) |
 | OIDC, set in the app's own UI or CLI | Gitea (`gitea admin auth add-oauth`), Memos (admin UI), Immich, Jellyfin | in the app's database. check: Immich and Jellyfin, no vault key or unit setting in the repo |
 | OIDC, public (PKCE, no secret) | OpenCloud (client id `web`) | none |
 | Forward-auth (proxy provider, embedded outpost) | Traefik dashboard, AdGuard Home, Prometheus, Gatus status page, Vaultwarden admin page, Excalidraw, Docmost, Cockpit | none |
 
-- Vaultwarden, Actual Budget, linkding and Vikunja are SSO only. Every other OIDC app keeps a local admin as break-glass
+- Vaultwarden, Actual Budget, linkding and Donetick are SSO only. Every other OIDC app keeps a local admin as break-glass
 - NetBird: Authentik is a connector in NetBird's embedded IdP. Provider `netbird`, confidential, signing key set, scopes `openid profile email groups`, the subject mode must stay the same ([netbird_server README](../ansible/roles/netbird_server/README.md))
 
 ### Forward-auth
@@ -79,6 +79,7 @@ Groups that decide who gets into an app and with which role. Made by hand in Aut
 | `opencloud-admins` | OpenCloud | `opencloudAdmin`: users, spaces, settings | the admin user |
 | `opencloud-space-admins` | OpenCloud | `opencloudSpaceAdmin`: makes and manages spaces | nobody yet |
 | `opencloud-users` | OpenCloud | `opencloudUser`: own space, shares | the household |
+| `donetick-users` | Donetick | gets in at all (binding only), roles stay in Donetick | the household |
 
 - A role is mapped from the group by a scope mapping on the provider (OpenCloud: `opencloud roles`). A user in none of an app's groups can't log in there
 - One group per role is enough: OpenCloud takes the highest role it finds, the admin needs no second membership in `opencloud-users`
@@ -129,7 +130,7 @@ The worked example. The app side: [apps.md](apps.md#opencloud). Per the [officia
 
 Authentik is a single point of failure for logins ([ADR 0014](adr/0014-authentik-as-idp.md)). While it is down:
 
-- OIDC apps: their local admin, except Vaultwarden, Actual Budget, linkding and Vikunja (SSO only). Vaultwarden clients that are already logged in keep their offline copy
+- OIDC apps: their local admin, except Vaultwarden, Actual Budget, linkding and Donetick (SSO only). Vaultwarden clients that are already logged in keep their offline copy
 - Forward-auth UIs: AdGuard Home over an SSH tunnel to edge ([troubleshooting](troubleshooting.md)), Cockpit by setting `cockpit_allow_from` to `lan_cidr` or over ssh
 - NetBird: the break-glass owner (`netbird_owner_email`, `vault_netbird_owner_hash`), set only while needed ([netbird_server README](../ansible/roles/netbird_server/README.md))
 - check: no recovery path for a lost Authentik admin (or lost MFA device) is written down yet

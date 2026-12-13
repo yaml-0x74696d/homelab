@@ -1,6 +1,6 @@
 # 63. A sandbox VM for trying apps with compose
 
-Status: Proposed
+Status: Accepted
 
 Touches: role:sandbox
 

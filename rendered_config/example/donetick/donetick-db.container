@@ -1,0 +1,10 @@
+# image, pod, house rules: drop-ins from roles/podman_app
+[Unit]
+Description=donetick db
+
+[Container]
+# pg 18+ keeps its data under 18/docker and refuses a mount on the old /data path
+Volume=/srv/apps/donetick/database:/var/lib/postgresql:Z
+Secret=donetick-db-pass,type=env,target=POSTGRES_PASSWORD
+Environment=POSTGRES_USER=donetick
+Environment=POSTGRES_DB=donetick

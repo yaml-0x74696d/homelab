@@ -1,5 +1,5 @@
 {
- "digest": "04104a24db79af3d65695248440d875abeb40226776c24f5d39a1a3a1fcd5a86",
+ "digest": "198ae5f1cc11a32b124d64f98ff35f0b1fcb33e58461a716a39cb9e9d008f8ac",
  "elements": {
   "admin": {
    "kind": "actor",
@@ -59,6 +59,28 @@
   "apps.docmost.web": {
    "kind": "container",
    "title": "Docmost",
+   "views": [
+    "apps"
+   ]
+  },
+  "apps.donetick": {
+   "kind": "app",
+   "title": "Donetick",
+   "views": [
+    "apps",
+    "pve3"
+   ]
+  },
+  "apps.donetick.pg": {
+   "kind": "db",
+   "title": "Donetick Postgres",
+   "views": [
+    "apps"
+   ]
+  },
+  "apps.donetick.web": {
+   "kind": "container",
+   "title": "Donetick",
    "views": [
     "apps"
    ]
@@ -163,28 +185,6 @@
    "views": [
     "apps",
     "pve1"
-   ]
-  },
-  "apps.vikunja": {
-   "kind": "app",
-   "title": "Vikunja",
-   "views": [
-    "apps",
-    "pve3"
-   ]
-  },
-  "apps.vikunja.pg": {
-   "kind": "db",
-   "title": "Vikunja Postgres",
-   "views": [
-    "apps"
-   ]
-  },
-  "apps.vikunja.web": {
-   "kind": "container",
-   "title": "Vikunja",
-   "views": [
-    "apps"
    ]
   },
   "automation": {
@@ -1008,6 +1008,7 @@
   "home.pve3.pod3.cockpit": "ops.cockpit",
   "home.pve3.pod3.cyberchef": "apps.cyberchef",
   "home.pve3.pod3.docmost": "apps.docmost",
+  "home.pve3.pod3.donetick": "apps.donetick",
   "home.pve3.pod3.excalidraw": "apps.excalidraw",
   "home.pve3.pod3.immich": "media.immich",
   "home.pve3.pod3.jellyfin": "media.jellyfin",
@@ -1020,7 +1021,6 @@
   "home.pve3.pod3.pbs-client": "storage.pbs-client",
   "home.pve3.pod3.podman-updates": "ops.podman-updates",
   "home.pve3.pod3.rsyslog": "observability.rsyslog",
-  "home.pve3.pod3.vikunja": "apps.vikunja",
   "home.pve3.rsyslog": "observability.rsyslog",
   "home.pve3.sandbox.sandbox": "ops.sandbox",
   "home.pve3.squid.node-exporter": "observability.node-exporter",
@@ -1242,6 +1242,24 @@
    "to": "apps.docmost.redis"
   },
   {
+   "from": "apps.donetick.web",
+   "kind": "",
+   "title": "",
+   "to": "apps.donetick.pg"
+  },
+  {
+   "from": "apps.donetick.web",
+   "kind": "https",
+   "title": "reminder webhooks",
+   "to": "apps.ntfy-local"
+  },
+  {
+   "from": "apps.donetick.web",
+   "kind": "oidc",
+   "title": "login",
+   "to": "identity.authentik.server"
+  },
+  {
    "from": "apps.gitea",
    "kind": "oidc",
    "title": "login",
@@ -1279,24 +1297,6 @@
   },
   {
    "from": "apps.vaultwarden",
-   "kind": "oidc",
-   "title": "login",
-   "to": "identity.authentik.server"
-  },
-  {
-   "from": "apps.vikunja.web",
-   "kind": "https",
-   "title": "reminder webhooks",
-   "to": "apps.ntfy-local"
-  },
-  {
-   "from": "apps.vikunja.web",
-   "kind": "",
-   "title": "",
-   "to": "apps.vikunja.pg"
-  },
-  {
-   "from": "apps.vikunja.web",
    "kind": "oidc",
    "title": "login",
    "to": "identity.authentik.server"
@@ -1364,6 +1364,12 @@
   {
    "from": "edge.traefik",
    "kind": "http",
+   "title": "routes",
+   "to": "apps.donetick.web"
+  },
+  {
+   "from": "edge.traefik",
+   "kind": "http",
    "title": "routes, behind forward-auth",
    "to": "apps.excalidraw"
   },
@@ -1420,12 +1426,6 @@
    "kind": "http",
    "title": "routes",
    "to": "apps.vaultwarden"
-  },
-  {
-   "from": "edge.traefik",
-   "kind": "http",
-   "title": "routes",
-   "to": "apps.vikunja.web"
   },
   {
    "from": "edge.traefik",
@@ -1941,7 +1941,7 @@
    "from": "storage.pbs-client",
    "kind": "",
    "title": "pg_dump",
-   "to": "apps.vikunja.pg"
+   "to": "apps.donetick.pg"
   },
   {
    "from": "storage.pbs-client",
