@@ -51,3 +51,5 @@ Runtime: podman. Source: [`ansible/apps/ntfy/`](../../../ansible/apps/ntfy/).
 - [0049](../../adr/0049-squid-egress-proxy.md) Squid egress proxy for guests whose egress can be enforced from outside
 - [0061](../../adr/0061-ctl-1-as-the-remote-jumpbox.md) ctl-1 as the remote jumpbox, with a build CT next to it
 - [0064](../../adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md) CyberChef, Docmost, Vikunja and ntfy on pod-3 (proposed)
+- [0066](../../adr/0066-donetick-for-household-chores.md) Donetick for household chores (proposed)
+- [0067](../../adr/0067-park-vikunja.md) Park Vikunja (proposed)

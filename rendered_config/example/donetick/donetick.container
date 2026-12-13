@@ -1,0 +1,16 @@
+# image, pod, auto-update, house rules: drop-ins from roles/podman_app
+[Unit]
+Description=donetick
+
+[Container]
+Volume=/srv/apps/donetick/data:/donetick-data:Z
+# only this file, the image keeps its other configs in /config
+Volume=/srv/apps/donetick/config/selfhosted.yaml:/config/selfhosted.yaml:ro
+# DT_ + the yaml path with _ overrides the empty values in selfhosted.yaml
+Secret=donetick-db-pass,type=env,target=DT_DATABASE_PASSWORD
+Secret=donetick-jwt,type=env,target=DT_JWT_SECRET
+Secret=donetick-oidc,type=env,target=DT_OAUTH2_CLIENT_SECRET
+Environment=DT_ENV=selfhosted
+Environment=TZ=Europe/Berlin
+# first start runs the migrations before it listens
+HealthStartPeriod=1m

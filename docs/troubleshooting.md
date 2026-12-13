@@ -313,6 +313,18 @@ Commands run in the repo root (`just`, `git`) or `ansible/` on the controller.
 - Cause: two `just check` runs at the same time
 - Fix: one at a time
 
+**CI on `testing` shows a red X that says "Canceling since a higher priority waiting request ... exists"**
+- Cause: a newer push to the same branch, the `concurrency` group of `ci.yml` cancels the older run
+- Fix: nothing, the run of the newest commit is the one that counts
+
+**`gh run view <id> --log-failed` prints nothing**
+- Cause: the run was cancelled, or its logs aren't uploaded yet
+- Fix: `gh run view <id>` first (jobs, failed step, annotations), then `gh run view --job=<job id> --log | tail -60`
+
+**`gh run watch` fails with `HTTP 404 ... /actions/runs/?`**
+- Cause: the run id came from `gh run list` before the push had a run, so it was empty
+- Fix: `gh run list --branch testing -L 5`, then watch the id from the list
+
 **ansible ad-hoc mangles `{{ ... }}` (podman/docker `--format`)**
 - Cause: Ansible renders `{{ }}` in ad-hoc arguments as Jinja
 - Fix: `--format json` and filter with `jq`, or run it over plain `ssh`

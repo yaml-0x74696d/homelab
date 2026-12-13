@@ -1,6 +1,6 @@
 # 62. podlet drafts for new apps, compose only for trying
 
-Status: Proposed
+Status: Declined
 
 Touches: role:podman_app
 
@@ -44,5 +44,8 @@ How it runs:
 - Accepted: on a simple app the draft saves little over copying a similar one
 
 - Trial: on the next new app. If the draft doesn't save noticeable work, the recipe and the docs line go again and this ADR is dropped. If it helps, the status becomes Accepted
+
+- Trial result (Donetick): podlet only ran after two changes to the compose file, a top-level `name:` (`--pod` needs it) and `depends_on` without `condition: service_healthy`. The draft was three small units, rewritten by hand in the house style anyway
+- Declined: porting from a similar app stays the way to add one. `just podlet` stays as an optional helper, not a step
 
 - Related: [0021](0021-podman-quadlets.md) (podman quadlets), [0047](0047-pod-3-on-rocky-linux-10.md) (pod-3 on Rocky Linux), [0063](0063-sandbox-vm-for-compose-trials.md) (the sandbox for step 1)

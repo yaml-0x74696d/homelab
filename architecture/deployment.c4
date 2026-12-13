@@ -91,7 +91,7 @@ deployment {
         instanceOf apps.excalidraw
         instanceOf apps.cyberchef
         instanceOf apps.docmost
-        instanceOf apps.vikunja
+        instanceOf apps.donetick
         instanceOf apps.ntfy-local
         instanceOf ops.podman-updates
         instanceOf storage.pbs-client

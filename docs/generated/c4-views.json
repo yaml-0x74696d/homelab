@@ -1,5 +1,5 @@
 {
- "digest": "04104a24db79af3d65695248440d875abeb40226776c24f5d39a1a3a1fcd5a86",
+ "digest": "198ae5f1cc11a32b124d64f98ff35f0b1fcb33e58461a716a39cb9e9d008f8ac",
  "views": [
   {
    "bounds": {
@@ -11,67 +11,55 @@
    "description": "",
    "edges": [
     {
-     "color": "indigo",
+     "color": "gray",
      "head": "normal",
-     "id": "118y5ne",
-     "label": "login",
+     "id": "11cm5qb",
+     "label": "pg_dump",
      "line": "dashed",
      "points": [
       [
-       4770,
-       593
+       7373,
+       130
       ],
       [
-       4748,
-       610
+       7174,
+       177
       ],
       [
-       4722,
-       625
+       6823,
+       253
       ],
       [
-       4696,
-       634
+       6517,
+       283
       ],
       [
-       4546,
-       685
+       6488,
+       286
       ],
       [
-       1993,
-       612
+       5490,
+       278
       ],
       [
-       1840,
-       654
+       5464,
+       291
       ],
       [
-       1803,
-       664
+       5416,
+       315
       ],
       [
-       1802,
-       685
+       5377,
+       361
       ],
       [
-       1765,
-       697
-      ],
-      [
-       1501,
-       781
-      ],
-      [
-       687,
-       824
-      ],
-      [
-       330,
-       839
+       5350,
+       404
       ]
      ],
-     "source": "apps.vikunja.web",
-     "target": "identity"
+     "source": "storage",
+     "target": "apps.donetick.pg"
     },
     {
      "color": "gray",
@@ -361,33 +349,6 @@
     {
      "color": "gray",
      "head": "normal",
-     "id": "1ib8bbh",
-     "label": "",
-     "line": "dashed",
-     "points": [
-      [
-       5030,
-       504
-      ],
-      [
-       5063,
-       504
-      ],
-      [
-       5096,
-       504
-      ],
-      [
-       5129,
-       504
-      ]
-     ],
-     "source": "apps.vikunja.web",
-     "target": "apps.vikunja.pg"
-    },
-    {
-     "color": "gray",
-     "head": "normal",
      "id": "1j23v7v",
      "label": "routes",
      "line": "dashed",
@@ -542,6 +503,69 @@
      "target": "apps.searxng.valkey"
     },
     {
+     "color": "indigo",
+     "head": "normal",
+     "id": "1ku6zsb",
+     "label": "login",
+     "line": "dashed",
+     "points": [
+      [
+       4770,
+       593
+      ],
+      [
+       4748,
+       610
+      ],
+      [
+       4722,
+       625
+      ],
+      [
+       4696,
+       634
+      ],
+      [
+       4546,
+       685
+      ],
+      [
+       1993,
+       612
+      ],
+      [
+       1840,
+       654
+      ],
+      [
+       1803,
+       664
+      ],
+      [
+       1802,
+       685
+      ],
+      [
+       1765,
+       697
+      ],
+      [
+       1501,
+       781
+      ],
+      [
+       687,
+       824
+      ],
+      [
+       330,
+       839
+      ]
+     ],
+     "source": "apps.donetick.web",
+     "target": "identity"
+    },
+    {
      "color": "gray",
      "head": "normal",
      "id": "1l0kyan",
@@ -591,45 +615,6 @@
      ],
      "source": "edge",
      "target": "apps.searxng.web"
-    },
-    {
-     "color": "gray",
-     "head": "normal",
-     "id": "1l1tmen",
-     "label": "routes",
-     "line": "dashed",
-     "points": [
-      [
-       4162,
-       109
-      ],
-      [
-       4312,
-       132
-      ],
-      [
-       4533,
-       183
-      ],
-      [
-       4696,
-       291
-      ],
-      [
-       4740,
-       320
-      ],
-      [
-       4778,
-       365
-      ],
-      [
-       4807,
-       405
-      ]
-     ],
-     "source": "edge",
-     "target": "apps.vikunja.web"
     },
     {
      "color": "indigo",
@@ -724,53 +709,68 @@
     {
      "color": "gray",
      "head": "normal",
-     "id": "1slhtua",
-     "label": "pg_dump",
+     "id": "1p2ejz2",
+     "label": "routes",
      "line": "dashed",
      "points": [
       [
-       7373,
-       130
+       4162,
+       109
       ],
       [
-       7174,
-       177
+       4312,
+       132
       ],
       [
-       6823,
-       253
+       4533,
+       183
       ],
       [
-       6517,
-       283
-      ],
-      [
-       6488,
-       286
-      ],
-      [
-       5490,
-       278
-      ],
-      [
-       5464,
+       4696,
        291
       ],
       [
-       5416,
-       315
+       4740,
+       320
       ],
       [
-       5377,
-       361
+       4778,
+       365
       ],
       [
-       5350,
-       404
+       4807,
+       405
       ]
      ],
-     "source": "storage",
-     "target": "apps.vikunja.pg"
+     "source": "edge",
+     "target": "apps.donetick.web"
+    },
+    {
+     "color": "gray",
+     "head": "normal",
+     "id": "1ter07h",
+     "label": "",
+     "line": "dashed",
+     "points": [
+      [
+       5030,
+       504
+      ],
+      [
+       5063,
+       504
+      ],
+      [
+       5096,
+       504
+      ],
+      [
+       5129,
+       504
+      ]
+     ],
+     "source": "apps.donetick.web",
+     "target": "apps.donetick.pg"
     },
     {
      "color": "secondary",
@@ -997,6 +997,33 @@
     {
      "color": "gray",
      "head": "normal",
+     "id": "tvxyxw",
+     "label": "reminder webhooks",
+     "line": "dashed",
+     "points": [
+      [
+       4865,
+       593
+      ],
+      [
+       4865,
+       640
+      ],
+      [
+       4865,
+       698
+      ],
+      [
+       4865,
+       746
+      ]
+     ],
+     "source": "apps.donetick.web",
+     "target": "apps.ntfy-local"
+    },
+    {
+     "color": "gray",
+     "head": "normal",
      "id": "vhkzzh",
      "label": "",
      "line": "dashed",
@@ -1059,33 +1086,6 @@
      ],
      "source": "apps.gitea",
      "target": "identity"
-    },
-    {
-     "color": "gray",
-     "head": "normal",
-     "id": "wu0ool",
-     "label": "reminder webhooks",
-     "line": "dashed",
-     "points": [
-      [
-       4865,
-       593
-      ],
-      [
-       4865,
-       640
-      ],
-      [
-       4865,
-       698
-      ],
-      [
-       4865,
-       746
-      ]
-     ],
-     "source": "apps.vikunja.web",
-     "target": "apps.ntfy-local"
     }
    ],
    "id": "apps",
@@ -1099,7 +1099,7 @@
      "parent": null,
      "ref": "apps",
      "shape": "rectangle",
-     "technology": "Vaultwarden, Gitea, SearXNG, Homepage, linkding, Memos, Docmost, Vikunja, \u2026",
+     "technology": "Vaultwarden, Gitea, SearXNG, Homepage, linkding, Memos, Docmost, Donetick, \u2026",
      "title": "Apps",
      "width": 6476,
      "x": 360,
@@ -1172,6 +1172,47 @@
      "title": "Docmost",
      "width": 330,
      "x": 3400,
+     "y": 414
+    },
+    {
+     "color": "slate",
+     "height": 282,
+     "id": "apps.donetick",
+     "kind": "app",
+     "parent": "apps",
+     "ref": "apps.donetick",
+     "shape": "rectangle",
+     "title": "Donetick",
+     "width": 840,
+     "x": 4660,
+     "y": 352
+    },
+    {
+     "color": "primary",
+     "height": 180,
+     "id": "apps.donetick.pg",
+     "kind": "db",
+     "parent": "apps.donetick",
+     "ref": "apps.donetick.pg",
+     "shape": "storage",
+     "technology": "Postgresql",
+     "title": "Donetick Postgres",
+     "width": 320,
+     "x": 5140,
+     "y": 414
+    },
+    {
+     "color": "primary",
+     "height": 180,
+     "id": "apps.donetick.web",
+     "kind": "container",
+     "parent": "apps.donetick",
+     "ref": "apps.donetick.web",
+     "shape": "component",
+     "technology": "household chores",
+     "title": "Donetick",
+     "width": 330,
+     "x": 4700,
      "y": 414
     },
     {
@@ -1352,47 +1393,6 @@
      "title": "Vaultwarden",
      "width": 330,
      "x": 1280,
-     "y": 414
-    },
-    {
-     "color": "slate",
-     "height": 282,
-     "id": "apps.vikunja",
-     "kind": "app",
-     "parent": "apps",
-     "ref": "apps.vikunja",
-     "shape": "rectangle",
-     "title": "Vikunja",
-     "width": 840,
-     "x": 4660,
-     "y": 352
-    },
-    {
-     "color": "primary",
-     "height": 180,
-     "id": "apps.vikunja.pg",
-     "kind": "db",
-     "parent": "apps.vikunja",
-     "ref": "apps.vikunja.pg",
-     "shape": "storage",
-     "technology": "Postgresql",
-     "title": "Vikunja Postgres",
-     "width": 320,
-     "x": 5140,
-     "y": 414
-    },
-    {
-     "color": "primary",
-     "height": 180,
-     "id": "apps.vikunja.web",
-     "kind": "container",
-     "parent": "apps.vikunja",
-     "ref": "apps.vikunja.web",
-     "shape": "component",
-     "technology": "tasks",
-     "title": "Vikunja",
-     "width": 330,
-     "x": 4700,
      "y": 414
     },
     {
@@ -3303,7 +3303,7 @@
      "parent": null,
      "ref": "apps",
      "shape": "rectangle",
-     "technology": "Vaultwarden, Gitea, SearXNG, Homepage, linkding, Memos, Docmost, Vikunja, \u2026",
+     "technology": "Vaultwarden, Gitea, SearXNG, Homepage, linkding, Memos, Docmost, Donetick, \u2026",
      "title": "Apps",
      "width": 320,
      "x": 0,
@@ -4249,7 +4249,7 @@
      "parent": null,
      "ref": "apps",
      "shape": "rectangle",
-     "technology": "Vaultwarden, Gitea, SearXNG, Homepage, linkding, Memos, Docmost, Vikunja, \u2026",
+     "technology": "Vaultwarden, Gitea, SearXNG, Homepage, linkding, Memos, Docmost, Donetick, \u2026",
      "title": "Apps",
      "width": 320,
      "x": 655,
@@ -5353,7 +5353,7 @@
      "parent": "@gr1",
      "ref": "apps",
      "shape": "rectangle",
-     "technology": "Vaultwarden, Gitea, SearXNG, Homepage, linkding, Memos, Docmost, Vikunja, \u2026",
+     "technology": "Vaultwarden, Gitea, SearXNG, Homepage, linkding, Memos, Docmost, Donetick, \u2026",
      "title": "Apps",
      "width": 320,
      "x": 2523,
@@ -6843,7 +6843,7 @@
      "parent": "@gr1",
      "ref": "apps",
      "shape": "rectangle",
-     "technology": "Vaultwarden, Gitea, SearXNG, Homepage, linkding, Memos, Docmost, Vikunja, \u2026",
+     "technology": "Vaultwarden, Gitea, SearXNG, Homepage, linkding, Memos, Docmost, Donetick, \u2026",
      "title": "Apps",
      "width": 320,
      "x": 1375,
@@ -14088,33 +14088,6 @@
      "target": "home.pve3.storage.samba"
     },
     {
-     "color": "gray",
-     "head": "normal",
-     "id": "1lcn67h",
-     "label": "pg_dump",
-     "line": "dashed",
-     "points": [
-      [
-       6067,
-       330
-      ],
-      [
-       6134,
-       385
-      ],
-      [
-       6221,
-       456
-      ],
-      [
-       6290,
-       512
-      ]
-     ],
-     "source": "home.pve3.pod3.pbs-client",
-     "target": "home.pve3.pod3.vikunja"
-    },
-    {
      "color": "amber",
      "head": "normal",
      "id": "1m5dr9w",
@@ -14193,6 +14166,33 @@
      "target": "home.pve3.storage.samba"
     },
     {
+     "color": "gray",
+     "head": "normal",
+     "id": "1p7sgpo",
+     "label": "pg_dump",
+     "line": "dashed",
+     "points": [
+      [
+       6067,
+       330
+      ],
+      [
+       6134,
+       385
+      ],
+      [
+       6221,
+       456
+      ],
+      [
+       6290,
+       512
+      ]
+     ],
+     "source": "home.pve3.pod3.pbs-client",
+     "target": "home.pve3.pod3.donetick"
+    },
+    {
      "color": "slate",
      "head": "normal",
      "id": "1puvfxt",
@@ -14218,33 +14218,6 @@
      ],
      "source": "home.pve3.log.log-server",
      "target": "home.pve3.log.loki"
-    },
-    {
-     "color": "gray",
-     "head": "normal",
-     "id": "29uubh",
-     "label": "reminder webhooks",
-     "line": "dashed",
-     "points": [
-      [
-       6407,
-       697
-      ],
-      [
-       6407,
-       747
-      ],
-      [
-       6407,
-       809
-      ],
-      [
-       6407,
-       861
-      ]
-     ],
-     "source": "home.pve3.pod3.vikunja",
-     "target": "home.pve3.pod3.ntfy-local"
     },
     {
      "color": "amber",
@@ -14296,6 +14269,33 @@
      ],
      "source": "home.pve3.pod3.opencloud",
      "target": "home.pve3.storage.samba"
+    },
+    {
+     "color": "gray",
+     "head": "normal",
+     "id": "69geto",
+     "label": "reminder webhooks",
+     "line": "dashed",
+     "points": [
+      [
+       6407,
+       697
+      ],
+      [
+       6407,
+       747
+      ],
+      [
+       6407,
+       809
+      ],
+      [
+       6407,
+       861
+      ]
+     ],
+     "source": "home.pve3.pod3.donetick",
+     "target": "home.pve3.pod3.ntfy-local"
     },
     {
      "color": "amber",
@@ -15191,6 +15191,19 @@
      "y": 518
     },
     {
+     "color": "slate",
+     "height": 180,
+     "id": "home.pve3.pod3.donetick",
+     "kind": "instance",
+     "parent": "home.pve3.pod3",
+     "ref": "apps.donetick",
+     "shape": "rectangle",
+     "title": "Donetick",
+     "width": 320,
+     "x": 6247,
+     "y": 518
+    },
+    {
      "color": "primary",
      "height": 180,
      "id": "home.pve3.pod3.excalidraw",
@@ -15352,19 +15365,6 @@
      "width": 330,
      "x": 6276,
      "y": 150
-    },
-    {
-     "color": "slate",
-     "height": 180,
-     "id": "home.pve3.pod3.vikunja",
-     "kind": "instance",
-     "parent": "home.pve3.pod3",
-     "ref": "apps.vikunja",
-     "shape": "rectangle",
-     "title": "Vikunja",
-     "width": 320,
-     "x": 6247,
-     "y": 518
     },
     {
      "color": "primary",
@@ -17802,7 +17802,7 @@
      "parent": null,
      "ref": "apps",
      "shape": "rectangle",
-     "technology": "Vaultwarden, Gitea, SearXNG, Homepage, linkding, Memos, Docmost, Vikunja, \u2026",
+     "technology": "Vaultwarden, Gitea, SearXNG, Homepage, linkding, Memos, Docmost, Donetick, \u2026",
      "title": "Apps",
      "width": 320,
      "x": 1223,

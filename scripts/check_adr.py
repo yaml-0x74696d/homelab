@@ -8,7 +8,7 @@ import re
 import sys
 from pathlib import Path
 
-STATUSES = ("Accepted", "Proposed", "Superseded")
+STATUSES = ("Accepted", "Proposed", "Superseded", "Declined")   # declined: tried and turned down, the file stays
 SECTIONS = ("Context", "Decision", "Consequences")
 FILE_RE = re.compile(r"^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
 # " by [0050](0050-x.md)", more successors with " and ", each may name its part: " (edge)"

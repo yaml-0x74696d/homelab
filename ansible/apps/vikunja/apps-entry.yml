@@ -1,0 +1,40 @@
+# parked: vikunja isn't deployed (retired for donetick, see docs/apps.md#parked-apps).
+# to bring it back, paste the entry below under `apps:` in group_vars/all/apps.yml
+# and the play from site.yml's history, then follow docs/apps.md#vikunja-and-ntfy
+# vault keys it needs: vikunja_db_pass, vikunja_jwt_secret (openssl rand -hex 32), vikunja_oidc_id, vikunja_oidc_secret
+apps:
+  # tasks. login through authentik only (oidc), local login and sign-up off. reminders go to the lan ntfy
+  # through webhooks, set per project in its ui (a url can't be edited, delete and make it again), events task.reminder.fired
+  # and task.overdue. ntfy templates the json into a readable push (title = task, message = project: event):
+  # https://ntfy.<domain>/vikunja?tpl=1&t=%7B%7B.data.task.title%7D%7D&m=%7B%7B.data.project.title%7D%7D%3A%20%7B%7B.event_name%7D%7D
+  vikunja:
+    host: pod-3
+    uid: 2260
+    port: 8094
+    allow_from: [edge, netbird, homepage]
+    secrets:
+      - name: vikunja-db-pass
+        vault: vikunja_db_pass
+      - name: vikunja-secret
+        vault: vikunja_jwt_secret
+      - name: vikunja-oidc
+        vault: vikunja_oidc_secret
+    dirs:
+      - path: files   # task attachments, avatars
+        owner: 1000   # the image runs as 1000
+      - path: database
+        owner: 70   # postgres in the alpine image
+        mode: "0700"   # initdb sets it, 0750 would flip back each run
+    containers:
+      - name: vikunja
+        image: docker.io/vikunja/vikunja
+        tag: latest
+        health_cmd: '["/app/vikunja/vikunja","healthcheck"]'   # scratch image, no shell: exec form
+        after: [vikunja-db]
+      - name: vikunja-db
+        image: docker.io/library/postgres
+        tag: 18-alpine
+        health_cmd: "pg_isready -d vikunja -U vikunja"
+    homepage: {group: Tools, icon: sh-vikunja, label: Vikunja}
+    routes:
+      - host: todo

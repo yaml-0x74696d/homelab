@@ -612,43 +612,7 @@ apps:
       - host: wiki
         middlewares: [authentik, local-only]
 
-  # tasks. login through authentik only (oidc), local login and sign-up off. reminders go to the lan ntfy
-  # through webhooks, set per project in its ui (a url can't be edited, delete and make it again), events task.reminder.fired
-  # and task.overdue. ntfy templates the json into a readable push (title = task, message = project: event):
-  # https://ntfy.<domain>/vikunja?tpl=1&t=%7B%7B.data.task.title%7D%7D&m=%7B%7B.data.project.title%7D%7D%3A%20%7B%7B.event_name%7D%7D
-  vikunja:
-    host: pod-3
-    uid: 2260
-    port: 8094
-    allow_from: [edge, netbird, homepage]
-    secrets:
-      - name: vikunja-db-pass
-        vault: vikunja_db_pass
-      - name: vikunja-secret
-        vault: vikunja_jwt_secret
-      - name: vikunja-oidc
-        vault: vikunja_oidc_secret
-    dirs:
-      - path: files   # task attachments, avatars
-        owner: 1000   # the image runs as 1000
-      - path: database
-        owner: 70   # postgres in the alpine image
-        mode: "0700"   # initdb sets it, 0750 would flip back each run
-    containers:
-      - name: vikunja
-        image: docker.io/vikunja/vikunja
-        tag: latest
-        health_cmd: '["/app/vikunja/vikunja","healthcheck"]'   # scratch image, no shell: exec form
-        after: [vikunja-db]
-      - name: vikunja-db
-        image: docker.io/library/postgres
-        tag: 18-alpine
-        health_cmd: "pg_isready -d vikunja -U vikunja"
-    homepage: {group: Tools, icon: sh-vikunja, label: Vikunja}
-    routes:
-      - host: todo
-
-  # push server for vikunja's reminders, lan only and no accounts. the lab's own alerts stay on ntfy.sh
+  # push server for donetick's reminders, lan only and no accounts. the lab's own alerts stay on ntfy.sh
   ntfy:
     host: pod-3
     uid: 2270
@@ -666,6 +630,38 @@ apps:
     routes:
       - host: ntfy
         middlewares: [local-only]
+
+  # household chores: recurring by due or done date, rotation between people. sso only, reminders to ntfy
+  donetick:
+    host: pod-3
+    uid: 2280
+    port: 8096
+    allow_from: [edge, netbird, homepage]
+    secrets:
+      - name: donetick-db-pass
+        vault: donetick_db_pass
+      - name: donetick-jwt
+        vault: donetick_jwt_secret
+      - name: donetick-oidc
+        vault: donetick_oidc_secret
+    dirs:
+      - path: data   # uploads, the db is postgres
+      - path: database
+        owner: 70   # postgres in the alpine image
+        mode: "0700"   # initdb sets it, 0750 would flip back each run
+    containers:
+      - name: donetick
+        image: docker.io/donetick/donetick
+        tag: latest
+        health_cmd: "wget -q --spider http://127.0.0.1:2021/api/v1/health"
+        after: [donetick-db]
+      - name: donetick-db
+        image: docker.io/library/postgres
+        tag: 18-alpine
+        health_cmd: "pg_isready -d donetick -U donetick"
+    homepage: {group: Tools, icon: sh-donetick, label: Donetick}
+    routes:
+      - host: done
 
   # haos vm, home assistant updates and configures itself inside, ansible never deploys it
   homeassistant:
