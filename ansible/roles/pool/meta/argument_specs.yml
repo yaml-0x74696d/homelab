@@ -36,3 +36,6 @@ argument_specs:
       pool_smartd_devicescan:
         type: str
         description: Arguments of its DEVICESCAN line, standby so a sleeping disk isn't woken. Only managed with spin-down on
+      pool_smartd_interval:
+        type: int
+        description: smartd poll interval in seconds. A day, since usb bridges that can't report standby get woken by every poll

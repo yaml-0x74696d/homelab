@@ -103,6 +103,15 @@
   when: pool_spindown_minutes | int > 0
   notify: Restart smartd
 
+# debian's unit reads smartd_opts from here. -q never was already set on pve-3 (smartd keeps running without disks), keep it
+- name: Smartd polls once a day
+  ansible.builtin.lineinfile:
+    path: /etc/default/smartmontools
+    regexp: '^#?smartd_opts='
+    line: 'smartd_opts="-q never --interval={{ pool_smartd_interval }}"'
+  when: pool_spindown_minutes | int > 0
+  notify: Restart smartd
+
 - name: Disk udev rule
   ansible.builtin.template:
     src: disk.rules.j2
