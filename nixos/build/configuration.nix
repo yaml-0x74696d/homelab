@@ -62,6 +62,13 @@ in
   # ctl-1 forwards its agent (ssh -A), the base says no
   services.openssh.settings.AllowAgentForwarding = lib.mkForce true;
 
+  # bash login shells skip the build role's ~/.bashrc
+  programs.bash.loginShellInit = ''
+    if [[ $- == *i* && $USER == ${lib.escapeShellArg admin} && -r "$HOME/.bashrc" ]]; then
+      . "$HOME/.bashrc"
+    fi
+  '';
+
   users.users.${admin} = {
     # admin_ssh_pubkeys come from the base, ctl-1's key on top in case it isn't in there
     openssh.authorizedKeys.keys = lib.optional ((facts.ctl1_ssh_pubkey or "") != "") facts.ctl1_ssh_pubkey;
