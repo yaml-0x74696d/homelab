@@ -54,7 +54,7 @@
     unsafe_writes: true
   run_once: true
 
-- name: Build lxc firewall
+- name: Build vm firewall
   ansible.builtin.template:  # noqa: risky-file-permissions
     src: build.fw.j2
     dest: "/etc/pve/firewall/{{ pve_firewall_build_vmid }}.fw"

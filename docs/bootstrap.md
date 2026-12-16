@@ -126,7 +126,7 @@ proxmox-backup-manager notification matcher create verify-failed --mode all \
 unset T B H
 ```
 
-- **(hand)** In the PVE UI: storage `pbs` pointing at datastore 1, used by the HAOS vzdump job
+- **(hand)** In the PVE UI: storage `pbs` pointing at datastore 1, used by the HAOS and build vzdump jobs
 
 ### pve-3: Debian with LUKS, Proxmox on top
 
@@ -407,7 +407,7 @@ done
 tofu apply -target=proxmox_virtual_environment_container.storage -var pve_api_token=
 ```
 
-- The squid and build LXCs come later, each with its own rollout: [roles/squid](../ansible/roles/squid/README.md#rollout), then [docs/jumpbox.md](jumpbox.md#working-on-build)
+- The squid LXC and the build VM come later, each with its own rollout: [roles/squid](../ansible/roles/squid/README.md#rollout), then [docs/jumpbox.md](jumpbox.md#working-on-build)
 - `tofu apply` asks nothing with a saved plan, so read each plan as it goes by, or run the targets one at a time
 - The plan file sits inside `tofu/` (`*.plan` is gitignored) and is removed after each target, because plans hold secrets in clear
 - **(hand)** Router: a DHCP reservation for HAOS on `macs.haos` (HAOS has no cloud-init), and port forwards to the NetBird VM only: 443/tcp, 3478/udp
@@ -454,11 +454,11 @@ H=edge
 P=$(mktemp -d); cp "$(realpath ../ansible/group_vars/all/private/private.yml)" $P/   # private.yml alone, vault.yml sits next to the real one
 SYS=$(nix build --no-link --print-out-paths --override-input private path:$P .#nixosConfigurations.$H.config.system.build.toplevel)
 DISKO=$(nix build --no-link --print-out-paths --override-input private path:$P .#nixosConfigurations.$H.config.system.build.diskoScript)
-grep -c "$(cut -d' ' -f2 ~/.ssh/id_ed25519.pub)" $SYS/etc/ssh/authorized_keys.d/root   # 1, else the install locks you out
+ssh-add -L | cut -d' ' -f2 | grep -c -F -f - $SYS/etc/ssh/authorized_keys.d/root   # 1+, else the install locks you out. ctl-0: ssh-add the key first
 # the secrets from the vault as one tree per host, in ram: /var/lib/secrets/<host>/..., /var/lib/secrets/aide/ntfy.env
 S=$XDG_RUNTIME_DIR/nixos-secrets
 (cd ../ansible && ansible-playbook playbooks/nixos-secrets.yml -e secrets_dir=$S)
-nix run github:nix-community/nixos-anywhere -- --store-paths $DISKO $SYS --extra-files $S/$H --chown /var/lib/secrets 0:0 -i ~/.ssh/id_ed25519 --target-host <admin_user>@<host ip>
+nix run github:nix-community/nixos-anywhere -- --store-paths $DISKO $SYS --extra-files $S/$H --chown /var/lib/secrets 0:0 --target-host <admin_user>@<host ip>
 rm -rf $S; ssh-keygen -R <host ip>
 ```
 

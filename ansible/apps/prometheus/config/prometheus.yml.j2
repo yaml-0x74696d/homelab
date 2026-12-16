@@ -24,7 +24,7 @@ scrape_configs:
           - '{{ addr('pod-3', pod3_ip) }}:{{ node_exporter_port }}'
           - '{{ edge_ip }}:{{ node_exporter_port }}'
           - '{{ netbird_ip }}:{{ node_exporter_port }}'
-{% for h in groups['lxc_containers'] + groups['podman_hosts'] %}
+{% for h in groups['lxc_containers'] + groups['podman_hosts'] + groups['nixos_vms'] %}
           - '{{ hostvars[h].ansible_host }}:{{ node_exporter_port }}'
 {% endfor %}
 

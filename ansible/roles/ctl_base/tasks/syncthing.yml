@@ -1,5 +1,5 @@
 ---
-# syncthing: the aide hashes and overlays with ctl-0, the vars and the encrypted tofu files with ctl-0 and the build ct,
+# syncthing: the aide hashes and overlays with ctl-0, the vars and the encrypted tofu files with ctl-0 and the build vm,
 # both ways, lan only. ctl-1 is the hub, ctl-0 and the ct never talk directly. ctl-0's side is set up by hand (README.md),
 # the device ids come from private.yml. the syncthing part itself is roles/ctl_tools
 - name: Syncthing port from the lan

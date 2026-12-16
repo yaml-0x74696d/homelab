@@ -5,6 +5,7 @@
   ansible.builtin.apt:
     name: syncthing
     state: present
+  when: ctl_tools_system   # nixos: services.syncthing in nixos/build
 
 - name: Syncthing for {{ ctl_tools_user }}
   ansible.builtin.systemd_service:
@@ -12,6 +13,7 @@
     enabled: true
     state: started
   ignore_errors: "{{ ansible_check_mode }}"   # the package isn't really there in check mode
+  when: ctl_tools_system
 
 # needs the running service and its config.xml, neither exists in check mode
 - name: Configure syncthing over its api

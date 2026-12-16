@@ -23,9 +23,9 @@ ctl_base_vars_dir: "{{ ctl_base_private_dir }}/vars"
 # ansible.cfg's vault_password_file has to exist. the real password comes from semaphore's key store, ansible tries both
 ctl_base_vault_pass_dummy: ansible/.vault_pass
 
-# syncthing (tasks/syncthing.yml, roles/ctl_tools) with ctl-0 and the build ct. empty id: that peer and its folders are left out
+# syncthing (tasks/syncthing.yml, roles/ctl_tools) with ctl-0 and the build vm. empty id: that peer and its folders are left out
 ctl_base_syncthing_peer_id: "{{ syncthing_ctl0_id | default('') }}"   # private.yml, `syncthing device-id` on ctl-0
-ctl_base_syncthing_build_id: "{{ syncthing_build_id | default('') }}"   # private.yml, `syncthing --device-id` on the build ct
+ctl_base_syncthing_build_id: "{{ syncthing_build_id | default('') }}"   # private.yml, `syncthing --device-id` on the build vm
 ctl_base_syncthing_aide_dir: "{{ podman_apps_root }}/semaphore/aide"
 # semaphore's container user (1001) on the host: subuid start + 1000, see roles/podman_app
 ctl_base_semaphore_uid: "{{ apps['semaphore'].uid * 65536 + 1000 }}"

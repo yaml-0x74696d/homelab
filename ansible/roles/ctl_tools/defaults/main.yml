@@ -1,10 +1,12 @@
 ---
-# what every controller box needs (ctl-1, the build ct; ADR 0061): the tools, the work clone, ssh names, git, syncthing.
+# what every controller box needs (ctl-1, the build vm; ADR 0061): the tools, the work clone, ssh names, git, syncthing.
 # whose files: the admin's. ansible logs in as them on ctl-1 and as root on the ct, so become only where it differs
 ctl_tools_user: "{{ admin_user }}"
 ctl_tools_home: "/home/{{ ctl_tools_user }}"
 ctl_tools_become: "{{ ansible_user != ctl_tools_user }}"
 
+# false where nix owns the system (the build vm): no apt, no /etc edits, nixos/build installs the same tools
+ctl_tools_system: true
 ctl_tools_packages: [git, gnupg, pinentry-tty, ansible, just, pre-commit, jq, curl, tofu]
 ctl_tools_tofu_apt_uri: https://packages.opentofu.org/opentofu/tofu/any/
 ctl_tools_tofu_apt_key_url: https://packages.opentofu.org/opentofu/tofu/gpgkey   # signs the repo's Release file

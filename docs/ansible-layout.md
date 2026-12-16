@@ -25,7 +25,7 @@ ansible/
 ├── requirements.yml     the collections, one major each, installed into collections/ (gitignored)
 ├── .ansible-lint        lint rules
 ├── ansible-navigator.yml.example  settings for the navigator container, the real file is gitignored
-├── inventory.yml        hosts and groups only: proxmox, pod_vms, podman_hosts (ctl-1), lxc_containers (+ build_ct), netbird_agent, netbird_server, appliances (never logged in to)
+├── inventory.yml        hosts and groups only: proxmox, pod_vms, podman_hosts (ctl-1), lxc_containers, nixos_vms (build), netbird_agent, netbird_server, appliances (never logged in to)
 ├── group_vars/all/      every shared variable, one topic per file
 ├── group_vars/<group>.yml  how a group is logged in to (user, become)
 ├── host_vars/<host>.yml what only one host has
@@ -85,7 +85,7 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`. File, Hosts and Roles 
 | `base.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `cronie`, `journald`, `rsyslog`, `chrony`, `lxc_base` | cron, journald, rsyslog, chrony, LXC hardening (the PVE nodes get rsyslog only) | by hand, from `site.yml` |
 | `deploy-app.yml` | `pod_vms`, `podman_hosts` | `podman_app` | one Podman app, `-e app=<name>` | by hand, `just deploy-app` |
 | `deploy-authentik.yml` | `pod-1` | `podman_app` | Authentik with guards: no skipped release series, no downgrade | by hand, from `site.yml` |
-| `deploy-build.yml` | `build` | `build` | the build CT (CT 304): nix, the controller tools, the work clone, Syncthing with ctl-1, after the tofu apply, `deploy-pve-firewall.yml`, `base.yml -l build` and `deploy-squid.yml` | by hand |
+| `deploy-build.yml` | `build` | `build` | the build VM (VM 198, NixOS): the admin's files, the work clone, Syncthing's folders with ctl-1, after the tofu apply, `deploy-pve-firewall.yml` and nixos-anywhere | by hand |
 | `deploy-iot.yml` | `proxmox`, `iot` | `iot_node`, `lxc_base`, `iot_ap`, `mosquitto`, `mqtt_exporter`, `ota_server` | Wi-Fi card into the IoT LXC, broker, exporter, firmware server | by hand, from `site.yml` |
 | `deploy-sandbox.yml` | `sandbox` | `sandbox` | docker + caddy on the sandbox vm for compose trials (ADR 0063) | by hand |
 | `deploy-squid.yml` | `lxc_containers`, `pod_vms`, `squid` | `squid`, `squid_client` | egress proxy (CT 303) and its clients, after the tofu apply, `deploy-pve-firewall.yml` and `base.yml -l squid` | by hand |
@@ -105,10 +105,10 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`. File, Hosts and Roles 
 | `deploy-netbird-agent.yml` | `netbird_agent` | `netbird_agent` | NetBird peer on the LAN routing host | by hand |
 | `deploy-netbird.yml` | `netbird_server` | `podman_base`, `podman_app`, `netbird_server`, `crowdsec` | the NetBird VM: Podman, the NetBird containers, nginx + certs, CrowdSec | by hand |
 | `journald.yml` | `proxmox` | - | journal size cap | by hand |
-| `login-banner.yml` | all but `appliances`, `sandboxes` | `login_banner` | fastfetch login banner | by hand |
+| `login-banner.yml` | all but `appliances`, `sandboxes`, `nixos_vms` | `login_banner` | fastfetch login banner | by hand |
 | `netbird-idp-files.yml` | `netbird` | - | the two input files of netbird-idp-migrate (cutover step 6), written on the controller from the vault, nothing in shell history. | by hand |
 | `nixos-secrets.yml` | `localhost` | - | edge's `/var/lib/secrets` from the vault, for `nixos-anywhere --extra-files` (bootstrap step 4) | by hand |
-| `push-keys.yml` | all but `appliances`, `sandboxes` | - | admin and Semaphore keys into `authorized_keys` | by hand |
+| `push-keys.yml` | all but `appliances`, `sandboxes`, `nixos_vms` | - | admin and Semaphore keys into `authorized_keys` | by hand |
 | `aide.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `reach`, `aide`, `gatus_push` | AIDE install, baseline, daily check, hash verify | by hand, Semaphore (daily) |
 | `aide-accept.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `aide`, `aide` | review and accept changes, one host at a time | by hand, Semaphore with `aide_accept=yes` |
 | `aide-auto-accept.yml` | `lxc_containers`, `proxmox`, `pod_vms`, `netbird_server`, `podman_hosts` | `reach`, `aide_auto_accept`, `gatus_push` | accepts the AIDE changes that package upgrades explain and that verify clean, the rest waits | Semaphore (daily) |

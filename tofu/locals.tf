@@ -13,7 +13,11 @@ locals {
   pve_endpoint = var.pve_endpoint != "" ? var.pve_endpoint : "https://${local.net.pve1_ip}:${local.ports.pve_ui_port}/"
   lan_prefix   = split("/", local.net.lan_cidr)[1]
   # private.yml's admin_ssh_pubkey first: ctl-1 has no key file (ADR 0061), and both controllers must hand over the same key
-  ssh_keys = [trimspace(try(local.priv.admin_ssh_pubkey, "") != "" ? local.priv.admin_ssh_pubkey : file(pathexpand(local.hosts.admin_ssh_pubkey_file)))]
+  ssh_keys = concat(
+    [trimspace(try(local.priv.admin_ssh_pubkey, "") != "" ? local.priv.admin_ssh_pubkey : file(pathexpand(local.hosts.admin_ssh_pubkey_file)))],
+    # ctl-1 too, so a guest made from ctl-1 or build is reachable without ctl-0 (ADR 0068)
+    try(local.priv.ctl1_ssh_pubkey, "") != "" ? [trimspace(local.priv.ctl1_ssh_pubkey)] : []
+  )
 
   # vm specs. macs come from private.yml: they pin dhcp leases, nixos matches edge's nic by it.
   # netbird (rocky 9): a rebuild beside the live vm runs on netbird_build_ip with its own mac (macs.netbird_rocky).
@@ -31,6 +35,8 @@ locals {
     # haos: no balloon floor, ha keeps its state in ram and the esphome add-on compiles there
     "haos" = { vmid = local.net.vmids.haos, node = local.net.guest_nodes["haos"], cores = 2, memory = 3072, balloon = 0, disk = 32, ip = local.net.haos_ip, mac0 = local.macs.haos.lan }
     # sandbox: compose trials (ADR 0063). off between trials, pve picks the mac (static ip, no lease to pin)
+    # build: work box on nixos (ADR 0061), kit image builds need the disk. no squeeze, zram inside
+    "build"   = { vmid = local.net.vmids.build, node = local.net.guest_nodes["build"], cores = 2, memory = 4096, balloon = 4096, disk = 40, ip = local.net.build_ip }
     "sandbox" = { vmid = local.net.vmids.sandbox, node = local.net.guest_nodes["sandbox"], cores = 4, memory = 8192, balloon = 0, disk = 32, ip = local.net.sandbox_ip, mac0 = null, image = local.net.guest_os["sandbox"], on_boot = false }
   }
   # the cloud-init debian/rocky vms, one resource for all of them
@@ -42,8 +48,6 @@ locals {
     "log"   = { vmid = local.net.vmids.log, node = local.net.guest_nodes["log"], cores = 1, memory = 1024, swap = 256, disk = 32, loki_disk = "16G", ip = local.net.log_ip, mac = local.macs.log.lan }
     "iot"   = { vmid = local.net.vmids.iot, node = local.net.guest_nodes["iot"], cores = 1, memory = 512, swap = 256, disk = 8, ip = local.net.iot_lan_ip, mac = local.macs.iot.lan }
     "squid" = { vmid = local.net.vmids.squid, node = local.net.guest_nodes["squid"], cores = 1, memory = 512, swap = 256, disk = 8, ip = local.net.squid_ip, mac = local.macs.squid.lan }
-    # build: work box, nix builds edge here. no mac, pve generates it
-    "build" = { vmid = local.net.vmids.build, node = local.net.guest_nodes["build"], cores = 2, memory = 4096, swap = 512, disk = 20, ip = local.net.build_ip }
   }
 
   # virtiofs exports of pve-3 (ADR 0053): mapping name = tag, the same names as storage_virtiofs_tags in storage.yml

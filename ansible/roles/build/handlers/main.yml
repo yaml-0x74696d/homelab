@@ -1,5 +1,0 @@
----
-- name: Restart nix-daemon
-  ansible.builtin.systemd_service:
-    name: nix-daemon.service
-    state: restarted

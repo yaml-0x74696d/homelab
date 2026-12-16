@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tofu state + tfvars between the controllers (ADR 0061): gpg -c copies in a syncthing folder.
-# ctl-0, ctl-1 and the build ct; ctl-1 is the hub, the others only see it.
+# ctl-0, ctl-1 and the build vm; ctl-1 is the hub, the others only see it.
 #   pull  before a plan: the synced state if it's newer, the tfvars if they're missing here
 #   push  after an apply or a tfvars edit: both back into the folder
 # TOFU_SYNC_DIR is the synced folder. one passphrase everywhere, gpg-agent caches it.
@@ -48,7 +48,7 @@ peer_ids() {
 connected() { [ "$(st system/connections | jq -r --arg p "$1" '.connections[$p].connected // false')" = true ]; }
 name_of() { st "config/devices/$1" | jq -r --arg p "$1" '.name // $p'; }
 # short id of the device that wrote the newest synced state, empty when there's none yet.
-# only the direct peers can be matched: from ctl-0 or the build ct the writer may sit behind ctl-1
+# only the direct peers can be matched: from ctl-0 or the build vm the writer may sit behind ctl-1
 last_writer() { st "db/file?folder=$folder&file=$(basename "$state_gpg")" 2>/dev/null | jq -r '.global.modifiedBy // empty' || true; }
 
 # $1 = pull: this side has everything the peers announced. push: every peer that's on has this side's files

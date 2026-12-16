@@ -1,5 +1,5 @@
 {
- "digest": "198ae5f1cc11a32b124d64f98ff35f0b1fcb33e58461a716a39cb9e9d008f8ac",
+ "digest": "eb2e1fc811138fe17c282e541071cb06c91fac41575424bb6ebce7cf849d55f1",
  "elements": {
   "admin": {
    "kind": "actor",
@@ -674,7 +674,7 @@
    "tags": [
     "ops"
    ],
-   "title": "Build CT",
+   "title": "Build VM",
    "views": [
     "pve3",
     "remote-session"
@@ -995,6 +995,7 @@
   "home.pve2.pod2.rsyslog": "observability.rsyslog",
   "home.pve2.rsyslog": "observability.rsyslog",
   "home.pve3.build.build": "ops.build",
+  "home.pve3.build.chrony": "ops.chrony",
   "home.pve3.build.node-exporter": "observability.node-exporter",
   "home.pve3.build.rsyslog": "observability.rsyslog",
   "home.pve3.haos.homeassistant": "automation.homeassistant",
@@ -1124,7 +1125,7 @@
    ]
   },
   "home.pve3.build": {
-   "kind": "lxc",
+   "kind": "vm",
    "title": "build",
    "views": [
     "physical",
@@ -1748,7 +1749,7 @@
   {
    "from": "ops.build",
    "kind": "http",
-   "title": "git, packages, nix cache",
+   "title": "git, packages, nix cache, kit images",
    "to": "egress.squid"
   },
   {

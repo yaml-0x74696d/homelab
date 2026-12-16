@@ -5,7 +5,7 @@ argument_specs:
     options:
       pve_firewall_cluster_enabled:
         type: bool
-        description: Master switch. On means the NetBird VM, the log, IoT, squid and build LXCs and the HAOS VM are filtered
+        description: Master switch. On means the NetBird VM, the log, IoT and squid LXCs, the build VM and the HAOS VM are filtered
       pve_firewall_host_enabled:
         type: bool
         description: Host management lockdown, the layer that can lock you out
@@ -125,18 +125,32 @@ argument_specs:
         description: The log LXC gets out through squid only
       pve_firewall_build_vmid:
         type: raw
-        description: The build LXC
+        description: The build VM
+      pve_firewall_build_ip:
+        type: str
+        description: The build VM's address, the only source its NIC may send from (`ipfilter`)
       pve_firewall_build_locked:
         type: bool
-        description: The build LXC gets out through squid only, besides its LAN targets
+        description: The build VM gets out through squid only, besides its LAN targets
       pve_firewall_build_ssh_sources:
         type: list
         elements: dict
-        description: May SSH to the build LXC, default ctl-1 and `admin_hosts` without the build CT, once per ip. The routing peers come on top
+        description: May SSH to the build VM ({ip, c}), default the whole LAN. NetBird clients arrive masqueraded as a routing peer
         options: *hosts
       pve_firewall_build_syncthing_peer:
         type: str
-        description: The build LXC's only Syncthing peer (ctl-1), both ways
+        description: The build VM's only Syncthing peer (ctl-1), both ways
+      pve_firewall_build_extra_nets:
+        type: list
+        elements: str
+        description: Lab nets the build VM routes to (`build_extra_routes` in private.yml), all ports out
+      pve_firewall_build_registry_sources:
+        type: list
+        elements: str
+        description: May pull from build's lab registry, default the `build_extra_routes` nets and their gateways
+      pve_firewall_build_registry_port:
+        type: int
+        description: The lab registry's port on build, `build_registry_port`
       pve_firewall_build_netbird_ip:
         type: str
         description: The NetBird VM, target of tofu's NetBird provider
@@ -145,11 +159,11 @@ argument_specs:
         description: Port of NetBird's API on that VM (nginx)
       pve_firewall_build_dns_port:
         type: int
-        description: DNS to the router, only while the build LXC isn't locked
+        description: DNS to the router, only while the build VM isn't locked
       pve_firewall_build_web_ports:
         type: list
         elements: int
-        description: TCP ports to the internet, only while the build LXC isn't locked
+        description: TCP ports to the internet, only while the build VM isn't locked
       pve_firewall_haos_vmid:
         type: raw
         description: The HAOS VM
@@ -167,7 +181,7 @@ argument_specs:
       pve_firewall_haos_admins:
         type: list
         elements: dict
-        description: Reach HA directly and the observer, default `admin_hosts` without the build CT
+        description: Reach HA directly and the observer, default `admin_hosts` without the build VM
       pve_firewall_open_guests:
         type: list
         elements: raw
