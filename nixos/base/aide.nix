@@ -1,6 +1,6 @@
 # file integrity for the nixos vms. only state an upgrade never touches: autoUpgrade rewrites the
 # system links daily, and store paths are checked by nix anyway. accept + hash: nixos/aide-accept.sh
-{ config, pkgs, facts, ... }:
+{ config, lib, pkgs, facts, ... }:
 let
   checkNice = 19;
 
@@ -16,6 +16,7 @@ let
     /root/\.ssh(/|$) Content
     /home/[^/]+/\.ssh(/|$) Content
     /var/lib/secrets Content
+    ${lib.concatMapStrings (p: "!${p}\n") config.homelab.aideExcludes}
   '';
 
   # counts only go to ntfy, paths stay in the journal
@@ -54,27 +55,32 @@ let
   '';
 in
 {
-  environment.systemPackages = [ pkgs.aide ];
-  environment.etc."aide.conf".source = conf;
-  systemd.tmpfiles.rules = [ "d /var/lib/aide 0700 root root -" ];
+  # per host: paths inside the checked dirs that change by design (aide regex, no leading !)
+  options.homelab.aideExcludes = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
 
-  systemd.services.aide-check = {
-    description = "AIDE integrity check";
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = check;
-      EnvironmentFile = "-/var/lib/secrets/aide/ntfy.env";   # NTFY_URL=, NTFY_TOKEN= (optional)
-      Nice = checkNice;
-      IOSchedulingClass = "idle";
+  config = {
+    environment.systemPackages = [ pkgs.aide ];
+    environment.etc."aide.conf".source = conf;
+    systemd.tmpfiles.rules = [ "d /var/lib/aide 0700 root root -" ];
+
+    systemd.services.aide-check = {
+      description = "AIDE integrity check";
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = check;
+        EnvironmentFile = "-/var/lib/secrets/aide/ntfy.env";   # NTFY_URL=, NTFY_TOKEN= (optional)
+        Nice = checkNice;
+        IOSchedulingClass = "idle";
+      };
     };
-  };
 
-  systemd.timers.aide-check = {
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnCalendar = facts.aide_check_time;
-      RandomizedDelaySec = facts.aide_check_delay;
-      Persistent = true;
+    systemd.timers.aide-check = {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = facts.aide_check_time;
+        RandomizedDelaySec = facts.aide_check_delay;
+        Persistent = true;
+      };
     };
   };
 }

@@ -18,7 +18,7 @@
 6. Gives every Samba share its folder on its disk (`disk` in `samba_shares`, default `storage_share_disk_default`, the pool ones inside `storage_shares_host`, a bay one is the dataset's own root), setgid `2770`. The group is the mapped root + `samba_gid_base` + the share's `index`
 7. Start gate: copies the hookscript `storage-gate` into the `local` snippets (`pool_snippets_dir`), tofu sets it on CT 300 (`storage_ct_hookscript`). Before each start it reads the CT's bind mounts from its config and refuses the start while one of them sits on the root disk, so a missing pool disk or bay leaves the CT down instead of samba serving the bare mountpoint folders
 8. Disk rules: installs `hdparm` and `smartmontools` and writes one udev rule (`pool_udev_file`) for every rotational `sd` disk (the hard disks, the SSD and the NVMe are left alone). It sets the read-ahead (`pool_read_ahead_kb`, for sequential media reads) and runs `hdparm -S` for the spin-down
-9. smartd: the `DEVICESCAN` line in `pool_smartd_conf` gets `standby,q` (`pool_smartd_devicescan`), so its half-hourly poll skips a sleeping disk instead of waking it
+9. smartd: the `DEVICESCAN` line in `pool_smartd_conf` gets `standby,q` (`pool_smartd_devicescan`), so its poll skips a sleeping disk instead of waking it. Some USB bridges can't report standby (`CHECK POWER MODE not implemented`), smartd then wakes them anyway, so it only polls once a day (`pool_smartd_interval`, `smartd_opts` in `/etc/default/smartmontools`)
 
 ## Settings
 
@@ -35,6 +35,7 @@
 | `pool_udev_file` | `/etc/udev/rules.d/60-pool-disks.rules` | The udev rule that sets spin-down and read-ahead |
 | `pool_smartd_conf` | `/etc/smartd.conf` | smartd's config file |
 | `pool_smartd_devicescan` | see `defaults/main.yml` | Arguments of its DEVICESCAN line, standby so a sleeping disk isn't woken. Only managed with spin-down on |
+| `pool_smartd_interval` | `86400` | smartd poll interval in seconds. A day, since usb bridges that can't report standby get woken by every poll |
 <!-- settings:end -->
 
 Also from group_vars, shared with the other storage roles: `storage_pool_uuid`, `storage_pool_host`, `storage_shares_host`, `storage_bay_host`, `storage_share_disk_default`, `storage_ct_hookscript`, `samba_shares`, `samba_gid_base`.

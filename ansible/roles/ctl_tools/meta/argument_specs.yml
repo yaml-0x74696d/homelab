@@ -11,7 +11,10 @@ argument_specs:
         description: That user's home
       ctl_tools_become:
         type: bool
-        description: Become that user for its files, true where ansible logs in as someone else (root on the build CT)
+        description: Become that user for its files, true where ansible logs in as someone else (root on the build VM)
+      ctl_tools_system:
+        type: bool
+        description: Install the tools from apt and edit /etc (debian). false where nix owns the system, the build VM
       ctl_tools_packages:
         type: list
         elements: str

@@ -1,5 +1,5 @@
 {
-  description = "nixos vm: edge (traefik + adguard home, pve-1)";
+  description = "nixos vms: edge (traefik + adguard home, pve-1), build (work box, pve-3)";
 
   inputs = {
     # unstable, edge follows it. pin to a release for calmer upgrades.
@@ -33,5 +33,6 @@
     in
     {
       nixosConfigurations.edge = host "edge";
+      nixosConfigurations.build = host "build";
     };
 }

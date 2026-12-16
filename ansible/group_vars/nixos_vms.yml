@@ -1,0 +1,5 @@
+---
+# root over ssh keys (nixos/base allows it for deploys), nothing to become
+ansible_user: root
+ansible_become: false
+ansible_python_interpreter: /run/current-system/sw/bin/python3

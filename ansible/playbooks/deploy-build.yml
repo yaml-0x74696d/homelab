@@ -1,8 +1,7 @@
 ---
-# the build ct (CT 304, ADR 0061). first: tofu apply (the ct), deploy-pve-firewall.yml, base.yml -l build,
-# deploy-squid.yml (apt and nix-daemon through squid). after: aide.yml -l build, deploy-app prometheus + gatus.
-# fetches go through squid here too (git clone, the tofu key)
-- name: Build ct
+# the build vm (ADR 0061). nixos owns the system: tofu apply, nixos-anywhere with nixos/build, deploy-pve-firewall.yml first
+# (docs/jumpbox.md). this play only does the admin's files. fetches go through squid (git clone)
+- name: Build vm, the admin's files
   hosts: build
   environment: "{{ squid_proxy_env }}"
   roles:

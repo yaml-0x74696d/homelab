@@ -43,9 +43,9 @@ layout:
     tab: Infra
   VMs:
     style: row
-    columns: 6
+    columns: 7
     tab: Infra
   LXCs:
     style: row
-    columns: 5
+    columns: 4
     tab: Infra

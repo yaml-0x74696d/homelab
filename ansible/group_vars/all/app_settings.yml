@@ -71,7 +71,7 @@ iot_net_ports: ["{{ mqtt_port }}", "{{ ota_port }}"]
 alert_eval_interval: 5m   # how often grafana runs the rules
 alert_ssh_failed_per_hour: 20   # failed ssh logins on one host within an hour before it alerts
 alert_event_window_min: 10   # minutes. password logins, bans and unknown addresses look this far back: twice the interval, so none is missed
-# ssh logins from any other address alert: ctl-1, the build ct, the admin_hosts (private.yml, ctl-0 is one), pod-2 (vpn logins arrive masqueraded
+# ssh logins from any other address alert: ctl-1, the build vm, the admin_hosts (private.yml, ctl-0 is one), pod-2 (vpn logins arrive masqueraded
 # from it) and the pve nodes
 alert_ssh_trusted_ips: "{{ [ctl1_ip, build_ip, pod2_ip, pve1_ip, pve2_ip, pve3_ip] + admin_hosts | map(attribute='ip') | list }}"
 
@@ -80,7 +80,7 @@ gatus_interval: 60s
 gatus_failure_threshold: 3        # failed checks in a row before ntfy
 gatus_cert_min_validity: 168h     # warn a week before a route's cert runs out
 gatus_dns_resolver: 1.1.1.1       # outside view for the domain's A record (ddns)
-gatus_ping_groups: [pod_vms, podman_hosts, lxc_containers]
+gatus_ping_groups: [pod_vms, podman_hosts, lxc_containers, nixos_vms]
 gatus_auth_middlewares: [authentik]   # routes behind these get a backend check too
 gatus_data: /data                 # data dir inside the container
 gatus_db_file: data.db
@@ -178,3 +178,6 @@ opencloud_oidc_scopes: openid profile email roles   # roles = the authentik scop
 opencloud_bay_binds: true
 opencloud_health_start_period: 3m   # failures count after this. raise it (and start_timeout in apps.yml) for the first scan of the whole library
 opencloud_bay_spaces: [archive, iso]   # folder names below opencloud/spaces on the bay export
+
+# build (ADR 0068): the lab registry for bootc upgrades, major pinned
+build_registry_image: docker.io/library/registry:3

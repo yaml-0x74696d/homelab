@@ -37,9 +37,9 @@
 
 ## Syncthing with ctl-0
 
-ctl-1's side is this role (`tasks/syncthing.yml`, tag `syncthing`, the Syncthing part itself from `ctl_tools`): the Debian package as `syncthing@<admin_user>`, LAN only (no global discovery, relays, NAT traversal or usage reports), GUI and API on `127.0.0.1:8384`. Four folders, both send and receive. ctl-1 is the hub: the build CT (`syncthing_build_id`) gets three of them, and never talks to ctl-0 directly:
+ctl-1's side is this role (`tasks/syncthing.yml`, tag `syncthing`, the Syncthing part itself from `ctl_tools`): the Debian package as `syncthing@<admin_user>`, LAN only (no global discovery, relays, NAT traversal or usage reports), GUI and API on `127.0.0.1:8384`. Four folders, both send and receive. ctl-1 is the hub: the build VM (`syncthing_build_id`) gets three of them, and never talks to ctl-0 directly:
 
-| Folder id | ctl-1 | ctl-0 | build CT |
+| Folder id | ctl-1 | ctl-0 | build VM |
 |---|---|---|---|
 | `homelab-aide` | `/srv/apps/semaphore/aide` | `~/homelab-sync/aide` (`ansible/aide` links here) | - |
 | `homelab-private` | `<ctl_base_private_dir>/apps` | `~/homelab-sync/apps` (`private_dir`) | the same path as ctl-1 |
@@ -75,7 +75,7 @@ ctl-0 by hand, once:
 | `ctl_base_private_dir` | `semaphore_private_dir` | ctl-1's copy of private_dir (`/home/<admin_user>/homelab-private`), readable by svc-semaphore, mounted into semaphore at the same path |
 | `ctl_base_private_excludes` | `[.git]` | Patterns syncthing ignores in the overlays (.stignore) |
 | `ctl_base_syncthing_peer_id` | `syncthing_ctl0_id \| default('')` | ctl-0's syncthing device id from private.yml. empty = it gets no device or folders |
-| `ctl_base_syncthing_build_id` | `syncthing_build_id \| default('')` | The build CT's syncthing device id from private.yml. empty = it gets no device or folders |
+| `ctl_base_syncthing_build_id` | `syncthing_build_id \| default('')` | The build VM's syncthing device id from private.yml. empty = it gets no device or folders |
 | `ctl_base_syncthing_aide_dir` | `{{ podman_apps_root }}/semaphore/aide` | Semaphore's aide hash dir, synced with ctl-0's ansible/aide |
 | `ctl_base_semaphore_uid` | `apps['semaphore'].uid * 65536 + 1000` | Semaphore's container user as seen on the host, gets write access to the aide dir |
 | `ctl_base_vars_dir` | `{{ ctl_base_private_dir }}/vars` | Syncthing folder with vault.yml (encrypted) and private.yml, the clones link to it |
@@ -98,4 +98,4 @@ ctl-0 by hand, once:
 
 - [ADR 0031: Semaphore on a single-board computer](../../../docs/adr/0031-semaphore-on-a-single-board-computer.md)
 - [ADR 0039: Syncthing between ctl-0 and ctl-1](../../../docs/adr/0039-syncthing-between-ctl-0-and-ctl-1.md)
-- `vm_base`, `podman_base` roles (run before this one), `ctl_tools` (shared with the build CT, `roles/build`), `apps/semaphore`
+- `vm_base`, `podman_base` roles (run before this one), `ctl_tools` (shared with the build VM, `roles/build`), `apps/semaphore`

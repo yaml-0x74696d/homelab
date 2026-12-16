@@ -23,11 +23,11 @@ Touches: service:squid, role:squid, role:squid_client
 
 ## Decision
 
-- A Debian LXC `squid` (CT 303 on pve-3, 1 core, 256 MB) with `squid-openssl`, listening on `squid_ip:squid_port` only. The IoT gateway, the log LXC and the build LXC ([0061](0061-ctl-1-as-the-remote-jumpbox.md)) are clients now, the camera comes later
+- A Debian LXC `squid` (CT 303 on pve-3, 1 core, 256 MB) with `squid-openssl`, listening on `squid_ip:squid_port` only. The IoT gateway, the log LXC and the build VM ([0068](0068-build-box-as-a-nixos-vm.md)) are clients now, the camera comes later
 - Policy lives in `group_vars/all/squid.yml`: named domain sets, and per client the sets it may reach plus a `lock` flag. The deny rules come before any allow: localhost, link-local, the LAN, `CONNECT` to anything but 443
 - TLS is peeked for the server name and spliced when the name is in the client's sets, everything else is terminated. Nothing is decrypted, the cert on the listener is self-signed and signs nothing
 - No cache. `forwarded_for` is deleted and `via` is off
-- Non-TLS traffic after a `CONNECT` gets an error, except a client's `tunnel` sets: the build LXC's `git push` to `ssh.github.com:443`. Squid sees no name in it, only the `CONNECT` line limits it
+- Non-TLS traffic after a `CONNECT` gets an error, except a client's `tunnel` sets: the build VM's `git push` to `ssh.github.com:443`. Squid sees no name in it, only the `CONNECT` line limits it
 - `lock: false`: apt and the ntfy scripts use the proxy, the guest firewall doesn't force it. `lock: true`: the guest firewall (`iot.fw`, `log.fw`, `build.fw`) lets the client out to squid only (build keeps its LAN targets)
 - A locked client gets no DNS. The client hands squid the host name, squid resolves it
 - The PVE nodes stay direct. A rule on the node is no enforcement against root, and squid would be a single point of failure for hypervisor updates and login alerts
@@ -54,4 +54,4 @@ Touches: service:squid, role:squid, role:squid_client
 - Accepted: the PVE nodes, pod VMs and the other guests still reach the internet directly
 - Later: the camera as a client with its own set, and the same for any other guest that gets a locked firewall
 
-- Related: [0019](0019-ntfy-single-alert-channel.md) (ntfy), [0022](0022-central-logging-relp.md) (central logging, not used for this log), [0027](0027-gatus-generated-from-apps-map.md) (Gatus), [0028](0028-iot-gateway-lxc.md) (IoT gateway), [0048](0048-searxng-egress-through-mullvad.md) (the other egress lock)
+- Related: [0019](0019-ntfy-single-alert-channel.md) (ntfy), [0022](0022-central-logging-relp.md) (central logging, not used for this log), [0027](0027-gatus-generated-from-apps-map.md) (Gatus), [0028](0028-iot-gateway-lxc.md) (IoT gateway), [0048](0048-searxng-egress-through-mullvad.md) (the other egress lock), [0068](0068-build-box-as-a-nixos-vm.md) (build vm)

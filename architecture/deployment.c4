@@ -125,11 +125,12 @@ deployment {
         instanceOf observability.node-exporter
         instanceOf observability.rsyslog
       }
-      build = lxc "build" {
-        description "Debian 13, nix, the controller tools, 2c / 4G"
+      build = vm "build" {
+        description "NixOS, the controller tools, podman for the kit's images, 2c / 4G"
         instanceOf ops.build
         instanceOf observability.node-exporter
         instanceOf observability.rsyslog
+        instanceOf ops.chrony
       }
       pbs = host "PBS" {
         instanceOf storage.pbs
