@@ -46,6 +46,8 @@ The admin's files (`roles/build`, `playbooks/deploy-build.yml`):
 - `roles/ctl_tools` with `ctl_tools_system: false`: the work clone, ssh names, the GitHub keepalive, Syncthing's folders, no apt
 - The vault prompt and gpg-agent's TTL as before
 
+Monitoring uses the `nixos_vms` inventory group for Prometheus and Gatus. Homepage uses the shared `vmids.build` and `build_ip` values for the Build tile and its metrics.
+
 Egress and firewall:
 - squid as before, the proxy set by `networking.proxy` (nix-daemon included). The `kit` set allows quay.io and its CDN, `repo.almalinux.org`, `pkgs.k8s.io` and its CDN, `downloadcontent.opensuse.org`, and `dl.fedoraproject.org` for the homelab bootc image's EPEL packages
 - The kit's `os.pin_repos: true` swaps the mirror redirects for those fixed hosts

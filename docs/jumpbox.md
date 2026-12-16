@@ -131,7 +131,7 @@ The build VM (VM 198 on pve-3, NixOS, `build_ip`, `nixos/build`, [roles/build](.
    ansible-playbook playbooks/deploy-build.yml
    ```
    Both sides add each other and share `homelab-private`, `homelab-tofu`, `homelab-vars`. The links in the clone work once `vars` arrived
-4. PVE UI, Datacenter, Backup: a job for VM 198 to storage `pbs`, weekly Sunday 15:00, mode snapshot ([ADR 0068](adr/0068-build-box-as-a-nixos-vm.md)). After that: `base.yml -l log` (the log CT files a source by its ip, a new one lands in `unknown/` until then), `deploy-app.yml -e app=prometheus` and `-e app=gatus` (the scrape and the ping come from `nixos_vms`), `deploy-app.yml -e app=homepage`. AIDE's first database: `nixos/aide-accept.sh build`
+4. In PVE under Datacenter → Backup, schedule VM 198 to storage `pbs` every Sunday at 15:00 in snapshot mode ([ADR 0068](adr/0068-build-box-as-a-nixos-vm.md)). From `ansible/`, run `base.yml -l log` to update log routing, then use `deploy-app.yml` for `prometheus`, `gatus`, and `homepage`. Prometheus and Gatus use the `nixos_vms` inventory group. Homepage renders its Build tile from the shared VM ID and host address. Check that the tile shows build on pve-3 as VM 198. Initialize AIDE with `nixos/aide-accept.sh build` from the repo root.
 5. On build, a first session:
    ```
    ssh -A ctl-1

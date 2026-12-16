@@ -66,3 +66,4 @@ Runtime: podman. Source: [`ansible/apps/gatus/`](../../../ansible/apps/gatus/).
 - [0063](../../adr/0063-sandbox-vm-for-compose-trials.md) A sandbox VM for trying apps with compose
 - [0064](../../adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md) CyberChef, Docmost, Vikunja and ntfy on pod-3 (proposed)
 - [0065](../../adr/0065-pull-based-rollout-from-main.md) Pull-based rollout from main
+- [0068](../../adr/0068-build-box-as-a-nixos-vm.md) Build box as a NixOS VM

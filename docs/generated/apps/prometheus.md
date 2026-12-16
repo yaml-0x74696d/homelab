@@ -50,3 +50,4 @@ Runtime: podman. Source: [`ansible/apps/prometheus/`](../../../ansible/apps/prom
 - [0051](../../adr/0051-netbird-vm-on-rocky-linux-9.md) NetBird VM on Rocky Linux 9
 - [0052](../../adr/0052-crowdsec-on-the-netbird-vm.md) CrowdSec on the NetBird VM
 - [0065](../../adr/0065-pull-based-rollout-from-main.md) Pull-based rollout from main
+- [0068](../../adr/0068-build-box-as-a-nixos-vm.md) Build box as a NixOS VM
