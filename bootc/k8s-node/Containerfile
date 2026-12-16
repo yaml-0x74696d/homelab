@@ -1,0 +1,82 @@
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+
+ARG K8S_MINOR
+ARG CRIO_REPO_HOST=downloadcontent.opensuse.org
+ARG EPEL_ORIGIN=https://dl.fedoraproject.org
+
+# use the alma origin through squid, including crb and extras
+RUN sed -i -e 's/^mirrorlist=/#mirrorlist=/' -e 's/^#[[:space:]]*baseurl=/baseurl=/' /etc/yum.repos.d/almalinux*.repo \
+ && dnf -y --setopt=gpgcheck=1 install epel-release \
+ && dnf clean all
+
+# epel 10 has a repo per el minor
+RUN . /etc/os-release \
+ && printf '%s\n' "${VERSION_ID}" | grep -Eq '^10\.[0-9]+$' \
+ && sed -i \
+      -e 's/^metalink=/#metalink=/' \
+      -e "s|^#baseurl=.*|baseurl=${EPEL_ORIGIN}/pub/epel/${VERSION_ID}/Everything/\$basearch/|" \
+      /etc/yum.repos.d/epel.repo \
+ && grep -Fx "baseurl=${EPEL_ORIGIN}/pub/epel/${VERSION_ID}/Everything/\$basearch/" /etc/yum.repos.d/epel.repo
+
+RUN test -n "${K8S_MINOR}" \
+ && printf '%s\n' \
+      '[kubernetes]' \
+      'name=Kubernetes' \
+      "baseurl=https://pkgs.k8s.io/core:/stable:/${K8S_MINOR}/rpm/" \
+      'gpgcheck=1' \
+      "gpgkey=https://pkgs.k8s.io/core:/stable:/${K8S_MINOR}/rpm/repodata/repomd.xml.key" \
+      > /etc/yum.repos.d/kubernetes.repo \
+ && printf '%s\n' \
+      '[cri-o]' \
+      'name=CRI-O' \
+      "baseurl=https://${CRIO_REPO_HOST}/repositories/isv:/cri-o:/stable:/${K8S_MINOR}/rpm/" \
+      'gpgcheck=1' \
+      "gpgkey=https://${CRIO_REPO_HOST}/repositories/isv:/cri-o:/stable:/${K8S_MINOR}/rpm/repodata/repomd.xml.key" \
+      > /etc/yum.repos.d/cri-o.repo
+
+RUN dnf --refresh --disablerepo='*' --enablerepo=epel --setopt=epel.skip_if_unavailable=0 makecache \
+ && dnf -y --setopt=gpgcheck=1 --setopt=epel.gpgcheck=1 --setopt=epel.skip_if_unavailable=0 \
+      --enablerepo=crb install qemu-guest-agent cloud-init firewalld python3 \
+      kubelet kubeadm kubectl cri-o cri-tools \
+      iptables-nft conntrack-tools socat ethtool container-selinux bpftool \
+      audit libpwquality gnupg2 ca-certificates libselinux-utils python3-libselinux \
+      chrony cronie rsyslog rsyslog-relp policycoreutils-python-utils aide \
+      fail2ban node-exporter fastfetch \
+ && dnf clean all \
+ && systemctl enable firewalld qemu-guest-agent crio kubelet \
+      auditd fail2ban node_exporter chronyd crond rsyslog
+
+# proxmox supplies nocloud metadata at first boot
+RUN printf '%s\n' 'datasource_list: [ NoCloud, ConfigDrive, None ]' \
+      > /etc/cloud/cloud.cfg.d/99-datasources.cfg \
+ && mkdir -p /usr/lib/systemd/system/default.target.wants \
+ && ln -sf ../cloud-init.target /usr/lib/systemd/system/default.target.wants/cloud-init.target
+
+# bind the node network to kube at deployment
+RUN set -e; \
+    firewall-offline-cmd --new-zone=kube; \
+    for port in 6443/tcp 2379-2380/tcp 10250/tcp 10257/tcp 10259/tcp \
+                8472/udp 4240/tcp 4244/tcp 4245/tcp 30000-32767/tcp 30000-32767/udp; do \
+      firewall-offline-cmd --zone=kube --add-port="$port"; \
+    done; \
+    firewall-offline-cmd --zone=public --add-port=6443/tcp; \
+    for interface in cilium_host cilium_net cilium_vxlan cni0; do \
+      firewall-offline-cmd --zone=trusted --add-interface="$interface"; \
+    done; \
+    firewall-offline-cmd --check-config
+
+COPY 90-homelab.conf /usr/lib/sysctl.d/90-homelab.conf
+
+# drop cri-o's bridge config so cilium owns cni
+RUN rm -f /etc/cni/net.d/*crio*bridge* /etc/cni/net.d/*loopback* \
+ && printf '%s\n' overlay br_netfilter > /usr/lib/modules-load.d/k8s.conf \
+ && printf '%s\n' \
+      'net.ipv4.ip_forward=1' \
+      'net.bridge.bridge-nf-call-iptables=1' \
+      'net.bridge.bridge-nf-call-ip6tables=1' \
+      'net.ipv4.conf.all.rp_filter=0' \
+      > /usr/lib/sysctl.d/99-k8s.conf \
+ && mkdir -p /usr/libexec/kubernetes/kubelet-plugins/volume/exec
+
+RUN bootc container lint

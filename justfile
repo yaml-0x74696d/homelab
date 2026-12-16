@@ -49,6 +49,11 @@ quadlet:
     {{ container_cli }} run --rm -v "$PWD:/repo:ro" {{ quadlet_image }} bash -c \
         'apt-get update -qq && apt-get install -y -qq --no-install-recommends podman >/dev/null && bash /repo/scripts/check_quadlet.sh'
 
+# publish a bootc release or build its qcow2
+[positional-arguments]
+k8s-image *args:
+    bash bootc/k8s-node/build.sh "$@"
+
 # a new app's compose file as quadlet drafts on stdout, the start for its .j2 units. writes nothing.
 # e.g. just podlet ~/try/compose.yaml --pod (a pod for more than one service)
 podlet compose *flags:
