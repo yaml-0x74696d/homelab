@@ -30,7 +30,7 @@ The VM (`tofu/vms.tf`, `tofu/locals.tf`):
 
 The system (`nixos/build/configuration.nix`, `nixosConfigurations.build` in `nixos/flake.nix`):
 - The shared modules from `nixos/base` (time, logging, hardening, AIDE, metrics), the same `facts.nix` from group_vars and `private.yml`
-- git, pre-commit, ansible, just, tofu, gnupg, podman, buildah, skopeo, kubectl and helm from nixpkgs
+- git, gh, pre-commit, ansible, just, tofu, gnupg, podman, buildah, skopeo, kubectl and helm from nixpkgs
 - `autoUpgrade` from the GitHub flake at `build_upgrade_time` (10:00), a reboot only inside `build_reboot_window` (10:00–10:45)
 - `AllowAgentForwarding` on, for this host only. The key stays in ctl-1's gpg-agent as before
 - sudo without a password for `podman` only, the kit's `build.sh` runs it as root

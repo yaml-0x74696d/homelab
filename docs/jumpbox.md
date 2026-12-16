@@ -107,7 +107,7 @@ The build VM (VM 198 on pve-3, NixOS, `build_ip`, `nixos/build`, [roles/build](.
 | AIDE plays (`aide.yml`, `aide-accept.yml`) | no | ctl-0, ctl-1 | the hash dir `ansible/aide` isn't synced here |
 | Kit image builds (`image/build.sh`), the lab registry `build_ip:5000` for `just upgrade` | yes | | `sudo podman` is the admin's only sudo. `os.pin_repos: true` in the kit's `cluster.yaml`, squid only knows fixed hosts |
 | Other `sudo`, the system journal | no | the log CT, Loki | build's logs: `/var/log/remote/build/` on the log CT, `{host="build"}` in Loki |
-| Pull requests | no | GitHub, `gh` on ctl-0 | no `gh` and no token here |
+| Pull requests | `gh` with GitHub API authentication | GitHub, `gh` on ctl-0 | Git pushes still use the forwarded SSH agent |
 
 ### Setup, once
 
@@ -174,7 +174,7 @@ git switch testing && git pull && git switch -c <name>
 # commits
 git switch testing && git merge <name> && git push
 ```
-Then the PR `testing` -> `main` on GitHub (or `gh` on ctl-0). Semaphore's `repo-pull` takes `main` at 11:45, `apps-converge` and `docs-publish` follow ([ADR 0065](adr/0065-pull-based-rollout-from-main.md)).
+Then open the PR from `testing` to `main` on GitHub or with `gh` on ctl-0 or build. Semaphore's `repo-pull` takes `main` at 11:45, then `apps-converge` and `docs-publish` run ([ADR 0065](adr/0065-pull-based-rollout-from-main.md)).
 
 A playbook, dry run first:
 ```

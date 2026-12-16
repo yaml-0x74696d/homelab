@@ -85,7 +85,7 @@ in
 
   environment.systemPackages = with pkgs; [
     # controller tools (roles/ctl_tools' list on debian)
-    git gnupg pinentry-tty ansible just pre-commit jq curl opentofu tmux
+    git gh gnupg pinentry-tty ansible just pre-commit jq curl opentofu tmux
     netcat-openbsd   # the github ProxyCommand (nc -X connect)
     # the k8s kit
     skopeo buildah qemu_kvm kubectl kubernetes-helm rsync
