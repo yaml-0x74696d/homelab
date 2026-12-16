@@ -18,7 +18,7 @@ squid_sets:
   opentofu: [registry.opentofu.org, packages.opentofu.org, d3fo0g5hm7lbuv.cloudfront.net]   # packages redirects to that cdn
   nix: [cache.nixos.org, channels.nixos.org]   # channels: the global flake registry, update.sh's nix run nixpkgs#...
   # docker hub for build's registry image (nixos/build)
-  dockerhub: [registry-1.docker.io, auth.docker.io, production.cloudflare.docker.com]
+  dockerhub: [registry-1.docker.io, auth.docker.io, production.cloudflare.docker.com, production.cloudfront.docker.com]
   # bootc images with fixed package origins, including epel for the homelab image
   kit:
     - quay.io

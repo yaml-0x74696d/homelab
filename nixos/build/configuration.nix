@@ -122,7 +122,10 @@ in
       volumes = [ "/var/lib/registry:/var/lib/registry" ];
     };
   };
-  systemd.services.podman-registry.environment = config.networking.proxy.envVars;   # the first pull, through squid
+  systemd.services.podman-registry = {
+    environment = config.networking.proxy.envVars;   # the first pull, through squid
+    serviceConfig.StateDirectory = "registry";
+  };
 
   # the forwarded agent's link moves every login, known_hosts learns every host the admin reaches
   homelab.aideExcludes = [ "/home/${admin}/\\.ssh/agent\\.sock$" "/home/${admin}/\\.ssh/known_hosts$" ];

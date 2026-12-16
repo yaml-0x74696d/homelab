@@ -120,8 +120,13 @@ The build VM (VM 198 on pve-3, NixOS, `build_ip`, `nixos/build`, [roles/build](.
    # bootstrap step 4 with H=build: nix build, nixos-secrets.yml, nixos-anywhere
    ansible-playbook playbooks/deploy-build.yml
    ```
-3. Syncthing ids into `private.yml`: `ssh ctl-1 syncthing --device-id` as `syncthing_ctl1_id`, `ssh build syncthing --device-id --home ~/.local/state/syncthing` as `syncthing_build_id`. Then:
+3. Use these commands to get `syncthing_ctl1_id` and `syncthing_build_id` for `private.yml`:
+   ```bash
+   ssh ctl-1 syncthing --device-id
+   ssh build 'syncthing device-id --home="$HOME/.local/state/syncthing"'
    ```
+   After updating `private.yml`, run:
+   ```bash
    ansible-playbook playbooks/ctl-preparation.yml -l ctl-1 -t syncthing
    ansible-playbook playbooks/deploy-build.yml
    ```
