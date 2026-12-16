@@ -1,7 +1,7 @@
 # squid_client
 
 - Points apt at the egress proxy on the hosts that are squid clients, and removes that again everywhere else
-- For clients with `env` or `units` in `squid_clients` also every login and the named systemd units (the build CT: its shells and `nix-daemon`)
+- For clients with `env` or `units` in `squid_clients` also every login and the named systemd units (none right now, the build VM is NixOS and sets its proxy itself)
 
 ## Runs on
 

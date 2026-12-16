@@ -1,81 +1,6 @@
 ---
-- name: Install the build packages
-  ansible.builtin.apt:
-    name: "{{ build_packages }}"
-    state: present
-    update_cache: true
-
-# the admin works here, ansible stays root. nix-users may use the nix daemon
-- name: Admin user
-  ansible.builtin.user:
-    name: "{{ build_user }}"
-    shell: /bin/bash
-    groups: ["{{ build_nix_group }}"]
-    append: true
-    create_home: true
-  ignore_errors: "{{ ansible_check_mode }}"   # the group comes with the package
-
-- name: Admin keys
-  ansible.posix.authorized_key:
-    user: "{{ build_user }}"
-    key: "{{ item }}"
-    state: present
-  loop: "{{ build_admin_keys }}"
-  ignore_errors: "{{ ansible_check_mode }}"
-
-- name: Nix features
-  ansible.builtin.lineinfile:
-    path: "{{ build_nix_conf }}"
-    regexp: '^experimental-features\s*='
-    line: "experimental-features = {{ build_nix_features }}"
-    mode: "0644"
-  notify: Restart nix-daemon
-  ignore_errors: "{{ ansible_check_mode }}"
-
-# no quiet build without the sandbox: if the ct ever can't make one, nix stops instead
-- name: Nix sandbox or nothing
-  ansible.builtin.lineinfile:
-    path: "{{ build_nix_conf }}"
-    regexp: '^sandbox-fallback\s*='
-    line: "sandbox-fallback = false"
-    mode: "0644"
-  notify: Restart nix-daemon
-  ignore_errors: "{{ ansible_check_mode }}"
-
-# nix.conf has no checker, nix reads it back instead
-- name: Nix reads its config
-  ansible.builtin.command: nix config show experimental-features
-  register: build_nix_features_live
-  changed_when: false
-  # ours must all be on, nix adds what they pull in (flakes brings fetch-tree)
-  failed_when: build_nix_features.split() | difference(build_nix_features_live.stdout.split()) | length > 0
-  when: not ansible_check_mode
-
-- name: Nix reads the sandbox fallback
-  ansible.builtin.command: nix config show sandbox-fallback
-  register: build_nix_fallback_live
-  changed_when: false
-  failed_when: build_nix_fallback_live.stdout | trim != 'false'
-  when: not ansible_check_mode
-
-- name: Nix gc units
-  ansible.builtin.template:
-    src: "{{ item }}.j2"
-    dest: "/etc/systemd/system/{{ item }}"
-    owner: root
-    group: root
-    mode: "0644"
-  loop: [nix-gc.service, nix-gc.timer]
-  register: build_gc_units
-
-- name: Nix gc timer
-  ansible.builtin.systemd_service:
-    name: nix-gc.timer
-    enabled: true
-    state: started
-    daemon_reload: "{{ build_gc_units is changed }}"
-  ignore_errors: "{{ ansible_check_mode }}"
-
+# the admin's side of the build vm. nix owns the system (nixos/build): packages, nix, sudo for podman,
+# syncthing's service, the proxy. here: the work clone, ssh names, the vault prompt, syncthing's folders
 # tools, work clone, ssh names, github over squid. the vars and the vault prompt are links in the clone.
 # the tofu files stay plain in the clone (tofu's default), scripts/tofu-sync.sh fills them
 - name: Controller tools
@@ -83,6 +8,7 @@
     name: ctl_tools
   vars:
     ctl_tools_user: "{{ build_user }}"
+    ctl_tools_system: false
     ctl_tools_private_dir: "{{ build_private_dir }}"
     ctl_tools_vars_dir: "{{ build_vars_dir }}"
     ctl_tools_tofu_sync_dir: "{{ build_tofu_sync_dir }}"
@@ -96,7 +22,7 @@
   become: true
   become_user: "{{ build_user }}"
   vars:
-    ansible_become: true   # lxc_containers' become: false beats the keyword
+    ansible_become: true   # nixos_vms' become: false beats the keyword
   block:
     - name: Dirs
       ansible.builtin.file:
@@ -138,13 +64,14 @@
         dest: "{{ build_private_dir }}/apps/.stignore"
         mode: "0640"
 
-# ctl-1 only: it relays to ctl-0, the ct never talks to ctl-0
+# ctl-1 only: it relays to ctl-0, build never talks to ctl-0
 - name: Syncthing with ctl-1
   ansible.builtin.import_role:
     name: ctl_tools
     tasks_from: syncthing
   vars:
     ctl_tools_user: "{{ build_user }}"
+    ctl_tools_system: false
     ctl_tools_syncthing_devices:
       - { id: "{{ build_syncthing_peer_id }}", name: ctl-1, addresses: ["tcp://{{ ctl1_ip }}:{{ syncthing_port }}"] }
     ctl_tools_syncthing_folders:

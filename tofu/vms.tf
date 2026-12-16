@@ -62,7 +62,8 @@ resource "proxmox_virtual_environment_vm" "pod" {
     prevent_destroy = true
     # the image only counts when the disk is created (and imported vms have none).
     # started: power is done by hand (the sandbox is off between trials), a plan never starts or stops a vm
-    ignore_changes = [disk[0].import_from, started]
+    # user_account: keys only count at creation, push-keys.yml keeps them after (a new key would rewrite the cloud-init drive)
+    ignore_changes = [disk[0].import_from, started, initialization[0].user_account]
   }
 
   # agent package comes from vm_base
@@ -170,7 +171,7 @@ resource "proxmox_virtual_environment_vm" "netbird" {
   lifecycle {
     prevent_destroy = true
     # the image only counts when the disk is created
-    ignore_changes = [disk[0].import_from]
+    ignore_changes = [disk[0].import_from, initialization[0].user_account] # keys: like pod
   }
 
   # agent package comes from vm_base
@@ -305,6 +306,83 @@ resource "proxmox_virtual_environment_vm" "edge" {
     bridge      = local.net.lan_bridge
     mac_address = local.vms.edge.mac0
     firewall    = true
+  }
+}
+
+# build: the work box (ADR 0061) on nixos, same bootstrap as edge: debian shell first, nixos-anywhere
+# then installs nixosConfigurations.build. no backup: the clone is on github, the vars and tofu files
+# on the other controllers, the kit's state in the admin's synced lab folder
+resource "proxmox_virtual_environment_vm" "build" {
+  name      = "build"
+  node_name = local.vms.build.node
+  vm_id     = local.vms.build.vmid
+  on_boot   = true
+  started   = true
+
+  # changes that need a restart stay pending until a planned reboot, tofu never reboots on its own
+  reboot_after_update = false
+
+  lifecycle {
+    # image and cloud-init only count for the debian bootstrap, nixos owns disk and network after that
+    ignore_changes = [disk[0].import_from, initialization]
+  }
+
+  # nixos/base enables the agent
+  agent { enabled = true }
+
+  # serial0 socket: `qm terminal <vmid>` from the pve host when ssh/network is down
+  serial_device { device = "socket" }
+
+  cpu {
+    cores = local.vms.build.cores
+    type  = "host"
+  }
+
+  memory {
+    dedicated = local.vms.build.memory
+    floating  = local.vms.build.balloon
+  }
+
+  operating_system {
+    type = "l26"
+  }
+
+  scsi_hardware = "virtio-scsi-single"
+
+  disk {
+    datastore_id = local.datastore[local.vms.build.node]
+    import_from  = proxmox_download_file.debian[local.vms.build.node].id
+    interface    = "scsi0"
+    size         = local.vms.build.disk
+    iothread     = true
+    discard      = "on"
+    ssd          = true
+  }
+
+  # bootstrap only, nixos sets the static ip itself (see nixos/build/configuration.nix)
+  initialization {
+    datastore_id = local.datastore[local.vms.build.node]
+    ip_config {
+      ipv4 {
+        address = "${local.vms.build.ip}/${local.lan_prefix}"
+        gateway = local.net.gateway_ip
+      }
+    }
+    dns {
+      servers = [local.net.dns_ip, local.net.gateway_ip]
+    }
+    user_account {
+      username = local.priv.admin_user
+      password = var.vm_password
+      keys     = local.ssh_keys
+    }
+  }
+
+  # firewall bit on: roles/pve_firewall filters it (build.fw)
+  network_device {
+    bridge   = local.net.lan_bridge
+    model    = "virtio"
+    firewall = true
   }
 }
 

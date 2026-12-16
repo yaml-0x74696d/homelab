@@ -41,7 +41,7 @@ What each host backs up (`pbs_jobs` and `pbs_exclude` in `host_vars/pod-{1,2,3}.
 | pod-2 | Grafana, Gatus, Actual Budget (SQLite) |
 | pod-3 | Nextcloud, Immich, Paperless (Postgres), Jellyfin, linkding, Memos (SQLite) |
 
-- Exception: HAOS gets a monthly vzdump ([0030](0030-haos-vm-on-pve-3.md))
+- Exception: HAOS gets a monthly vzdump ([0030](0030-haos-vm-on-pve-3.md)), the build VM a weekly one ([0068](0068-build-box-as-a-nixos-vm.md))
 - Enforced by: the timer runs on its own, and a failed run or an empty dump sends an ntfy alert (`ERR` trap)
 
 ## Consequences
@@ -57,4 +57,4 @@ What each host backs up (`pbs_jobs` and `pbs_exclude` in `host_vars/pod-{1,2,3}.
 - Accepted: one token for every host on purpose, so any pod can be restored anywhere. Any host with `/etc/pbs.env` can read every group, the pool shares from the storage CT included ([0044](0044-pool-on-one-disk-pbs-on-the-ssd.md))
 - Accepted: the token can add backups and restore the backups it owns, but not prune or delete. pod-1/2/3 share it, so each can read the others' backups. Pruning and garbage collection are set by hand on the server
 
-- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (rebuild from code), [0044](0044-pool-on-one-disk-pbs-on-the-ssd.md) (pool backup), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md) (second copy), [0005](0005-prevent-destroy-on-stateful-vms.md) (recovery path), [0019](0019-ntfy-single-alert-channel.md) (alerts), [0030](0030-haos-vm-on-pve-3.md) (HAOS vzdump), [0037](0037-actual-budget-on-pod-2.md) (Actual's sync log), [0038](0038-linkding-memos-excalidraw-on-pod-3.md) (linkding, Memos), [0047](0047-pod-3-on-rocky-linux-10.md) (the client on Rocky Linux)
+- Related: [0001](0001-tofu-and-cloud-init-for-vms.md) (rebuild from code), [0044](0044-pool-on-one-disk-pbs-on-the-ssd.md) (pool backup), [0045](0045-second-backup-copy-on-a-mirrored-usb-bay.md) (second copy), [0005](0005-prevent-destroy-on-stateful-vms.md) (recovery path), [0019](0019-ntfy-single-alert-channel.md) (alerts), [0030](0030-haos-vm-on-pve-3.md) (HAOS vzdump), [0037](0037-actual-budget-on-pod-2.md) (Actual's sync log), [0038](0038-linkding-memos-excalidraw-on-pod-3.md) (linkding, Memos), [0047](0047-pod-3-on-rocky-linux-10.md) (the client on Rocky Linux), [0068](0068-build-box-as-a-nixos-vm.md) (build vm image)

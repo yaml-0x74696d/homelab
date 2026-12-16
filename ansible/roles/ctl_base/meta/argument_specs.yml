@@ -44,7 +44,7 @@ argument_specs:
         description: ctl-0's syncthing device id from private.yml. empty = it gets no device or folders
       ctl_base_syncthing_build_id:
         type: str
-        description: The build CT's syncthing device id from private.yml. empty = it gets no device or folders
+        description: The build VM's syncthing device id from private.yml. empty = it gets no device or folders
       ctl_base_syncthing_aide_dir:
         type: path
         description: Semaphore's aide hash dir, synced with ctl-0's ansible/aide

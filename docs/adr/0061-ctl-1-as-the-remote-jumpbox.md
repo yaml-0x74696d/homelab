@@ -34,10 +34,10 @@ Phase 1, ctl-1 as a controller (`roles/ctl_base`, `tasks/jumpbox.yml`, tag `jump
 - vault.yml (encrypted) and private.yml go through Syncthing too (folder `homelab-vars`), in place of the copy task from [0039](0039-syncthing-between-ctl-0-and-ctl-1.md). Both clones on ctl-1 link to them, ctl-0's clone links to `~/homelab-sync/vars`. A change on either side reaches the other without a step to remember
 - `ansible/aide` links to Semaphore's hash dir, `HOMELAB_PRIVATE_DIR` to the synced overlays
 - Tofu state and tfvars travel as `gpg -c` copies in a third Syncthing folder (`homelab-tofu`), one passphrase on both controllers. `just tofu <args>` pulls before and pushes after, also after a failed apply, and waits until Syncthing has caught up with the other controller or delivered to it. `scripts/tofu-sync.sh` refuses a pull over a newer local state, a push over a newer synced one, and two states with the same serial but different content. On ctl-1 the plain files live in `/run/user/<uid>` only
-- Tofu takes the admin key from `private.yml`'s `admin_ssh_pubkey` when it's set, so both controllers hand the VMs the same key
+- Tofu takes the admin key from `private.yml`'s `admin_ssh_pubkey` when it's set, so both controllers hand the VMs the same key. ctl-1's key goes on top since [0068](0068-build-box-as-a-nixos-vm.md)
 - Tools from apt: ansible, just, pre-commit, jq, gnupg, tofu (from OpenTofu's repo)
 
-Phase 2, CT 304 `build` on pve-3 (`build_ip` .154, 2 cores, 4 GB, 20 GB, nesting for systemd and nix's sandbox, `roles/build`, `playbooks/deploy-build.yml`):
+Phase 2, replaced by [0068](0068-build-box-as-a-nixos-vm.md) (NixOS VM 198). As built first: CT 304 `build` on pve-3 (`build_ip` .154, 2 cores, 4 GB, 20 GB, nesting for systemd and nix's sandbox, `roles/build`, `playbooks/deploy-build.yml`):
 - The box I work on from outside: git, pre-commit, ansible, tofu and the nix build of edge. ctl-1 stays the jumpbox, nothing moves off it
 - I get there with `ssh -A` from ctl-1. The key stays in ctl-1's gpg-agent, the CT has none. `~/.ssh/agent.sock` follows the newest forwarded agent, so a tmux from an older login keeps working
 - The controller tools, the work clone, ssh host names, the GitHub keepalive and the commit author come from `roles/ctl_tools`, shared with ctl-1. ctl-1's shell part (`SSH_AUTH_SOCK` on gpg-agent) stays in `ctl_base`
@@ -74,4 +74,4 @@ Phase 2, CT 304 `build` on pve-3 (`build_ip` .154, 2 cores, 4 GB, 20 GB, nesting
 - Accepted: `tofu-sync.sh` only knows its direct peers. On ctl-0 and the CT the box behind ctl-1 is invisible, so a state ctl-0 never handed to ctl-1 gives no warning on the CT
 - Accepted: `admin_ssh_pubkey` has to be in `private.yml`, the CT has no key file to fall back to
 
-- Related: [0016](0016-ansible-vault-for-secrets.md) (vault), [0031](0031-semaphore-on-a-single-board-computer.md) (ctl-1), [0039](0039-syncthing-between-ctl-0-and-ctl-1.md) (Syncthing), [0049](0049-squid-egress-proxy.md) (squid), [0050](0050-nixos-for-edge.md) (edge), [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0065](0065-pull-based-rollout-from-main.md)
+- Related: [0016](0016-ansible-vault-for-secrets.md) (vault), [0031](0031-semaphore-on-a-single-board-computer.md) (ctl-1), [0039](0039-syncthing-between-ctl-0-and-ctl-1.md) (Syncthing), [0049](0049-squid-egress-proxy.md) (squid), [0050](0050-nixos-for-edge.md) (edge), [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0065](0065-pull-based-rollout-from-main.md), [0068](0068-build-box-as-a-nixos-vm.md) (build vm)

@@ -1,19 +1,19 @@
 # ctl_tools
 
 - What every box needs that the admin works on besides ctl-0: the controller tools, a work clone, ssh host names, GitHub over ssh, the commit author, and Syncthing for the synced vars and tofu files
-- Shared by `ctl_base` (ctl-1, the jumpbox) and `build` (CT 304), [ADR 0061](../../../docs/adr/0061-ctl-1-as-the-remote-jumpbox.md)
+- Shared by `ctl_base` (ctl-1, the jumpbox) and `build` (VM 198, NixOS: `ctl_tools_system: false`, no apt), [ADR 0061](../../../docs/adr/0061-ctl-1-as-the-remote-jumpbox.md), [ADR 0068](../../../docs/adr/0068-build-box-as-a-nixos-vm.md)
 
 ## Runs on
 
 - ctl-1: `ctl_base`'s `tasks/jumpbox.yml` and `tasks/syncthing.yml` (`playbooks/ctl-preparation.yml`)
-- The build CT: `roles/build` (`playbooks/deploy-build.yml`)
+- The build VM: `roles/build` (`playbooks/deploy-build.yml`)
 
 ## How it works
 
 1. OpenTofu's apt repo (key in `/etc/apt/keyrings`), then `ctl_tools_packages`: git, gnupg, pinentry-tty, ansible, just, pre-commit, jq, curl, tofu. `netcat-openbsd` too when GitHub goes through a proxy
 2. `/etc/hosts` pins `nb.<domain>` to the NetBird VM's LAN address for tofu's NetBird provider
 3. The admin's files, as the admin (`ctl_tools_become` is true where Ansible logs in as root):
-   - `~/.ssh/config.d/homelab`: every inventory host by name, as its `ssh_login_user` where it has one (the build CT: the admin) and its `ansible_user` otherwise. `~/.ssh/config` includes `config.d/*`
+   - `~/.ssh/config.d/homelab`: every inventory host by name, as its `ssh_login_user` where it has one (the build VM: the admin) and its `ansible_user` otherwise. `~/.ssh/config` includes `config.d/*`
    - `~/.ssh/config.d/github`: `ServerAliveInterval` for github.com, so a push survives minutes of pre-push hooks. With `ctl_tools_github_proxy` set, `github.com` goes to `ssh.github.com:443` through squid (`nc -X connect`), and GitHub's host keys are pinned in `known_hosts` as `[ssh.github.com]:443`, the name ssh looks up there
    - The work clone at `ctl_tools_work_dir` on `testing`, cloned once over https, pushed over ssh (`remote.origin.pushurl`)
    - The commit author in `~/.gitconfig` from `git_user_name` / `git_user_email` (private.yml), the same on every controller
@@ -27,7 +27,8 @@
 |---|---|---|
 | `ctl_tools_user` | `admin_user` | Owner of the work files, `admin_user` |
 | `ctl_tools_home` | `/home/{{ ctl_tools_user }}` | That user's home |
-| `ctl_tools_become` | `ansible_user != ctl_tools_user` | Become that user for its files, true where ansible logs in as someone else (root on the build CT) |
+| `ctl_tools_become` | `ansible_user != ctl_tools_user` | Become that user for its files, true where ansible logs in as someone else (root on the build VM) |
+| `ctl_tools_system` | `true` | Install the tools from apt and edit /etc (debian). false where nix owns the system, the build VM |
 | `ctl_tools_packages` | see `defaults/main.yml` | Controller tools from apt (tofu from the OpenTofu repo) |
 | `ctl_tools_tofu_apt_uri` | `https://packages.opentofu.org/opentofu/tofu/any/` | OpenTofu's apt repo |
 | `ctl_tools_tofu_apt_key_url` | `https://packages.opentofu.org/opentofu/tofu/gpgkey` | Key that signs OpenTofu's repo, kept in /etc/apt/keyrings |

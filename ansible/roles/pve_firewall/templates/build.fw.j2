@@ -1,4 +1,4 @@
-# managed by ansible (roles/pve_firewall). build lxc (ADR 0061): ssh in from ctl-1 and the admins, out only what a controller needs
+# managed by ansible (roles/pve_firewall). build vm (ADR 0061): ssh in from the lan (key-only), out only what a controller needs
 [OPTIONS]
 
 enable: 1
@@ -6,19 +6,26 @@ ipfilter: 1
 policy_in: DROP
 policy_out: DROP
 
+# a vm's ipfilter set starts empty (a ct gets its ip implicitly), so name the address
+[IPSET ipfilter-net0]
+{{ pve_firewall_build_ip }}
+
 [RULES]
 
 {% for h in pve_firewall_build_ssh_sources %}
 IN ACCEPT -source {{ h.ip }} -p tcp -dport {{ ssh_port }} -log nolog # {{ h.c }}
 {% endfor %}
-{% for ip in pve_firewall_routing_peers %}
-IN ACCEPT -source {{ ip }} -p tcp -dport {{ ssh_port }} -log nolog # routing peer
-{% endfor %}
 IN ACCEPT -source {{ pve_firewall_build_syncthing_peer }} -p tcp -dport {{ syncthing_port }} -log nolog # syncthing
 IN ACCEPT -source {{ pve_firewall_prometheus_ip }} -p tcp -dport {{ node_exporter_port }} -log nolog
 IN ACCEPT -source {{ pve_firewall_lan_cidr }} -p icmp -log nolog
+{% for s in pve_firewall_build_registry_sources %}
+IN ACCEPT -source {{ s }} -p tcp -dport {{ pve_firewall_build_registry_port }} -log nolog # lab registry
+{% endfor %}
+{% for net in pve_firewall_build_extra_nets %}
+OUT ACCEPT -dest {{ net }} -log nolog # lab net behind a pve node
+{% endfor %}
 
-# egress on the lan: ssh to the hosts (ansible, edge's nixos-rebuild), the pve api and netbird's for tofu,
+# egress on the lan: ssh to the hosts (ansible, nixos-rebuild), the pve api and netbird's for tofu,
 # syncthing with ctl-1, relp to the log lxc and the proxy
 OUT ACCEPT -dest {{ pve_firewall_lan_cidr }} -p tcp -dport {{ ssh_port }} -log nolog
 {% for ip in pve_firewall_node_ips %}

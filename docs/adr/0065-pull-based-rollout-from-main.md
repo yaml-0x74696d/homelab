@@ -47,6 +47,6 @@ How it runs:
 - Accepted: edits made in Docmost's Homelab space are lost on the next sync, git is the source
 - Accepted: a merge can take up to a day to go live unless I start the job
 
-- Later: the jobs move from ctl-1 to the build CT ([0061](0061-ctl-1-as-the-remote-jumpbox.md))
+- Later: the jobs move from ctl-1 to the build VM ([0061](0061-ctl-1-as-the-remote-jumpbox.md))
 
 - Related: [0027](0027-gatus-generated-from-apps-map.md) (gatus from the map), [0031](0031-semaphore-on-a-single-board-computer.md) (semaphore), [0050](0050-nixos-for-edge.md) (edge), [0061](0061-ctl-1-as-the-remote-jumpbox.md), [0064](0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md)

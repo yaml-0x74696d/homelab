@@ -17,7 +17,7 @@
    - denies localhost, link-local and the LAN first, whatever a name resolves to, and `CONNECT` to anything but 443
    - per client and set: `http_access allow <client> <set>`. The probe host gets the `probe` set only. Then `deny all`
    - `ssl_bump`: peek at step 1, splice when the client's source and the server name (SNI) match one of its sets, terminate the rest
-   - `on_unsupported_protocol`: a client's `tunnel` sets get non-TLS traffic passed through untouched (the build CT's `git push` over ssh.github.com:443), everything else gets an error. Squid sees no name in that traffic, only the `CONNECT` line limits it
+   - `on_unsupported_protocol`: a client's `tunnel` sets get non-TLS traffic passed through untouched (the build VM's `git push` over ssh.github.com:443), everything else gets an error. Squid sees no name in that traffic, only the `CONNECT` line limits it
    - `cache deny all`, `cache_mem` small, no `cache_dir`. `forwarded_for delete`, `via off`, `pinger_enable off`
 4. The access log is a local file with a `logformat` of time, client, status, method, URL, SNI and bump mode. `/etc/logrotate.d/squid` rotates it daily and keeps `squid_log_rotate` days. Nothing of it goes to the log LXC: the lines show when each client calls out
 5. The deny counter: `squid-denied-metrics.timer` runs `/usr/local/sbin/squid-denied-metrics` every `squid_denied_interval`. It counts `TCP_DENIED` and `bump=terminate` lines per client in the current log and writes `squid_denied_total{client="<host>"}` to the node-exporter textfile dir. Rotation resets the count, Prometheus reads that as a counter reset

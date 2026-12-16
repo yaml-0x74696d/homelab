@@ -6,7 +6,7 @@
     database: passwd
     key: "{{ admin_user }}"
 
-# tools, work clone, ssh names, github keepalive, git author: shared with the build ct.
+# tools, work clone, ssh names, github keepalive, git author: shared with the build vm.
 # the gitignored files as links: vault.yml and private.yml from the synced vars, the hashes from syncthing's dir,
 # the tofu files from ram (scripts/tofu-sync.sh pull fills them)
 - name: Controller tools

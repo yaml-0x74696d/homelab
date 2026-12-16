@@ -10,6 +10,10 @@ netbird_reboot_window: { lower: "03:00", upper: "04:00" }
 edge_upgrade_time: "04:00"
 edge_upgrade_delay: 20min
 edge_reboot_window: { lower: "04:00", upper: "04:45" }
+# build (nixos, ADR 0061): mornings, a reboot only inside the window
+build_upgrade_time: "10:00"
+build_upgrade_delay: 20min
+build_reboot_window: { lower: "10:00", upper: "10:45" }
 
 # daily aide check (roles/aide + nixos aide.nix), spread so hosts sharing disks don't scan at once
 aide_check_time: "*-*-* 12:00:00"

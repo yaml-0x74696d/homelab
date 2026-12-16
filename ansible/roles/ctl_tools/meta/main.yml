@@ -1,7 +1,7 @@
 galaxy_info:
   role_name: ctl_tools
   author: tim
-  description: controller tools, work clone, ssh names, git and syncthing on ctl-1 and the build ct
+  description: controller tools, work clone, ssh names, git and syncthing on ctl-1 and the build vm
   license: MIT
   min_ansible_version: "2.15"
   platforms:

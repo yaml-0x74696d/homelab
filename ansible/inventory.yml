@@ -10,12 +10,12 @@ all:
           ansible_host: "{{ log_ip }}"
         iot:
           ansible_host: "{{ iot_lan_ip }}"
-      children:
-        build_ct:
-          # work box (ADR 0061): its own group for the aide excludes. not "build", that is the host
-          hosts:
-            build:
-              ansible_host: "{{ build_ip }}"
+    nixos_vms:
+      # nixos owns the system, upgrades itself (nixos/). ansible only does the admin's files (deploy-build.yml),
+      # none of the shared plays target it
+      hosts:
+        build:
+          ansible_host: "{{ build_ip }}"
     proxmox:
       hosts:
         pve-1:

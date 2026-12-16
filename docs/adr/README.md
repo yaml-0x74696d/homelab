@@ -79,3 +79,4 @@ Format: status, context, decision, consequences.
 - [65. Pull-based rollout from main](0065-pull-based-rollout-from-main.md)
 - [66. Donetick for household chores](0066-donetick-for-household-chores.md) (proposed)
 - [67. Park Vikunja](0067-park-vikunja.md) (proposed)
+- [68. Build box as a NixOS VM](0068-build-box-as-a-nixos-vm.md)

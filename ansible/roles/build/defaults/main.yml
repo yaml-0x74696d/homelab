@@ -1,23 +1,9 @@
 ---
-# CT 304, the work box (ADR 0061, docs/jumpbox.md). ansible logs in as root, the admin works as admin_user with the
-# agent forwarded from ctl-1 (ssh -A). no key, no vault password and no gpg-agent cache that outlives a run
+# the build vm, the work box (ADR 0061, docs/jumpbox.md). nixos owns the system (nixos/build), this role the admin's
+# files. ansible logs in as root, the admin works with the agent forwarded from ctl-1 (ssh -A). no key, no vault
+# password and no gpg-agent cache that outlives a run
 build_user: "{{ admin_user }}"
 build_home: "/home/{{ build_user }}"
-# sudo + acl: ansible becomes the admin for its files. tmux for long runs, no auto-attach
-build_packages: [sudo, acl, tmux, nix-setup-systemd]
-# keys that may log in as the admin: the admin key and ctl-1's (its agent is the one forwarded)
-build_admin_keys: >-
-  {{ [admin_ssh_pubkey | default('', true) or lookup('file', admin_ssh_pubkey_file | expanduser),
-      ctl1_ssh_pubkey | default('')] | select | list }}
-
-# nix from debian (nix-setup-systemd): the daemon, the nixbld users, nix-users may talk to it.
-# flakes and nix-command are still experimental in 2.26, edge's flake needs both
-build_nix_group: nix-users
-build_nix_conf: /etc/nix/nix.conf
-build_nix_features: nix-command flakes
-build_nix_gc_calendar: weekly       # systemd OnCalendar
-build_nix_gc_keep: 14d              # generations older than this go, then the store paths nothing points at
-
 # synced with ctl-1 only (roles/ctl_tools syncthing): the overlays, the vars, the encrypted tofu files. same paths as on ctl-1
 build_private_dir: "{{ semaphore_private_dir }}"
 build_vars_dir: "{{ build_private_dir }}/vars"
