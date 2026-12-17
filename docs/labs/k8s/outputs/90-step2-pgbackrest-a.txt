@@ -1,0 +1,18 @@
+sandbox: user pgbackrest, ca notAfter=Dec 13 22:07:40 2027 GMT, firewall: no ufw, nft rules: 0
+server.crt: OK client.crt: OK 
+server.crt: OK client.crt: OK 
+server.crt: OK client.crt: OK 
+server.crt: OK client.crt: OK 
+pg-1: socket dir /var/run/postgresql, /tmp, 8432 in zone pg: yes
+pg-2: socket dir /var/run/postgresql, /tmp, 8432 in zone pg: yes
+pg-3: socket dir /var/run/postgresql, /tmp, 8432 in zone pg: yes
+sandbox: pgbackrest server active, 1 listener on 8432
+pg-1: pgbackrest server active, 1 listener on 8432
+pg-2: pgbackrest server active, 1 listener on 8432
+pg-3: pgbackrest server active, 1 listener on 8432
+sandbox -> pg-1: ok
+sandbox -> pg-2: ok
+sandbox -> pg-3: ok
+pg-1 -> sandbox: ok
+pg-2 -> sandbox: ok
+pg-3 -> sandbox: ok

@@ -74,4 +74,4 @@ Egress and firewall:
 - Accepted: the registry has no TLS and no auth. Anything on the lab net can push or pull, nothing on it is secret
 - Accepted: the quay CDN names are a guess until the first build, squid's log shows what's missing
 
-- Related: [0013](0013-pbs-file-level-backups.md) (backups), [0049](0049-squid-egress-proxy.md) (squid), [0050](0050-nixos-for-edge.md) (edge), [0061](0061-ctl-1-as-the-remote-jumpbox.md) (jumpbox)
+- Related: [0013](0013-pbs-file-level-backups.md) (backups), [0049](0049-squid-egress-proxy.md) (squid), [0050](0050-nixos-for-edge.md) (edge), [0061](0061-ctl-1-as-the-remote-jumpbox.md) (jumpbox), [0069](0069-kubeadm-cri-o-and-cilium-on-bootc-nodes.md) (k8s node images)

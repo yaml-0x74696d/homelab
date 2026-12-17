@@ -80,3 +80,5 @@ Format: status, context, decision, consequences.
 - [66. Donetick for household chores](0066-donetick-for-household-chores.md) (proposed)
 - [67. Park Vikunja](0067-park-vikunja.md) (proposed)
 - [68. Build box as a NixOS VM](0068-build-box-as-a-nixos-vm.md)
+- [69. Kubernetes with kubeadm, CRI-O and Cilium on bootc nodes](0069-kubeadm-cri-o-and-cilium-on-bootc-nodes.md) (proposed)
+- [70. CloudNativePG for Postgres in the cluster](0070-cloudnativepg-for-postgres.md) (proposed)

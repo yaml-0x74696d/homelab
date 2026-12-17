@@ -1,0 +1,8 @@
+# /etc/rancher/rke2/config.yaml on kube-2/3, round 8. <token> and <node-ip> filled on the node
+server: https://10.10.0.10:9345   # rke2 joins on the supervisor port, not 6443
+token: <token>
+node-ip: <node-ip>
+tls-san:
+- 10.10.0.10
+selinux: true
+ingress-controller: none

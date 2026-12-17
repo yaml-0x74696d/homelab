@@ -1,0 +1,40 @@
+# Part 2, firewall-cmd --get-active-zones (all three) and --list-all on kube-1
+kube
+  sources: 10.10.0.0/24
+public (default)
+  interfaces: eth0
+trusted
+  sources: 10.42.0.0/16 10.43.0.0/16
+
+kube (active)
+  target: default
+  ingress-priority: 0
+  egress-priority: 0
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 10.10.0.0/24
+  services: ssh
+  ports: 6443/tcp 2379-2380/tcp 10250/tcp 10257/tcp 10259/tcp
+  protocols: 
+  forward: no
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+public (default, active)
+  target: default
+  ingress-priority: 0
+  egress-priority: 0
+  icmp-block-inversion: no
+  interfaces: eth0
+  sources: 
+  services: ssh
+  ports: 6443/tcp
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 

@@ -1,0 +1,21 @@
+tim@ctl-0:~$ scp configs/step1/{k3s-node.sh,k3s-install.sh,config-kube-1.yaml,config-join.yaml,kube-vip.yaml} kube-1:/tmp/; and ssh kube-1 'sudo bash /tmp/k3s-node.sh v1.37.3+k3s1 first'
+k3s-node.sh                100% 1212   791.1KB/s   00:00
+k3s-install.sh             100%   38KB   4.5MB/s   00:00
+config-kube-1.yaml         100%  666   530.0KB/s   00:00
+config-join.yaml           100%  407   330.4KB/s   00:00
+kube-vip.yaml              100% 1869     1.3MB/s   00:00
+kube-1 ip=10.10.0.11 v1.37.3+k3s1 start rc=0 20:17:49 label=container_runtime_exec_t
+(16.783s, 21:17:49)
+
+tim@ctl-0:~$ for h in kube-2 kube-3; scp configs/step1/{k3s-node.sh,k3s-install.sh,config-join.yaml,kube-vip.yaml} $h:/tmp/; and ssh kube-1 'sudo cat /var/lib/rancher/k3s/server/node-token' | ssh $h 'sudo bash /tmp/k3s-node.sh v1.37.3+k3s1 join'; end
+...
+kube-2 ip=10.10.0.12 v1.37.3+k3s1 start rc=0 20:19:21 label=container_runtime_exec_t
+...
+kube-3 ip=10.10.0.13 v1.37.3+k3s1 start rc=0 20:19:56 label=container_runtime_exec_t
+
+tim@ctl-0:~$ ssh kube-1 'sudo cat /etc/rancher/k3s/k3s.yaml' | sed 's/127.0.0.1/10.10.0.10/' > ~/.kube/kubelab.conf; chmod 600 ~/.kube/kubelab.conf; kubectl --kubeconfig ~/.kube/kubelab.conf get nodes -o wide
+NAME     STATUS   ROLES                AGE     VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                      KERNEL-VERSION                             CONTAINER-RUNTIME
+kube-1   Ready    control-plane,etcd   2m50s   v1.37.3+k3s1   10.10.0.11    <none>        AlmaLinux 10.3 (Mauve Lion)   6.12.0-264.25.1.el10_3.x86_64_v2 (amd64)   containerd://2.3.7-k3s1
+kube-2   Ready    control-plane,etcd   77s     v1.37.3+k3s1   10.10.0.12    <none>        AlmaLinux 10.3 (Mauve Lion)   6.12.0-264.25.1.el10_3.x86_64_v2 (amd64)   containerd://2.3.7-k3s1
+kube-3   Ready    control-plane,etcd   42s     v1.37.3+k3s1   10.10.0.13    <none>        AlmaLinux 10.3 (Mauve Lion)   6.12.0-264.25.1.el10_3.x86_64_v2 (amd64)   containerd://2.3.7-k3s1
+(21:20:39)

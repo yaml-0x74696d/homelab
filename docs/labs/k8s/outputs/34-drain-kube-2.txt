@@ -1,0 +1,33 @@
+# Part 7 test 4, round 1: drain kube-2 with the failover watch still running
+21:05:57
+node/kube-2 cordoned
+Warning: ignoring DaemonSet-managed Pods: kube-flannel/kube-flannel-ds-nzs4f, kube-system/kube-proxy-v5dv9
+evicting pod traefik/traefik-57cf4d658-zrntk
+evicting pod demo/whoami-7744cf56d4-p6zd6
+evicting pod demo/whoami-7744cf56d4-vhcq2
+evicting pod traefik/traefik-57cf4d658-js4jg
+evicting pod kube-system/coredns-fc6b7c4f-5mgsh
+pod/whoami-7744cf56d4-vhcq2 evicted
+pod/whoami-7744cf56d4-p6zd6 evicted
+pod/coredns-fc6b7c4f-5mgsh evicted
+pod/traefik-57cf4d658-zrntk evicted
+pod/traefik-57cf4d658-js4jg evicted
+node/kube-2 drained
+21:06:04
+demo      whoami-7744cf56d4-8h2ht    1/1  Running  0  21m  10.42.0.23  kube-1
+demo      whoami-7744cf56d4-dqpv4    1/1  Running  0  7s   10.42.2.9   kube-3
+demo      whoami-7744cf56d4-smv82    1/1  Running  0  7s   10.42.2.8   kube-3
+traefik   traefik-57cf4d658-dnzx7    1/1  Running  0  16m  10.42.0.24  kube-1
+traefik   traefik-57cf4d658-rx2t8    0/1  Running  0  7s   10.42.2.10  kube-3
+traefik   traefik-57cf4d658-wq965    0/1  Running  0  7s   10.42.2.11  kube-3
+$ grep -c "web=FAIL" ~/failover-r1.log
+15     (14 after test 3, so 1 failed request during the drain)
+
+# watch log around the drain
+21:05:55 web=whoami-7744cf56d4-vhcq2 | kube-1=Ready kube-2=Ready kube-3=Ready  | 8h2ht@kube-1:Running p6zd6@kube-2:Running vhcq2@kube-2:Running
+21:05:56 web=whoami-7744cf56d4-8h2ht | kube-1=Ready kube-2=Ready kube-3=Ready  | 8h2ht@kube-1:Running p6zd6@kube-2:Running vhcq2@kube-2:Running
+21:05:57 web=FAIL | kube-1=Ready kube-2=Ready,SchedulingDisabled kube-3=Ready  | 8h2ht@kube-1:Running dqpv4@kube-3:Running smv82@kube-3:Running
+21:06:01 web=whoami-7744cf56d4-8h2ht | kube-1=Ready kube-2=Ready,SchedulingDisabled kube-3=Ready  | 8h2ht@kube-1:Running dqpv4@kube-3:Running smv82@kube-3:Running
+21:06:02 web=whoami-7744cf56d4-smv82 | ...
+21:06:03 web=whoami-7744cf56d4-dqpv4 | ...
+(all fine after that)

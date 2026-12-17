@@ -1,0 +1,124 @@
+# vaultwarden for the lab: like prod's quadlet (sso only via authentik, no signups), db on patroni,
+# no files outside postgres: attachments + file sends off, rsa key from a secret, /data is scratch
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vault
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vaultwarden
+  namespace: vault
+spec:
+  replicas: 1
+  strategy: {type: Recreate}   # one instance only, like prod
+  selector:
+    matchLabels: {app: vaultwarden}
+  template:
+    metadata:
+      labels: {app: vaultwarden}
+    spec:
+      # oidc discovery + tokens go through traefik, cluster dns doesn't know lab.internal (prod: AddHost to edge)
+      hostAliases:
+        - ip: 10.10.0.20
+          hostnames: [auth.lab.internal]
+      securityContext:
+        runAsUser: 65534
+        runAsGroup: 65534
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: vaultwarden
+          image: docker.io/vaultwarden/server:1.37.5
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+          envFrom:
+            - secretRef: {name: vaultwarden}   # DATABASE_URL, ADMIN_TOKEN (argon2), SSO_CLIENT_SECRET
+          env:
+            - {name: ROCKET_PORT, value: "8080"}   # no root needed
+            # the web vault needs https or localhost for its crypto: browser test via kubectl port-forward 8080
+            - {name: DOMAIN, value: "http://localhost:8080"}
+            - {name: DATA_FOLDER, value: /data}
+            - {name: RSA_KEY_FILENAME, value: /secrets/rsa_key}
+            - {name: SIGNUPS_ALLOWED, value: "false"}
+            - {name: INVITATIONS_ALLOWED, value: "false"}
+            - {name: PASSWORD_HINTS_ALLOWED, value: "false"}
+            # tim doesn't use attachments, file sends need storage too
+            - {name: USER_ATTACHMENT_LIMIT, value: "0"}
+            - {name: ORG_ATTACHMENT_LIMIT, value: "0"}
+            - {name: USER_SEND_LIMIT, value: "0"}
+            - {name: SSO_ENABLED, value: "true"}
+            - {name: SSO_AUTHORITY, value: "http://auth.lab.internal/application/o/vaultwarden/"}
+            - {name: SSO_CLIENT_ID, value: vaultwarden}
+            - {name: SSO_SCOPES, value: "email profile offline_access"}
+            - {name: SSO_ONLY, value: "true"}
+            - {name: LOG_LEVEL, value: warn}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /alive, port: http}
+            periodSeconds: 10
+          resources:
+            requests: {memory: 64Mi, cpu: 20m}
+          volumeMounts:
+            - {name: rsa, mountPath: /secrets, readOnly: true}
+            - {name: data, mountPath: /data}   # icon cache + tmp only
+      volumes:
+        - name: rsa
+          secret:
+            secretName: vaultwarden-rsa
+            items: [{key: rsa_key.pem, path: rsa_key.pem}]
+        - {name: data, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vaultwarden
+  namespace: vault
+spec:
+  selector: {app: vaultwarden}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vaultwarden
+  namespace: vault
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: vault.lab.internal
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: vaultwarden, port: {number: 80}}}}
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: authentik
+  namespace: vault
+spec:
+  forwardAuth:
+    address: http://authentik-server.authentik.svc.cluster.local/outpost.goauthentik.io/auth/traefik
+    trustForwardHeader: true
+    authResponseHeaders: [X-authentik-username, X-authentik-groups, X-authentik-email, X-authentik-name, X-authentik-uid]
+---
+# /admin only after an authentik login, like prod
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vaultwarden-admin
+  namespace: vault
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: vault-authentik@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: vault.lab.internal
+      http:
+        paths:
+          - {path: /admin, pathType: Prefix, backend: {service: {name: vaultwarden, port: {number: 80}}}}

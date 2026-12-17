@@ -1,0 +1,14 @@
+# Part 6: control-plane taint on kube-2/3 (from the flag-only joins) removed
+$ kubectl get nodes -o custom-columns=NODE:.metadata.name,TAINTS:.spec.taints
+NODE     TAINTS
+kube-1   <none>
+kube-2   [map[effect:NoSchedule key:node-role.kubernetes.io/control-plane]]
+kube-3   [map[effect:NoSchedule key:node-role.kubernetes.io/control-plane]]
+$ kubectl taint nodes kube-2 kube-3 node-role.kubernetes.io/control-plane:NoSchedule-
+node/kube-2 untainted
+node/kube-3 untainted
+$ kubectl get nodes -o custom-columns=NODE:.metadata.name,TAINTS:.spec.taints
+NODE     TAINTS
+kube-1   <none>
+kube-2   <none>
+kube-3   <none>

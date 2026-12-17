@@ -309,9 +309,8 @@ resource "proxmox_virtual_environment_vm" "edge" {
   }
 }
 
-# build: the work box (ADR 0061) on nixos, same bootstrap as edge: debian shell first, nixos-anywhere
-# then installs nixosConfigurations.build. no backup: the clone is on github, the vars and tofu files
-# on the other controllers, the kit's state in the admin's synced lab folder
+# build: the work box (ADR 0061, 0068) on nixos, same bootstrap as edge: debian shell first, nixos-anywhere
+# then installs nixosConfigurations.build. weekly vzdump to pbs (pve ui job), so it comes back without ctl-0
 resource "proxmox_virtual_environment_vm" "build" {
   name      = "build"
   node_name = local.vms.build.node

@@ -1,0 +1,15 @@
+== kube-3 drain 01:11:39
+kube-3 v1.36.7+k3s1 -> v1.37.3+k3s1 restart rc=0 00:12:01 label=container_runtime_exec_t
+node/kube-3 condition met
+node/kube-3 uncordoned
+== kube-3 done 01:12:06
+== kube-2 drain 01:12:37
+kube-2 v1.36.7+k3s1 -> v1.37.3+k3s1 restart rc=0 00:13:00 label=container_runtime_exec_t
+node/kube-2 condition met
+node/kube-2 uncordoned
+== kube-2 done 01:13:06
+== kube-1 drain 01:13:36
+kube-1 v1.36.7+k3s1 -> v1.37.3+k3s1 restart rc=0 00:13:58 label=container_runtime_exec_t
+node/kube-1 condition met
+node/kube-1 uncordoned
+== kube-1 done 01:14:04

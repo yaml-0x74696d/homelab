@@ -1,0 +1,68 @@
+tim@ctl-0:~$ scp configs/step2/vms.sh /tmp/; and bash /tmp/vms.sh
+creating a clone of VM 9003 with ID 184
+create full clone of drive ide2 (vmdata:vm-9003-cloudinit)
+allocated target volume 'vmdata:vm-184-cloudinit'
+create linked clone of drive scsi0 (vmdata:base-9003-disk-0)
+update VM 184: -balloon 1536 -cores 2 -ipconfig0 ip=10.10.0.14/24,gw=10.10.0.1 -memory 1536 -nameserver <router> -net0 virtio,bridge=k8s,firewall=0
+generating cloud-init ISO
+(same for 185 → 10.10.0.15 and 186 → 10.10.0.16)
+       184 pg-1                 running    1536              20.00 1047384
+       185 pg-2                 running    1536              20.00 1047694
+       186 pg-3                 running    1536              20.00 1047965
+pg-1: AlmaLinux release 10.3 (Mauve Lion)
+pg-2: AlmaLinux release 10.3 (Mauve Lion)
+pg-3: AlmaLinux release 10.3 (Mauve Lion)
+Connection to 10.10.0.14 closed by remote host.
+Connection to 10.10.0.15 closed by remote host.
+Connection to 10.10.0.16 closed by remote host.
+upgrades done, vms rebooting
+(114.791s, 21:29:58)
+
+started at 21:29:38, while vms.sh was still upgrading:
+tim@ctl-0:~$ ssh pve-3 'for id in 195 196 197; do qm destroy $id --purge; done; for id in 184 185 186; do qm set $id --watchdog model=i6300esb,action=reset && qm reboot $id; done; qm list | grep -E "db-|pg-"; qm config 184 | grep watchdog'
+purging VM 195 from related configurations..
+purging VM 196 from related configurations..
+purging VM 197 from related configurations..
+update VM 184: -watchdog model=i6300esb,action=reset
+update VM 185: -watchdog model=i6300esb,action=reset
+update VM 186: -watchdog model=i6300esb,action=reset
+       184 pg-1                 running    1536              20.00 1049127
+       185 pg-2                 running    1536              20.00 1049289
+       186 pg-3                 stopped    1536              20.00 0
+watchdog: model=i6300esb,action=reset
+
+tim@ctl-0:~$ ssh pve-3 'qm start 186'; sleep 40; for h in pg-1 pg-2 pg-3; ssh $h 'echo "$(hostname) $(uname -r) kernels=$(rpm -q kernel | wc -l)"; sudo dnf -q check && echo "  rpmdb ok"; sudo dnf -q check-upgrade >/dev/null; echo "  pending updates rc=$? (0 = none, 100 = some)"'; end
+VM 186 already running
+pg-1 6.12.0-264.24.1.el10_3.x86_64_v2 kernels=2
+  rpmdb ok
+  pending updates rc=0 (0 = none, 100 = some)
+pg-2 6.12.0-264.24.1.el10_3.x86_64_v2 kernels=1
+  rpmdb ok
+  pending updates rc=100 (0 = none, 100 = some)
+pg-3 6.12.0-264.24.1.el10_3.x86_64_v2 kernels=1
+  rpmdb ok
+  pending updates rc=100 (0 = none, 100 = some)
+
+after upgrading again + reboot:
+pg-1 6.12.0-264.24.1.el10_3.x86_64_v2
+  pending rc=0
+pg-2 6.12.0-264.25.1.el10_3.x86_64_v2
+  pending rc=0
+pg-3 6.12.0-264.25.1.el10_3.x86_64_v2
+  pending rc=0
+
+tim@ctl-0:~$ ssh pg-1 'sudo grubby --default-kernel; sudo grubby --info=ALL | grep -E "^kernel"; ls /boot | grep -E "initramfs|vmlinuz"'
+/boot/vmlinuz-6.12.0-264.24.1.el10_3.x86_64_v2
+kernel="/boot/vmlinuz-6.12.0-264.24.1.el10_3.x86_64_v2"
+kernel="/boot/vmlinuz-6.12.0-264.25.1.el10_3.x86_64_v2"
+initramfs-6.12.0-264.24.1.el10_3.x86_64_v2.img
+vmlinuz-6.12.0-264.24.1.el10_3.x86_64_v2
+vmlinuz-6.12.0-264.25.1.el10_3.x86_64_v2
+
+tim@ctl-0:~$ ssh pg-1 'sudo dnf -y -q reinstall kernel-core-6.12.0-264.25.1.el10_3 && ls /boot | grep initramfs && sudo grubby --default-kernel && sudo systemctl reboot'; sleep 50; ssh pg-1 'uname -r'
+Reinstalled:
+  kernel-core-6.12.0-264.25.1.el10_3.x86_64_v2
+initramfs-6.12.0-264.24.1.el10_3.x86_64_v2.img
+initramfs-6.12.0-264.25.1.el10_3.x86_64_v2.img
+/boot/vmlinuz-6.12.0-264.25.1.el10_3.x86_64_v2
+6.12.0-264.25.1.el10_3.x86_64_v2

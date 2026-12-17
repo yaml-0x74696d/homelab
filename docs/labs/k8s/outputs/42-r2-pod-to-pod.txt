@@ -1,0 +1,22 @@
+# round 2 Part 5: pod kube-1 -> pod kube-3, DNS
+NAME       READY   STATUS    RESTARTS   AGE   IP             NODE     NOMINATED NODE   READINESS GATES
+t-kube-1   1/1     Running   0          15s   10.42.126.73   kube-1   <none>           <none>
+t-kube-3   1/1     Running   0          15s   10.42.89.196   kube-3   <none>           <none>
+NAME                       READY   STATUS    RESTARTS   AGE   IP             NODE     NOMINATED NODE   READINESS GATES
+coredns-5c9f7db678-7l8fv   1/1     Running   0          16s   10.42.79.130   kube-2   <none>           <none>
+coredns-5c9f7db678-d6swn   1/1     Running   0          15s   10.42.89.195   kube-3   <none>           <none>
+PING 10.42.89.196 (10.42.89.196): 56 data bytes
+64 bytes from 10.42.89.196: seq=0 ttl=62 time=0.536 ms
+64 bytes from 10.42.89.196: seq=1 ttl=62 time=0.554 ms
+64 bytes from 10.42.89.196: seq=2 ttl=62 time=0.522 ms
+
+--- 10.42.89.196 ping statistics ---
+3 packets transmitted, 3 packets received, 0% packet loss
+round-trip min/avg/max = 0.522/0.537/0.554 ms
+Server:		10.43.0.10
+Address:	10.43.0.10:53
+
+Name:	kubernetes.default.svc.cluster.local
+Address: 10.43.0.1
+
+

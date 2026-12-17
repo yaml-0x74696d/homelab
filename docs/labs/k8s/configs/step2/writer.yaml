@@ -1,0 +1,27 @@
+# writes one row a second (two per second) through the vip, logs ok/FAIL with the time
+# runs in k3s on purpose: same path the apps take later (pod -> node snat -> vip)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: writer
+  namespace: demo
+spec:
+  restartPolicy: Always
+  containers:
+    - name: writer
+      image: docker.io/library/postgres:18
+      env:
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef: {name: pglab, key: password}
+      command: ["bash", "-c"]
+      args:
+        - |
+          while true; do
+            if out=$(psql "host=10.10.0.30 user=postgres dbname=postgres connect_timeout=1" -qAtc "insert into ha_writer default values returning to_char(ts, 'HH24:MI:SS.MS'), split_part(pg_read_file('/etc/hostname'), E'\\n', 1)" 2>&1); then
+              echo "ok $out"
+            else
+              echo "FAIL $(date +%T.%3N) $(echo "$out" | head -1)"
+            fi
+            sleep 0.5
+          done

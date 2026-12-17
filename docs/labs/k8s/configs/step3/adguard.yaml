@@ -1,0 +1,148 @@
+# adguard home for the lab: prod's config (nixos/edge/adguard.nix) with lab rewrites
+# 2 replicas on different nodes, dns on 10.10.0.21 with the real client ip (Local), ui only via port-forward
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dns
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: adguard
+  namespace: dns
+data:
+  # copied fresh into the pod on every start, like mutableSettings = false on edge: ui changes don't stick
+  AdGuardHome.yaml: |
+    schema_version: 35   # configmigrate.LastSchemaVersion in v1.0.2
+    http:
+      address: 0.0.0.0:3000   # traefik reaches it via the adguard-ui service, login is authentik forward-auth
+    users: []
+    # without a log: block adguard logs "no value" and falls back to these defaults (internal/home/log.go)
+    log: {enabled: true, file: ""}   # "" = stdout
+    dns:
+      bind_hosts: [0.0.0.0]
+      port: 53
+      # encrypted upstreams only: quad9 + cloudflare, dot and doh
+      upstream_dns:
+        - tls://dns.quad9.net
+        - https://dns.quad9.net/dns-query
+        - tls://one.one.one.one
+        - https://cloudflare-dns.com/dns-query
+      bootstrap_dns: [9.9.9.9, 149.112.112.112, 1.1.1.1, 1.0.0.1]
+    filtering:
+      rewrites:
+        # every lab app goes through traefik
+        - domain: "*.lab.internal"
+          answer: 10.10.0.20
+          enabled: true
+    filters:
+      - name: AdGuard DNS filter
+        url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt
+        enabled: true
+        id: 1
+    whitelist_filters: []
+    querylog:
+      enabled: true
+      interval: 168h   # 7 days
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adguard
+  namespace: dns
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: adguard}
+  template:
+    metadata:
+      labels: {app: adguard}
+    spec:
+      affinity:
+        podAntiAffinity:
+          # never both on one node
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels: {app: adguard}
+              topologyKey: kubernetes.io/hostname
+      securityContext:
+        runAsUser: 65534   # nobody, like the image's own files
+        runAsGroup: 65534
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: config
+          image: docker.io/adguard/adguardhome:v1.0.2
+          # work dir made here as nobody, so adguard can set its own 0700 (it can't chmod a root-owned emptyDir)
+          command: [sh, -c, "cp /config/AdGuardHome.yaml /opt/adguardhome/conf/ && mkdir -p -m 0700 /data/work"]
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - {name: config, mountPath: /config}
+            - {name: conf, mountPath: /opt/adguardhome/conf}
+            - {name: work, mountPath: /data}
+      containers:
+        - name: adguard
+          image: docker.io/adguard/adguardhome:v1.0.2
+          args: [--no-check-update, -c, /opt/adguardhome/conf/AdGuardHome.yaml, -w, /data/work]
+          securityContext:
+            # the binary has a file cap for port 53 (setcap in the image), it only works without no_new_privs
+            allowPrivilegeEscalation: true
+            capabilities: {drop: [ALL], add: [NET_BIND_SERVICE]}
+            readOnlyRootFilesystem: true
+          ports:
+            - {name: dns-udp, containerPort: 53, protocol: UDP}
+            - {name: dns-tcp, containerPort: 53, protocol: TCP}
+            - {name: http, containerPort: 3000}
+          readinessProbe:
+            tcpSocket: {port: 53}
+            periodSeconds: 5
+          resources:
+            requests: {memory: 64Mi, cpu: 20m}
+          volumeMounts:
+            - {name: conf, mountPath: /opt/adguardhome/conf}
+            - {name: work, mountPath: /data}   # filters, query log, stats: lost on restart (lab), loki later
+      volumes:
+        - {name: config, configMap: {name: adguard}}
+        - {name: conf, emptyDir: {}}
+        - {name: work, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: adguard
+  namespace: dns
+  annotations:
+    kube-vip.io/loadbalancerIPs: 10.10.0.21
+spec:
+  type: LoadBalancer
+  # real client ips in the query log; kube-vip (svc_election) only puts .21 on a node with a pod
+  externalTrafficPolicy: Local
+  selector: {app: adguard}
+  ports:
+    - {name: dns-udp, port: 53, protocol: UDP}
+    - {name: dns-tcp, port: 53, protocol: TCP}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: adguard
+  namespace: dns
+spec:
+  # a drain never stops both dns pods
+  minAvailable: 1
+  selector:
+    matchLabels: {app: adguard}
+---
+# ui for traefik only (ClusterIP), the dns service above stays separate
+apiVersion: v1
+kind: Service
+metadata:
+  name: adguard-ui
+  namespace: dns
+spec:
+  selector: {app: adguard}
+  ports:
+    - {name: http, port: 3000}

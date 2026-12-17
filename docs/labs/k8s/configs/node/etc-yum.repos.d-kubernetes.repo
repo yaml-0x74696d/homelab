@@ -1,0 +1,8 @@
+# kubernetes community repo, pinned to the 1.37 minor. exclude = dnf upgrade won't touch them, installs and upgrades need --disableexcludes=kubernetes
+[kubernetes]
+name=Kubernetes 1.37
+baseurl=https://pkgs.k8s.io/core:/stable:/v1.37/rpm/
+enabled=1
+gpgcheck=1
+gpgkey=https://pkgs.k8s.io/core:/stable:/v1.37/rpm/repodata/repomd.xml.key
+exclude=kubelet kubeadm kubectl cri-tools kubernetes-cni

@@ -1,0 +1,18 @@
+# lb ipam: the pool .20 comes from, and which nodes may announce it by arp
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: lab
+spec:
+  blocks:
+  - start: 10.10.0.20
+    stop: 10.10.0.29   # .20-.29 for lb services, .10 stays kube-vip's
+---
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: lab
+spec:
+  interfaces:
+  - eth0
+  loadBalancerIPs: true

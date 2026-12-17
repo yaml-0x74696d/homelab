@@ -1,0 +1,59 @@
+podman version 5.4.2
+==== HEALTHY NODES ====
+ID                Hostname  Address         Tags       Zone  Capacity  DataAvail         ResyncQueue  Version
+0916014b8454cfd1  sandbox   127.0.0.1:3901  [default]  dc1   31.3 GiB  24.4 GiB (77.9%)  0            v2.6.0
+==== BUCKET INFORMATION ====
+Bucket:          2b9039e172b91870d4fbc35316ced63252bca49b680f417cc128aeea984808f8
+Created:         2026-12-13 22:57:51.857 +00:00
+
+Size:            0 B (0 B)
+Objects:         0
+
+Website access:  false
+
+Global alias:    authentik-media
+
+==== KEYS FOR THIS BUCKET ====
+Permissions  Access key    Local aliases
+==== ACCESS KEY INFORMATION ====
+Key ID:              <redacted>
+Key name:            authentik
+Created:             2026-12-13 22:57:52.453 +00:00
+Validity:            valid
+Expiration:          never
+
+Can create buckets:  false
+
+==== BUCKETS FOR THIS KEY ====
+Permissions  ID  Global aliases  Local aliases
+==== BUCKET INFORMATION ====
+Bucket:          2b9039e172b91870d4fbc35316ced63252bca49b680f417cc128aeea984808f8
+Created:         2026-12-13 22:57:51.857 +00:00
+
+Size:            0 B (0 B)
+Objects:         0
+
+Website access:  false
+
+Global alias:    authentik-media
+
+==== KEYS FOR THIS BUCKET ====
+Permissions  Access key                             Local aliases
+RW           <redacted>  authentik  
+==== BUCKET INFORMATION ====
+Bucket:          2b9039e172b91870d4fbc35316ced63252bca49b680f417cc128aeea984808f8
+Created:         2026-12-13 22:57:51.857 +00:00
+
+Size:            0 B (0 B)
+Objects:         0
+
+Website access:  false
+
+Global alias:    authentik-media
+
+==== KEYS FOR THIS BUCKET ====
+Permissions  Access key                             Local aliases
+RW           <redacted>  authentik  
+LISTEN 0      128        127.0.0.1:3903       0.0.0.0:*    users:(("garage",pid=20171,fd=31))       
+LISTEN 0      128        127.0.0.1:3901       0.0.0.0:*    users:(("garage",pid=20171,fd=29))       
+LISTEN 0      128                *:3900             *:*    users:(("garage",pid=20171,fd=30))       

@@ -1,0 +1,34 @@
+== test 3 switchover, start 22:22:12
+switchover pg-1 -> pg-2
+Current cluster topology
++ Cluster: pg-lab (7718896866195449226) ----+----+-------------+-----+------------+-----+
+| Member | Host       | Role    | State     | TL | Receive LSN | Lag | Replay LSN | Lag |
++--------+------------+---------+-----------+----+-------------+-----+------------+-----+
+| pg-1   | 10.10.0.14 | Leader  | running   |  1 |             |     |            |     |
+| pg-2   | 10.10.0.15 | Replica | streaming |  1 |   0/40AF018 |   0 |  0/40AF018 |   0 |
+| pg-3   | 10.10.0.16 | Replica | streaming |  1 |   0/40AF018 |   0 |  0/40AF018 |   0 |
++--------+------------+---------+-----------+----+-------------+-----+------------+-----+
+2026-12-13 21:22:15.78992 Successfully switched over to "pg-2"
++ Cluster: pg-lab (7718896866195449226) --+----+-------------+-----+------------+-----+
+| Member | Host       | Role    | State   | TL | Receive LSN | Lag | Replay LSN | Lag |
++--------+------------+---------+---------+----+-------------+-----+------------+-----+
+| pg-1   | 10.10.0.14 | Replica | stopped |    |     unknown |     |    unknown |     |
+| pg-2   | 10.10.0.15 | Leader  | running |    |             |     |            |     |
+| pg-3   | 10.10.0.16 | Replica | running |    |   0/40AF438 |   0 |  0/40AF438 |   0 |
++--------+------------+---------+---------+----+-------------+-----+------------+-----+
+== 22:22:35 state
++ Cluster: pg-lab (7718896866195449226) ----+----+-------------+-----+------------+-----+
+| Member | Host       | Role    | State     | TL | Receive LSN | Lag | Replay LSN | Lag |
++--------+------------+---------+-----------+----+-------------+-----+------------+-----+
+| pg-1   | 10.10.0.14 | Replica | running   |    |     unknown |     |    unknown |     |
+| pg-2   | 10.10.0.15 | Leader  | running   |  2 |             |     |            |     |
+| pg-3   | 10.10.0.16 | Replica | streaming |  2 |   0/40B50B0 |   0 |  0/40B50B0 |   0 |
++--------+------------+---------+-----------+----+-------------+-----+------------+-----+
+pg-1: 0 x vip
+pg-2: 1 x vip
+pg-3: 0 x vip
+== writer since 22:22:12
+rows ok: 44, FAIL: 3
+FAIL 21:22:14.360 psql: error: connection to server at "10.10.0.30", port 5432 failed: Connection refused
+FAIL 21:22:15.451 psql: error: connection to server at "10.10.0.30", port 5432 failed: Connection refused
+writes went to: pg-1 pg-2 

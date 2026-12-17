@@ -1,0 +1,8 @@
+# round 7 RAM (k3s on Debian 13), 15 min idle after setup
+01:46:06
+kube-1 used_mb=1246 avail_mb=2676 kubepods_mb=100 kubepods_anon_mb=90 cp_mb=0
+kube-2 used_mb=917 avail_mb=3004 kubepods_mb=52 kubepods_anon_mb=48 cp_mb=0
+kube-3 used_mb=932 avail_mb=2989 kubepods_mb=54 kubepods_anon_mb=52 cp_mb=0
+kube-1: k3s-server rss_mb=814 containerd rss_mb=211
+kube-2: k3s-server rss_mb=612 containerd rss_mb=186
+kube-3: k3s-server rss_mb=616 containerd rss_mb=184

@@ -1,0 +1,5 @@
+# Part 7 test 6, round 1 (kubeadm 1.37.4, containerd 2.4.3, flannel 0.28.11): tools/measure.sh at 21:27:03 CET, 15 min after the last install (Traefik rev 3 at 21:11:44)
+# installed: control plane ×3 (spc_t), kube-vip (cp + services), flannel, metrics-server, local-path, Traefik ×3, whoami ×3, netpols, test pods gone
+kube-1 used_mb=1526 avail_mb=2383 kubepods_mb=722 cp_mb=581
+kube-2 used_mb=1303 avail_mb=2606 kubepods_mb=555 cp_mb=444
+kube-3 used_mb=1197 avail_mb=2712 kubepods_mb=1220 cp_mb=666

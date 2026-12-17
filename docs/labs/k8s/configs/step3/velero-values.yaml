@@ -1,0 +1,19 @@
+# velero chart 12.2.5 (velero 1.18.2): backups of the k8s objects into garage, no volume snapshots (no pvcs)
+initContainers:
+  - name: velero-plugin-for-aws
+    image: docker.io/velero/velero-plugin-for-aws:v1.14.5   # 1.14.x goes with velero 1.18.x (plugin readme)
+    volumeMounts:
+      - {mountPath: /target, name: plugins}
+credentials:
+  existingSecret: velero-s3   # key "cloud", aws credentials file format
+snapshotsEnabled: false
+configuration:
+  backupStorageLocation:
+    - name: default
+      provider: aws
+      bucket: velero
+      config:
+        region: garage
+        s3ForcePathStyle: "true"
+        s3Url: http://sandbox:3900
+  volumeSnapshotLocation: []

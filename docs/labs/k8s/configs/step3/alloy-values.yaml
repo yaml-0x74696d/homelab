@@ -1,0 +1,75 @@
+# alloy chart 1.16.1: one pod per node, each scrapes only its own node and pushes to prometheus on the sandbox
+# own node only = no firewall change (pod -> own node ip isn't masqueraded, the trusted zone has the pod cidr)
+controller:
+  type: daemonset
+alloy:
+  configMap:
+    content: |
+      discovery.kubernetes "pods" {
+        role = "pod"
+        selectors {
+          role  = "pod"
+          field = "spec.nodeName=" + sys.env("HOSTNAME")
+        }
+      }
+
+      // node-exporter on this node, kube-state-metrics if it runs here
+      discovery.relabel "exporters" {
+        targets = discovery.kubernetes.pods.targets
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+          regex         = "kube-state-metrics|prometheus-node-exporter"
+          action        = "keep"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_port_name"]
+          regex         = "http|metrics"
+          action        = "keep"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_node_name"]
+          target_label  = "node"
+        }
+      }
+
+      prometheus.scrape "exporters" {
+        targets    = discovery.relabel.exporters.output
+        forward_to = [prometheus.remote_write.sandbox.receiver]
+      }
+
+      discovery.kubernetes "node" {
+        role = "node"
+        selectors {
+          role  = "node"
+          field = "metadata.name=" + sys.env("HOSTNAME")
+        }
+      }
+
+      // kubelet + cadvisor (container ram/cpu), k3s's kubelet cert is self-signed
+      prometheus.scrape "kubelet" {
+        targets           = discovery.kubernetes.node.targets
+        scheme            = "https"
+        bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+        tls_config {
+          insecure_skip_verify = true
+        }
+        forward_to = [prometheus.remote_write.sandbox.receiver]
+      }
+
+      prometheus.scrape "cadvisor" {
+        targets           = discovery.kubernetes.node.targets
+        scheme            = "https"
+        metrics_path      = "/metrics/cadvisor"
+        bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+        tls_config {
+          insecure_skip_verify = true
+        }
+        forward_to = [prometheus.remote_write.sandbox.receiver]
+      }
+
+      prometheus.remote_write "sandbox" {
+        external_labels = {cluster = "k8s-lab"}
+        endpoint {
+          url = "http://sandbox:9090/api/v1/write"
+        }
+      }

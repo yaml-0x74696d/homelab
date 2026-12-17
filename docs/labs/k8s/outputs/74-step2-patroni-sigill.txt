@@ -1,0 +1,22 @@
+tim@ctl-0:~$ ssh pg-1 'sudo journalctl -u patroni -n 40 --no-pager'
+patroni[4262]: INFO: Lock owner: None; I am pg-1
+patroni[4262]: INFO: trying to bootstrap a new cluster
+patroni[4286]: The files belonging to this database system will be owned by user "postgres".
+patroni[4286]: Data page checksums are enabled.
+patroni[4286]: creating directory /var/lib/pgsql/18/data ... ok
+patroni[4286]: running bootstrap script ... ok
+patroni[4286]: performing post-bootstrap initialization ... ok
+patroni[4286]: syncing data to disk ... ok
+patroni[4286]: Success. You can now start the database server using:
+patroni[4286]:     /usr/bin/pg_ctl -D /var/lib/pgsql/18/data -l logfile start
+patroni[4262]: INFO: postmaster pid=4316
+patroni[4317]: 10.10.0.14:5432 - accepting connections
+systemd-coredump[4347]: Process 4262 (patroni) of user 26 dumped core.
+  Module _psycopg.cpython-312-x86_64-linux-gnu.so from rpm python-psycopg2-2.9.9-6.el10.x86_64
+  (libpq.so.5 listed without an rpm)
+  Stack trace of thread 4262:
+  #0  termPQExpBuffer (libpq.so.5 + 0x2c161)
+  #1  PQconninfoParse (libpq.so.5 + 0x1294f)
+  #2  parse_dsn (_psycopg.cpython-312-x86_64-linux-gnu.so + 0x171e7)
+systemd[1]: patroni.service: Main process exited, code=dumped, status=4/ILL
+systemd[1]: patroni.service: Unit process 4316 (postgres) remains running after unit stopped.

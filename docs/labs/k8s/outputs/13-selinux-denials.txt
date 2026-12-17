@@ -1,0 +1,12 @@
+# Part 4, kube-1: labels on the control plane hostPaths vs policy, and the AVC denials
+system_u:object_r:kubernetes_file_t:s0 /etc/kubernetes
+unconfined_u:object_r:kubernetes_file_t:s0 /etc/kubernetes/pki
+unconfined_u:object_r:var_lib_t:s0 /var/lib/etcd
+ls: cannot access '/etc/kubernetes/pki/sa.key': Permission denied   (as tim, unix perms 0600)
+== policy says (matchpathcon)
+/var/lib/etcd    system_u:object_r:var_lib_t:s0
+/etc/kubernetes/pki/sa.key    system_u:object_r:kubernetes_file_t:s0
+== AVC (/var/log/audit/audit.log)
+denied  { read } for  pid=5751 comm="kube-apiserver" name="sa.key" ... scontext=system_u:system_r:container_t:s0:c326,c550 tcontext=unconfined_u:object_r:kubernetes_file_t:s0 tclass=file permissive=0
+denied  { read } for  pid=5820 comm="kube-controller" name="controller-manager.conf" ... scontext=system_u:system_r:container_t:s0:c139,c975 tcontext=unconfined_u:object_r:kubernetes_file_t:s0 tclass=file
+denied  { read } for  pid=5920 comm="kube-scheduler" name="scheduler.conf" ... scontext=system_u:system_r:container_t:s0:c623,c726 tcontext=unconfined_u:object_r:kubernetes_file_t:s0 tclass=file permissive=0

@@ -1,0 +1,5 @@
+# control plane pods run as spc_t: container_t may not read /etc/kubernetes or /var/lib/etcd (roadblock 1). app pods stay container_t
+spec:
+  securityContext:
+    seLinuxOptions:
+      type: spc_t

@@ -1,0 +1,6 @@
+# Part 2 "done when", kube-1: sudo kubeadm init phase preflight (v1.37.4)
+[preflight] Running pre-flight checks
+    [WARNING Firewalld]: firewalld is active, please ensure ports [6443 10250] are open or your cluster may not function correctly
+[preflight] Pulling images required for setting up a Kubernetes cluster
+[preflight] This might take a minute or two, depending on the speed of your internet connection
+[preflight] You can also perform this action beforehand using 'kubeadm config images pull'

@@ -1,0 +1,16 @@
+# traefik chart 43.2.0 (traefik v3.8.1), everything else stays the chart default
+# (IngressClass "traefik" as default, Service type LoadBalancer, web 80 → 8000, websecure 443 → 8443)
+deployment:
+  replicas: 3   # one per node: survives a node loss, and keeps externalTrafficPolicy: Local possible (decision 2026-12-12)
+topologySpreadConstraints:
+- labelSelector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+  maxSkew: 1
+  topologyKey: kubernetes.io/hostname
+  whenUnsatisfiable: DoNotSchedule      # hard: one per node (same rule as whoami)
+  nodeTaintsPolicy: Honor               # a dead node doesn't count as an empty slot, failover still works
+  matchLabelKeys: [pod-template-hash]   # count only the new rollout's pods
+service:
+  annotations:
+    lbipam.cilium.io/ips: 10.10.0.20   # round 3: cilium lb ipam picks .20 from the pool, l2 announcements answer arp

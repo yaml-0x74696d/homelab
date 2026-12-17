@@ -1,0 +1,30 @@
+# cnpg test cluster: 3 instances one per node, wal + base backups to garage via the barman cloud plugin
+# test db only, authentik + vaultwarden stay on patroni
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata: {name: garage, namespace: pg}
+spec:
+  configuration:
+    destinationPath: s3://cnpg/
+    endpointURL: http://sandbox:3900   # garage on the sandbox
+    s3Credentials:
+      accessKeyId: {name: cnpg-s3, key: ACCESS_KEY_ID}
+      secretAccessKey: {name: cnpg-s3, key: ACCESS_SECRET_KEY}
+      region: {name: cnpg-s3, key: REGION}   # garage checks it in the signature
+    wal: {compression: gzip}
+  retentionPolicy: 7d
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: {name: pg-test, namespace: pg}
+spec:
+  instances: 3
+  affinity:
+    podAntiAffinityType: required   # default is preferred
+  storage: {size: 2Gi, storageClass: local-path}
+  bootstrap:
+    initdb: {database: test, owner: test}
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters: {barmanObjectName: garage}

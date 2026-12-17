@@ -1,0 +1,20 @@
+Dec 12 23:22:24 kube-1 (k3s)[1516]: k3s.service: Unable to locate executable '/usr/local/bin/k3s': Permission denied
+Dec 12 23:22:24 kube-1 (k3s)[1516]: k3s.service: Failed at step EXEC spawning /usr/local/bin/k3s: Permission denied
+Dec 12 23:22:24 kube-1 systemd[1]: k3s.service: Failed with result 'exit-code'.
+Dec 12 23:22:24 kube-1 systemd[1]: Failed to start k3s.service - Lightweight Kubernetes.
+Dec 12 23:22:29 kube-1 (k3s)[1522]: k3s.service: Unable to locate executable '/usr/local/bin/k3s': Permission denied
+Dec 12 23:22:29 kube-1 (k3s)[1522]: k3s.service: Failed at step EXEC spawning /usr/local/bin/k3s: Permission denied
+Dec 12 23:22:29 kube-1 systemd[1]: k3s.service: Failed with result 'exit-code'.
+Dec 12 23:22:29 kube-1 systemd[1]: Failed to start k3s.service - Lightweight Kubernetes.
+unconfined_u:object_r:user_tmp_t:s0 /usr/local/bin/k3s
+/usr/local/bin/k3s	system_u:object_r:container_runtime_exec_t:s0
+Relabeled /usr/local/bin/k3s from unconfined_u:object_r:user_tmp_t:s0 to unconfined_u:object_r:container_runtime_exec_t:s0
+active
+NAME     STATUS   ROLES                AGE   VERSION
+kube-1   Ready    control-plane,etcd   30s   v1.37.3+k3s1
+NAMESPACE     NAME                                      READY   STATUS      RESTARTS   AGE   IP           NODE     NOMINATED NODE   READINESS GATES
+kube-system   coredns-b665f9f77-9n47q                   1/1     Running     0          24s   10.42.0.31   kube-1   <none>           <none>
+kube-system   helm-install-gateway-api-crd-jzhw2        0/1     Completed   0          24s   10.42.0.28   kube-1   <none>           <none>
+kube-system   kube-vip-kube-1                           1/1     Running     0          30s   10.10.0.11   kube-1   <none>           <none>
+kube-system   local-path-provisioner-56c6584955-mfgwg   1/1     Running     0          24s   10.42.0.30   kube-1   <none>           <none>
+kube-system   metrics-server-7ff696777f-n8tpk           0/1     Running     0          24s   10.42.0.29   kube-1   <none>           <none>

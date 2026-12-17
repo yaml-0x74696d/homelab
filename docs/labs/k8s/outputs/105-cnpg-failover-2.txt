@@ -1,0 +1,72 @@
+08:04:24 10.42.0.75
+08:04:25 10.42.0.75
+08:04:26 10.42.0.75
+08:04:27 10.42.0.75
+08:04:28 10.42.0.75
+08:04:29 10.42.0.75
+08:04:31 10.42.0.75
+08:04:32 10.42.0.75
+08:04:33 10.42.0.75
+08:04:34 10.42.0.75
+08:04:35 10.42.0.75
+08:04:36 10.42.0.75
+08:04:37 10.42.0.75
+08:04:38 10.42.0.75
+08:04:39 10.42.0.75
+08:04:40 10.42.0.75
+08:04:42 10.42.0.75
+08:04:43 10.42.0.75
+08:04:45 10.42.0.75
+08:04:46 10.42.0.75
+08:04:47 10.42.0.75
+08:04:48 10.42.0.75
+08:04:49 psql: error: could not translate host name "pg-test-rw.pg" to address: Temporary failure in name resolution
+08:05:10 psql: error: could not translate host name "pg-test-rw.pg" to address: Name or service not known
+08:05:22 psql: error: could not translate host name "pg-test-rw.pg" to address: Name or service not known
+08:05:34 psql: error: could not translate host name "pg-test-rw.pg" to address: Temporary failure in name resolution
+08:05:56 Is the server running on that host and accepting TCP/IP connections?
+08:05:59 Is the server running on that host and accepting TCP/IP connections?
+08:06:00 Is the server running on that host and accepting TCP/IP connections?
+08:06:01 Is the server running on that host and accepting TCP/IP connections?
+08:06:02 Is the server running on that host and accepting TCP/IP connections?
+08:06:03 Is the server running on that host and accepting TCP/IP connections?
+08:06:04 Is the server running on that host and accepting TCP/IP connections?
+08:06:05 Is the server running on that host and accepting TCP/IP connections?
+08:06:06 Is the server running on that host and accepting TCP/IP connections?
+08:06:07 Is the server running on that host and accepting TCP/IP connections?
+08:06:08 Is the server running on that host and accepting TCP/IP connections?
+08:06:09 Is the server running on that host and accepting TCP/IP connections?
+08:06:10 Is the server running on that host and accepting TCP/IP connections?
+08:06:12 Is the server running on that host and accepting TCP/IP connections?
+08:06:13 Is the server running on that host and accepting TCP/IP connections?
+08:06:14 Is the server running on that host and accepting TCP/IP connections?
+08:06:15 Is the server running on that host and accepting TCP/IP connections?
+08:06:16 Is the server running on that host and accepting TCP/IP connections?
+08:06:17 Is the server running on that host and accepting TCP/IP connections?
+08:06:18 Is the server running on that host and accepting TCP/IP connections?
+08:06:19 Is the server running on that host and accepting TCP/IP connections?
+08:06:20 Is the server running on that host and accepting TCP/IP connections?
+08:06:21 Is the server running on that host and accepting TCP/IP connections?
+08:06:22 Is the server running on that host and accepting TCP/IP connections?
+08:06:23 Is the server running on that host and accepting TCP/IP connections?
+08:06:24 Is the server running on that host and accepting TCP/IP connections?
+08:06:25 Is the server running on that host and accepting TCP/IP connections?
+08:06:26 Is the server running on that host and accepting TCP/IP connections?
+08:06:27 Is the server running on that host and accepting TCP/IP connections?
+08:06:28 Is the server running on that host and accepting TCP/IP connections?
+08:06:29 Is the server running on that host and accepting TCP/IP connections?
+08:06:31 Is the server running on that host and accepting TCP/IP connections?
+08:06:32 Is the server running on that host and accepting TCP/IP connections?
+08:06:33 Is the server running on that host and accepting TCP/IP connections?
+08:06:34 Is the server running on that host and accepting TCP/IP connections?
+08:06:35 Is the server running on that host and accepting TCP/IP connections?
+08:06:36 Is the server running on that host and accepting TCP/IP connections?
+08:06:37 Is the server running on that host and accepting TCP/IP connections?
+08:06:38 Is the server running on that host and accepting TCP/IP connections?
+08:06:39 Is the server running on that host and accepting TCP/IP connections?
+08:06:40 Is the server running on that host and accepting TCP/IP connections?
+08:06:41 Is the server running on that host and accepting TCP/IP connections?
+08:06:42 Is the server running on that host and accepting TCP/IP connections?
+08:06:43 Is the server running on that host and accepting TCP/IP connections?
+08:06:44 Is the server running on that host and accepting TCP/IP connections?
+08:06:45 Is the server running on that host and accepting TCP/IP connections?

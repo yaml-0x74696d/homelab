@@ -1,0 +1,19 @@
+# Part 2, after upgrade + reboot, before any k8s change (uname, getenforce, firewalld, swap lines, cgroup fs, free -m)
+== kube-1 6.12.0-264.25.1.el10_3.x86_64_v2
+Enforcing
+inactive
+0
+cgroup2fs
+used 391 MB, available 3518 MB
+== kube-2 6.12.0-264.25.1.el10_3.x86_64_v2
+Enforcing
+inactive
+0
+cgroup2fs
+used 388 MB, available 3521 MB
+== kube-3 6.12.0-264.25.1.el10_3.x86_64_v2
+Enforcing
+inactive
+0
+cgroup2fs
+used 419 MB, available 3490 MB

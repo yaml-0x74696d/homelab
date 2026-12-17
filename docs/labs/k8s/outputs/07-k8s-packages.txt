@@ -1,0 +1,15 @@
+# Part 3c, kubelet/kubeadm/kubectl 1.37.4 from pkgs.k8s.io (kube-1, same on all three)
+Importing GPG key 0x9A296436:
+ Userid     : "isv:kubernetes OBS Project <isv:kubernetes@build.opensuse.org>"
+ Fingerprint: DE15 B144 86CD 377B 9E87 6E1A 2346 54DA 9A29 6436
+ From       : https://pkgs.k8s.io/core:/stable:/v1.37/rpm/repodata/repomd.xml.key
+
+Installed:
+  kubeadm-1.37.4-150500.1.1.x86_64    kubectl-1.37.4-150500.1.1.x86_64
+  kubelet-1.37.4-150500.1.1.x86_64    kubernetes-cni-1.9.1-150500.1.1.x86_64
+
+Created symlink '/etc/systemd/system/multi-user.target.wants/kubelet.service' → '/usr/lib/systemd/system/kubelet.service'.
+== kube-1 v1.37.4
+package cri-tools is not installed
+kubernetes-cni-1.9.1-150500.1.1.x86_64
+20   # files in /opt/cni/bin

@@ -1,0 +1,69 @@
+pgbackrest-2.60.1-1PGDG.rhel10.3.src.rpm: digests signatures OK
+== spec lines with pgdg_libssh2instdir:
+94:export PKG_CONFIG_PATH=%{pgdg_libssh2instdir}/lib64/pkgconfig
+95:export LDFLAGS="%{build_ldflags} -Wl,-rpath,%{pgdg_libssh2instdir}/lib64"
+== after:
+16:# not provide its soname; it is found through the rpath:
+94:export PKG_CONFIG_PATH=/usr/lib64/pkgconfig
+35:BuildRequires:	gcc libpq-devel libxml2-devel
+36:BuildRequires:	rpm-build
+37:BuildRequires:	libssh2-devel
+38:BuildRequires:	libzstd-devel meson zlib-devel
+40:BuildRequires:	selinux-policy-devel
+44:BuildRequires:	postgresql%{pgmajorversion}-server python3
+48:Requires:	libopenssl3 libsystemd0
+49:BuildRequires:	libopenssl-3-devel
+52:Requires:	openssl-libs >= 1.1.1k systemd-libs
+53:BuildRequires:	openssl-devel
+57:Requires:	libssh2
+60:Requires:	lz4-libs libzstd
+61:BuildRequires:	lz4-devel bzip2-devel ninja-build
+64:Requires:	liblz4-1 libzstd1 libssh2-1 libsystemd0
+65:BuildRequires:	liblz4-devel libbz2-devel ninja
+68:Requires:	libpq
+70:BuildRequires:		systemd, systemd-devel
+72:Requires:		systemd
+73:Requires(post):		systemd
+74:Requires(preun):	systemd
+75:Requires(postun):	systemd
+pgdg-libssh2 still named in the spec: 15:# On RHEL, libssh2 comes from pgdg-libssh2 (EPEL is not needed), which does 211:- RHEL: build against pgdg-libssh2 (installed under /usr/pgdg-libssh2), 
+cat: /root/rpmbuild/SOURCES/pgbackrest-sysusers.conf: No such file or directory
+built: /home/tim/rpmbuild/RPMS/x86_64/pgbackrest-2.60.1-1PGDG.el10.x86_64.rpm
+	x86 ISA needed: x86-64-baseline, x86-64-v2
+ 0x0000000000000001 (NEEDED)             Shared library: [libssh2.so.1]
+
+Installed:
+  pgbackrest-2.60.1-1PGDG.el10.x86_64                                           
+
+pg-1: pgbackrest-2.60.1-1PGDG.el10 x86_64, pgBackRest 2.60.1
+
+Installed:
+  libssh2-1.11.1-9.el10_3.alma_altarch.x86_64_v2                                
+  pgbackrest-2.60.1-1PGDG.el10.x86_64                                           
+
+pg-2: pgbackrest-2.60.1-1PGDG.el10 x86_64, pgBackRest 2.60.1
+
+Installed:
+  libssh2-1.11.1-9.el10_3.alma_altarch.x86_64_v2                                
+  pgbackrest-2.60.1-1PGDG.el10.x86_64                                           
+
+pg-3: pgbackrest-2.60.1-1PGDG.el10 x86_64, pgBackRest 2.60.1
+debconf: unable to initialize frontend: Dialog
+debconf: (Dialog frontend will not work on a dumb terminal, an emacs shell buffer, or without a controlling terminal.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Teletype
+debconf: unable to initialize frontend: Teletype
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Noninteractive
+debconf: unable to initialize frontend: Dialog
+debconf: (Dialog frontend will not work on a dumb terminal, an emacs shell buffer, or without a controlling terminal.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Teletype
+debconf: unable to initialize frontend: Teletype
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Noninteractive
+sandbox: pgbackrest-2.60.1-1.pgdg13+1 amd64 held, pgBackRest 2.60.1

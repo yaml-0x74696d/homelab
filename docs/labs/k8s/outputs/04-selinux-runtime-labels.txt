@@ -1,0 +1,5 @@
+# Part 3b, ls -Z before and after dnf install container-selinux + restorecon (kube-1, same on all)
+unconfined_u:object_r:bin_t:s0 /usr/local/bin/containerd
+system_u:object_r:bin_t:s0 /usr/local/sbin/runc
+unconfined_u:object_r:container_runtime_exec_t:s0 /usr/local/bin/containerd
+system_u:object_r:container_runtime_exec_t:s0 /usr/local/sbin/runc

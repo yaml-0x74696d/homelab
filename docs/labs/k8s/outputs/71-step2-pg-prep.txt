@@ -1,0 +1,27 @@
+pg-prep.sh with Postgres + psycopg2 from Alma, patroni + etcd from PGDG (tail -8 per node)
+pg-1: watchdog postgres:postgres, selinux Enforcing
+pg-1: ok postgres (PostgreSQL) 18.7
+pg-1: ok etcd Version: 3.7.4
+Git SHA: 2e8a5c9
+Go Version: go1.26.11
+Go OS/Arch: linux/amd64
+pg-1: ok initdb
+pg-1: ok patroni patroni 4.1.5
+pg-2: watchdog root:root, selinux Enforcing
+pg-2: ok postgres (PostgreSQL) 18.7
+pg-2: ok etcd Version: 3.7.4
+...
+pg-2: ok initdb
+pg-2: ok patroni patroni 4.1.5
+pg-3: watchdog root:root, selinux Enforcing
+pg-3: ok postgres (PostgreSQL) 18.7
+pg-3: ok etcd Version: 3.7.4
+...
+pg-3: ok initdb
+pg-3: ok patroni patroni 4.1.5
+(137.915s, 21:46:37)
+
+tim@ctl-0:~$ for h in pg-1 pg-2 pg-3; ssh $h 'sudo udevadm trigger --action=add; sudo udevadm settle; echo "$(hostname) $(ls -l /dev/watchdog | cut -d" " -f3,4) | $(rpm -q --qf "%{name} %{arch}  " postgresql18-server python3-psycopg2)"'; end
+pg-1 postgres postgres | postgresql18-server x86_64_v2  python3-psycopg2 x86_64_v2
+pg-2 postgres postgres | postgresql18-server x86_64_v2  python3-psycopg2 x86_64_v2
+pg-3 postgres postgres | postgresql18-server x86_64_v2  python3-psycopg2 x86_64_v2

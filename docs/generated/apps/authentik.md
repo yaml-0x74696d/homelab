@@ -58,3 +58,5 @@ Runtime: podman. Source: [`ansible/apps/authentik/`](../../../ansible/apps/authe
 - [0064](../../adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md) CyberChef, Docmost, Vikunja and ntfy on pod-3 (proposed)
 - [0066](../../adr/0066-donetick-for-household-chores.md) Donetick for household chores (proposed)
 - [0067](../../adr/0067-park-vikunja.md) Park Vikunja (proposed)
+- [0069](../../adr/0069-kubeadm-cri-o-and-cilium-on-bootc-nodes.md) Kubernetes with kubeadm, CRI-O and Cilium on bootc nodes (proposed)
+- [0070](../../adr/0070-cloudnativepg-for-postgres.md) CloudNativePG for Postgres in the cluster (proposed)

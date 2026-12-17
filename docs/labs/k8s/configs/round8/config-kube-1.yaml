@@ -1,0 +1,7 @@
+# /etc/rancher/rke2/config.yaml on kube-1, round 8 (rke2 ram run)
+node-ip: 10.10.0.11
+tls-san:
+- 10.10.0.10                # kube-vip api vip
+selinux: true               # rke2-selinux 0.24 el10 stable, pulled in by the rpm install
+ingress-controller: none    # our traefik 43.2.0 like every round, rke2 would bring its own
+# cni canal, coredns, metrics-server, snapshot controller: rke2 defaults, kept (measured as shipped)

@@ -1,0 +1,7 @@
+# Part 5 round 1: why flannel's init container fails
+$ kubectl -n kube-flannel logs ds/kube-flannel-ds -c install-cni-plugin
+Found 3 pods, using pod/kube-flannel-ds-8mkmm
+cp: can't create '/opt/cni/bin/flannel': Permission denied
+$ (kube-1) grep "avc:  denied" /var/log/audit/audit.log | tail -4
+denied  { write } for  pid=8207 comm="cp" name="bin" dev="sda4" ino=109087409 scontext=system_u:system_r:container_t:s0:c930,c1009 tcontext=system_u:object_r:bin_t:s0 tclass=dir permissive=0
+denied  { write } for  pid=8257 comm="cp" name="bin" ... (same, each restart)

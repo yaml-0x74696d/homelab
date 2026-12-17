@@ -44,3 +44,5 @@ Runtime: podman. Source: [`ansible/apps/vaultwarden/`](../../../ansible/apps/vau
 - [0037](../../adr/0037-actual-budget-on-pod-2.md) Actual Budget on pod-2, login only through Authentik
 - [0046](../../adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md) Full-disk encryption with TPM2 and Secure Boot
 - [0061](../../adr/0061-ctl-1-as-the-remote-jumpbox.md) ctl-1 as the remote jumpbox, with a build CT next to it
+- [0069](../../adr/0069-kubeadm-cri-o-and-cilium-on-bootc-nodes.md) Kubernetes with kubeadm, CRI-O and Cilium on bootc nodes (proposed)
+- [0070](../../adr/0070-cloudnativepg-for-postgres.md) CloudNativePG for Postgres in the cluster (proposed)

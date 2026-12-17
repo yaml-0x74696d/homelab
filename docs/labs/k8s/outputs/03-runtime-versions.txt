@@ -1,0 +1,5 @@
+# Part 3a, versions on all three (full paths, sudo's secure_path has no /usr/local/bin)
+containerd github.com/containerd/containerd/v2 v2.4.3 4c315d1b6e22360ebab31214e9e4302f503988df
+runc version 1.6.0
+crictl version v1.37.0
+20   # files in /opt/cni/bin

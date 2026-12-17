@@ -1,0 +1,10 @@
+# /etc/rancher/k3s/config.yaml on kube-1, round 5. every install flag lives here, not on the command line
+cluster-init: true          # embedded etcd, this node starts the cluster
+node-ip: 10.10.0.11
+tls-san:
+- 10.10.0.10                # the kube-vip api vip, so the cert covers it
+selinux: true               # needs k3s-selinux (el10 build from the testing channel)
+disable:
+- traefik                   # our helm chart 43.2.0 instead, same as rounds 1-3
+- servicelb                 # kube-vip announces .20, like production plans
+# cluster-cidr 10.42.0.0/16 and service-cidr 10.43.0.0/16 are k3s's defaults, the ranges the lab copied in round 1

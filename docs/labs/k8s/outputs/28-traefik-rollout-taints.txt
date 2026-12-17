@@ -1,0 +1,15 @@
+# Part 6: Traefik rollout with kube-1 cordoned, why it hung (namespace events, new pod's tolerations + node)
+5m19s  Normal   Pulling           pod/traefik-55974d678c-bl52w   Pulling image "docker.io/traefik:v3.8.1"
+5m13s  Normal   Pulled            pod/traefik-55974d678c-bl52w   Successfully pulled image "docker.io/traefik:v3.8.1" in 6.17s. Image size: 64297967 bytes.
+5m13s  Normal   Started           pod/traefik-55974d678c-bl52w   Container started
+3m9s   Warning  FailedScheduling  pod/traefik-7f74b959f7-btpfg   0/3 nodes are available: 1 node(s) were unschedulable, 2 node(s) had untolerated taint(s). preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.
+3m9s   Normal   SuccessfulCreate  replicaset/traefik-7f74b959f7  Created pod: traefik-7f74b959f7-btpfg
+3m9s   Normal   ScalingReplicaSet deployment/traefik             Scaled up replica set traefik-7f74b959f7 from 0 to 1
+41s    Warning  FailedScheduling  pod/traefik-7f74b959f7-btpfg   0/3 nodes are available: 3 node(s) had untolerated taint(s). ...
+41s    Normal   Scheduled         pod/traefik-7f74b959f7-btpfg   Successfully assigned traefik/traefik-7f74b959f7-btpfg to kube-1
+40s    Normal   Pulled            pod/traefik-7f74b959f7-btpfg   Container image "docker.io/traefik:v3.8.1" already present on machine
+40s    Normal   Started           pod/traefik-7f74b959f7-btpfg   Container started
+30s    Normal   Killing           pod/traefik-55974d678c-bl52w   Stopping container traefik
+30s    Normal   ScalingReplicaSet deployment/traefik             Scaled down replica set traefik-55974d678c from 1 to 0
+tolerations: [{"effect":"NoExecute","key":"node.kubernetes.io/not-ready","operator":"Exists","tolerationSeconds":300},{"effect":"NoExecute","key":"node.kubernetes.io/unreachable","operator":"Exists","tolerationSeconds":300}]
+nodeName: kube-1

@@ -1,0 +1,10 @@
+# Part 7 test 2, round 5 (k3s: flannel + kube-router policy controller): deny-all + allow-traefik in demo, then a pod from default calls whoami directly
+pod/t-client created
+pod/t-client condition met
+networkpolicy.networking.k8s.io/deny-all created
+networkpolicy.networking.k8s.io/allow-traefik created
+$ direct from default (should be BLOCKED):
+$ through Traefik (should WORK):
+Hostname: whoami-66698d6646-n65k8
+wget: can't connect to remote host (10.43.50.164): Connection refused
+command terminated with exit code 1

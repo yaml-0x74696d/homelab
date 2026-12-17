@@ -1,0 +1,12 @@
+# Part 6: why the PVC stays Pending (provisioner log excerpt, PVC events, AVC on kube-1)
+time="2026-12-12T18:47:37Z" level=info msg="Creating volume pvc-e17e9e24-..._default_t-pvc at kube-1:/opt/local-path-provisioner/pvc-e17e9e24-..._default_t-pvc"
+time="2026-12-12T18:47:37Z" level=info msg="create the helper pod helper-pod-create-pvc-e17e9e24-... into local-path-storage"
+time="2026-12-12T18:47:39Z" level=info msg="mkdir: can't create directory '/opt/local-path-provisioner/pvc-e17e9e24-..._default_t-pvc': Permission denied"
+E1212 18:47:39 ... failed to create volume ...: helper pod ... failed: container helper-pod exited with code 1 (Error)   (retry, failures=3 threshold=15)
+LAST SEEN   TYPE      REASON                 OBJECT                        MESSAGE
+2m57s       Normal    WaitForFirstConsumer   persistentvolumeclaim/t-pvc   waiting for first consumer to be created before binding
+60s         Normal    Provisioning           persistentvolumeclaim/t-pvc   External provisioner is provisioning volume for claim "default/t-pvc"
+58s         Warning   ProvisioningFailed     persistentvolumeclaim/t-pvc   failed to create volume ...: helper pod ... exited with code 1 (Error)
+denied  { write } for  pid=14609 comm="mkdir" name="local-path-provisioner" dev="sda4" ino=17580114 scontext=system_u:system_r:container_t:s0:c623,c843 tcontext=system_u:object_r:usr_t:s0 tclass=dir permissive=0
+denied  { write } for  pid=14943 comm="mkdir" name="local-path-provisioner" ... scontext=...container_t:s0:c211,c403 tcontext=...usr_t:s0
+denied  { write } for  pid=15484 comm="mkdir" name="local-path-provisioner" ... scontext=...container_t:s0:c98,c875 tcontext=...usr_t:s0

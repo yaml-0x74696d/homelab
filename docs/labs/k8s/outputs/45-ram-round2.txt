@@ -1,0 +1,22 @@
+# round 2 RAM, 15 min idle after setup (last change 22:53:31 ctl-0)
+23:10:00
+kube-1 used_mb=2257 avail_mb=1652 kubepods_mb=1601 kubepods_anon_mb=1322 cp_mb=809
+kube-2 used_mb=1522 avail_mb=2387 kubepods_mb=1331 kubepods_anon_mb=717 cp_mb=623
+kube-3 used_mb=1519 avail_mb=2390 kubepods_mb=1301 kubepods_anon_mb=712 cp_mb=707
+# Calico's own pods
+NAME                                       CPU(cores)   MEMORY(bytes)   
+calico-apiserver-598fc4c6b4-fjmrn          2m           67Mi            
+calico-apiserver-598fc4c6b4-vfsn5          3m           75Mi            
+calico-kube-controllers-5fdd7bf858-9t9gr   2m           82Mi            
+calico-node-7xzd2                          26m          77Mi            
+calico-node-djjf5                          28m          77Mi            
+calico-node-jrcmg                          20m          81Mi            
+calico-typha-58d6d45886-24hwl              2m           42Mi            
+calico-typha-58d6d45886-nz5wk              2m           38Mi            
+csi-node-driver-8ckcw                      1m           32Mi            
+csi-node-driver-m5pxl                      1m           33Mi            
+csi-node-driver-vgvvq                      1m           35Mi            
+goldmane-6dd7b4476c-n65mc                  21m          30Mi            
+whisker-7c6cbd84bc-tdpxg                   1m           26Mi            
+NAME                               CPU(cores)   MEMORY(bytes)   
+tigera-operator-6d5b8db94b-2g8cn   3m           126Mi           

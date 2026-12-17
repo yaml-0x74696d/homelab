@@ -1,0 +1,13 @@
+# Part 5 round 1: flannel manifest with spc_t applied again, rolling update, state right after
+daemonset.apps/kube-flannel-ds configured   (everything else unchanged)
+daemon set "kube-flannel-ds" successfully rolled out
+19:26:28 (ctl-0, CET)
+NAME     STATUS     ROLES           AGE     VERSION
+kube-1   NotReady   control-plane   9m10s   v1.37.4
+kube-2   NotReady   control-plane   7m7s    v1.37.4
+kube-3   NotReady   control-plane   6m55s   v1.37.4
+kube-flannel   kube-flannel-ds-ks2c9            1/1     Running   0          9s      10.10.0.13   kube-3
+kube-flannel   kube-flannel-ds-nzs4f            1/1     Running   0          9s      10.10.0.12   kube-2
+kube-flannel   kube-flannel-ds-qnb8t            1/1     Running   0          9s      10.10.0.11   kube-1
+kube-system    coredns-559f6c778d-7d56j         0/1     Pending   0          9m      <none>       <none>
+kube-system    coredns-559f6c778d-xwlcq         0/1     Pending   0          9m      <none>       <none>

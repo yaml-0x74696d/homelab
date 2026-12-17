@@ -1,0 +1,43 @@
+== test 6 watchdog, start 22:30:23
+freeze patroni on the leader pg-1: the watchdog isn't fed, pve should reset the vm
+frozen at 22:30:24
+== 22:31:14 state
+2026-12-13 21:31:14,686 - WARNING - failed to resolve host pg-3: [Errno -2] Name or service not known
+2026-12-13 21:31:14,686 - ERROR - Failed to get list of machines from http://pg-3:2379/v3beta: MaxRetryError("HTTPConnectionPool(host='pg-3', port=2379): Max retries exceeded with url: /version (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x7f9deae933b0>: Failed to establish a new connection: getaddrinfo returns an empty list'))")
+2026-12-13 21:31:14,687 - WARNING - failed to resolve host pg-2: [Errno -2] Name or service not known
+2026-12-13 21:31:14,688 - ERROR - Failed to get list of machines from http://pg-2:2379/v3beta: MaxRetryError("HTTPConnectionPool(host='pg-2', port=2379): Max retries exceeded with url: /version (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x7f9dea4383e0>: Failed to establish a new connection: getaddrinfo returns an empty list'))")
++ Cluster: pg-lab (7718896866195449226) --+----+-------------+-----+------------+-----+
+| Member | Host       | Role    | State   | TL | Receive LSN | Lag | Replay LSN | Lag |
++--------+------------+---------+---------+----+-------------+-----+------------+-----+
+| pg-1   | 10.10.0.14 | Leader  | running |  4 |             |     |            |     |
+| pg-2   | 10.10.0.15 | Replica | running |    |   0/40D9330 |  15 |  0/40D9330 |  15 |
+| pg-3   | 10.10.0.16 | Replica | running |    |   0/40D9330 |  15 |  0/40D9330 |  15 |
++--------+------------+---------+---------+----+-------------+-----+------------+-----+
+pg-1: 1 x vip
+pg-2: 0 x vip
+pg-3: 0 x vip
+== pve-3: pg-1
+status: running
+2026-12-03T00:35:28.205184+01:00 pve-3 kernel: pnp: PnP ACPI: found 1 devices
+2026-12-03T00:35:28.205836+01:00 pve-3 kernel: audit: type=1400 audit(1796250398.308:184): apparmor="DENIED" operation="create" class="net" info="failed protocol match" error=-13 profile="/usr/sbin/cupsd" pid=6120 comm="cupsd" family="unix" sock_type="stream" protocol=0 requested="create" denied="create" addr=none
+2026-12-03T00:35:31.030874+01:00 pve-3 python3[44418]: ansible-ansible.legacy.copy Invoked with dest=/etc/rsyslog.conf mode=0644 src=/root/.ansible/tmp/ansible-tmp-1796254530.1844928-200958-270935345776396/.source.conf validate=/usr/sbin/rsyslogd -N1 -f %s follow=False _original_basename=rsyslog.conf.j2 checksum=6dfac2e2c04806eda44276d0ee6253183de31677 backup=False force=True remote_src=False unsafe_writes=False content=$REDACTED$ directory_mode=None local_follow=None owner=None group=None seuser=None serole=None selevel=None setype=None attributes=None
+== 22:31:58 state
+2026-12-13 21:31:59,255 - WARNING - failed to resolve host pg-3: [Errno -2] Name or service not known
+2026-12-13 21:31:59,255 - ERROR - Failed to get list of machines from http://pg-3:2379/v3beta: MaxRetryError("HTTPConnectionPool(host='pg-3', port=2379): Max retries exceeded with url: /version (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x7fa0ad020fe0>: Failed to establish a new connection: getaddrinfo returns an empty list'))")
+2026-12-13 21:31:59,257 - WARNING - failed to resolve host pg-2: [Errno -2] Name or service not known
+2026-12-13 21:31:59,257 - ERROR - Failed to get list of machines from http://pg-2:2379/v3beta: MaxRetryError("HTTPConnectionPool(host='pg-2', port=2379): Max retries exceeded with url: /version (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x7fa0ad020d70>: Failed to establish a new connection: getaddrinfo returns an empty list'))")
++ Cluster: pg-lab (7718896866195449226) ----+----+-------------+-----+------------+-----+
+| Member | Host       | Role    | State     | TL | Receive LSN | Lag | Replay LSN | Lag |
++--------+------------+---------+-----------+----+-------------+-----+------------+-----+
+| pg-1   | 10.10.0.14 | Leader  | running   |  4 |             |     |            |     |
+| pg-2   | 10.10.0.15 | Replica | streaming |  4 |   0/5003540 |   0 |  0/5003540 |   0 |
+| pg-3   | 10.10.0.16 | Replica | streaming |  4 |   0/5003540 |   0 |  0/5003540 |   0 |
++--------+------------+---------+-----------+----+-------------+-----+------------+-----+
+pg-1: 1 x vip
+pg-2: 0 x vip
+pg-3: 0 x vip
+== writer since 22:30:23
+rows ok: 139, FAIL: 15
+FAIL 21:30:46.071 psql: error: connection to server at "10.10.0.30", port 5432 failed: timeout expired
+FAIL 21:31:03.765 ERROR:  cannot execute INSERT in a read-only transaction
+writes went to: pg-1 

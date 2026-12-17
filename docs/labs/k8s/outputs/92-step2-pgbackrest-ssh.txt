@@ -1,0 +1,46 @@
+== keys
+== authorized_keys + known_hosts
+== configs: tls options out, ssh users in
+== tls server, certs, ca and port 8432 gone
+sandbox: 0 tls lines left, cipher copy 
+pg-1: 0 tls lines left, 8432 open: no
+pg-2: 0 tls lines left, 8432 open: no
+pg-3: 0 tls lines left, 8432 open: no
+== ssh both ways: forced command + key exchange
+sandbox -> pg-1: debug1: kex: algorithm: mlkem768x25519-sha256
+sandbox -> pg-1: pgBackRest 2.60.1
+pg-1 -> sandbox: debug1: kex: algorithm: mlkem768x25519-sha256
+pg-1 -> sandbox: pgBackRest 2.60.1
+sandbox -> pg-2: debug1: kex: algorithm: mlkem768x25519-sha256
+sandbox -> pg-2: pgBackRest 2.60.1
+pg-2 -> sandbox: debug1: kex: algorithm: mlkem768x25519-sha256
+pg-2 -> sandbox: pgBackRest 2.60.1
+sandbox -> pg-3: debug1: kex: algorithm: mlkem768x25519-sha256
+sandbox -> pg-3: pgBackRest 2.60.1
+pg-3 -> sandbox: debug1: kex: algorithm: mlkem768x25519-sha256
+pg-3 -> sandbox: pgBackRest 2.60.1
+== check + incremental backup over ssh
+2026-12-13 22:30:16.965 P00   INFO: check command begin 2.60.1: --backup-standby=y --exec-id=13294-3b52662c --log-level-console=info --log-level-file=detail --pg1-host=pg-1 --pg2-host=pg-2 --pg3-host=
+2026-12-13 22:30:17.555 P00   INFO: check repo1 (standby)
+2026-12-13 22:30:17.556 P00   INFO: switch wal not performed because this is a standby
+2026-12-13 22:30:17.557 P00   INFO: check repo1 configuration (primary)
+2026-12-13 22:30:17.582 P00   INFO: check repo1 archive for WAL (primary)
+2026-12-13 22:30:18.184 P00   INFO: WAL segment 000000040000000000000008 successfully archived to '/var/lib/pgbackrest/archive/pg-lab/18-1/0000000400000000/000000040000000000000008-54e8def7938ef289e43
+2026-12-13 22:30:18.492 P00   INFO: check command end: completed successfully (1530ms)
+2026-12-13 22:30:19.278 P00   INFO: execute backup start: backup begins after the requested immediate checkpoint completes
+2026-12-13 22:30:19.447 P00   INFO: backup start archive = 00000004000000000000000A, lsn = 0/A000028
+2026-12-13 22:30:20.990 P00   INFO: execute backup stop and wait for all WAL segments to archive
+2026-12-13 22:30:21.010 P00   INFO: backup stop archive = 00000004000000000000000A, lsn = 0/A000D18
+2026-12-13 22:30:21.449 P00   INFO: new backup label = 20261213-221144F_20261213-223019I
+2026-12-13 22:30:21.544 P00   INFO: incr backup size = 640.7KB, file total = 982
+2026-12-13 22:30:21.544 P00   INFO: backup command end: completed successfully (2858ms)
+2026-12-13 22:30:21.646 P00   INFO: expire command end: completed successfully (102ms)
+        incr backup: 20261213-221144F_20261213-223019I
+            timestamp start/stop: 2026-12-13 22:30:19+00 / 2026-12-13 22:30:21+00
+            wal start/stop: 00000004000000000000000A / 00000004000000000000000A
+            database size: 23.4MB, database backup size: 640.7KB
+            repo1: backup set size: 3.1MB, backup size: 137.3KB
+            backup reference total: 1 full
+pg-1: leader: archived 9, failed 3, last failed 2026-12-13 22:11:22.401529+00, avc today: 0, logs: all-server.log 
+pg-2: replica, avc today: 0, logs: all-server.log 
+pg-3: replica, avc today: 0, logs: all-server.log 

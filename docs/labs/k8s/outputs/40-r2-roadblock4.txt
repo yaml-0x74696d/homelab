@@ -1,0 +1,17 @@
+total 12
+drwxr-xr-x.  2 root root system_u:object_r:container_var_lib_t:s0   33 Dec 12 21:13 .
+drwxr-xr-x. 32 root root system_u:object_r:var_lib_t:s0           4096 Dec 12 21:12 ..
+-rw-r--r--.  1 root root system_u:object_r:container_var_lib_t:s0    4 Dec 12 21:13 mtu
+-rw-r--r--.  1 root root system_u:object_r:container_var_lib_t:s0    6 Dec 12 21:13 nodename
+system_u:system_r:container_t:s0:c158,c759 3378 ? 00:00:52 operator
+type=AVC msg=audit(1797110003.708:1062): avc:  denied  { read } for  pid=3378 comm="operator" name="mtu" dev="sda4" ino=16928626 scontext=system_u:system_r:container_t:s0:c158,c759 tcontext=system_u:object_r:container_var_lib_t:s0 tclass=file permissive=0
+type=AVC msg=audit(1797110003.809:1063): avc:  denied  { read } for  pid=3378 comm="operator" name="mtu" dev="sda4" ino=16928626 scontext=system_u:system_r:container_t:s0:c158,c759 tcontext=system_u:object_r:container_var_lib_t:s0 tclass=file permissive=0
+type=AVC msg=audit(1797110003.932:1064): avc:  denied  { read } for  pid=3378 comm="operator" name="mtu" dev="sda4" ino=16928626 scontext=system_u:system_r:container_t:s0:c158,c759 tcontext=system_u:object_r:container_var_lib_t:s0 tclass=file permissive=0
+restored rc=0
+NAME        AVAILABLE   PROGRESSING   DEGRADED   SINCE   MESSAGE
+apiserver   True        False         False      23m     All objects available
+calico      True        False         False      18s     All objects available
+goldmane    True        False         False      23m     All objects available
+ippools     True        False         False      24m     All objects available
+tiers       True        False         False      23m     All objects available
+whisker     True        False         False      23m     All objects available

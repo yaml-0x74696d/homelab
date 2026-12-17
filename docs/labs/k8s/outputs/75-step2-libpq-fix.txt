@@ -1,0 +1,19 @@
+
+Installed:
+  libpq-16.14-1.el10_2.x86_64_v2                                                
+
+pg-1: libpq-16.14 x86_64_v2
+pg-1: ok libpq
+
+Installed:
+  libpq-16.14-1.el10_2.x86_64_v2                                                
+
+pg-2: libpq-16.14 x86_64_v2
+pg-2: ok libpq
+
+Installed:
+  libpq-16.14-1.el10_2.x86_64_v2                                                
+
+pg-3: libpq-16.14 x86_64_v2
+pg-3: ok libpq
+3

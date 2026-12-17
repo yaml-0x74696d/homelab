@@ -1,0 +1,10 @@
+# Part 3b, crictl info runtime conditions on kube-1 before any CNI (NetworkReady false is expected)
+        "status": true,
+        "type": "RuntimeReady"
+      },
+      {
+        "message": "Network plugin returns error: cni plugin not initialized",
+        "reason": "NetworkPluginNotReady",
+        "status": false,
+        "type": "NetworkReady"
+      },

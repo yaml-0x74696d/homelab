@@ -1,0 +1,34 @@
+# calico v3.33.1 through the tigera operator, round 2 decisions (decisions/round2-calico.md)
+# based on upstream custom-resources.yaml: pool range, encapsulation note, dataplane, bgp off
+apiVersion: operator.tigera.io/v1
+kind: Installation
+metadata:
+  name: default
+spec:
+  calicoNetwork:
+    linuxDataplane: Nftables   # native on alma 10 like firewalld, eBPF goes to the cilium round
+    bgp: Disabled              # felix programs the routes for crosssubnet pools itself, no bird, no 179/tcp
+    ipPools:
+    - name: default-ipv4-ippool
+      blockSize: 26            # each node takes /26 blocks out of the pool as it needs them
+      cidr: 10.42.0.0/16       # our podSubnet
+      encapsulation: VXLANCrossSubnet   # plain routing on one l2, vxlan only across subnets
+      natOutgoing: Enabled
+      nodeSelector: all()
+---
+apiVersion: operator.tigera.io/v1
+kind: APIServer
+metadata:
+  name: default
+spec: {}
+---
+# flow aggregator + flow ui, calico's defaults since 3.30 (the hubble counterpart)
+apiVersion: operator.tigera.io/v1
+kind: Goldmane
+metadata:
+  name: default
+---
+apiVersion: operator.tigera.io/v1
+kind: Whisker
+metadata:
+  name: default

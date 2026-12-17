@@ -1,0 +1,14 @@
+# Part 5 done-when: busybox pod on kube-1 pings a pod on kube-3, DNS through coredns
+NAME       READY   STATUS    RESTARTS   AGE   IP          NODE
+t-kube-1   1/1     Running   0          3s    10.42.0.3   kube-1
+t-kube-3   1/1     Running   0          3s    10.42.2.3   kube-3
+PING 10.42.2.3 (10.42.2.3): 56 data bytes
+64 bytes from 10.42.2.3: seq=0 ttl=62 time=3.425 ms
+64 bytes from 10.42.2.3: seq=1 ttl=62 time=0.518 ms
+64 bytes from 10.42.2.3: seq=2 ttl=62 time=0.384 ms
+3 packets transmitted, 3 packets received, 0% packet loss
+round-trip min/avg/max = 0.384/1.442/3.425 ms
+Server:        10.43.0.10
+Address:    10.43.0.10:53
+Name:    kubernetes.default.svc.cluster.local
+Address: 10.43.0.1

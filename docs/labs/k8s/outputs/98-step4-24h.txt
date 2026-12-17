@@ -1,0 +1,33 @@
+== 24 h before 2026-12-15T00:15:00Z
+node used (avg): MemTotal - MemAvailable, like free's used
+  kube-1                   3161 MB
+  kube-2                   3009 MB
+  kube-3                   2331 MB
+per namespace (avg): container working set, like kubectl top
+  authentik                 891 MB
+  demo                       41 MB
+  dns                       173 MB
+  flux-system               222 MB
+  kube-system               221 MB
+  kyverno                   314 MB
+  monitoring                928 MB
+  traefik                   163 MB
+  trivy-system              151 MB
+  vault                      19 MB
+  velero                     56 MB
+node used (max): MemTotal - MemAvailable, like free's used
+  kube-1                   3427 MB
+  kube-2                   3342 MB
+  kube-3                   2436 MB
+per namespace (max): container working set, like kubectl top
+  authentik                1010 MB
+  demo                       54 MB
+  dns                       245 MB
+  flux-system               302 MB
+  kube-system               418 MB
+  kyverno                   375 MB
+  monitoring               1170 MB
+  traefik                   334 MB
+  trivy-system             1423 MB
+  vault                      29 MB
+  velero                    171 MB

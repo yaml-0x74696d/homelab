@@ -1,0 +1,19 @@
+== test 4 hard-kill, start 22:25:17
+hard power off of the leader pg-2 (vm 185)
+pg-2 off at 22:25:21
+== 22:26:06 state
+2026-12-13 21:26:09,659 - ERROR - Failed to get list of machines from http://pg-2:2379/v3beta: MaxRetryError("HTTPConnectionPool(host='pg-2', port=2379): Max retries exceeded with url: /version (Caused by ConnectTimeoutError(<urllib3.connection.HTTPConnection object at 0x7f8e701f4d10>, 'Connection to pg-2 timed out. (connect timeout=1.6666666666666667)'))")
++ Cluster: pg-lab (7718896866195449226) ----+----+-------------+-----+------------+-----+
+| Member | Host       | Role    | State     | TL | Receive LSN | Lag | Replay LSN | Lag |
++--------+------------+---------+-----------+----+-------------+-----+------------+-----+
+| pg-1   | 10.10.0.14 | Leader  | running   |  3 |             |     |            |     |
+| pg-3   | 10.10.0.16 | Replica | streaming |  3 |   0/40C44D8 |   0 |  0/40C44D8 |   0 |
++--------+------------+---------+-----------+----+-------------+-----+------------+-----+
+pg-1: 1 x vip
+pg-2: down
+pg-3: 0 x vip
+== writer since 22:25:17
+rows ok: 45, FAIL: 19
+FAIL 21:25:22.041 psql: error: connection to server at "10.10.0.30", port 5432 failed: timeout expired
+FAIL 21:25:49.789 psql: error: connection to server at "10.10.0.30", port 5432 failed: timeout expired
+writes went to: pg-2 pg-1 

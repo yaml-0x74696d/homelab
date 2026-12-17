@@ -1,0 +1,8 @@
+# round 8 RAM (RKE2 on Alma 10, Canal), 15 min idle after setup
+02:31:41
+kube-1 used_mb=1990 avail_mb=1919 kubepods_mb=1399 kubepods_anon_mb=960 cp_mb=929
+kube-2 used_mb=1589 avail_mb=2320 kubepods_mb=920 kubepods_anon_mb=621 cp_mb=632
+kube-3 used_mb=1571 avail_mb=2338 kubepods_mb=862 kubepods_anon_mb=634 cp_mb=640
+kube-1: rke2 rss_mb=108 containerd rss_mb=92 kubelet rss_mb=113
+kube-2: rke2 rss_mb=116 containerd rss_mb=86 kubelet rss_mb=109
+kube-3: rke2 rss_mb=88 containerd rss_mb=87 kubelet rss_mb=107

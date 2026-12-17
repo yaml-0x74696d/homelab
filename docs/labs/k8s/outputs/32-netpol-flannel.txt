@@ -1,0 +1,9 @@
+# Part 7 test 2, round 1 (flannel): deny-all + allow-traefik in demo, then a pod from default calls whoami directly
+pod/t-client created
+pod/t-client condition met
+networkpolicy.networking.k8s.io/deny-all created
+networkpolicy.networking.k8s.io/allow-traefik created
+$ kubectl exec t-client -- wget -qO- -T 3 http://whoami.demo.svc.cluster.local/ | grep Hostname
+Hostname: whoami-7744cf56d4-vhcq2          ← got through, should have been blocked
+$ curl -s -m5 http://10.10.0.20/ | grep Hostname   (through Traefik, allowed)
+Hostname: whoami-7744cf56d4-vhcq2

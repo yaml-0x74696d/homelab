@@ -1,0 +1,64 @@
+[33m    /¯¯\
+[36m /¯¯[33m\__/[32m¯¯\[0m    Cilium:             [31m6 errors[0m
+[36m \__[31m/¯¯\[32m__/[0m    Operator:           [32mOK[0m
+[32m /¯¯[31m\__/[35m¯¯\[0m    Envoy DaemonSet:    [32mOK[0m
+[32m \__[34m/¯¯\[35m__/[0m    Hubble Relay:       [32mOK[0m
+[34m[34m[34m    \__/[0m       ClusterMesh:        [36mdisabled[0m
+
+DaemonSet              cilium                   Desired: 3, Ready: [32m3/3[0m, Available: [32m3/3[0m
+DaemonSet              cilium-envoy             Desired: 3, Ready: [32m3/3[0m, Available: [32m3/3[0m
+Deployment             cilium-operator          Desired: 2, Ready: [32m2/2[0m, Available: [32m2/2[0m
+Deployment             hubble-relay             Desired: 1, Ready: [32m1/1[0m, Available: [32m1/1[0m
+Deployment             hubble-ui                Desired: 1, Ready: [32m1/1[0m, Available: [32m1/1[0m
+Containers:            cilium                   Running: [32m3[0m
+                       cilium-envoy             Running: [32m3[0m
+                       cilium-operator          Running: [32m2[0m
+                       clustermesh-apiserver    
+                       hubble-relay             Running: [32m1[0m
+                       hubble-ui                Running: [32m1[0m
+Cluster Pods:          4/4 managed by Cilium
+Helm chart version:    1.20.5
+Image versions         cilium             quay.io/cilium/cilium:v1.20.5@sha256:aa72499f075ad729947ea91b026218aceba24f1a8e4534bf36b8368c7c561526: 3
+                       cilium-envoy       quay.io/cilium/cilium-envoy:v1.39.6-1794557904-dee711ff0e84b106edd0abcdd71961af1b870359@sha256:bdef13043ebaa7b9dcd8e3a86be41080bb5369e017cd759a12daf89e2b8fafe7: 3
+                       cilium-operator    quay.io/cilium/operator-generic:v1.20.5@sha256:c6e7de6665aa9701db86c4fe46828a75a0d167afe084a9ffb5bce34b2c4fa8c4: 2
+                       hubble-relay       quay.io/cilium/hubble-relay:v1.20.5@sha256:d0b3f5b944adc4a79f82ac51bcdc2d723b734c2c97872d8551626ad48b3c5538: 1
+                       hubble-ui          quay.io/cilium/hubble-ui-backend:v0.13.6@sha256:83b3fc763f3d49948c306bf49b08277383e195904b9ca5c0c0022b2112628787: 1
+                       hubble-ui          quay.io/cilium/hubble-ui:v0.13.6@sha256:049a80a03585c043d0c3121bdc518c72b0fd42bae07e4bcce0fdb8f1e88041d0: 1
+Errors:                cilium             cilium-8r2sc    unable to retrieve cilium status: command failed (pod=kube-system/cilium-8r2sc, container=cilium-agent): unable to upgrade connection: error dialing backend: remote error: tls: internal error
+                       cilium             cilium-8r2sc    unable to retrieve cilium endpoint information: command failed (pod=kube-system/cilium-8r2sc, container=cilium-agent): unable to upgrade connection: error dialing backend: remote error: tls: internal error
+                       cilium             cilium-gkb77    unable to retrieve cilium status: command failed (pod=kube-system/cilium-gkb77, container=cilium-agent): unable to upgrade connection: error dialing backend: remote error: tls: internal error
+                       cilium             cilium-gkb77    unable to retrieve cilium endpoint information: command failed (pod=kube-system/cilium-gkb77, container=cilium-agent): unable to upgrade connection: error dialing backend: remote error: tls: internal error
+                       cilium             cilium-q8mp7    unable to retrieve cilium status: command failed (pod=kube-system/cilium-q8mp7, container=cilium-agent): unable to upgrade connection: error dialing backend: remote error: tls: internal error
+                       cilium             cilium-q8mp7    unable to retrieve cilium endpoint information: command failed (pod=kube-system/cilium-q8mp7, container=cilium-agent): unable to upgrade connection: error dialing backend: remote error: tls: internal error
+[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[33m    /¯¯\
+[36m /¯¯[33m\__/[32m¯¯\[0m    Cilium:             [31m6 errors[0m
+[36m \__[31m/¯¯\[32m__/[0m    Operator:           [32mOK[0m
+[32m /¯¯[31m\__/[35m¯¯\[0m    Envoy DaemonSet:    [32mOK[0m
+[32m \__[34m/¯¯\[35m__/[0m    Hubble Relay:       [32mOK[0m
+[34m[34m[34m    \__/[0m       ClusterMesh:        [36mdisabled[0m
+
+DaemonSet              cilium                   Desired: 3, Ready: [32m3/3[0m, Available: [32m3/3[0m
+DaemonSet              cilium-envoy             Desired: 3, Ready: [32m3/3[0m, Available: [32m3/3[0m
+Deployment             cilium-operator          Desired: 2, Ready: [32m2/2[0m, Available: [32m2/2[0m
+Deployment             hubble-relay             Desired: 1, Ready: [32m1/1[0m, Available: [32m1/1[0m
+Deployment             hubble-ui                Desired: 1, Ready: [32m1/1[0m, Available: [32m1/1[0m
+Containers:            cilium                   Running: [32m3[0m
+                       cilium-envoy             Running: [32m3[0m
+                       cilium-operator          Running: [32m2[0m
+                       clustermesh-apiserver    
+                       hubble-relay             Running: [32m1[0m
+                       hubble-ui                Running: [32m1[0m
+Cluster Pods:          4/4 managed by Cilium
+Helm chart version:    1.20.5
+Image versions         cilium             quay.io/cilium/cilium:v1.20.5@sha256:aa72499f075ad729947ea91b026218aceba24f1a8e4534bf36b8368c7c561526: 3
+                       cilium-envoy       quay.io/cilium/cilium-envoy:v1.39.6-1794557904-dee711ff0e84b106edd0abcdd71961af1b870359@sha256:bdef13043ebaa7b9dcd8e3a86be41080bb5369e017cd759a12daf89e2b8fafe7: 3
+                       cilium-operator    quay.io/cilium/operator-generic:v1.20.5@sha256:c6e7de6665aa9701db86c4fe46828a75a0d167afe084a9ffb5bce34b2c4fa8c4: 2
+                       hubble-relay       quay.io/cilium/hubble-relay:v1.20.5@sha256:d0b3f5b944adc4a79f82ac51bcdc2d723b734c2c97872d8551626ad48b3c5538: 1
+                       hubble-ui          quay.io/cilium/hubble-ui-backend:v0.13.6@sha256:83b3fc763f3d49948c306bf49b08277383e195904b9ca5c0c0022b2112628787: 1
+                       hubble-ui          quay.io/cilium/hubble-ui:v0.13.6@sha256:049a80a03585c043d0c3121bdc518c72b0fd42bae07e4bcce0fdb8f1e88041d0: 1
+Errors:                cilium             cilium-8r2sc    unable to retrieve cilium status: command failed (pod=kube-system/cilium-8r2sc, container=cilium-agent): unable to upgrade connection: error dialing backend: remote error: tls: internal error
+                       cilium             cilium-8r2sc    unable to retrieve cilium endpoint information: command failed (pod=kube-system/cilium-8r2sc, container=cilium-agent): unable to upgrade connection: error dialing backend: remote error: tls: internal error
+                       cilium             cilium-gkb77    unable to retrieve cilium status: command failed (pod=kube-system/cilium-gkb77, container=cilium-agent): unable to upgrade connection: error dialing backend: remote error: tls: internal error
+                       cilium             cilium-gkb77    unable to retrieve cilium endpoint information: command failed (pod=kube-system/cilium-gkb77, container=cilium-agent): unable to upgrade connection: error dialing backend: remote error: tls: internal error
+                       cilium             cilium-q8mp7    unable to retrieve cilium status: command failed (pod=kube-system/cilium-q8mp7, container=cilium-agent): unable to upgrade connection: error dialing backend: remote error: tls: internal error
+                       cilium             cilium-q8mp7    unable to retrieve cilium endpoint information: command failed (pod=kube-system/cilium-q8mp7, container=cilium-agent): unable to upgrade connection: error dialing backend: remote error: tls: internal error
