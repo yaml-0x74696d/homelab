@@ -5538,14 +5538,14 @@ pg-2 used_mb=487 avail_mb=969
 pg-3 used_mb=528 avail_mb=928
 sandbox used_mb=1363 avail_mb=6584
 top pods by memory:
-traefik       traefik-85977b4f7d-rmpmz                  1m    33Mi   
-traefik       traefik-85977b4f7d-2z25z                  1m    32Mi   
-traefik       traefik-85977b4f7d-6mq4b                  1m    30Mi   
-kube-system   metrics-server-7ff696777f-pk5n5           4m    24Mi   
-kube-system   kube-vip-kube-1                           2m    17Mi   
-kube-system   kube-vip-kube-3                           1m    15Mi   
-kube-system   kube-vip-kube-2                           1m    14Mi   
-kube-system   coredns-b665f9f77-njb2h                   1m    14Mi   
+traefik       traefik-85977b4f7d-rmpmz                  1m    33Mi
+traefik       traefik-85977b4f7d-2z25z                  1m    32Mi
+traefik       traefik-85977b4f7d-6mq4b                  1m    30Mi
+kube-system   metrics-server-7ff696777f-pk5n5           4m    24Mi
+kube-system   kube-vip-kube-1                           2m    17Mi
+kube-system   kube-vip-kube-3                           1m    15Mi
+kube-system   kube-vip-kube-2                           1m    14Mi
+kube-system   coredns-b665f9f77-njb2h                   1m    14Mi
 ```
 
 > **Finding:** baseline (k3s + Traefik + whoami) = 1402 / 1194 / 1097 MB used. pg-1..3 about 490-530 MB used of 1.5 GB. `cp_mb=0`: k3s runs the control plane inside the k3s process, not as pods (same as round 7). [outputs/94](outputs/94-step3-ram.txt).
@@ -5577,9 +5577,9 @@ Global alias:    authentik-media
 ==== KEYS FOR THIS BUCKET ====
 Permissions  Access key                             Local aliases
 RW           <redacted>  authentik  
-LISTEN 0      128        127.0.0.1:3903       0.0.0.0:*    users:(("garage",pid=20171,fd=31))       
-LISTEN 0      128        127.0.0.1:3901       0.0.0.0:*    users:(("garage",pid=20171,fd=29))       
-LISTEN 0      128                *:3900             *:*    users:(("garage",pid=20171,fd=30))       
+LISTEN 0      128        127.0.0.1:3903       0.0.0.0:*    users:(("garage",pid=20171,fd=31))
+LISTEN 0      128        127.0.0.1:3901       0.0.0.0:*    users:(("garage",pid=20171,fd=29))
+LISTEN 0      128                *:3900             *:*    users:(("garage",pid=20171,fd=30))
 ```
 
 > **Finding:** run 2 took about 61 s including apt. Garage v2.6.0 healthy as a single node in zone dc1. `--single-node` set the capacity to the whole disk (31.3 GiB). The bucket has the `authentik` key with RW, the key secret is not printed. 3900 listens on all addresses, 3901 and 3903 only on 127.0.0.1. [outputs/95](outputs/95-step3-garage.txt).
@@ -5658,8 +5658,8 @@ example.com (tcp):  104.20.23.154
 doubleclick.net:    0.0.0.0  (blocklist: 0.0.0.0)
 vault.lab.internal: 10.10.0.20  (rewrite: 10.10.0.20)
 == query log: who asked (want <ctl-0 ip> = ctl-0, not a node ip)
-pod/adguard-6ff7bbbfd5-2vv9k: 
-pod/adguard-6ff7bbbfd5-l2tnp:       7 "client":"<ctl-0 ip>" 
+pod/adguard-6ff7bbbfd5-2vv9k:
+pod/adguard-6ff7bbbfd5-l2tnp:       7 "client":"<ctl-0 ip>"
 NAME      MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
 adguard   1               N/A               1                     20m
 ```
@@ -5880,14 +5880,14 @@ pg-2 used_mb=526 avail_mb=930
 pg-3 used_mb=564 avail_mb=892
 sandbox used_mb=2448 avail_mb=5499
 top pods by memory:
-monitoring     alloy-tjl2v                                      4m     285Mi   
-authentik      authentik-server-6bc775494d-wgzzh                22m    272Mi   
-monitoring     alloy-tb6s2                                      5m     266Mi   
-authentik      authentik-server-6bc775494d-jmsj5                9m     252Mi   
-trivy-system   trivy-operator-5b68dd78c4-wqlw2                  25m    239Mi   
-monitoring     alloy-w777k                                      20m    213Mi   
-authentik      authentik-worker-75b6fdff68-g8h4d                30m    165Mi   
-kyverno        kyverno-admission-controller-75c55c6475-4sfh7    5m     95Mi    
+monitoring     alloy-tjl2v                                      4m     285Mi
+authentik      authentik-server-6bc775494d-wgzzh                22m    272Mi
+monitoring     alloy-tb6s2                                      5m     266Mi
+authentik      authentik-server-6bc775494d-jmsj5                9m     252Mi
+trivy-system   trivy-operator-5b68dd78c4-wqlw2                  25m    239Mi
+monitoring     alloy-w777k                                      20m    213Mi
+authentik      authentik-worker-75b6fdff68-g8h4d                30m    165Mi
+kyverno        kyverno-admission-controller-75c55c6475-4sfh7    5m     95Mi
 ```
 
 > **Finding:** baseline 1402 / 1194 / 1097 → after everything 2687 / 2680 / 2345 MB used (avail 1222 / 1229 / 1564 of about 3.9 GB each). The costliest items, summed over 3 nodes right after install: Authentik about +1100 (2 servers + worker), Kyverno about +1330 (surprisingly high, to check at idle), Alloy about +520, flux about +350. trivy is transient (scan jobs). Single snapshots right after an install are noisy (forward-auth and velero show drops). The real numbers come from step 4: idle, after trivy's scans finish.
@@ -5910,13 +5910,13 @@ pg-2 used_mb=518 avail_mb=939
 pg-3 used_mb=564 avail_mb=893
 sandbox used_mb=2563 avail_mb=5383
 top pods by memory:
-monitoring     alloy-tjl2v                                      5m     287Mi   
-authentik      authentik-server-6bc775494d-jmsj5                15m    256Mi   
-monitoring     alloy-w777k                                      6m     238Mi   
-trivy-system   scan-vulnerabilityreport-75774c9d67-5ww8p        145m   216Mi   
-monitoring     alloy-tb6s2                                      5m     212Mi   
-authentik      authentik-worker-75b6fdff68-g8h4d                19m    164Mi   
-trivy-system   trivy-operator-5b68dd78c4-zl7n4                  6m     138Mi   
+monitoring     alloy-tjl2v                                      5m     287Mi
+authentik      authentik-server-6bc775494d-jmsj5                15m    256Mi
+monitoring     alloy-w777k                                      6m     238Mi
+trivy-system   scan-vulnerabilityreport-75774c9d67-5ww8p        145m   216Mi
+monitoring     alloy-tb6s2                                      5m     212Mi
+authentik      authentik-worker-75b6fdff68-g8h4d                19m    164Mi
+trivy-system   trivy-operator-5b68dd78c4-zl7n4                  6m     138Mi
 traefik        traefik-85977b4f7d-z876s                         1m     101Mi
 ```
 
