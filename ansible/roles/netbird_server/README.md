@@ -24,6 +24,28 @@
 6. Kernel args with `grubby` (`slab_nomerge`, `init_on_alloc=1`, `init_on_free=1`, `page_alloc.shuffle=1`, `randomize_kstack_offset=on`, `debugfs=off`). They apply at the next boot. kdump is removed and `crashkernel=` dropped ([ADR 0059](../../../docs/adr/0059-no-kdump-on-the-netbird-vm.md)), the reserved memory goes back to the apps
 7. `netbird-reboot.timer`: every night at the start of the reboot window (`netbird_reboot_window` in `schedules.yml`, 03:00 to 04:00) plus a random delay. The script reboots only when `needs-restarting -r` says so and the time is inside the window. `dnf-automatic` (`roles/vm_base`) installs the security updates, this restarts the VM for them
 
+## Ingress observations
+
+nginx sends a second access log to the local syslog socket under
+`netbird_ingress`. The journal forwarder sends it to Loki. Each JSON record
+contains the source class, route class, HTTP status and upstream status.
+Source class follows nginx's LAN rule, so masqueraded VPN peers count as LAN.
+Client addresses, paths, query strings and headers stay out of this stream.
+Fail2ban and CrowdSec keep their existing local access log.
+
+On an existing NetBird VM, deploy just the validated nginx config and reload
+handler from `ansible/`:
+
+```bash
+ansible-playbook playbooks/deploy-netbird.yml --limit netbird --tags netbird_ingress
+```
+
+In Grafana Explore, query `{host="netbird", program="netbird_ingress"}`.
+For a LAN-only API test, a LAN request without credentials can receive an
+upstream `401`. The same request from the WAN should show status `444` with
+no recorded upstream status. Upstream connection errors can also generate
+an upstream status, so use the expected response for the test.
+
 ## Settings
 
 <!-- settings:start -->

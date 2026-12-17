@@ -99,6 +99,7 @@
     validate: /usr/sbin/nginx -t -c %s
   notify: Reload nginx
   ignore_errors: "{{ ansible_check_mode }}"
+  tags: [netbird_ingress]
 
 - name: Enable and start nginx
   ansible.builtin.systemd:
