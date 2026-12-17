@@ -161,4 +161,82 @@ groups:
               expression: B
               conditions:
                 - evaluator: { type: gt, params: [0] }
+
+      - uid: lab-netbird-ingress-quiet
+        title: netbird ingress logs quiet
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: warning
+        annotations:
+          summary: 'netbird: no expected LAN API log in {{ alert_netbird_ingress_quiet_min }} minutes'
+        data:
+          - refId: A
+            relativeTimeRange: { from: {{ alert_netbird_ingress_quiet_min * 60 }}, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                absent_over_time({host="netbird", program="netbird_ingress"}
+                |= `"source_class":"lan"` |= `"route_class":"lan_only"`
+                |= `"status":"401"` |= `"upstream_status":"401"` [{{ alert_netbird_ingress_quiet_min }}m])
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+
+      - uid: lab-netbird-wan-upstream
+        title: netbird wan upstream status on lan-only route
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: critical
+        annotations:
+          summary: 'netbird: {% raw %}{{ printf "%.0f" $values.B.Value }}{% endraw %} WAN request(s) to LAN-only routes with an upstream status'
+        data:
+          - refId: A
+            relativeTimeRange: { from: {{ alert_event_window_min * 60 }}, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                sum(count_over_time({host="netbird", program="netbird_ingress"}
+                |= `"source_class":"wan"` |= `"route_class":"lan_only"`
+                |~ `"upstream_status":"[0-9]{3}` [{{ alert_event_window_min }}m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
               datasource: { type: __expr__, uid: __expr__ }
