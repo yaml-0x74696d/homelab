@@ -1,0 +1,26 @@
+== test 5 rejoin, start 22:27:57
+start pg-2 again (vm 185)
+generating cloud-init ISO
+== 22:29:00 state
++ Cluster: pg-lab (7718896866195449226) ----+----+-------------+-----+------------+-----+
+| Member | Host       | Role    | State     | TL | Receive LSN | Lag | Replay LSN | Lag |
++--------+------------+---------+-----------+----+-------------+-----+------------+-----+
+| pg-1   | 10.10.0.14 | Leader  | running   |  3 |             |     |            |     |
+| pg-2   | 10.10.0.15 | Replica | streaming |  3 |   0/40D45F0 |   0 |  0/40D45F0 |   0 |
+| pg-3   | 10.10.0.16 | Replica | streaming |  3 |   0/40D45F0 |   0 |  0/40D45F0 |   0 |
++--------+------------+---------+-----------+----+-------------+-----+------------+-----+
+pg-1: 1 x vip
+pg-2: 0 x vip
+pg-3: 0 x vip
+== pg-2 patroni journal: rewind or basebackup?
+Dec 13 21:28:15 pg-2 patroni[1061]: pg_rewind: rewinding from last common checkpoint at 0/40B2BE8 on timeline 2
+Dec 13 21:28:15 pg-2 patroni[1061]: pg_rewind: Done!
+Dec 13 21:28:17 pg-2 patroni[1061]: 2026-12-13 21:28:17,434 INFO: no action. I am (pg-2), a secondary, and following a leader (pg-1)
+Dec 13 21:28:19 pg-2 patroni[1061]: 2026-12-13 21:28:19,034 INFO: no action. I am (pg-2), a secondary, and following a leader (pg-1)
+Dec 13 21:28:29 pg-2 patroni[1061]: 2026-12-13 21:28:29,015 INFO: no action. I am (pg-2), a secondary, and following a leader (pg-1)
+Dec 13 21:28:39 pg-2 patroni[1061]: 2026-12-13 21:28:39,514 INFO: no action. I am (pg-2), a secondary, and following a leader (pg-1)
+Dec 13 21:28:49 pg-2 patroni[1061]: 2026-12-13 21:28:49,950 INFO: no action. I am (pg-2), a secondary, and following a leader (pg-1)
+Dec 13 21:28:59 pg-2 patroni[1061]: 2026-12-13 21:28:59,962 INFO: no action. I am (pg-2), a secondary, and following a leader (pg-1)
+== writer since 22:27:57
+rows ok: 117, FAIL: 0
+writes went to: pg-1 

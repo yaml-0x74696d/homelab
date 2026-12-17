@@ -1,0 +1,9 @@
+# Part 7 test 2, round 2 (Calico nftables): deny-all + allow-traefik in demo, then a pod from default calls whoami directly
+pod/t-client created
+pod/t-client condition met
+networkpolicy.networking.k8s.io/deny-all created
+networkpolicy.networking.k8s.io/allow-traefik created
+$ direct from default (should be BLOCKED):
+wget: download timed out
+$ through Traefik (should WORK):
+Hostname: whoami-66698d6646-fxf5t

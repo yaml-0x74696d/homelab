@@ -1,0 +1,28 @@
+# part 6 done-when: a PVC binds and a pod can write to it
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: t-pvc
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 100Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: t-pvc
+spec:
+  containers:
+  - name: t
+    image: busybox:1.37
+    command: [sh, -c, "echo hello > /data/hello && cat /data/hello && sleep 600"]
+    volumeMounts:
+    - name: data
+      mountPath: /data
+  volumes:
+  - name: data
+    persistentVolumeClaim:
+      claimName: t-pvc

@@ -1,0 +1,34 @@
+== kube-vip: svc_election, one node at a time
+kube-1: svc_election=true ready=true, api vip: 401
+kube-2: svc_election=true ready=true, api vip: 401
+kube-3: svc_election=true ready=true, api vip: 401
+== adguard
+namespace/dns unchanged
+configmap/adguard unchanged
+deployment.apps/adguard configured
+service/adguard unchanged
+poddisruptionbudget.policy/adguard configured
+Waiting for deployment "adguard" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "adguard" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "adguard" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "adguard" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "adguard" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "adguard" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "adguard" rollout to finish: 1 old replicas are pending termination...
+deployment "adguard" successfully rolled out
+NAME                       READY   STATUS        RESTARTS   AGE   IP          NODE     NOMINATED NODE   READINESS GATES
+adguard-6ff7bbbfd5-2vv9k   1/1     Running       0          6s    10.42.2.6   kube-3   <none>           <none>
+adguard-6ff7bbbfd5-l2tnp   1/1     Running       0          3s    10.42.0.9   kube-1   <none>           <none>
+adguard-848b764fb4-55cxl   1/1     Terminating   0          12m   10.42.1.7   kube-2   <none>           <none>
+NAME      TYPE           CLUSTER-IP      EXTERNAL-IP   PORT(S)                     AGE
+adguard   LoadBalancer   10.43.168.102   10.10.0.21    53:31798/UDP,53:31798/TCP   20m
+== dns through 10.10.0.21 (wait until the blocklist is loaded, ~6 s after start)
+example.com:        104.20.23.154
+example.com (tcp):  104.20.23.154
+doubleclick.net:    0.0.0.0  (blocklist: 0.0.0.0)
+vault.lab.internal: 10.10.0.20  (rewrite: 10.10.0.20)
+== query log: who asked (want <ctl-0> = ctl-0, not a node ip)
+pod/adguard-6ff7bbbfd5-2vv9k: 
+pod/adguard-6ff7bbbfd5-l2tnp:       7 "client":"<ctl-0>" 
+NAME      MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+adguard   1               N/A               1                     20m

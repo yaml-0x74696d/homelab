@@ -1,0 +1,10 @@
+# Part 6: Traefik moved to kube-2 (kube-1 cordoned during the rollout), .20 still on kube-1, curl from ctl-0
+node/kube-1 cordoned
+deployment.apps/traefik restarted
+deployment "traefik" successfully rolled out
+node/kube-1 uncordoned
+NAME                       READY   STATUS        RESTARTS   AGE     IP           NODE
+traefik-58f47cd4c5-trzrk   1/1     Running       0          19s     10.42.1.4    kube-2
+traefik-7f74b959f7-btpfg   1/1     Terminating   0          5m40s   10.42.0.22   kube-1
+$ curl -s -m5 -o /dev/null -w "%{http_code}\n" http://10.10.0.20/
+404

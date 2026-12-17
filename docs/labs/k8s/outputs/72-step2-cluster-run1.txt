@@ -1,0 +1,13 @@
+first cluster.sh run: etcd up, the check from pg-1 can't resolve pg-2/pg-3 (/etc/hosts on pg-1 incomplete)
+pg-1: etcd starting
+pg-2: etcd starting
+pg-3: etcd starting
+waiting for etcd quorum
+{"level":"warn","ts":"2026-12-13T20:52:29.122822Z","logger":"etcd-client","caller":"v3/retry_interceptor.go:68","msg":"retrying of unary invoker failed","target":"etcd-endpoints://0x1b0dc0ecc000/pg-2:2379","peer":"Peer{Addr: <nil>, LocalAddr: <nil>, AuthInfo: <nil>}","method":"/etcdserverpb.Maintenance/Status","attempt":0,"error":"rpc error: code = DeadlineExceeded desc = latest balancer error: connection error: desc = \"transport: Error while dialing: dial tcp: lookup pg-2 on .1:53: no such host\""}
+Failed to get the status of endpoint pg-2:2379 (context deadline exceeded)
+(same for pg-3)
++-----------+-----------------+---------+-----------------+---------+--------+------+--------+-----------+------------+-----------+------------+--------------------+
+| ENDPOINT  |       ID        | VERSION | STORAGE VERSION | DB SIZE | IN USE | ...  | QUOTA  | IS LEADER | IS LEARNER | RAFT TERM | RAFT INDEX | RAFT APPLIED INDEX |
+| pg-1:2379 | 8cf0b3b36aa8032 |   3.7.4 |           3.7.0 |   20 kB |  16 kB | 20%  | 2.1 GB |      true |      false |         2 |         38 |                 38 |
++-----------+-----------------+---------+-----------------+---------+--------+------+--------+-----------+------------+-----------+------------+--------------------+
+(229.789s, rc 1, stopped before patroni)

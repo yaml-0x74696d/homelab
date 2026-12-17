@@ -1,0 +1,58 @@
+== markers on the leader pg-1
+CREATE TABLE
+TRUNCATE TABLE
+INSERT 0 1
+target time: 2026-12-13 22:38:21.707053+00
+INSERT 0 1
+1|before the target|2026-12-13 22:38:20.377589+00
+2|after the target|2026-12-13 22:38:24.040933+00
+wal with both rows archived
+== restore on pg-3 into /var/lib/pgsql/restore-test
+2026-12-13 22:38:27.165 P00   INFO: restore command begin 2.60.1: --archive-mode=off --exec-id=6502-db9214bd --log-level-console=info --log-level-file=detail --pg1-path=/var/lib/pgsql/restore-test --r
+2026-12-13 22:38:27.433 P00   INFO: repo1: restore backup set 20261213-221144F_20261213-223019I, recovery will start at 2026-12-13 22:30:19
+2026-12-13 22:38:27.433 P00   INFO: remap data directory to '/var/lib/pgsql/restore-test'
+2026-12-13 22:38:32.788 P00   INFO: write updated /var/lib/pgsql/restore-test/postgresql.auto.conf
+2026-12-13 22:38:32.800 P00   INFO: restore global/pg_control (performed last to ensure aborted restores cannot be started)
+2026-12-13 22:38:32.802 P00   INFO: restore size = 23.4MB, file total = 982
+2026-12-13 22:38:32.803 P00   INFO: restore command end: completed successfully (5640ms)
+-- restored config lines that matter for a second instance on this host:
+archive_command = 'pgbackrest --stanza=pg-lab archive-push %p'
+archive_mode = 'True'
+listen_addresses = '0.0.0.0'
+port = '5432'
+hba_file = '/var/lib/pgsql/18/data/pg_hba.conf'
+ident_file = '/var/lib/pgsql/18/data/pg_ident.conf'
+recovery_target = ''
+recovery_target_lsn = ''
+recovery_target_name = ''
+recovery_target_time = ''
+recovery_target_timeline = 'latest'
+recovery_target_xid = ''
+archive_mode = 'off'
+restore_command = 'pgbackrest --pg1-path=/var/lib/pgsql/restore-test --stanza=pg-lab archive-get %f "%p"'
+recovery_target_time = '2026-12-13 22:38:21.707053+00'
+recovery_target_action = 'promote'
+== start it on 5433, localhost only
+waiting for server to start..... done
+server started
+in recovery: f (f = target reached and promoted)
+row 1: before the target
+timeline 5
+off
+2026-12-13 21:31:03.763 UTC [1146] LOG:  selected new timeline ID: 4
+2026-12-13 21:31:03.802 UTC [1146] LOG:  archive recovery complete
+2026-12-13 22:38:35.118 UTC [6575] LOG:  recovery stopping before commit of transaction 9185, time 2026-12-13 22:38:21.970194+00
+2026-12-13 22:38:35.690 UTC [6575] LOG:  selected new timeline ID: 5
+2026-12-13 22:38:36.012 UTC [6575] LOG:  archive recovery complete
+== clean up
+waiting for server to shut down.... done
+server stopped
+removed /var/lib/pgsql/restore-test
+DROP TABLE
++ Cluster: pg-lab (7718896866195449226) ----+----+-------------+-----+------------+-----+
+| Member | Host       | Role    | State     | TL | Receive LSN | Lag | Replay LSN | Lag |
++--------+------------+---------+-----------+----+-------------+-----+------------+-----+
+| pg-1   | 10.10.0.14 | Leader  | running   |  4 |             |     |            |     |
+| pg-2   | 10.10.0.15 | Replica | streaming |  4 |   0/C0003D0 |   0 |  0/C0003D0 |   0 |
+| pg-3   | 10.10.0.16 | Replica | streaming |  4 |   0/C0003D0 |   0 |  0/C0003D0 |   0 |
++--------+------------+---------+-----------+----+-------------+-----+------------+-----+

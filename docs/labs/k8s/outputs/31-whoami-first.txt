@@ -1,0 +1,27 @@
+# Part 7 test 1: whoami applied, pods, svc, ingress, 6 requests through Traefik
+namespace/demo created
+deployment.apps/whoami created
+service/whoami created
+ingress.networking.k8s.io/whoami created
+deployment "whoami" successfully rolled out
+NAME                          READY   STATUS    RESTARTS   AGE   IP           NODE
+pod/whoami-7744cf56d4-4qrhw   1/1     Running   0          4s    10.42.2.4    kube-3
+pod/whoami-7744cf56d4-8h2ht   1/1     Running   0          4s    10.42.0.23   kube-1
+pod/whoami-7744cf56d4-vhcq2   1/1     Running   0          4s    10.42.1.5    kube-2
+service/whoami   ClusterIP   10.43.111.116   <none>        80/TCP    4s    app=whoami
+ingress.networking.k8s.io/whoami   traefik   *       10.10.0.20   80      4s
+Hostname: whoami-7744cf56d4-8h2ht   IP: 10.42.0.23
+Hostname: whoami-7744cf56d4-vhcq2   IP: 10.42.1.5
+(alternating, 6×, the kube-3 pod 10.42.2.4 never answered)
+
+# 9 requests a little later
+Hostname: whoami-7744cf56d4-vhcq2
+Hostname: whoami-7744cf56d4-4qrhw
+Hostname: whoami-7744cf56d4-8h2ht
+Hostname: whoami-7744cf56d4-4qrhw
+Hostname: whoami-7744cf56d4-8h2ht
+Hostname: whoami-7744cf56d4-vhcq2
+Hostname: whoami-7744cf56d4-8h2ht
+Hostname: whoami-7744cf56d4-vhcq2
+Hostname: whoami-7744cf56d4-4qrhw
+(each pod 3×)

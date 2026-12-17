@@ -1,0 +1,24 @@
+# Part 6: roadblock 3 fixed the k3s way (restorecon on the base dir + helper pod level s0-s0:c0.c1023)
+Relabeled /opt/local-path-provisioner from system_u:object_r:usr_t:s0 to system_u:object_r:container_file_t:s0      (kube-1, dir made by the kubelet)
+Relabeled /opt/local-path-provisioner from unconfined_u:object_r:usr_t:s0 to unconfined_u:object_r:container_file_t:s0   (kube-2, made by our mkdir)
+Relabeled /opt/local-path-provisioner from unconfined_u:object_r:usr_t:s0 to unconfined_u:object_r:container_file_t:s0   (kube-3)
+configmap/local-path-config configured   (everything else unchanged)
+persistentvolumeclaim "t-pvc" deleted / pod "t-pvc" deleted, both created again
+NAME                          STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS
+persistentvolumeclaim/t-pvc   Bound    pvc-c55ea40c-9b00-4a17-a426-232b28c180e6   100Mi      RWO            local-path
+NAME        READY   STATUS    RESTARTS   AGE   IP           NODE
+pod/t-pvc   1/1     Running   0          31s   10.42.0.19   kube-1
+$ kubectl logs t-pvc
+hello
+$ (kube-1) ls -Z /opt/local-path-provisioner/
+system_u:object_r:container_file_t:s0 pvc-c55ea40c-9b00-4a17-a426-232b28c180e6_default_t-pvc
+
+# teardown: delete the test PVC + pod, 15 s later
+persistentvolumeclaim "t-pvc" deleted from default namespace
+pod "t-pvc" deleted from default namespace
+$ kubectl get pv
+No resources found
+$ kubectl -n local-path-storage get pods
+local-path-provisioner-85c99f997-mzjbx   1/1     Running   0          37m
+$ (kube-1) ls -Z /opt/local-path-provisioner/
+(empty)

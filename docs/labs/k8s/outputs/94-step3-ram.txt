@@ -1,0 +1,323 @@
+== 2026-12-13T22:53:43Z after: baseline
+kube-1 used_mb=1402 avail_mb=2507 kubepods_mb=104 kubepods_anon_mb=98 cp_mb=0
+kube-2 used_mb=1194 avail_mb=2715 kubepods_mb=57 kubepods_anon_mb=53 cp_mb=0
+kube-3 used_mb=1097 avail_mb=2812 kubepods_mb=55 kubepods_anon_mb=52 cp_mb=0
+pg-1 used_mb=504 avail_mb=952
+pg-2 used_mb=487 avail_mb=969
+pg-3 used_mb=528 avail_mb=928
+sandbox used_mb=1363 avail_mb=6584
+top pods by memory:
+traefik       traefik-85977b4f7d-rmpmz                  1m    33Mi   
+traefik       traefik-85977b4f7d-2z25z                  1m    32Mi   
+traefik       traefik-85977b4f7d-6mq4b                  1m    30Mi   
+kube-system   metrics-server-7ff696777f-pk5n5           4m    24Mi   
+kube-system   kube-vip-kube-1                           2m    17Mi   
+kube-system   kube-vip-kube-3                           1m    15Mi   
+kube-system   kube-vip-kube-2                           1m    14Mi   
+kube-system   coredns-b665f9f77-njb2h                   1m    14Mi   
+== 2026-12-13T22:58:17Z after: garage
+kube-1 used_mb=1394 avail_mb=2515 kubepods_mb=103 kubepods_anon_mb=98 cp_mb=0
+kube-2 used_mb=1178 avail_mb=2731 kubepods_mb=57 kubepods_anon_mb=53 cp_mb=0
+kube-3 used_mb=1096 avail_mb=2813 kubepods_mb=55 kubepods_anon_mb=52 cp_mb=0
+pg-1 used_mb=508 avail_mb=949
+pg-2 used_mb=487 avail_mb=970
+pg-3 used_mb=522 avail_mb=934
+sandbox used_mb=1399 avail_mb=6548
+top pods by memory:
+traefik       traefik-85977b4f7d-rmpmz                  1m    33Mi   
+traefik       traefik-85977b4f7d-2z25z                  1m    32Mi   
+traefik       traefik-85977b4f7d-6mq4b                  1m    30Mi   
+kube-system   metrics-server-7ff696777f-pk5n5           4m    24Mi   
+kube-system   kube-vip-kube-1                           2m    17Mi   
+kube-system   kube-vip-kube-3                           1m    15Mi   
+kube-system   kube-vip-kube-2                           1m    14Mi   
+kube-system   coredns-b665f9f77-njb2h                   1m    14Mi   
+== 2026-12-13T23:27:21Z after: adguard
+kube-1 used_mb=1495 avail_mb=2414 kubepods_mb=186 kubepods_anon_mb=153 cp_mb=0
+kube-2 used_mb=1195 avail_mb=2714 kubepods_mb=58 kubepods_anon_mb=55 cp_mb=0
+kube-3 used_mb=1212 avail_mb=2697 kubepods_mb=140 kubepods_anon_mb=106 cp_mb=0
+pg-1 used_mb=514 avail_mb=943
+pg-2 used_mb=488 avail_mb=968
+pg-3 used_mb=512 avail_mb=945
+sandbox used_mb=1413 avail_mb=6534
+top pods by memory:
+dns           adguard-6ff7bbbfd5-2vv9k                  1m    85Mi   
+dns           adguard-6ff7bbbfd5-l2tnp                  1m    81Mi   
+traefik       traefik-85977b4f7d-rmpmz                  1m    33Mi   
+traefik       traefik-85977b4f7d-2z25z                  1m    31Mi   
+traefik       traefik-85977b4f7d-6mq4b                  1m    30Mi   
+kube-system   metrics-server-7ff696777f-pk5n5           4m    24Mi   
+kube-system   kube-vip-kube-1                           3m    17Mi   
+kube-system   coredns-b665f9f77-njb2h                   1m    14Mi   
+== 2026-12-13T23:39:44Z after: dbs
+kube-1 used_mb=1525 avail_mb=2384 kubepods_mb=186 kubepods_anon_mb=179 cp_mb=0
+kube-2 used_mb=1199 avail_mb=2710 kubepods_mb=60 kubepods_anon_mb=56 cp_mb=0
+kube-3 used_mb=1212 avail_mb=2697 kubepods_mb=141 kubepods_anon_mb=137 cp_mb=0
+pg-1 used_mb=517 avail_mb=940
+pg-2 used_mb=491 avail_mb=965
+pg-3 used_mb=529 avail_mb=928
+sandbox used_mb=1405 avail_mb=6542
+top pods by memory:
+dns           adguard-6ff7bbbfd5-2vv9k                  1m    85Mi   
+dns           adguard-6ff7bbbfd5-l2tnp                  1m    81Mi   
+traefik       traefik-85977b4f7d-rmpmz                  1m    33Mi   
+traefik       traefik-85977b4f7d-2z25z                  1m    32Mi   
+traefik       traefik-85977b4f7d-6mq4b                  1m    29Mi   
+kube-system   metrics-server-7ff696777f-pk5n5           5m    24Mi   
+kube-system   kube-vip-kube-1                           3m    17Mi   
+kube-system   kube-vip-kube-2                           1m    15Mi   
+== 2026-12-13T23:47:06Z after: authentik
+kube-1 used_mb=1535 avail_mb=2374 kubepods_mb=190 kubepods_anon_mb=183 cp_mb=0
+kube-2 used_mb=1779 avail_mb=2130 kubepods_mb=524 kubepods_anon_mb=419 cp_mb=0
+kube-3 used_mb=1715 avail_mb=2194 kubepods_mb=466 kubepods_anon_mb=375 cp_mb=0
+pg-1 used_mb=596 avail_mb=861
+pg-2 used_mb=501 avail_mb=955
+pg-3 used_mb=537 avail_mb=920
+sandbox used_mb=1416 avail_mb=6531
+top pods by memory:
+authentik     authentik-server-6bc775494d-wgzzh         325m   238Mi   
+authentik     authentik-server-6bc775494d-jmsj5         517m   235Mi   
+authentik     authentik-worker-75b6fdff68-g8h4d         676m   160Mi   
+dns           adguard-6ff7bbbfd5-2vv9k                  2m     94Mi    
+dns           adguard-6ff7bbbfd5-l2tnp                  2m     80Mi    
+traefik       traefik-85977b4f7d-rmpmz                  9m     67Mi    
+traefik       traefik-85977b4f7d-2z25z                  6m     66Mi    
+traefik       traefik-85977b4f7d-6mq4b                  11m    34Mi    
+== 2026-12-13T23:47:18Z after: forward-auth
+kube-1 used_mb=1457 avail_mb=2452 kubepods_mb=112 kubepods_anon_mb=105 cp_mb=0
+kube-2 used_mb=1839 avail_mb=2070 kubepods_mb=554 kubepods_anon_mb=451 cp_mb=0
+kube-3 used_mb=1660 avail_mb=2249 kubepods_mb=413 kubepods_anon_mb=316 cp_mb=0
+pg-1 used_mb=604 avail_mb=853
+pg-2 used_mb=507 avail_mb=949
+pg-3 used_mb=541 avail_mb=916
+sandbox used_mb=1412 avail_mb=6534
+top pods by memory:
+authentik     authentik-server-6bc775494d-wgzzh         72m    251Mi   
+authentik     authentik-server-6bc775494d-jmsj5         44m    247Mi   
+authentik     authentik-worker-75b6fdff68-g8h4d         174m   157Mi   
+traefik       traefik-85977b4f7d-rmpmz                  14m    73Mi    
+traefik       traefik-85977b4f7d-2z25z                  36m    68Mi    
+traefik       traefik-85977b4f7d-6mq4b                  1m     34Mi    
+kube-system   metrics-server-7ff696777f-pk5n5           5m     24Mi    
+kube-system   kube-vip-kube-2                           2m     20Mi    
+== 2026-12-13T23:47:40Z after: vaultwarden
+kube-1 used_mb=1454 avail_mb=2454 kubepods_mb=111 kubepods_anon_mb=105 cp_mb=0
+kube-2 used_mb=1894 avail_mb=2015 kubepods_mb=610 kubepods_anon_mb=480 cp_mb=0
+kube-3 used_mb=1691 avail_mb=2217 kubepods_mb=456 kubepods_anon_mb=356 cp_mb=0
+pg-1 used_mb=612 avail_mb=845
+pg-2 used_mb=507 avail_mb=950
+pg-3 used_mb=541 avail_mb=916
+sandbox used_mb=1421 avail_mb=6526
+top pods by memory:
+authentik     authentik-server-6bc775494d-wgzzh         50m    252Mi   
+authentik     authentik-server-6bc775494d-jmsj5         24m    249Mi   
+authentik     authentik-worker-75b6fdff68-g8h4d         174m   157Mi   
+dns           adguard-7649c84c6b-r8wbc                  1m     83Mi    
+dns           adguard-7649c84c6b-qj27s                  89m    81Mi    
+traefik       traefik-85977b4f7d-rmpmz                  43m    75Mi    
+traefik       traefik-85977b4f7d-2z25z                  39m    68Mi    
+traefik       traefik-85977b4f7d-6mq4b                  28m    36Mi    
+== 2026-12-13T23:49:33Z after: sandbox-tools
+kube-1 used_mb=1444 avail_mb=2465 kubepods_mb=111 kubepods_anon_mb=105 cp_mb=0
+kube-2 used_mb=1928 avail_mb=1981 kubepods_mb=646 kubepods_anon_mb=515 cp_mb=0
+kube-3 used_mb=1700 avail_mb=2209 kubepods_mb=460 kubepods_anon_mb=357 cp_mb=0
+pg-1 used_mb=626 avail_mb=830
+pg-2 used_mb=575 avail_mb=881
+pg-3 used_mb=549 avail_mb=908
+sandbox used_mb=2209 avail_mb=5738
+top pods by memory:
+authentik     authentik-server-6bc775494d-wgzzh         13m   253Mi   
+authentik     authentik-server-6bc775494d-jmsj5         14m   252Mi   
+authentik     authentik-worker-75b6fdff68-g8h4d         21m   189Mi   
+dns           adguard-7649c84c6b-r8wbc                  2m    83Mi    
+dns           adguard-7649c84c6b-qj27s                  1m    81Mi    
+traefik       traefik-85977b4f7d-rmpmz                  1m    75Mi    
+traefik       traefik-85977b4f7d-2z25z                  2m    68Mi    
+traefik       traefik-85977b4f7d-6mq4b                  1m    36Mi    
+== 2026-12-13T23:49:56Z after: kube-state-metrics
+kube-1 used_mb=1486 avail_mb=2423 kubepods_mb=135 kubepods_anon_mb=117 cp_mb=0
+kube-2 used_mb=1929 avail_mb=1980 kubepods_mb=646 kubepods_anon_mb=515 cp_mb=0
+kube-3 used_mb=1706 avail_mb=2203 kubepods_mb=460 kubepods_anon_mb=357 cp_mb=0
+pg-1 used_mb=621 avail_mb=835
+pg-2 used_mb=569 avail_mb=888
+pg-3 used_mb=572 avail_mb=885
+sandbox used_mb=2195 avail_mb=5752
+top pods by memory:
+authentik     authentik-server-6bc775494d-wgzzh         13m   253Mi   
+authentik     authentik-server-6bc775494d-jmsj5         15m   251Mi   
+authentik     authentik-worker-75b6fdff68-g8h4d         27m   189Mi   
+dns           adguard-7649c84c6b-r8wbc                  2m    83Mi    
+dns           adguard-7649c84c6b-qj27s                  2m    81Mi    
+traefik       traefik-85977b4f7d-rmpmz                  1m    75Mi    
+traefik       traefik-85977b4f7d-2z25z                  1m    68Mi    
+traefik       traefik-85977b4f7d-6mq4b                  2m    36Mi    
+== 2026-12-13T23:50:08Z after: node-exporter
+kube-1 used_mb=1512 avail_mb=2397 kubepods_mb=142 kubepods_anon_mb=123 cp_mb=0
+kube-2 used_mb=1934 avail_mb=1975 kubepods_mb=654 kubepods_anon_mb=523 cp_mb=0
+kube-3 used_mb=1733 avail_mb=2175 kubepods_mb=469 kubepods_anon_mb=364 cp_mb=0
+pg-1 used_mb=614 avail_mb=843
+pg-2 used_mb=564 avail_mb=893
+pg-3 used_mb=600 avail_mb=857
+sandbox used_mb=2190 avail_mb=5757
+top pods by memory:
+authentik     authentik-server-6bc775494d-wgzzh         14m   253Mi   
+authentik     authentik-server-6bc775494d-jmsj5         11m   252Mi   
+authentik     authentik-worker-75b6fdff68-g8h4d         25m   189Mi   
+dns           adguard-7649c84c6b-r8wbc                  1m    83Mi    
+dns           adguard-7649c84c6b-qj27s                  1m    81Mi    
+traefik       traefik-85977b4f7d-rmpmz                  1m    75Mi    
+traefik       traefik-85977b4f7d-2z25z                  1m    68Mi    
+traefik       traefik-85977b4f7d-6mq4b                  2m    36Mi    
+== 2026-12-13T23:52:16Z after: alloy
+kube-1 used_mb=1712 avail_mb=2197 kubepods_mb=357 kubepods_anon_mb=326 cp_mb=0
+kube-2 used_mb=2102 avail_mb=1807 kubepods_mb=815 kubepods_anon_mb=672 cp_mb=0
+kube-3 used_mb=1888 avail_mb=2021 kubepods_mb=665 kubepods_anon_mb=527 cp_mb=0
+pg-1 used_mb=613 avail_mb=844
+pg-2 used_mb=525 avail_mb=932
+pg-3 used_mb=564 avail_mb=892
+sandbox used_mb=2412 avail_mb=5535
+top pods by memory:
+authentik     authentik-server-6bc775494d-jmsj5              25m   252Mi   
+authentik     authentik-server-6bc775494d-wgzzh              25m   251Mi   
+monitoring    alloy-tjl2v                                    15m   208Mi   
+authentik     authentik-worker-75b6fdff68-g8h4d              13m   191Mi   
+monitoring    alloy-w777k                                    14m   155Mi   
+monitoring    alloy-tb6s2                                    4m    153Mi   
+dns           adguard-7649c84c6b-r8wbc                       1m    83Mi    
+dns           adguard-7649c84c6b-qj27s                       1m    81Mi    
+== 2026-12-13T23:52:53Z after: flux
+kube-1 used_mb=1860 avail_mb=2049 kubepods_mb=527 kubepods_anon_mb=375 cp_mb=0
+kube-2 used_mb=2149 avail_mb=1760 kubepods_mb=844 kubepods_anon_mb=691 cp_mb=0
+kube-3 used_mb=2047 avail_mb=1862 kubepods_mb=772 kubepods_anon_mb=594 cp_mb=0
+pg-1 used_mb=620 avail_mb=837
+pg-2 used_mb=526 avail_mb=931
+pg-3 used_mb=565 avail_mb=892
+sandbox used_mb=2419 avail_mb=5527
+top pods by memory:
+authentik     authentik-server-6bc775494d-jmsj5              12m    252Mi   
+authentik     authentik-server-6bc775494d-wgzzh              12m    251Mi   
+monitoring    alloy-tjl2v                                    6m     249Mi   
+authentik     authentik-worker-75b6fdff68-g8h4d              22m    191Mi   
+monitoring    alloy-tb6s2                                    5m     186Mi   
+monitoring    alloy-w777k                                    4m     158Mi   
+dns           adguard-7649c84c6b-r8wbc                       1m     83Mi    
+dns           adguard-7649c84c6b-qj27s                       1m     79Mi    
+== 2026-12-13T23:53:37Z after: kured
+kube-1 used_mb=1875 avail_mb=2034 kubepods_mb=584 kubepods_anon_mb=389 cp_mb=0
+kube-2 used_mb=2173 avail_mb=1736 kubepods_mb=860 kubepods_anon_mb=702 cp_mb=0
+kube-3 used_mb=2072 avail_mb=1837 kubepods_mb=822 kubepods_anon_mb=603 cp_mb=0
+pg-1 used_mb=614 avail_mb=842
+pg-2 used_mb=527 avail_mb=929
+pg-3 used_mb=564 avail_mb=892
+sandbox used_mb=2401 avail_mb=5546
+top pods by memory:
+monitoring    alloy-tjl2v                                    5m    265Mi   
+authentik     authentik-server-6bc775494d-jmsj5              17m   252Mi   
+authentik     authentik-server-6bc775494d-wgzzh              14m   251Mi   
+monitoring    alloy-tb6s2                                    4m    242Mi   
+authentik     authentik-worker-75b6fdff68-g8h4d              17m   191Mi   
+monitoring    alloy-w777k                                    4m    164Mi   
+dns           adguard-7649c84c6b-r8wbc                       2m    83Mi    
+dns           adguard-7649c84c6b-qj27s                       2m    79Mi    
+== 2026-12-13T23:53:43Z after: descheduler
+kube-1 used_mb=1874 avail_mb=2035 kubepods_mb=584 kubepods_anon_mb=389 cp_mb=0
+kube-2 used_mb=2179 avail_mb=1730 kubepods_mb=860 kubepods_anon_mb=702 cp_mb=0
+kube-3 used_mb=2074 avail_mb=1834 kubepods_mb=823 kubepods_anon_mb=603 cp_mb=0
+pg-1 used_mb=613 avail_mb=844
+pg-2 used_mb=528 avail_mb=929
+pg-3 used_mb=564 avail_mb=893
+sandbox used_mb=2396 avail_mb=5551
+top pods by memory:
+monitoring    alloy-tjl2v                                    5m    265Mi   
+authentik     authentik-server-6bc775494d-jmsj5              17m   252Mi   
+authentik     authentik-server-6bc775494d-wgzzh              14m   251Mi   
+monitoring    alloy-tb6s2                                    4m    242Mi   
+authentik     authentik-worker-75b6fdff68-g8h4d              17m   191Mi   
+monitoring    alloy-w777k                                    4m    164Mi   
+dns           adguard-7649c84c6b-r8wbc                       2m    83Mi    
+dns           adguard-7649c84c6b-qj27s                       2m    79Mi    
+== 2026-12-13T23:54:27Z after: kyverno
+kube-1 used_mb=2337 avail_mb=1572 kubepods_mb=794 kubepods_anon_mb=416 cp_mb=0
+kube-2 used_mb=2723 avail_mb=1186 kubepods_mb=838 kubepods_anon_mb=779 cp_mb=0
+kube-3 used_mb=2396 avail_mb=1513 kubepods_mb=829 kubepods_anon_mb=714 cp_mb=0
+pg-1 used_mb=621 avail_mb=836
+pg-2 used_mb=530 avail_mb=927
+pg-3 used_mb=564 avail_mb=892
+sandbox used_mb=2414 avail_mb=5532
+top pods by memory:
+monitoring    alloy-tjl2v                                      21m    319Mi   
+authentik     authentik-server-6bc775494d-jmsj5                13m    253Mi   
+authentik     authentik-server-6bc775494d-wgzzh                14m    250Mi   
+monitoring    alloy-tb6s2                                      18m    179Mi   
+monitoring    alloy-w777k                                      5m     174Mi   
+authentik     authentik-worker-75b6fdff68-g8h4d                23m    163Mi   
+kyverno       kyverno-background-controller-7f5648c454-jmmcr   31m    63Mi    
+kyverno       kyverno-reports-controller-7866559564-9fmgk      31m    62Mi    
+== 2026-12-13T23:54:53Z after: trivy
+kube-1 used_mb=2560 avail_mb=1349 kubepods_mb=784 kubepods_anon_mb=603 cp_mb=0
+kube-2 used_mb=2638 avail_mb=1271 kubepods_mb=1061 kubepods_anon_mb=849 cp_mb=0
+kube-3 used_mb=2651 avail_mb=1258 kubepods_mb=973 kubepods_anon_mb=822 cp_mb=0
+pg-1 used_mb=619 avail_mb=838
+pg-2 used_mb=526 avail_mb=931
+pg-3 used_mb=564 avail_mb=892
+sandbox used_mb=2415 avail_mb=5532
+top pods by memory:
+authentik      authentik-server-6bc775494d-jmsj5                14m    253Mi   
+authentik      authentik-server-6bc775494d-wgzzh                9m     250Mi   
+monitoring     alloy-tjl2v                                      5m     223Mi   
+trivy-system   trivy-operator-5b68dd78c4-wqlw2                  636m   214Mi   
+monitoring     alloy-tb6s2                                      5m     180Mi   
+authentik      authentik-worker-75b6fdff68-g8h4d                23m    163Mi   
+monitoring     alloy-w777k                                      7m     160Mi   
+kyverno        kyverno-background-controller-7f5648c454-jmmcr   5m     79Mi    
+== 2026-12-13T23:56:21Z after: velero
+kube-1 used_mb=2635 avail_mb=1274 kubepods_mb=1082 kubepods_anon_mb=775 cp_mb=0
+kube-2 used_mb=2556 avail_mb=1353 kubepods_mb=1298 kubepods_anon_mb=913 cp_mb=0
+kube-3 used_mb=2460 avail_mb=1449 kubepods_mb=1344 kubepods_anon_mb=844 cp_mb=0
+pg-1 used_mb=607 avail_mb=849
+pg-2 used_mb=526 avail_mb=931
+pg-3 used_mb=564 avail_mb=892
+sandbox used_mb=2430 avail_mb=5517
+top pods by memory:
+monitoring     alloy-tjl2v                                      38m    269Mi   
+authentik      authentik-server-6bc775494d-wgzzh                14m    256Mi   
+authentik      authentik-server-6bc775494d-jmsj5                17m    252Mi   
+trivy-system   trivy-operator-5b68dd78c4-wqlw2                  8m     250Mi   
+monitoring     alloy-w777k                                      5m     238Mi   
+monitoring     alloy-tb6s2                                      6m     234Mi   
+authentik      authentik-worker-75b6fdff68-g8h4d                29m    165Mi   
+kyverno        kyverno-background-controller-7f5648c454-jmmcr   5m     110Mi   
+== 2026-12-13T23:56:59Z after: kube-bench
+kube-1 used_mb=2687 avail_mb=1222 kubepods_mb=1260 kubepods_anon_mb=819 cp_mb=0
+kube-2 used_mb=2680 avail_mb=1229 kubepods_mb=1099 kubepods_anon_mb=917 cp_mb=0
+kube-3 used_mb=2345 avail_mb=1564 kubepods_mb=1151 kubepods_anon_mb=737 cp_mb=0
+pg-1 used_mb=610 avail_mb=847
+pg-2 used_mb=526 avail_mb=930
+pg-3 used_mb=564 avail_mb=892
+sandbox used_mb=2448 avail_mb=5499
+top pods by memory:
+monitoring     alloy-tjl2v                                      4m     285Mi   
+authentik      authentik-server-6bc775494d-wgzzh                22m    272Mi   
+monitoring     alloy-tb6s2                                      5m     266Mi   
+authentik      authentik-server-6bc775494d-jmsj5                9m     252Mi   
+trivy-system   trivy-operator-5b68dd78c4-wqlw2                  25m    239Mi   
+monitoring     alloy-w777k                                      20m    213Mi   
+authentik      authentik-worker-75b6fdff68-g8h4d                30m    165Mi   
+kyverno        kyverno-admission-controller-75c55c6475-4sfh7    5m     95Mi    
+== 2026-12-14T00:01:41Z after: check
+kube-1 used_mb=2640 avail_mb=1269 kubepods_mb=989 kubepods_anon_mb=695 cp_mb=0
+kube-2 used_mb=3015 avail_mb=894 kubepods_mb=1259 kubepods_anon_mb=1113 cp_mb=0
+kube-3 used_mb=2077 avail_mb=1832 kubepods_mb=793 kubepods_anon_mb=450 cp_mb=0
+pg-1 used_mb=605 avail_mb=851
+pg-2 used_mb=518 avail_mb=939
+pg-3 used_mb=564 avail_mb=893
+sandbox used_mb=2563 avail_mb=5383
+top pods by memory:
+monitoring     alloy-tjl2v                                      5m     287Mi   
+authentik      authentik-server-6bc775494d-jmsj5                15m    256Mi   
+monitoring     alloy-w777k                                      6m     238Mi   
+trivy-system   scan-vulnerabilityreport-75774c9d67-5ww8p        145m   216Mi   
+monitoring     alloy-tb6s2                                      5m     212Mi   
+authentik      authentik-worker-75b6fdff68-g8h4d                19m    164Mi   
+trivy-system   trivy-operator-5b68dd78c4-zl7n4                  6m     138Mi   
+traefik        traefik-85977b4f7d-z876s                         1m     101Mi   

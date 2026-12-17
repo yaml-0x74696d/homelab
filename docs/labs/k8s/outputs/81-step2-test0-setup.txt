@@ -1,0 +1,12 @@
+== test 0 setup, start 22:19:53
+CREATE TABLE
+NOTICE:  relation "ha_writer" already exists, skipping
+secret "pglab" deleted from demo namespace
+secret/pglab created
+pod "writer" deleted from demo namespace
+pod/writer created
+pod/writer condition met
+ok 21:20:29.756|pg-1
+ok 21:20:30.323|pg-1
+ok 21:20:30.892|pg-1
+ok 21:20:31.475|pg-1

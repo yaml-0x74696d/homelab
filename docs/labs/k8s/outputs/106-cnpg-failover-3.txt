@@ -1,0 +1,89 @@
+08:11:52 10.42.0.32
+08:11:53 10.42.0.32
+08:11:54 10.42.0.32
+08:11:55 10.42.0.32
+08:11:56 10.42.0.32
+08:11:57 10.42.0.32
+08:11:58 10.42.0.32
+08:12:00 10.42.0.32
+08:12:01 10.42.0.32
+08:12:02 10.42.0.32
+08:12:03 10.42.0.32
+08:12:04 10.42.0.32
+08:12:05 10.42.0.32
+08:12:06 psql: error: could not translate host name "pg-test-rw.pg" to address: Temporary failure in name resolution
+08:12:27 psql: error: could not translate host name "pg-test-rw.pg" to address: Temporary failure in name resolution
+08:12:48 psql: error: could not translate host name "pg-test-rw.pg" to address: Name or service not known
+08:13:00 Is the server running on that host and accepting TCP/IP connections?
+08:13:01 Is the server running on that host and accepting TCP/IP connections?
+08:13:02 Is the server running on that host and accepting TCP/IP connections?
+08:13:03 Is the server running on that host and accepting TCP/IP connections?
+08:13:04 Is the server running on that host and accepting TCP/IP connections?
+08:13:05 Is the server running on that host and accepting TCP/IP connections?
+08:13:06 Is the server running on that host and accepting TCP/IP connections?
+08:13:07 Is the server running on that host and accepting TCP/IP connections?
+08:13:08 Is the server running on that host and accepting TCP/IP connections?
+08:13:09 Is the server running on that host and accepting TCP/IP connections?
+08:13:11 Is the server running on that host and accepting TCP/IP connections?
+08:13:12 Is the server running on that host and accepting TCP/IP connections?
+08:13:13 Is the server running on that host and accepting TCP/IP connections?
+08:13:14 Is the server running on that host and accepting TCP/IP connections?
+08:13:15 Is the server running on that host and accepting TCP/IP connections?
+08:13:16 Is the server running on that host and accepting TCP/IP connections?
+08:13:17 Is the server running on that host and accepting TCP/IP connections?
+08:13:18 Is the server running on that host and accepting TCP/IP connections?
+08:13:19 Is the server running on that host and accepting TCP/IP connections?
+08:13:20 Is the server running on that host and accepting TCP/IP connections?
+08:13:21 Is the server running on that host and accepting TCP/IP connections?
+08:13:22 Is the server running on that host and accepting TCP/IP connections?
+08:13:23 Is the server running on that host and accepting TCP/IP connections?
+08:13:24 Is the server running on that host and accepting TCP/IP connections?
+08:13:25 Is the server running on that host and accepting TCP/IP connections?
+08:13:26 10.42.1.65
+08:13:27 10.42.1.65
+08:13:29 10.42.1.65
+08:13:30 10.42.1.65
+08:13:31 10.42.1.65
+08:13:32 10.42.1.65
+08:13:33 10.42.1.65
+08:13:34 10.42.1.65
+08:13:35 10.42.1.65
+08:13:36 10.42.1.65
+08:13:37 10.42.1.65
+08:13:39 10.42.1.65
+08:13:40 10.42.1.65
+08:13:41 10.42.1.65
+08:13:42 10.42.1.65
+08:13:43 10.42.1.65
+08:13:44 10.42.1.65
+08:13:45 10.42.1.65
+08:13:46 10.42.1.65
+08:13:47 10.42.1.65
+08:13:48 10.42.1.65
+08:13:49 10.42.1.65
+08:13:51 10.42.1.65
+08:13:52 10.42.1.65
+08:13:53 10.42.1.65
+08:13:54 10.42.1.65
+08:13:55 10.42.1.65
+08:13:56 10.42.1.65
+08:13:57 10.42.1.65
+08:13:58 10.42.1.65
+08:13:59 10.42.1.65
+08:14:00 10.42.1.65
+08:14:02 10.42.1.65
+08:14:03 10.42.1.65
+08:14:04 10.42.1.65
+08:14:05 10.42.1.65
+08:14:06 10.42.1.65
+08:14:07 10.42.1.65
+08:14:08 10.42.1.65
+08:14:09 10.42.1.65
+08:14:11 10.42.1.65
+08:14:12 10.42.1.65
+08:14:13 10.42.1.65
+08:14:14 10.42.1.65
+08:14:15 10.42.1.65
+08:14:16 10.42.1.65
+08:14:17 10.42.1.65
+08:14:18 10.42.1.65

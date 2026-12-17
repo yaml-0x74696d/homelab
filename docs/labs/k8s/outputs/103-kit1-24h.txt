@@ -1,0 +1,82 @@
+== 22h35m before 2026-12-16T22:55:00Z (cluster="k8s-kubeadm")
+node used (avg): MemTotal - MemAvailable
+  kube-1                                       2966 MB
+  kube-2                                       2652 MB
+  kube-3                                       3172 MB
+per namespace (avg): container working set
+  authentik                                    1060 MB
+  cert-manager                                  102 MB
+  cnpg-system                                    61 MB
+  dns                                           164 MB
+  flux-system                                   154 MB
+  kube-system                                  4340 MB
+  local-path-storage                             20 MB
+  monitoring                                    445 MB
+  pg                                            276 MB
+  traefik                                       108 MB
+  trivy-system                                  181 MB
+  vault                                          11 MB
+  velero                                         39 MB
+node cpu (avg)
+  kube-1                                        364 m
+  kube-2                                        330 m
+  kube-3                                        373 m
+per namespace cpu (avg)
+  authentik                                      70 m
+  cert-manager                                    2 m
+  cnpg-system                                     5 m
+  dns                                             1 m
+  flux-system                                     4 m
+  kube-system                                   486 m
+  local-path-storage                              2 m
+  monitoring                                     19 m
+  pg                                             35 m
+  traefik                                         1 m
+  trivy-system                                    4 m
+  vault                                           0 m
+  velero                                          3 m
+node used (max): MemTotal - MemAvailable
+  kube-1                                       3271 MB
+  kube-2                                       2755 MB
+  kube-3                                       3428 MB
+per namespace (max): container working set
+  authentik                                    1159 MB
+  cert-manager                                  112 MB
+  cnpg-system                                    75 MB
+  dns                                           170 MB
+  flux-system                                   166 MB
+  kube-system                                  4864 MB
+  local-path-storage                             21 MB
+  monitoring                                    481 MB
+  pg                                            306 MB
+  traefik                                       116 MB
+  trivy-system                                  382 MB
+  vault                                          15 MB
+  velero                                         70 MB
+node cpu (max)
+  kube-1                                        576 m
+  kube-2                                        887 m
+  kube-3                                        605 m
+per namespace cpu (max)
+  authentik                                      99 m
+  cert-manager                                    2 m
+  cnpg-system                                     5 m
+  dns                                             1 m
+  flux-system                                     5 m
+  kube-system                                   546 m
+  local-path-storage                              2 m
+  monitoring                                     22 m
+  pg                                             41 m
+  traefik                                         1 m
+  trivy-system                                    8 m
+  vault                                           0 m
+  velero                                          4 m
+restarts in the window (pods with > 0)
+oom killed in the window (last terminated reason)
+/var used: start of window, end
+  kube-1                                      10559 MB
+  kube-2                                      11473 MB
+  kube-3                                      10268 MB
+  kube-1                                      10799 MB
+  kube-2                                       9826 MB
+  kube-3                                      10522 MB

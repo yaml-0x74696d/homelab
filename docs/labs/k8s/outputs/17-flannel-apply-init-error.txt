@@ -1,0 +1,16 @@
+# Part 5 round 1: kubectl apply -f kube-flannel.yml at 19:23:44 (ctl-0, CET), state 45 s later
+namespace/kube-flannel created
+serviceaccount/flannel created
+clusterrole.rbac.authorization.k8s.io/flannel created
+clusterrolebinding.rbac.authorization.k8s.io/flannel created
+configmap/kube-flannel-cfg created
+daemonset.apps/kube-flannel-ds created
+NAME     STATUS     ROLES           AGE     VERSION
+kube-1   NotReady   control-plane   7m11s   v1.37.4
+kube-2   NotReady   control-plane   5m8s    v1.37.4
+kube-3   NotReady   control-plane   4m56s   v1.37.4
+kube-flannel   kube-flannel-ds-8mkmm            0/1     Init:Error   3 (29s ago)   45s     10.10.0.12   kube-2
+kube-flannel   kube-flannel-ds-hp62v            0/1     Init:Error   3 (29s ago)   45s     10.10.0.13   kube-3
+kube-flannel   kube-flannel-ds-xr69j            0/1     Init:Error   3 (28s ago)   45s     10.10.0.11   kube-1
+kube-system    coredns-559f6c778d-7d56j         0/1     Pending      0             7m1s    <none>       <none>
+kube-system    coredns-559f6c778d-xwlcq         0/1     Pending      0             7m1s    <none>       <none>

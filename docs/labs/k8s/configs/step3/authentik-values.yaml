@@ -1,0 +1,39 @@
+# authentik for the lab: server x2 + worker, postgres on patroni (vip .30), media in garage
+# every secret comes from the authentik-env secret (rest.sh builds it from ~/lab-secrets)
+authentik:
+  existingSecret:
+    secretName: authentik-env
+  error_reporting:
+    enabled: false
+
+global:
+  env:
+    # required since 2026.11, the server exits without it
+    - {name: AUTHENTIK_WEB__BASE_URL, value: "http://auth.lab.internal"}
+    - {name: AUTHENTIK_POSTGRESQL__HOST, value: 10.10.0.30}
+    - {name: AUTHENTIK_POSTGRESQL__NAME, value: authentik}
+    - {name: AUTHENTIK_POSTGRESQL__USER, value: authentik}
+    # media + reports in garage on the sandbox, the browser loads them from there too
+    - {name: AUTHENTIK_STORAGE__BACKEND, value: s3}
+    - {name: AUTHENTIK_STORAGE__S3__ENDPOINT, value: "http://sandbox:3900"}
+    - {name: AUTHENTIK_STORAGE__S3__REGION, value: garage}
+    - {name: AUTHENTIK_STORAGE__S3__USE_SSL, value: "false"}
+    - {name: AUTHENTIK_STORAGE__S3__SECURE_URLS, value: "false"}
+    - {name: AUTHENTIK_STORAGE__S3__BUCKET_NAME, value: authentik-media}
+    - {name: AUTHENTIK_BOOTSTRAP_EMAIL, value: admin@example.com}
+
+server:
+  replicas: 2
+  pdb:
+    enabled: true
+    minAvailable: 1
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts: [auth.lab.internal]
+
+worker:
+  replicas: 1
+
+blueprints:
+  configMaps: [authentik-lab]

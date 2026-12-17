@@ -1,0 +1,21 @@
+# Part 4 done: three control plane nodes, etcd with three members
+NAME     STATUS     ROLES           AGE     VERSION
+kube-1   NotReady   control-plane   2m47s   v1.37.4
+kube-2   NotReady   control-plane   44s     v1.37.4
+kube-3   NotReady   control-plane   32s     v1.37.4
+etcd-kube-1 Running 0 kube-1
+etcd-kube-2 Running 0 kube-2
+etcd-kube-3 Running 0 kube-3
+kube-apiserver-kube-1 Running 0 kube-1
+kube-apiserver-kube-2 Running 0 kube-2
+kube-apiserver-kube-3 Running 0 kube-3
+kube-vip-kube-1 Running 0 kube-1
+kube-vip-kube-2 Running 0 kube-2
+kube-vip-kube-3 Running 0 kube-3
+┌──────────────────┬─────────┬────────┬─────────────────────────┬─────────────────────────┬────────────┐
+│        ID        │ STATUS  │  NAME  │       PEER ADDRS        │      CLIENT ADDRS       │ IS LEARNER │
+├──────────────────┼─────────┼────────┼─────────────────────────┼─────────────────────────┼────────────┤
+│ 39d0a324575fe561 │ started │ kube-2 │ https://10.10.0.12:2380 │ https://10.10.0.12:2379 │      false │
+│ 462c96fafc802185 │ started │ kube-3 │ https://10.10.0.13:2380 │ https://10.10.0.13:2379 │      false │
+│ 86041dd24c0806ff │ started │ kube-1 │ https://10.10.0.11:2380 │ https://10.10.0.11:2379 │      false │
+└──────────────────┴─────────┴────────┴─────────────────────────┴─────────────────────────┴────────────┘

@@ -1,0 +1,29 @@
+time,round,cri,cni,node,used_mb,kubepods_mb,cp_mb,setup_min,failover_s,netpol_ok,notes
+2026-12-12T18:00,0,none,none,kube-1,391,,,,,,bare AlmaLinux 10.3 v2 after upgrade+reboot (avail 3518)
+2026-12-12T18:00,0,none,none,kube-2,388,,,,,,bare os (avail 3521)
+2026-12-12T18:00,0,none,none,kube-3,419,,,,,,bare os (avail 3490)
+2026-12-12T18:45,0b,containerd,none,kube-1,549,,,,,,os + vm config + firewalld + containerd idle + images pulled (avail 3360)
+2026-12-12T18:45,0b,containerd,none,kube-2,549,,,,,,same (avail 3360)
+2026-12-12T18:45,0b,containerd,none,kube-3,534,,,,,,same (avail 3375)
+2026-12-12T21:27,1,containerd,flannel,kube-1,1526,722,581,10,349,no,kubeadm 1.37.4 + Traefik x3 + whoami x3 + metrics-server + local-path; holds every leader + both VIPs (avail 2383)
+2026-12-12T21:27,1,containerd,flannel,kube-2,1303,555,444,10,349,no,same (avail 2606)
+2026-12-12T21:27,1,containerd,flannel,kube-3,1197,1220,666,10,349,no,same; kubepods > used: working set incl. active page cache, rebooted 20:58 in test 3 (avail 2712)
+2026-12-12T22:10,2,containerd,calico,kube-1,2257,1601,809,32,353,yes,Calico 3.33.1 operator + nftables + VXLANCrossSubnet + kube-proxy nftables; same apps as round 1; most Calico deployments here (started before the joins); anon 1322 (avail 1652); time UTC
+2026-12-12T22:10,2,containerd,calico,kube-2,1522,1331,623,32,353,yes,same; anon 717 (avail 2387)
+2026-12-12T22:10,2,containerd,calico,kube-3,1519,1301,707,32,353,yes,same; anon 712 (avail 2390); setup_min 32 = init → all Ready incl. ~22 min roadblock 4
+2026-12-12T23:02,3,containerd,cilium,kube-1,1778,1147,660,5,345,yes,Cilium 1.20.5 helm: kube-proxy replacement + native routing + bpf masquerade (eBPF host routing) + L2 announcements + Hubble; same apps; anon 859 (avail 2131); API VIP + every leader; time UTC
+2026-12-12T23:02,3,containerd,cilium,kube-2,1564,927,491,5,345,yes,same; holds the .20 L2 lease; anon 670 (avail 2345)
+2026-12-12T23:02,3,containerd,cilium,kube-3,1546,931,470,5,345,yes,same; anon 649 (avail 2363); setup_min 5 = init → all Ready (roadblock 5 came after, ~8 min)
+2026-12-12T23:44,5,containerd (k3s 2.3.7),flannel + kube-router,kube-1,1366,94,,4.5,348,yes,k3s v1.37.3+k3s1 embedded etcd + kube-vip + our Traefik; control plane in the k3s process (rss 836) not pods so kubepods/cp not comparable; containerd rss 213; anon 83 (avail 2543); measured 14.7 min after cleanup; time UTC
+2026-12-12T23:44,5,containerd (k3s 2.3.7),flannel + kube-router,kube-2,1081,67,,4.5,348,yes,same; k3s rss 583 containerd 194 (avail 2828)
+2026-12-12T23:44,5,containerd (k3s 2.3.7),flannel + kube-router,kube-3,1031,50,,4.5,348,yes,same; k3s rss 590 containerd 184 (avail 2878); setup incl. roadblock 6
+2026-12-13T00:46,7,containerd (k3s 2.3.7),flannel + kube-router,kube-1,1246,100,,10,,yes,k3s v1.37.3+k3s1 on Debian 13 (6.12.121 cloud kernel) + nftables instead of firewalld; k3s rss 814 containerd 211 (avail 2676); 15.3 min idle; setup = clone to Ready incl. upgrade + base config; time UTC
+2026-12-13T00:46,7,containerd (k3s 2.3.7),flannel + kube-router,kube-2,917,52,,10,,yes,same; k3s rss 612 containerd 186 (avail 3004)
+2026-12-13T00:46,7,containerd (k3s 2.3.7),flannel + kube-router,kube-3,932,54,,10,,yes,same; k3s rss 616 containerd 184 (avail 2989); no roadblock
+2026-12-13T01:31,8,containerd (rke2 2.3.7),canal,kube-1,1990,1399,929,~6,,,RKE2 v1.37.3+rke2r1 on Alma 10 v2 (rke2-selinux 0.24 stable) + kube-vip + our Traefik; RAM run only (no netpol/failover tests); control plane as static pods; rke2 rss 108 containerd 92 kubelet 113; anon 960 (avail 1919); time UTC
+2026-12-13T01:31,8,containerd (rke2 2.3.7),canal,kube-2,1589,920,632,~6,,,same; rke2 rss 116 containerd 86 kubelet 109 (avail 2320)
+2026-12-13T01:31,8,containerd (rke2 2.3.7),canal,kube-3,1571,862,640,~6,,,same; rke2 rss 88 containerd 87 kubelet 107 (avail 2338); no roadblock
+2026-12-16T22:55,9,cri-o 1.37.5,cilium,kube-1,2966,,,,,,kit run 1: kubeadm v1.37.4 bootc + full app set + cnpg; node used avg over 22h35m from prometheus (max 3271); 0 restarts 0 oom; output 103
+2026-12-16T22:55,9,cri-o 1.37.5,cilium,kube-2,2652,,,,,,same (max 2755)
+2026-12-16T22:55,9,cri-o 1.37.5,cilium,kube-3,3172,,,,,,same (max 3428); then grown to 6 GB
+2026-12-17T08:13,9,cri-o 1.37.5,cilium,kube-1,,,,,81,,cnpg failover: hard stop of the primary's node; operator + barman plugin 2 replicas each; write outage 81 s (1 replica each: ~375 s or none); outputs 105-106

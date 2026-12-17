@@ -1,0 +1,19 @@
+# for a rebuild: control plane join of kube-2/3 as a file, so they get no taint like kube-1
+# (the lab joined with flags only and kube-2/3 got kubeadm's default control-plane taint, removed by hand afterwards)
+# token, CA hash and certificate key get filled in on the node, never stored here
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: JoinConfiguration
+discovery:
+  bootstrapToken:
+    apiServerEndpoint: 10.10.0.10:6443
+    token: <token>                     # kubeadm token create (on kube-1)
+    caCertHashes:
+    - sha256:<ca-hash>                 # from kubeadm token create --print-join-command
+nodeRegistration:
+  taints: []                           # empty list = no taint, apps run here too
+controlPlane:
+  localAPIEndpoint:
+    advertiseAddress: <node-ip>        # 10.10.0.12 / 10.10.0.13
+  certificateKey: <certificate-key>    # kubeadm init phase upload-certs --upload-certs
+patches:
+  directory: /etc/kubeadm/patches      # spc_t for the control plane pods (roadblock 1)

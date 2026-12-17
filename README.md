@@ -4,6 +4,21 @@ A 3-node Proxmox homelab, running since 2025. Hosts, guests and apps are code: O
 
 Domain, MACs and keys are placeholders; the real values live in a gitignored `private.yml`.
 
+## Featured: Kubernetes study
+
+Does a 3-node Kubernetes cluster fit in 4 GB VMs on 8 GB hosts? Six stacks measured on the same three AlmaLinux 10 VMs with SELinux enforcing: k3s fits at about 1.2 GB per node. With the real apps on top, kubeadm + CRI-O + Cilium on bootc nodes came within 0.3 GB of it and goes to production, Postgres on CloudNativePG with an 81 s failover. Six roadblocks on the way, five of them SELinux or firewalld.
+
+| Stack | Idle RAM, 3 nodes | NetworkPolicy |
+|---|---|---|
+| kubeadm + flannel | 4026 MB | no |
+| kubeadm + Calico | 5298 MB | yes |
+| kubeadm + Cilium | 4888 MB | yes |
+| k3s | 3478 MB | yes |
+| RKE2 | 5150 MB | not tested |
+| **kubeadm + CRI-O + Cilium, full apps** | **8.8 GB, 24 h avg** | yes |
+
+**[Read the study](docs/labs/k8s/README.md)** · [full lab log](docs/labs/k8s/log.md) · [roadblocks](docs/labs/k8s/roadblocks.md)
+
 ## What this shows
 
 - One set of facts drives OpenTofu, Ansible and NixOS, an IP or a port is set in one place ([ADR 0007](docs/adr/0007-group-vars-single-source-of-truth.md))
@@ -107,13 +122,14 @@ Host comes from `apps.yml` for the rows that are apps there (`scripts/docgen`), 
 - 0031 Semaphore on a single-board computer as the always-on runner · 0032 Edge VM: Traefik and AdGuard Home on NixOS, routes from the apps map · 0033 No Kubernetes · 0034 TLS only via DNS-01, no port 80 from the WAN · 0035 NixOS for the NetBird VM and edge (superseded by [0050](docs/adr/0050-nixos-for-edge.md)) · 0036 AI assistant in a sandbox without access to the lab · 0037 Actual Budget on pod-2, login only through Authentik · 0038 Linkding, Memos and Excalidraw on pod-3 · 0039 Syncthing between ctl-0 and ctl-1 · 0040 What a VPN peer may reach is NetBird policy, in code
 - 0041 Grafana dashboards as code, provisioned by Ansible · 0042 AIDE accepts package upgrades by itself, after checking them · 0043 Central logging with rsyslog over RELP, and Loki for searching it · 0044 Pool on one disk, PBS on the SSD (superseded by [0055](docs/adr/0055-pool-on-the-old-sata-ssd.md)) · 0045 Second backup copy on a mirrored USB bay (superseded by [0056](docs/adr/0056-usb-bay-sleeps-on-its-own.md)) · 0046 Full-disk encryption with TPM2 and Secure Boot · 0047 pod-3 on Rocky Linux 10, the other guests stay Debian · 0048 SearXNG egress through Mullvad · 0049 Squid egress proxy for guests whose egress can be enforced from outside · 0050 NixOS for edge
 - 0051 NetBird VM on Rocky Linux 9 · 0052 CrowdSec on the NetBird VM · 0053 virtiofs for pod-3's data instead of CIFS · 0054 OpenCloud as the drive · 0055 Pool on the old SATA SSD, PBS on the other SSD · 0056 The USB bay sleeps on its own, kernel quirks keep the pool stable · 0057 Root-only API calls from tofu use a short-lived root ticket, 2FA stays on · 0058 Access to apps through Authentik groups and application bindings · 0059 No kdump on the NetBird VM · 0060 Post-quantum key exchange where the software has it (proposed)
-- 0061 ctl-1 as the remote jumpbox, with a build CT next to it · 0062 podlet drafts for new apps, compose only for trying (declined) · 0063 A sandbox VM for trying apps with compose · 0064 CyberChef, Docmost, Vikunja and ntfy on pod-3 (proposed) · 0065 Pull-based rollout from main · 0066 Donetick for household chores (proposed) · 0067 Park Vikunja (proposed) · 0068 Build box as a NixOS VM
+- 0061 ctl-1 as the remote jumpbox, with a build CT next to it · 0062 podlet drafts for new apps, compose only for trying (declined) · 0063 A sandbox VM for trying apps with compose · 0064 CyberChef, Docmost, Vikunja and ntfy on pod-3 (proposed) · 0065 Pull-based rollout from main · 0066 Donetick for household chores (proposed) · 0067 Park Vikunja (proposed) · 0068 Build box as a NixOS VM · 0069 Kubernetes with kubeadm, CRI-O and Cilium on bootc nodes (proposed) · 0070 CloudNativePG for Postgres in the cluster (proposed)
 <!-- gen:adrs:end -->
 
 ## Docs
 
 - Where things go and which value wins: [Ansible](docs/ansible-layout.md), [OpenTofu](docs/tofu-layout.md), [Podman](docs/podman-layout.md), [NixOS](docs/nixos-layout.md)
 - Running it: [updates](docs/updates.md), [adding and removing apps](docs/apps.md), [troubleshooting](docs/troubleshooting.md), [new hardware](docs/new-hardware.md), [security](docs/security.md), [authentik](docs/authentik.md), [netbird](docs/netbird.md), [checks](docs/checks.md), from bare hardware: [bootstrap](docs/bootstrap.md)
+- Labs: [Kubernetes study](docs/labs/k8s/README.md), which Kubernetes fits on 8 GB nodes, with the full lab log
 - Generated from the config, one page each: [apps](docs/generated/apps/README.md), [hosts](docs/generated/hosts/README.md) (`scripts/docgen`, don't edit by hand)
 - Docs hub: graph, docs and ADRs in one page, at `web.<domain>/hub/` (`playbooks/docs-hub.yml`) and `<pages>/hub/` on GitHub Pages, built by `scripts/docgen --site`. What it can't classify: [gaps](docs/generated/gaps.md)
 
@@ -170,6 +186,7 @@ justfile         setup · lint · check · deploy · deploy-app · render · qua
 | 4 | Three-node Proxmox cluster | |
 | 5 | NixOS for the DMZ VM and the edge | [ADR 0008](docs/adr/0008-nixos-for-the-dmz-box.md), [ADR 0032](docs/adr/0032-edge-vm-traefik-adguard-on-nixos.md) |
 | 6 | Rootless Podman quadlets, LXCs for single-purpose services | [ADR 0021](docs/adr/0021-podman-quadlets.md), [ADR 0028](docs/adr/0028-iot-gateway-lxc.md) |
+| 7 | Kubernetes study: kubeadm + CRI-O + Cilium on bootc nodes, CloudNativePG (planned) | [study](docs/labs/k8s/README.md), [ADR 0069](docs/adr/0069-kubeadm-cri-o-and-cilium-on-bootc-nodes.md), [ADR 0070](docs/adr/0070-cloudnativepg-for-postgres.md) |
 
 ## Future plans
 

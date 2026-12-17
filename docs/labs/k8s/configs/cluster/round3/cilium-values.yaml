@@ -1,0 +1,36 @@
+# cilium 1.20.5 via helm, round 3 decisions (decisions/round3-cilium.md)
+# only what differs from the chart defaults
+
+# no kube-proxy: the agent can't use the kubernetes service ip to find the api, so point it at the vip
+kubeProxyReplacement: true
+k8sServiceHost: 10.10.0.10
+k8sServicePort: 6443
+
+# native routing on one l2, no tunnel. every node gets direct routes to the others' pod ranges
+routingMode: native
+ipv4NativeRoutingCIDR: 10.42.0.0/16
+autoDirectNodeRoutes: true
+
+# masquerading in ebpf, which also turns on ebpf host routing: host <-> pod traffic skips netfilter,
+# without it the host side stays legacy and firewalld's forward chain rejects node -> remote pod (roadblock 5)
+bpf:
+  masquerade: true
+
+ipam:
+  mode: cluster-pool
+  operator:
+    clusterPoolIPv4PodCIDRList: ["10.42.0.0/16"]
+    clusterPoolIPv4MaskSize: 24   # one /24 per node, like flannel
+
+# .20 for traefik: cilium answers arp for it (kube-vip keeps only the api vip)
+l2announcements:
+  enabled: true
+
+# flow visibility, the counterpart to calico's goldmane + whisker
+hubble:
+  relay:
+    enabled: true
+  ui:
+    enabled: true
+
+# operator: 2 replicas by default, keep it

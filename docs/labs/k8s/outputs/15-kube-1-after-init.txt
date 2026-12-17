@@ -1,0 +1,16 @@
+# Part 4, kube-1 after init: kube-vip switched to admin.conf, kubectl as tim, SELinux domains, VIP
+NAME     STATUS     ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                      KERNEL-VERSION                             CONTAINER-RUNTIME
+kube-1   NotReady   control-plane   56s   v1.37.4   10.10.0.11    <none>        AlmaLinux 10.3 (Mauve Lion)   6.12.0-264.25.1.el10_3.x86_64_v2 (amd64)   containerd://2.4.3
+NAME                             READY   STATUS    RESTARTS   AGE   IP           NODE     NOMINATED NODE   READINESS GATES
+coredns-559f6c778d-7d56j         0/1     Pending   0          46s   <none>       <none>   <none>           <none>
+coredns-559f6c778d-xwlcq         0/1     Pending   0          46s   <none>       <none>   <none>           <none>
+etcd-kube-1                      1/1     Running   0          53s   10.10.0.11   kube-1   <none>           <none>
+kube-apiserver-kube-1            1/1     Running   0          54s   10.10.0.11   kube-1   <none>           <none>
+kube-controller-manager-kube-1   1/1     Running   0          53s   10.10.0.11   kube-1   <none>           <none>
+kube-proxy-bf2dk                 1/1     Running   0          46s   10.10.0.11   kube-1   <none>           <none>
+kube-scheduler-kube-1            1/1     Running   0          53s   10.10.0.11   kube-1   <none>           <none>
+kube-vip-kube-1                  1/1     Running   0          5s    10.10.0.11   kube-1   <none>           <none>
+system_u:system_r:spc_t:s0:c101,c820 kube-apiserver
+system_u:system_r:spc_t:s0:c399,c404 etcd
+system_u:system_r:spc_t:s0:c536,c570 kube-vip
+rtt min/avg/max/mdev = 0.055/0.055/0.055/0.000 ms   (ping 10.10.0.10 from kube-1)

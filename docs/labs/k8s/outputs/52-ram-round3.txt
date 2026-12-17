@@ -1,0 +1,17 @@
+# round 3 RAM, 15 min idle after setup
+00:02:51
+kube-1 used_mb=1778 avail_mb=2131 kubepods_mb=1147 kubepods_anon_mb=859 cp_mb=660
+kube-2 used_mb=1564 avail_mb=2345 kubepods_mb=927 kubepods_anon_mb=670 cp_mb=491
+kube-3 used_mb=1546 avail_mb=2363 kubepods_mb=931 kubepods_anon_mb=649 cp_mb=470
+# Cilium's own pods
+NAME                               CPU(cores)   MEMORY(bytes)   
+cilium-4rfzl                       17m          120Mi           
+cilium-9jv7t                       21m          127Mi           
+cilium-envoy-9w2zr                 2m           17Mi            
+cilium-envoy-rt24v                 2m           17Mi            
+cilium-envoy-s6j9h                 2m           17Mi            
+cilium-nndqc                       21m          117Mi           
+cilium-operator-54c7c644c4-5px9q   1m           40Mi            
+cilium-operator-54c7c644c4-q8thn   4m           56Mi            
+hubble-relay-66867f6cb8-77q9m      1m           29Mi            
+hubble-ui-5449bc75db-jc9dn         1m           24Mi            

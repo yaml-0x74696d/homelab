@@ -1,0 +1,7 @@
+# Part 3b, containerd started: unit active, process domain, crictl info (kube-1, same on all)
+== kube-1 active
+system_u:system_r:container_runtime_t:s0 3114 ?  00:00:00 containerd
+            "SystemdCgroup": true
+    "enableSelinux": true,
+        "type": "RuntimeReady"
+        "type": "NetworkReady"

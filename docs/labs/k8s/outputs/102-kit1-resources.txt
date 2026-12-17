@@ -1,0 +1,39 @@
+Mi 16. Dez 00:04:13 UTC 2026
+NAME     CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+kube-1   330m         16%      2207Mi          58%         
+kube-2   441m         22%      1991Mi          53%         
+kube-3   355m         17%      2708Mi          72%         
+kube-1 total 3842 used 2804 avail 1038 kubepods_ws 2134 anon 1730
+/dev/sda4        21G   11G   11G  51% /var
+ 00:04:14 up  1:18,  1 user,  load average: 0.54, 0.97, 1.10
+kube-2 total 3842 used 2463 avail 1379 kubepods_ws 1872 anon 1411
+/dev/sda4        21G  9.4G   12G  46% /var
+ 00:04:14 up  1:18,  1 user,  load average: 1.28, 1.83, 1.92
+kube-3 total 3842 used 3079 avail 763 kubepods_ws 2557 anon 2214
+/dev/sda4        21G   11G   11G  50% /var
+ 00:04:15 up  1:18,  1 user,  load average: 0.59, 1.19, 1.49
+NAMESPACE            NAME                                           CPU(cores)   MEMORY(bytes)   
+kube-system          kube-apiserver-kube-1                          72m          907Mi           
+kube-system          kube-apiserver-kube-3                          61m          800Mi           
+kube-system          kube-apiserver-kube-2                          49m          579Mi           
+authentik            authentik-server-756bd945f5-24qx6              12m          313Mi           
+authentik            authentik-server-756bd945f5-fttcd              13m          305Mi           
+kube-system          cilium-dh7wh                                   30m          280Mi           
+kube-system          cilium-gllr2                                   31m          265Mi           
+kube-system          cilium-s8zgd                                   26m          256Mi           
+trivy-system         trivy-operator-c557b7f47-bm4p7                 7m           183Mi           
+authentik            authentik-worker-f799464b7-dncs8               17m          162Mi           
+authentik            authentik-worker-f799464b7-58btn               14m          159Mi           
+monitoring           alloy-24kn2                                    4m           116Mi           
+kube-system          etcd-kube-2                                    52m          116Mi           
+pg                   pg-test-1                                      13m          114Mi           
+pg                   pg-test-2                                      11m          109Mi           
+kube-system          kube-controller-manager-kube-1                 15m          106Mi           
+monitoring           alloy-kfvzx                                    4m           106Mi           
+kube-system          etcd-kube-1                                    65m          101Mi           
+pg                   pg-test-3                                      9m           100Mi           
+monitoring           alloy-zvsx8                                    4m           99Mi            
+kube-system          etcd-kube-3                                    61m          95Mi            
+dns                  adguard-7ddd6f5565-whlwj                       1m           83Mi            
+dns                  adguard-7ddd6f5565-d4fn5                       1m           79Mi            
+kube-system          cilium-operator-6dcb7f89c-44jk4                5m           51Mi            

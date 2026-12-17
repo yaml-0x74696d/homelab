@@ -1,0 +1,23 @@
+# Part 7 test 2, round 3 (Cilium eBPF): deny-all + allow-traefik in demo, then a pod from default calls whoami directly
+pod/t-client created
+pod/t-client condition met
+networkpolicy.networking.k8s.io/deny-all created
+networkpolicy.networking.k8s.io/allow-traefik created
+$ direct from default (should be BLOCKED):
+wget: download timed out
+$ through Traefik (should WORK), which source IP Traefik sees:
+Hostname: whoami-66698d6646-8c6jx
+X-Forwarded-For: .2
+X-Real-Ip: .2
+      8 X-Real-Ip: 10.10.0.12
+      4 X-Real-Ip: .2
+     11 X-Real-Ip: 10.10.0.12
+      1 X-Real-Ip: .2
+      9 X-Real-Ip: 10.10.0.12
+      3 X-Real-Ip: .2
+      7 X-Real-Ip: 10.10.0.12
+      5 X-Real-Ip: .2
+      6 X-Real-Ip: 10.10.0.12
+      6 X-Real-Ip: .2
+      8 X-Real-Ip: 10.10.0.12
+      4 X-Real-Ip: .2

@@ -1,0 +1,9 @@
+# round 5 RAM (k3s), 15 min idle after setup
+00:44:18
+kube-1 used_mb=1366 avail_mb=2543 kubepods_mb=94 kubepods_anon_mb=83 cp_mb=0
+kube-2 used_mb=1081 avail_mb=2828 kubepods_mb=67 kubepods_anon_mb=63 cp_mb=0
+kube-3 used_mb=1031 avail_mb=2878 kubepods_mb=50 kubepods_anon_mb=48 cp_mb=0
+# k3s process per node (control plane + kubelet + flannel + containerd shim parent)
+kube-1: k3s-server rss_mb=836 containerd rss_mb=213
+kube-2: k3s-server rss_mb=583 containerd rss_mb=194
+kube-3: k3s-server rss_mb=590 containerd rss_mb=184

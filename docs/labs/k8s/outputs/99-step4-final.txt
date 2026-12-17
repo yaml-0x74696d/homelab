@@ -1,0 +1,377 @@
+== kube-bench
+[INFO] 4 Worker Node Security Configuration
+[INFO] 4.1 Worker Node Configuration Files
+[INFO] 4.1.1 Ensure that the kubelet service file permissions are set to 600 or more restrictive (Automated)
+[INFO] 4.1.2 Ensure that the kubelet service file ownership is set to root:root (Automated)
+[FAIL] 4.1.3 If proxy kubeconfig file exists ensure permissions are set to 600 or more restrictive (Automated)
+[FAIL] 4.1.4 If proxy kubeconfig file exists ensure ownership is set to root:root (Automated)
+[FAIL] 4.1.5 Ensure that the --kubeconfig kubelet.conf file permissions are set to 600 or more restrictive (Automated)
+[FAIL] 4.1.6 Ensure that the --kubeconfig kubelet.conf file ownership is set to root:root (Automated)
+[FAIL] 4.1.7 Ensure that the certificate authorities file permissions are set to 600 or more restrictive (Automated)
+[FAIL] 4.1.8 Ensure that the client certificate authorities file ownership is set to root:root (Automated)
+[INFO] 4.1.9 Ensure that the kubelet --config configuration file has permissions set to 600 or more restrictive (Automated)
+[INFO] 4.1.10 Ensure that the kubelet --config configuration file ownership is set to root:root (Automated)
+[INFO] 4.2 Kubelet
+[PASS] 4.2.1 Ensure that the --anonymous-auth argument is set to false (Automated)
+[PASS] 4.2.2 Ensure that the --authorization-mode argument is not set to AlwaysAllow (Automated)
+[PASS] 4.2.3 Ensure that the --client-ca-file argument is set as appropriate (Automated)
+[PASS] 4.2.4 Verify that if defined, the --read-only-port argument is set to 0 (Automated)
+[PASS] 4.2.5 Ensure that the --streaming-connection-idle-timeout argument is not set to 0 (Manual)
+[PASS] 4.2.6 Ensure that the --make-iptables-util-chains argument is set to true (Automated)
+[INFO] 4.2.7 Ensure that the --hostname-override argument is not set (Automated)
+[PASS] 4.2.8 Ensure that the eventRecordQPS argument is set to a level which ensures appropriate event capture (Manual)
+[FAIL] 4.2.9 Ensure that the --tls-cert-file and --tls-private-key-file arguments are set as appropriate (Automated)
+[PASS] 4.2.10 Ensure that the --rotate-certificates argument is not set to false (Automated)
+[PASS] 4.2.11 Verify that the RotateKubeletServerCertificate argument is set to true (Automated)
+[WARN] 4.2.12 Ensure that the Kubelet only makes use of Strong Cryptographic Ciphers (Manual)
+[WARN] 4.2.13 Ensure that a limit is set on pod PIDs (Manual)
+[WARN] 4.2.14 Ensure that the --seccomp-default parameter is set to true (Manual)
+[INFO] 4.3 kube-proxy
+[PASS] 4.3.1 Ensure that the kube-proxy metrics service is bound to localhost (Automated)
+
+== Remediations node ==
+4.1.3 Run the below command (based on the file location on your system) on the each worker node.
+For example,
+chmod 600 /var/lib/rancher/k3s/agent/kubeproxy.kubeconfig
+
+4.1.4 Run the below command (based on the file location on your system) on the each worker node.
+For example, chown root:root /var/lib/rancher/k3s/agent/kubeproxy.kubeconfig
+
+4.1.5 Run the below command (based on the file location on your system) on the each worker node.
+For example,
+chmod 600 /var/lib/rancher/k3s/agent/kubelet.kubeconfig
+
+4.1.6 Run the below command (based on the file location on your system) on the each worker node.
+For example,
+chown root:root /var/lib/rancher/k3s/agent/kubelet.kubeconfig
+
+4.1.7 Run the following command to modify the file permissions of the
+--client-ca-file chmod 600 /var/lib/rancher/k3s/agent/client-ca.crt
+
+4.1.8 Run the following command to modify the ownership of the --client-ca-file.
+chown root:root /var/lib/rancher/k3s/agent/client-ca.crt
+
+4.2.9 By default, K3s automatically provides the TLS certificate and private key for the Kubelet.
+They are generated and located at /var/lib/rancher/k3s/agent/serving-kubelet.crt and /var/lib/rancher/k3s/agent/serving-kubelet.key
+If for some reason you need to provide your own certificate and key, you can set the
+below parameters in the K3s config file /etc/rancher/k3s/config.yaml.
+kubelet-arg:
+  - "tls-cert-file=<path/to/tls-cert-file>"
+  - "tls-private-key-file=<path/to/tls-private-key-file>"
+
+4.2.12 If using a K3s config file /etc/rancher/k3s/config.yaml, edit the file to set `TLSCipherSuites` to
+kubelet-arg:
+  - "tls-cipher-suites=TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305"
+or to a subset of these values.
+If using the command line, add the K3s flag --kubelet-arg="tls-cipher-suites=<same values as above>"
+Based on your system, restart the k3s service. For example,
+systemctl restart k3s.service
+
+4.2.13 Decide on an appropriate level for this parameter and set it,
+If using a K3s config file /etc/rancher/k3s/config.yaml, edit the file to set `podPidsLimit` to
+kubelet-arg:
+  - "pod-max-pids=<value>"
+
+4.2.14 If enabled, the kubelet will use the RuntimeDefault seccomp profile by default, which is defined by the container runtime, instead of using the Unconfined (seccomp disabled) mode (default).
+If using a K3s config file /etc/rancher/k3s/config.yaml, edit the file to set `seccomp-default` to
+kubelet-arg:
+ - "seccomp-default=true"
+
+
+== Summary node ==
+10 checks PASS
+7 checks FAIL
+3 checks WARN
+5 checks INFO
+
+[INFO] 5 Kubernetes Policies
+[INFO] 5.1 RBAC and Service Accounts
+[WARN] 5.1.1 Ensure that the cluster-admin role is only used where required (Manual)
+[WARN] 5.1.2 Minimize access to secrets (Manual)
+[WARN] 5.1.3 Minimize wildcard use in Roles and ClusterRoles (Manual)
+[WARN] 5.1.4 Minimize access to create pods (Manual)
+[WARN] 5.1.5 Ensure that default service accounts are not actively used. (Manual)
+[WARN] 5.1.6 Ensure that Service Account Tokens are only mounted where necessary (Manual)
+[WARN] 5.1.7 Avoid use of system:masters group (Manual)
+[WARN] 5.1.8 Limit use of the Bind, Impersonate and Escalate permissions in the Kubernetes cluster (Manual)
+[WARN] 5.1.9 Minimize access to create persistent volumes (Manual)
+[WARN] 5.1.10 Minimize access to the proxy sub-resource of nodes (Manual)
+[WARN] 5.1.11 Minimize access to the approval sub-resource of certificatesigningrequests objects (Manual)
+[WARN] 5.1.12 Minimize access to webhook configuration objects (Manual)
+[WARN] 5.1.13 Minimize access to the service account token creation (Manual)
+[INFO] 5.2 Pod Security Standards
+[WARN] 5.2.1 Ensure that the cluster has at least one active policy control mechanism in place (Manual)
+[WARN] 5.2.2 Minimize the admission of privileged containers (Manual)
+[WARN] 5.2.3 Minimize the admission of containers wishing to share the host process ID namespace (Manual)
+[WARN] 5.2.4 Minimize the admission of containers wishing to share the host IPC namespace (Manual)
+[WARN] 5.2.5 Minimize the admission of containers wishing to share the host network namespace (Manual)
+[WARN] 5.2.6 Minimize the admission of containers with allowPrivilegeEscalation (Manual)
+[WARN] 5.2.7 Minimize the admission of root containers (Manual)
+[WARN] 5.2.8 Minimize the admission of containers with the NET_RAW capability (Manual)
+[WARN] 5.2.9 Minimize the admission of containers with added capabilities (Manual)
+[WARN] 5.2.10 Minimize the admission of containers with capabilities assigned (Manual)
+[WARN] 5.2.11 Minimize the admission of Windows HostProcess containers (Manual)
+[WARN] 5.2.12 Minimize the admission of HostPath volumes (Manual)
+[WARN] 5.2.13 Minimize the admission of containers which use HostPorts (Manual)
+[INFO] 5.3 Network Policies and CNI
+[WARN] 5.3.1 Ensure that the CNI in use supports NetworkPolicies (Manual)
+[WARN] 5.3.2 Ensure that all Namespaces have NetworkPolicies defined (Manual)
+[INFO] 5.4 Secrets Management
+[WARN] 5.4.1 Prefer using Secrets as files over Secrets as environment variables (Manual)
+[WARN] 5.4.2 Consider external secret storage (Manual)
+[INFO] 5.5 Extensible Admission Control
+[WARN] 5.5.1 Configure Image Provenance using ImagePolicyWebhook admission controller (Manual)
+[INFO] 5.6 General Policies
+[WARN] 5.6.1 Create administrative boundaries between resources using namespaces (Manual)
+[WARN] 5.6.2 Ensure that the seccomp profile is set to docker/default in your Pod definitions (Manual)
+[WARN] 5.6.3 Apply SecurityContext to your Pods and Containers (Manual)
+[WARN] 5.6.4 The default namespace should not be used (Manual)
+
+== Remediations policies ==
+5.1.1 audit test did not run: failed to run: "kubectl get clusterrolebindings -o=custom-columns=ROLE:.roleRef.name,NAME:.metadata.name,SUBJECT:.subjects[*].name --no-headers |  grep cluster-admin", output: "Error from server (Forbidden): clusterrolebindings.rbac.authorization.k8s.io is forbidden: User \"system:serviceaccount:default:default\" cannot list resource \"clusterrolebindings\" in API group \"rbac.authorization.k8s.io\" at the cluster scope\n", error: exit status 1
+5.1.2 Where possible, remove get, list and watch access to Secret objects in the cluster.
+
+5.1.3 Where possible replace any use of wildcards in clusterroles and roles with specific objects or actions.
+K3s gives exceptions for following cluster roles, which are required for regular operations:
+- k3s-cloud-controller-manager, local-path-provisioner-role, cluster-admin
+- system:kube-controller-manager, system:kubelet-api-admin, system:controller:namespace-controller,
+- system:controller:disruption-controller, system:controller:generic-garbage-collector,
+- system:controller:horizontal-pod-autoscaler, system:controller:resourcequota-controller
+
+5.1.4 Where possible, remove create access to pod objects in the cluster.
+
+5.1.5 Create explicit service accounts wherever a Kubernetes workload requires specific access
+to the Kubernetes API server.
+K3s makes an exception for the default service account in the kube-system namespace.
+Modify the configuration of each default service account to include this value
+automountServiceAccountToken: false
+Or using kubectl:
+kubectl patch serviceaccount --namespace <NAMESPACE> default --patch '{"automountServiceAccountToken": false}'
+
+5.1.6 Modify the definition of ServiceAccounts and Pods which do not need to mount service
+account tokens to disable it, with `automountServiceAccountToken: false`.
+If both the ServiceAccount and the Pod's .spec specify a value for automountServiceAccountToken, the Pod spec takes precedence.
+Condition: Pod is_compliant to true when
+  - ServiceAccount is automountServiceAccountToken: false and Pod is automountServiceAccountToken: false or notset
+  - ServiceAccount is automountServiceAccountToken: true notset and Pod is automountServiceAccountToken: false
+K3s gives exceptions to the following service-accounts, which are required for regular operations:
+  - coredns, helm-traefik, helm-traefik-crd, traefik, metrics-server, svclb, local-path-provisioner-service-account
+
+5.1.7 Remove the system:masters group from all users in the cluster.
+
+5.1.8 Where possible, remove the impersonate, bind and escalate rights from subjects.
+
+5.1.9 Where possible, remove create access to PersistentVolume objects in the cluster.
+
+5.1.10 Where possible, remove access to the proxy sub-resource of node objects.
+
+5.1.11 Where possible, remove access to the approval sub-resource of certificatesigningrequests objects.
+
+5.1.12 Where possible, remove access to the validatingwebhookconfigurations or mutatingwebhookconfigurations objects
+
+5.1.13 Where possible, remove access to the token sub-resource of serviceaccount objects.
+
+5.2.1 Ensure that either Pod Security Admission or an external policy control system is in place
+for every namespace which contains user workloads.
+
+5.2.2 Add policies to each namespace in the cluster which has user workloads to restrict the
+admission of privileged containers.
+Audit: the audit list all pods' containers to retrieve their .securityContext.privileged value.
+Condition: is_compliant is false if container's `.securityContext.privileged` is set to `true`.
+Default: by default, there are no restrictions on the creation of privileged containers.
+
+5.2.3 Add policies to each namespace in the cluster which has user workloads to restrict the
+admission of `hostPID` containers.
+Audit: the audit retrieves each Pod' spec.hostPID.
+Condition: is_compliant is false if Pod's spec.hostPID is set to `true`.
+Default: by default, there are no restrictions on the creation of hostPID containers.
+
+5.2.4 Add policies to each namespace in the cluster which has user workloads to restrict the
+admission of `hostIPC` containers.
+Audit: the audit retrieves each Pod' spec.IPC.
+Condition: is_compliant is false if Pod's spec.hostIPC is set to `true`.
+Default: by default, there are no restrictions on the creation of hostIPC containers.
+
+5.2.5 Add policies to each namespace in the cluster which has user workloads to restrict the
+admission of `hostNetwork` containers.
+Audit: the audit retrieves each Pod' spec.hostNetwork.
+Condition: is_compliant is false if Pod's spec.hostNetwork is set to `true`.
+Default: by default, there are no restrictions on the creation of hostNetwork containers.
+
+5.2.6 Add policies to each namespace in the cluster which has user workloads to restrict the
+admission of containers with `.securityContext.allowPrivilegeEscalation` set to `true`.
+Audit: the audit retrieves each Pod's container(s) `.securityContext.allowPrivilegeEscalation`.
+Condition: is_compliant is false if container's `.securityContext.allowPrivilegeEscalation` is set to `true`.
+Default: If notset, privilege escalation is allowed (default to true). However if PSP/PSA is used with a `restricted` profile,
+privilege escalation is explicitly disallowed unless configured otherwise.
+
+5.2.7 Create a policy for each namespace in the cluster, ensuring that either `MustRunAsNonRoot`
+or `MustRunAs` with the range of UIDs not including 0, is set.
+
+5.2.8 Add policies to each namespace in the cluster which has user workloads to restrict the
+admission of containers with the `NET_RAW` capability.
+
+5.2.9 Ensure that `allowedCapabilities` is not present in policies for the cluster unless
+it is set to an empty array.
+Audit: the audit retrieves each Pod's container(s) added capabilities.
+Condition: is_compliant is false if added capabilities are added for a given container.
+Default: Containers run with a default set of capabilities as assigned by the Container Runtime.
+K3s gives exceptions to the following pods, which are required for regular operations:
+  - coredns, svclb-traefik
+
+5.2.10 Review the use of capabilities in applications running on your cluster. Where a namespace
+contains applications which do not require any Linux capabities to operate consider adding
+a PSP which forbids the admission of containers which do not drop all capabilities.
+
+5.2.11 Add policies to each namespace in the cluster which has user workloads to restrict the
+admission of containers that have `.securityContext.windowsOptions.hostProcess` set to `true`.
+
+5.2.12 Add policies to each namespace in the cluster which has user workloads to restrict the
+admission of containers with `hostPath` volumes.
+
+5.2.13 Add policies to each namespace in the cluster which has user workloads to restrict the
+admission of containers which use `hostPort` sections.
+
+5.3.1 If the CNI plugin in use does not support network policies, consideration should be given to
+making use of a different plugin, or finding an alternate mechanism for restricting traffic
+in the Kubernetes cluster.
+
+5.3.2 Follow the documentation and create NetworkPolicy objects as you need them.
+
+5.4.1 If possible, rewrite application code to read Secrets from mounted secret files, rather than
+from environment variables.
+
+5.4.2 Refer to the Secrets management options offered by your cloud provider or a third-party
+secrets management solution.
+
+5.5.1 Follow the Kubernetes documentation and setup image provenance.
+
+5.6.1 Follow the documentation and create namespaces for objects in your deployment as you need
+them.
+
+5.6.2 Use `securityContext` to enable the docker/default seccomp profile in your pod definitions.
+An example is as below:
+  securityContext:
+    seccompProfile:
+      type: RuntimeDefault
+
+5.6.3 Follow the Kubernetes documentation and apply SecurityContexts to your Pods. For a
+suggested list of SecurityContexts, you may refer to the CIS Security Benchmark for Docker
+Containers.
+
+5.6.4 Ensure that namespaces are created to allow for appropriate segregation of Kubernetes
+resources and that all new resources are created in a specific namespace.
+
+
+== Summary policies ==
+0 checks PASS
+0 checks FAIL
+35 checks WARN
+0 checks INFO
+
+== Summary total ==
+10 checks PASS
+7 checks FAIL
+38 checks WARN
+5 checks INFO
+
+== trivy
+NAMESPACE      NAME                                                             REPOSITORY                                       TAG                     SCANNER   AGE     CRITICAL   HIGH   MEDIUM   LOW   UNKNOWN
+authentik      replicaset-authentik-server-6bc775494d-server                    goauthentik/server                               2026.11.0               Trivy     38m     1          11     13       87    265
+authentik      replicaset-authentik-worker-75b6fdff68-worker                    goauthentik/server                               2026.11.0               Trivy     38m     1          11     13       87    265
+default        job-kube-bench-kube-bench                                        aquasec/kube-bench                               v0.17.0                 Trivy     21h     0          0      0        0     37
+demo           pod-writer-writer                                                library/postgres                                 18                      Trivy     21h     2          26     20       120   320
+demo           replicaset-whoami-66698d6646-whoami                              traefik/whoami                                   v1.12.0                 Trivy     21h     0          2      1        0     38
+dns            replicaset-adguard-7649c84c6b-adguard                            adguard/adguardhome                              v1.0.2                  Trivy     18h     0          0      0        0     36
+dns            replicaset-adguard-7649c84c6b-config                             adguard/adguardhome                              v1.0.2                  Trivy     21h     0          0      0        0     36
+flux-system    replicaset-helm-controller-b8f66df85-manager                     fluxcd/helm-controller                           v1.7.1                  Trivy     46m     0          0      0        0     40
+flux-system    replicaset-image-automation-controller-867c77978-manager         fluxcd/image-automation-controller               v1.3.0                  Trivy     21h     0          0      0        0     40
+flux-system    replicaset-image-reflector-controller-66cc86c5cf-manager         fluxcd/image-reflector-controller                v1.3.0                  Trivy     21h     0          1      0        0     40
+flux-system    replicaset-kustomize-controller-69d9849ff6-manager               fluxcd/kustomize-controller                      v1.10.1                 Trivy     21h     0          3      0        1     71
+flux-system    replicaset-notification-controller-778bcc7cd7-manager            fluxcd/notification-controller                   v1.10.0                 Trivy     21h     0          1      0        0     40
+flux-system    replicaset-source-controller-5f68b7bb6-manager                   fluxcd/source-controller                         v1.10.1                 Trivy     21h     0          1      0        0     40
+kube-system    cronjob-descheduler-descheduler                                  descheduler/descheduler                          v0.37.0                 Trivy     21h     0          7      5        3     53
+kube-system    daemonset-kured-kured                                            kubereboot/kured                                 1.23.0                  Trivy     21h     0          1      0        0     94
+kube-system    job-helm-install-gateway-api-crd-helm                            rancher/klipper-helm                             v0.14.0-build20261106   Trivy     21h     0          0      0        0     32
+kube-system    pod-kube-vip-kube-1-kube-vip                                     kube-vip/kube-vip                                v1.3.2                  Trivy     21h     0          0      0        0     9
+kube-system    pod-kube-vip-kube-2-kube-vip                                     kube-vip/kube-vip                                v1.3.2                  Trivy     21h     0          0      0        0     9
+kube-system    pod-kube-vip-kube-3-kube-vip                                     kube-vip/kube-vip                                v1.3.2                  Trivy     21h     0          0      0        0     9
+kube-system    replicaset-56db4dccdf                                            rancher/local-path-provisioner                   v0.0.37                 Trivy     21h     0          2      0        0     39
+kube-system    replicaset-coredns-b665f9f77-coredns                             rancher/mirrored-coredns-coredns                 1.15.0                  Trivy     21h     0          12     7        0     16
+kube-system    replicaset-metrics-server-7ff696777f-metrics-server              rancher/mirrored-metrics-server                  v0.9.1                  Trivy     21h     0          3      4        3     20
+kyverno        replicaset-kyverno-admission-controller-75c55c6475-kyverno       kyverno/kyverno                                  v1.19.2                 Trivy     21h     0          2      5        3     12
+kyverno        replicaset-kyverno-admission-controller-75c55c6475-kyverno-pre   kyverno/kyvernopre                               v1.19.2                 Trivy     21h     0          2      5        3     12
+kyverno        replicaset-kyverno-background-controller-7f5648c454-controller   kyverno/background-controller                    v1.19.2                 Trivy     21h     0          2      5        3     12
+kyverno        replicaset-kyverno-cleanup-controller-6b96f7d9b-controller       kyverno/cleanup-controller                       v1.19.2                 Trivy     21h     0          2      5        3     12
+kyverno        replicaset-kyverno-reports-controller-7866559564-controller      kyverno/reports-controller                       v1.19.2                 Trivy     21h     0          2      5        3     12
+monitoring     daemonset-alloy-alloy                                            grafana/alloy                                    v1.22.1                 Trivy     21h     0          2      43       5     8
+monitoring     daemonset-alloy-config-reloader                                  prometheus-operator/prometheus-config-reloader   v0.94.2                 Trivy     6h19m   0          0      1        0     11
+monitoring     daemonset-node-exporter-prometheus-node-exporter-node-exporter   prometheus/node-exporter                         v1.13.1                 Trivy     21h     0          0      0        0     9
+monitoring     replicaset-kube-state-metrics-67bdcc8f4b-kube-state-metrics      kube-state-metrics/kube-state-metrics            v2.21.0                 Trivy     21h     0          0      0        0     0
+traefik        replicaset-traefik-85977b4f7d-traefik                            library/traefik                                  v3.8.1                  Trivy     21h     0          0      0        0     36
+trivy-system   replicaset-trivy-operator-5b68dd78c4-trivy-operator              aquasec/trivy-operator                           0.37.0                  Trivy     21h     0          0      0        0     8
+vault          replicaset-vaultwarden-55b5544795-vaultwarden                    vaultwarden/server                               1.37.5                  Trivy     21h     4          10     13       97    502
+velero         replicaset-velero-67858dc945-velero                              velero/velero                                    v1.18.2                 Trivy     21h     0          15     55       20    152
+velero         replicaset-velero-67858dc945-velero-plugin-for-aws               velero/velero-plugin-for-aws                     v1.14.5                 Trivy     17h     0          0      0        0     12
+== helm
+NAME              	NAMESPACE   	REVISION	UPDATED                                	STATUS  	CHART                         	APP VERSION
+alloy             	monitoring  	1       	2026-12-14 00:50:14.481126449 +0100 CET	deployed	alloy-1.16.1                  	v1.22.1    
+authentik         	authentik   	1       	2026-12-14 00:46:24.993334632 +0100 CET	deployed	authentik-2026.11.0           	2026.11.0  
+descheduler       	kube-system 	1       	2026-12-14 00:53:43.209930193 +0100 CET	deployed	descheduler-0.37.0            	0.37.0     
+flux              	flux-system 	1       	2026-12-14 00:52:22.040758115 +0100 CET	deployed	flux2-2.20.0                  	2.10.0     
+gateway-api-crd   	kube-system 	1       	2026-12-13 20:18:05.956355416 +0000 UTC	deployed	gateway-api-crd-1.7.1         	v1.7.0     
+kube-state-metrics	monitoring  	1       	2026-12-14 00:49:40.963984006 +0100 CET	deployed	kube-state-metrics-9.2.0      	2.21.0     
+kured             	kube-system 	1       	2026-12-14 00:52:59.798116669 +0100 CET	deployed	kured-6.1.0                   	1.23.0     
+kyverno           	kyverno     	1       	2026-12-14 00:53:47.25937984 +0100 CET 	deployed	kyverno-3.9.2                 	v1.19.2    
+node-exporter     	monitoring  	1       	2026-12-14 00:50:02.820563843 +0100 CET	deployed	prometheus-node-exporter-6.0.0	1.13.1     
+traefik           	traefik     	1       	2026-12-13 21:21:41.588358722 +0100 CET	deployed	traefik-43.2.0                	v3.8.1     
+trivy-operator    	trivy-system	1       	2026-12-14 00:54:34.446393096 +0100 CET	deployed	trivy-operator-0.39.0         	0.37.0     
+velero            	velero      	1       	2026-12-14 00:55:10.210942684 +0100 CET	deployed	velero-12.2.5                 	1.18.2     
+== pods
+NAMESPACE      NAME                                             READY   STATUS      RESTARTS       AGE     IP            NODE     NOMINATED NODE   READINESS GATES
+authentik      authentik-server-6bc775494d-jmsj5                1/1     Running     18 (17h ago)   45h     10.42.1.10    kube-2   <none>           <none>
+authentik      authentik-server-6bc775494d-xlkzx                1/1     Running     3 (17h ago)    45h     10.42.0.40    kube-1   <none>           <none>
+authentik      authentik-worker-75b6fdff68-g8h4d                1/1     Running     19 (17h ago)   45h     10.42.1.9     kube-2   <none>           <none>
+default        kube-bench-6k9zs                                 0/1     Completed   0              45h     <none>        kube-1   <none>           <none>
+demo           whoami-66698d6646-c2nkt                          1/1     Running     0              2d1h    10.42.0.7     kube-1   <none>           <none>
+demo           whoami-66698d6646-qrvq5                          1/1     Running     0              2d1h    10.42.1.3     kube-2   <none>           <none>
+demo           whoami-66698d6646-sjj76                          1/1     Running     0              2d1h    10.42.2.3     kube-3   <none>           <none>
+demo           writer                                           1/1     Running     0              2d      10.42.1.5     kube-2   <none>           <none>
+dns            adguard-7649c84c6b-qj27s                         1/1     Running     0              45h     10.42.2.10    kube-3   <none>           <none>
+dns            adguard-7649c84c6b-r8wbc                         1/1     Running     0              45h     10.42.1.11    kube-2   <none>           <none>
+flux-system    helm-controller-b8f66df85-t6kct                  1/1     Running     11 (17h ago)   45h     10.42.1.25    kube-2   <none>           <none>
+flux-system    image-automation-controller-867c77978-lq74m      1/1     Running     0              45h     10.42.0.12    kube-1   <none>           <none>
+flux-system    image-reflector-controller-66cc86c5cf-zhxj2      1/1     Running     11 (17h ago)   45h     10.42.1.13    kube-2   <none>           <none>
+flux-system    kustomize-controller-69d9849ff6-s754n            1/1     Running     8 (17h ago)    45h     10.42.1.26    kube-2   <none>           <none>
+flux-system    notification-controller-778bcc7cd7-vsk9g         1/1     Running     1 (18h ago)    45h     10.42.2.16    kube-3   <none>           <none>
+flux-system    source-controller-5f68b7bb6-7srxw                1/1     Running     0              45h     10.42.2.21    kube-3   <none>           <none>
+kube-system    coredns-b665f9f77-njb2h                          1/1     Running     0              2d1h    10.42.0.4     kube-1   <none>           <none>
+kube-system    descheduler-29956170-6hqwl                       0/1     Completed   0              5m59s   10.42.2.243   kube-3   <none>           <none>
+kube-system    descheduler-29956172-wdrjh                       0/1     Completed   0              3m59s   10.42.2.244   kube-3   <none>           <none>
+kube-system    descheduler-29956174-mlzps                       0/1     Completed   0              119s    10.42.2.245   kube-3   <none>           <none>
+kube-system    helm-install-gateway-api-crd-w22br               0/1     Completed   0              2d1h    <none>        kube-1   <none>           <none>
+kube-system    kube-vip-kube-1                                  1/1     Running     5 (17h ago)    46h     10.10.0.11    kube-1   <none>           <none>
+kube-system    kube-vip-kube-2                                  1/1     Running     5 (17h ago)    46h     10.10.0.12    kube-2   <none>           <none>
+kube-system    kube-vip-kube-3                                  1/1     Running     6 (17h ago)    46h     10.10.0.13    kube-3   <none>           <none>
+kube-system    kured-5kntx                                      1/1     Running     1 (17h ago)    45h     10.42.1.14    kube-2   <none>           <none>
+kube-system    kured-9nzxs                                      1/1     Running     0              45h     10.42.2.18    kube-3   <none>           <none>
+kube-system    kured-hp75z                                      1/1     Running     0              45h     10.42.0.14    kube-1   <none>           <none>
+kube-system    local-path-provisioner-56c6584955-qtb57          1/1     Running     0              2d1h    10.42.0.3     kube-1   <none>           <none>
+kube-system    metrics-server-7ff696777f-pk5n5                  1/1     Running     0              2d1h    10.42.0.5     kube-1   <none>           <none>
+kyverno        kyverno-admission-controller-75c55c6475-4sfh7    1/1     Running     6 (17h ago)    45h     10.42.1.15    kube-2   <none>           <none>
+kyverno        kyverno-background-controller-7f5648c454-jmmcr   1/1     Running     2 (17h ago)    45h     10.42.2.19    kube-3   <none>           <none>
+kyverno        kyverno-cleanup-controller-6b96f7d9b-26gdb       1/1     Running     2 (17h ago)    45h     10.42.2.20    kube-3   <none>           <none>
+kyverno        kyverno-reports-controller-7866559564-9fmgk      1/1     Running     3 (17h ago)    45h     10.42.0.15    kube-1   <none>           <none>
+monitoring     alloy-tb6s2                                      2/2     Running     0              45h     10.42.2.13    kube-3   <none>           <none>
+monitoring     alloy-tjl2v                                      2/2     Running     0              45h     10.42.0.11    kube-1   <none>           <none>
+monitoring     alloy-w777k                                      2/2     Running     0              45h     10.42.1.12    kube-2   <none>           <none>
+monitoring     kube-state-metrics-67bdcc8f4b-2q6cp              1/1     Running     21 (17h ago)   45h     10.42.1.16    kube-2   <none>           <none>
+monitoring     node-exporter-prometheus-node-exporter-8tf9q     1/1     Running     0              45h     10.10.0.11    kube-1   <none>           <none>
+monitoring     node-exporter-prometheus-node-exporter-prjh5     1/1     Running     0              45h     10.10.0.13    kube-3   <none>           <none>
+monitoring     node-exporter-prometheus-node-exporter-ps92l     1/1     Running     4 (17h ago)    45h     10.10.0.12    kube-2   <none>           <none>
+traefik        traefik-85977b4f7d-2z25z                         1/1     Running     22 (17h ago)   2d1h    10.42.1.2     kube-2   <none>           <none>
+traefik        traefik-85977b4f7d-kl47v                         1/1     Running     6 (17h ago)    45h     10.42.0.41    kube-1   <none>           <none>
+traefik        traefik-85977b4f7d-z876s                         1/1     Running     0              45h     10.42.2.35    kube-3   <none>           <none>
+trivy-system   trivy-operator-5b68dd78c4-zl7n4                  1/1     Running     5 (17h ago)    45h     10.42.1.27    kube-2   <none>           <none>
+vault          vaultwarden-55b5544795-nnxh4                     1/1     Running     0              45h     10.42.2.12    kube-3   <none>           <none>
+velero         velero-67858dc945-p6jbl                          1/1     Running     1 (17h ago)    45h     10.42.1.21    kube-2   <none>           <none>

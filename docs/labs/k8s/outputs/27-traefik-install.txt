@@ -1,0 +1,31 @@
+# Part 6: Helm + Traefik on ctl-0
+pacman: cachyos-extra-v3/helm 4.3.0-1.1 (x86_64_v3 build, CachyOS repo)
+"traefik" has been added to your repositories (https://traefik.github.io/charts)
+I1212 20:33:29 warnings.go:107] "Warning: x-kubernetes-list-type: set for items of type \"object\" is not supported by server-side apply or CEL validation rules"
+NAME: traefik
+LAST DEPLOYED: Sat Dec 12 20:33:31 2026
+NAMESPACE: traefik
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+NOTES:
+traefik with docker.io/traefik:v3.8.1 has been deployed successfully on traefik namespace!
+NAME                           READY   STATUS    RESTARTS   AGE   IP           NODE
+pod/traefik-55974d678c-bl52w   1/1     Running   0          30s   10.42.0.21   kube-1
+NAME              TYPE           CLUSTER-IP      EXTERNAL-IP   PORT(S)                      AGE
+service/traefik   LoadBalancer   10.43.180.101   10.10.0.20    80:31618/TCP,443:31244/TCP   30s
+$ curl -s -m5 -o /dev/null -w "%{http_code}\n" http://10.10.0.20/   (from ctl-0)
+404
+
+# helm upgrade to 3 replicas + spread (REVISION 2)
+Release "traefik" has been upgraded. Happy Helming!
+LAST DEPLOYED: Sat Dec 12 20:49:11 2026
+STATUS: deployed
+REVISION: 2
+deployment "traefik" successfully rolled out
+traefik-57cf4d658-dnzx7    1/1     Running       0          35s     10.42.0.24   kube-1
+traefik-57cf4d658-js4jg    1/1     Running       0          12s     10.42.1.6    kube-2
+traefik-57cf4d658-p48sr    1/1     Running       0          23s     10.42.2.7    kube-3
+traefik-58f47cd4c5-trzrk   1/1     Terminating   0          8m44s   10.42.1.4    kube-2
+$ curl -s -m5 http://10.10.0.20/ | grep Hostname
+Hostname: whoami-7744cf56d4-8h2ht

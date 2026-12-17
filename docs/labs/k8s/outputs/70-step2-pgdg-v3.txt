@@ -1,0 +1,42 @@
+first pg-prep.sh run on pg-1, everything from PGDG (end of the output; the dnf lists are cut)
+Installed:
+  pgdg-redhat-repo-42.0-71.rhel10PGDG.noarch
+Importing GPG key 0x08B40D20:
+ Userid     : "PostgreSQL RPM Repository <pgsql-pkg-yum@lists.postgresql.org>"
+ Fingerprint: D4BF 08AE 67A0 B4C7 A1DB CCD2 40BC A2B4 08B4 0D20
+...
+Installed:
+  etcd-3.7.4-1PGDG.rhel10.3.x86_64
+  patroni-4.1.5-9PGDG.rhel10.3.noarch
+  patroni-etcd-4.1.5-9PGDG.rhel10.3.noarch
+  postgresql18-18.7-1PGDG.rhel10.3.x86_64
+  postgresql18-contrib-18.7-1PGDG.rhel10.3.x86_64
+  postgresql18-libs-18.7-1PGDG.rhel10.3.x86_64
+  postgresql18-server-18.7-1PGDG.rhel10.3.x86_64
+  python3-psycopg2-2.9.13-45PGDG.rhel10.3.x86_64
+  ...
+pg-1: postgresql18-server-18.7-1PGDG.rhel10.3.x86_64 patroni-4.1.5-9PGDG.rhel10.3.noarch etcd-3.7.4-1PGDG.rhel10.3.x86_64
+pg-1: watchdog root:root, selinux Enforcing
+pg-1: FAIL /usr/pgsql-18/bin/postgres rc=0 /usr/pgsql-18/bin/postgres: CPU ISA level is lower than required
+pg-1: ok etcd Version: 3.7.4
+Git SHA: 2e8a5c9
+Go Version: go1.26.11
+Go OS/Arch: linux/amd64
+pg-1: FAIL initdb rc=0
+pg-1: ok patroni
+
+tim@ctl-0:~$ ssh pg-1 'dnf -q list --available "postgresql*-server" 2>/dev/null; dnf -q repoquery --qf "%{name}-%{version} %{arch} %{repoid}" python3-psycopg2 2>/dev/null; rpm -q --qf "%{name} %{arch} %{vendor}\n" python3-psycopg2'
+Available Packages
+postgresql-server.x86_64_v2             16.16-1.el10_3                 appstream
+postgresql14-server.x86_64              14.25-1PGDG.rhel10.3           pgdg14
+postgresql15-server.x86_64              15.20-1PGDG.rhel10.3           pgdg15
+postgresql16-server.x86_64              16.16-1PGDG.rhel10.3           pgdg16
+postgresql17-server.x86_64              17.12-1PGDG.rhel10.3           pgdg17
+postgresql18-server.x86_64_v2           18.7-1.el10_3                  appstream
+postgresql19-server.x86_64              19.0-1PGDG.rhel10.3            pgdg19
+python3-psycopg2-2.9.10 x86_64 pgdg-common
+python3-psycopg2-2.9.11 x86_64 pgdg-common
+python3-psycopg2-2.9.12 x86_64 pgdg-common
+python3-psycopg2-2.9.13 x86_64 pgdg-common
+python3-psycopg2-2.9.9 x86_64_v2 appstream
+python3-psycopg2 x86_64 PostgreSQL Global Development Group

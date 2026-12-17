@@ -1,0 +1,8 @@
+# 2026-12-15 22:40 (ctl-0): ssh sandbox 'sudo -u pgbackrest pgbackrest --stanza=pg-lab info; systemctl list-timers "pgbackrest*"'
+stanza: pg-lab  status: ok  cipher: aes-256-cbc
+wal archive min/max (18): 000000010000000000000001/000000040000000000000038
+full 20261213-221144F            2026-12-13 22:11:44-22:11:51  db 23.3MB  repo 3.1MB
+incr 20261213-223019I            2026-12-13 22:30:19-22:30:21  db 23.4MB  backup 640.7KB  repo 137.3KB
+diff 20261214-130004D (timer)    2026-12-14 13:00:04-13:00:21  db 68MB    backup 47.4MB  repo set 10.2MB / 7.5MB
+diff 20261215-130003D (timer)    2026-12-15 13:00:03-13:00:20  db 81.5MB  backup 60.9MB  repo set 15MB / 12.2MB
+timers: diff last Tue 2026-12-15 13:00:01 UTC, next Wed 13:00 UTC; full next Sun 2026-12-20 13:00 UTC (never ran yet)

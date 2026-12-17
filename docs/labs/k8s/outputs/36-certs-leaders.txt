@@ -1,0 +1,28 @@
+# kube-1, 21:2x: kubeadm certs check-expiration, leader leases, etcd endpoint status (read-only, while waiting for the measurement)
+CERTIFICATE                EXPIRES                  RESIDUAL TIME   CERTIFICATE AUTHORITY   EXTERNALLY MANAGED
+admin.conf                 Dec 12, 2027 18:17 UTC   364d            ca                      no
+apiserver                  Dec 12, 2027 18:17 UTC   364d            ca                      no
+apiserver-etcd-client      Dec 12, 2027 18:17 UTC   364d            etcd-ca                 no
+apiserver-kubelet-client   Dec 12, 2027 18:17 UTC   364d            ca                      no
+controller-manager.conf    Dec 12, 2027 18:17 UTC   364d            ca                      no
+etcd-healthcheck-client    Dec 12, 2027 18:17 UTC   364d            etcd-ca                 no
+etcd-peer                  Dec 12, 2027 18:17 UTC   364d            etcd-ca                 no
+etcd-server                Dec 12, 2027 18:17 UTC   364d            etcd-ca                 no
+front-proxy-client         Dec 12, 2027 18:17 UTC   364d            front-proxy-ca          no
+scheduler.conf             Dec 12, 2027 18:17 UTC   364d            ca                      no
+super-admin.conf           Dec 12, 2027 18:17 UTC   364d            ca                      no
+CERTIFICATE AUTHORITY   EXPIRES                  RESIDUAL TIME   EXTERNALLY MANAGED
+ca                      Dec 09, 2036 18:17 UTC   9y              no
+etcd-ca                 Dec 09, 2036 18:17 UTC   9y              no
+front-proxy-ca          Dec 09, 2036 18:17 UTC   9y              no
+
+NAME                      HOLDER                                          AGE
+kube-controller-manager   kube-1_3aeae552-ad59-4d75-aacc-c6ab098a82bd     119m
+kube-scheduler            kube-1_76c30476-94d2-44a0-90b9-459608a5818e     119m
+plndr-cp-lock             kube-1                                          119m
+plndr-svcs-lock           kube-1                                          47m
+
+ENDPOINT                  ID                VERSION  DB SIZE  IN USE  NOT IN USE  QUOTA   IS LEADER  RAFT TERM  RAFT INDEX
+https://10.10.0.11:2379   86041dd24c0806ff  3.7.0    14 MB    8.7 MB  37%         2.1 GB  true       2          31974
+https://10.10.0.12:2379   39d0a324575fe561  3.7.0    13 MB    8.8 MB  35%         2.1 GB  false      2          31974
+https://10.10.0.13:2379   462c96fafc802185  3.7.0    13 MB    8.7 MB  35%         2.1 GB  false      2          31974

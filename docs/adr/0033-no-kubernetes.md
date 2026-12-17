@@ -37,4 +37,4 @@ Touches: none
 
 - Later: k3s on a rented server as a learning cluster outside the lab
 
-- Related: [0011](0011-proxmox-as-hypervisor.md) (OpenShift), [0012](0012-no-kubernetes.md) (superseded), [0021](0021-podman-quadlets.md) (quadlets)
+- Related: [0011](0011-proxmox-as-hypervisor.md) (OpenShift), [0012](0012-no-kubernetes.md) (superseded), [0021](0021-podman-quadlets.md) (quadlets), [0069](0069-kubeadm-cri-o-and-cilium-on-bootc-nodes.md) (replaces this once built)

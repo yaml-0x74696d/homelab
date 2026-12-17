@@ -1,0 +1,13 @@
+CONTAINER           IMAGE               CREATED             STATE               NAME                      ATTEMPT             POD ID              POD                              NAMESPACE
+0fb5363cc8d52       270fbeb697171       2 minutes ago       Running             etcd                      2                   ced5f2bc6ba29       etcd-kube-1                      kube-system
+c788b1d28e3b5       be22c86e76f23       2 minutes ago       Running             kube-scheduler            2                   64f237f23dec3       kube-scheduler-kube-1            kube-system
+814ce5a01aff1       131d89117f3fd       2 minutes ago       Running             kube-apiserver            2                   396d6c5c8d7cc       kube-apiserver-kube-1            kube-system
+cf1bedd21b9d5       b01d696f56bbd       2 minutes ago       Running             kube-controller-manager   2                   4ecc3ab5ff966       kube-controller-manager-kube-1   kube-system
+== etcd exited 
+== kube-apiserver exited 
+drwxr-xr-x. 3 root root 18 2026-12-12_18:17:16 kube-system_etcd-kube-1_2da4e60416720902caf04568d719ff91
+drwxr-xr-x. 3 root root 28 2026-12-12_18:17:16 kube-system_kube-apiserver-kube-1_1aa70b90afc1dd35202d0c3b5993a19f
+total 3596
+-rw-r-----. 1 root root 3595971 2026-12-12_20:27:18 0.log
+-rw-r-----. 1 root root   64916 2026-12-12_20:51:44 1.log
+-rw-r-----. 1 root root   16458 2026-12-12_21:08:35 2.log

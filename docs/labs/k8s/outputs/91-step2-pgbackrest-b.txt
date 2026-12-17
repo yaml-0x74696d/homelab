@@ -1,0 +1,71 @@
+== why the sandbox server failed at 23:08 (first ca.crt run)
+-- No entries --
+== archiving: the dynamic config lives in etcd now, so edit-config, not the yml
+--- 
++++ 
+@@ -2,6 +2,8 @@
+ maximum_lag_on_failover: 1048576
+ postgresql:
+   parameters:
++    archive_command: pgbackrest --stanza=pg-lab archive-push %p
++    archive_mode: true
+     hot_standby: 'on'
+     max_replication_slots: 10
+     max_wal_senders: 10
+Configuration changed
++ Cluster: pg-lab (7718896866195449226) ----+----+-------------+-----+------------+-----+-----------------+------------------------+
+| Member | Host       | Role    | State     | TL | Receive LSN | Lag | Replay LSN | Lag | Pending restart | Pending restart reason |
++--------+------------+---------+-----------+----+-------------+-----+------------+-----+-----------------+------------------------+
+| pg-1   | 10.10.0.14 | Leader  | running   |  4 |             |     |            |     | *               | archive_mode: off->on  |
+| pg-2   | 10.10.0.15 | Replica | streaming |  4 |   0/50CB930 |   0 |  0/50CB930 |   0 | *               | archive_mode: off->on  |
+| pg-3   | 10.10.0.16 | Replica | streaming |  4 |   0/50CB930 |   0 |  0/50CB930 |   0 | *               | archive_mode: off->on  |
++--------+------------+---------+-----------+----+-------------+-----+------------+-----+-----------------+------------------------+
+Success: restart on member pg-1
+Success: restart on member pg-2
+Success: restart on member pg-3
++ Cluster: pg-lab (7718896866195449226) ----+----+-------------+-----+------------+-----+
+| Member | Host       | Role    | State     | TL | Receive LSN | Lag | Replay LSN | Lag |
++--------+------------+---------+-----------+----+-------------+-----+------------+-----+
+| pg-1   | 10.10.0.14 | Leader  | running   |  4 |             |     |            |     |
+| pg-2   | 10.10.0.15 | Replica | streaming |  4 |   0/50CF7C8 |   0 |  0/50CF7C8 |   0 |
+| pg-3   | 10.10.0.16 | Replica | streaming |  4 |   0/50CF7C8 |   0 |  0/50CF7C8 |   0 |
++--------+------------+---------+-----------+----+-------------+-----+------------+-----+
+== stanza + check (check forces a wal switch and waits for it in the repo)
+2026-12-13 22:11:42.977 P00   INFO: stanza-create command begin 2.60.1: --exec-id=10673-b8cc23f3 --log-level-console=info --log-level-file=detail --pg1-host=pg-1 --pg2-host=pg-2 --pg3-host=pg-3 --pg1-
+2026-12-13 22:11:43.099 P00   INFO: stanza-create for stanza 'pg-lab' on repo1
+2026-12-13 22:11:43.133 P00   INFO: stanza-create command end: completed successfully (160ms)
+2026-12-13 22:11:43.340 P00   INFO: check command begin 2.60.1: --backup-standby=y --exec-id=10686-b3a77061 --log-level-console=info --log-level-file=detail --pg1-host=pg-1 --pg2-host=pg-2 --pg3-host=
+2026-12-13 22:11:43.432 P00   INFO: check repo1 (standby)
+2026-12-13 22:11:43.432 P00   INFO: switch wal not performed because this is a standby
+2026-12-13 22:11:43.433 P00   INFO: check repo1 configuration (primary)
+2026-12-13 22:11:43.460 P00   INFO: check repo1 archive for WAL (primary)
+2026-12-13 22:11:43.761 P00   INFO: WAL segment 000000040000000000000005 successfully archived to '/var/lib/pgbackrest/archive/pg-lab/18-1/0000000400000000/000000040000000000000005-63087b396e3a8eff7e4
+2026-12-13 22:11:43.763 P00   INFO: check command end: completed successfully (426ms)
+== first full backup, from a standby
+2026-12-13 22:11:43.939 P00   INFO: backup command begin 2.60.1: --backup-standby=y --exec-id=10701-5e38d2c6 --log-level-console=info --log-level-file=detail --pg1-host=pg-1 --pg2-host=pg-2 --pg3-host
+2026-12-13 22:11:44.043 P00   INFO: execute backup start: backup begins after the requested immediate checkpoint completes
+2026-12-13 22:11:44.157 P00   INFO: backup start archive = 000000040000000000000007, lsn = 0/7000028
+2026-12-13 22:11:44.158 P00   INFO: wait for replay on the standby to reach 0/7000028
+2026-12-13 22:11:44.311 P00   INFO: replay on the standby reached 0/7000028
+2026-12-13 22:11:44.311 P00   INFO: check archive for prior segment 000000040000000000000006
+2026-12-13 22:11:51.168 P00   INFO: execute backup stop and wait for all WAL segments to archive
+2026-12-13 22:11:51.186 P00   INFO: backup stop archive = 000000040000000000000007, lsn = 0/70018D8
+2026-12-13 22:11:51.199 P00   INFO: check archive for segment(s) 000000040000000000000007:000000040000000000000007
+2026-12-13 22:11:51.322 P00   INFO: new backup label = 20261213-221144F
+2026-12-13 22:11:51.405 P00   INFO: full backup size = 23.3MB, file total = 982
+2026-12-13 22:11:51.405 P00   INFO: backup command end: completed successfully (7468ms)
+2026-12-13 22:11:51.405 P00   INFO: expire command begin 2.60.1: --exec-id=10701-5e38d2c6 --log-level-console=info --log-level-file=detail --repo1-cipher-pass=<redacted> --repo1-cipher-type=aes-256-cb
+2026-12-13 22:11:51.406 P00   INFO: expire command end: completed successfully (1ms)
+stanza: pg-lab
+    status: ok
+    cipher: aes-256-cbc
+
+    db (current)
+        wal archive min/max (18): 000000030000000000000004/000000040000000000000007
+
+        full backup: 20261213-221144F
+            timestamp start/stop: 2026-12-13 22:11:44+00 / 2026-12-13 22:11:51+00
+            wal start/stop: 000000040000000000000007 / 000000040000000000000007
+            database size: 23.3MB, database backup size: 23.3MB
+            repo1: backup set size: 3.1MB, backup size: 3.1MB
+== archiver on the leader, selinux denials on the pg nodes

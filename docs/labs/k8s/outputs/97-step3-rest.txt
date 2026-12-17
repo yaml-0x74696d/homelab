@@ -1,0 +1,189 @@
+
+######## dbs (23:39:42 UTC)
+authentik owner authentik
+vaultwarden owner vaultwarden
+  ram kube-1 used_mb=1525 avail_mb=2384
+  ram kube-2 used_mb=1199 avail_mb=2710
+  ram kube-3 used_mb=1212 avail_mb=2697
+
+######## authentik (23:39:48 UTC)
+Error: context canceled
+
+######## authentik (23:46:21 UTC)
+authentik 2026.11.0: "status":"deployed"
+  authentik-server-6bc775494d-jmsj5 1/1 Running kube-2
+  authentik-server-6bc775494d-wgzzh 1/1 Running kube-3
+  authentik-worker-75b6fdff68-g8h4d 1/1 Running kube-2
+auth.lab.internal ready: 200, vaultwarden oidc: 200
+  ram kube-1 used_mb=1535 avail_mb=2374
+  ram kube-2 used_mb=1779 avail_mb=2130
+  ram kube-3 used_mb=1715 avail_mb=2194
+
+######## forward-auth (23:47:11 UTC)
+dns.lab.internal: 302 -> http://auth.lab.internal/application/o/authorize/?client_id=<redacted>&redirect_uri=http%3A%2F%2Fdns.lab.internal%2Foutpost.goauthentik.io%2Fcallback%3FX-authentik-auth-callback%3Dtrue&response_type=code&scope=entitlements+email+openid+ak_proxy+profile&state=...
+  ram kube-1 used_mb=1457 avail_mb=2452
+  ram kube-2 used_mb=1839 avail_mb=2070
+  ram kube-3 used_mb=1660 avail_mb=2249
+
+######## vaultwarden (23:47:23 UTC)
+  vaultwarden-55b5544795-nnxh4 1/1 Running kube-3
+vault.lab.internal /alive: 200, /admin: 302 -> http://auth.lab.internal/application/o/authorize/?client_id=<redacted>&redirect_uri=http%3A%2F%2Fvault.lab.internal%2Foutpost.goauthentik.io%2Fcallback%3FX-authentik-auth-callback%3Dtrue&response_type=code&scope=entitlements+openid+email+ak_proxy+profile&state=...
+tables in vaultwarden db: 29
+|   https://vaultwarden.discourse.group/                             |
+| Report suspected bugs/issues in the software itself at:            |
+|   https://github.com/dani-garcia/vaultwarden/issues/new            |
+\--------------------------------------------------------------------/
+
+  ram kube-1 used_mb=1454 avail_mb=2454
+  ram kube-2 used_mb=1894 avail_mb=2015
+  ram kube-3 used_mb=1691 avail_mb=2217
+
+######## sandbox-tools (23:47:44 UTC)
+quadlet-generator[27660]: Loading source unit file /etc/containers/systemd/databasus.container
+quadlet-generator[27660]: Loading source unit file /etc/containers/systemd/garage.container
+quadlet-generator[27660]: Loading source unit file /etc/containers/systemd/grafana.container
+quadlet-generator[27660]: Loading source unit file /etc/containers/systemd/headlamp.container
+quadlet-generator[27660]: Loading source unit file /etc/containers/systemd/pgadmin.container
+quadlet-generator[27660]: Loading source unit file /etc/containers/systemd/prometheus.container
+prometheus: active
+grafana: active
+pgadmin: active
+databasus: active
+headlamp: active
+*:4466 users:(("headlamp-server",pid=28966,fd=4))
+*:9090 users:(("prometheus",pid=27853,fd=7))
+*:5050 users:(("python3-cap",pid=29217,fd=5),("python3-cap",pid=28286,fd=5))
+*:4005 users:(("main",pid=28815,fd=8))
+*:3000 users:(("grafana",pid=28099,fd=78))
+  ram kube-1 used_mb=1444 avail_mb=2465
+  ram kube-2 used_mb=1928 avail_mb=1981
+  ram kube-3 used_mb=1700 avail_mb=2209
+
+######## kube-state-metrics (23:49:38 UTC)
+kube-state-metrics 9.2.0: "status":"deployed"
+  kube-state-metrics-67bdcc8f4b-t7fnt 1/1 Running kube-1
+  ram kube-1 used_mb=1486 avail_mb=2423
+  ram kube-2 used_mb=1929 avail_mb=1980
+  ram kube-3 used_mb=1706 avail_mb=2203
+
+######## node-exporter (23:50:01 UTC)
+node-exporter 6.0.0: "status":"deployed"
+  kube-state-metrics-67bdcc8f4b-t7fnt 1/1 Running kube-1
+  node-exporter-prometheus-node-exporter-8tf9q 1/1 Running kube-1
+  node-exporter-prometheus-node-exporter-prjh5 1/1 Running kube-3
+  node-exporter-prometheus-node-exporter-ps92l 1/1 Running kube-2
+  ram kube-1 used_mb=1512 avail_mb=2397
+  ram kube-2 used_mb=1934 avail_mb=1975
+  ram kube-3 used_mb=1733 avail_mb=2175
+
+######## alloy (23:50:12 UTC)
+alloy 1.16.1: "status":"deployed"
+  alloy-tb6s2 2/2 Running kube-3
+  alloy-tjl2v 2/2 Running kube-1
+  alloy-w777k 2/2 Running kube-2
+  kube-state-metrics-67bdcc8f4b-t7fnt 1/1 Running kube-1
+  node-exporter-prometheus-node-exporter-8tf9q 1/1 Running kube-1
+  node-exporter-prometheus-node-exporter-prjh5 1/1 Running kube-3
+  node-exporter-prometheus-node-exporter-ps92l 1/1 Running kube-2
+series in prometheus by job:
+job:prometheus.scrape.kubelet, 116129
+job:prometheus.scrape.cadvisor, 5234
+job:prometheus.scrape.exporters, 4609
+  ram kube-1 used_mb=1712 avail_mb=2197
+  ram kube-2 used_mb=2102 avail_mb=1807
+  ram kube-3 used_mb=1888 avail_mb=2021
+
+######## flux (23:52:21 UTC)
+flux 2.20.0: "status":"deployed"
+  helm-controller-b8f66df85-fjfm6 1/1 Running kube-3
+  image-automation-controller-867c77978-lq74m 1/1 Running kube-1
+  image-reflector-controller-66cc86c5cf-zhxj2 1/1 Running kube-2
+  kustomize-controller-69d9849ff6-ph4rd 1/1 Running kube-3
+  notification-controller-778bcc7cd7-vsk9g 1/1 Running kube-3
+  source-controller-5f68b7bb6-kbv8t 1/1 Running kube-1
+  ram kube-1 used_mb=1860 avail_mb=2049
+  ram kube-2 used_mb=2149 avail_mb=1760
+  ram kube-3 used_mb=2047 avail_mb=1862
+
+######## kured (23:52:58 UTC)
+kured 6.1.0: "status":"deployed"
+  coredns-b665f9f77-njb2h 1/1 Running kube-1
+  helm-install-gateway-api-crd-w22br 0/1 Completed kube-1
+  kube-vip-kube-1 1/1 Running 47m
+  kube-vip-kube-2 1/1 Running 47m
+  kube-vip-kube-3 1/1 Running 47m
+  kured-5kntx 1/1 Running kube-2
+  kured-9nzxs 1/1 Running kube-3
+  kured-hp75z 1/1 Running kube-1
+  local-path-provisioner-56c6584955-qtb57 1/1 Running kube-1
+  metrics-server-7ff696777f-pk5n5 1/1 Running kube-1
+  ram kube-1 used_mb=1875 avail_mb=2034
+  ram kube-2 used_mb=2173 avail_mb=1736
+  ram kube-3 used_mb=2072 avail_mb=1837
+
+######## descheduler (23:53:42 UTC)
+descheduler 0.37.0: "status":"deployed"
+  coredns-b665f9f77-njb2h 1/1 Running kube-1
+  helm-install-gateway-api-crd-w22br 0/1 Completed kube-1
+  kube-vip-kube-1 1/1 Running 47m
+  kube-vip-kube-2 1/1 Running 47m
+  kube-vip-kube-3 1/1 Running 47m
+  kured-5kntx 1/1 Running kube-2
+  kured-9nzxs 1/1 Running kube-3
+  kured-hp75z 1/1 Running kube-1
+  local-path-provisioner-56c6584955-qtb57 1/1 Running kube-1
+  metrics-server-7ff696777f-pk5n5 1/1 Running kube-1
+  ram kube-1 used_mb=1874 avail_mb=2035
+  ram kube-2 used_mb=2179 avail_mb=1730
+  ram kube-3 used_mb=2074 avail_mb=1834
+
+######## kyverno (23:53:46 UTC)
+kyverno 3.9.2: "status":"deployed"
+  kyverno-admission-controller-75c55c6475-4sfh7 1/1 Running kube-2
+  kyverno-background-controller-7f5648c454-jmmcr 1/1 Running kube-3
+  kyverno-cleanup-controller-6b96f7d9b-26gdb 1/1 Running kube-3
+  kyverno-reports-controller-7866559564-9fmgk 1/1 Running kube-1
+  ram kube-1 used_mb=2337 avail_mb=1572
+  ram kube-2 used_mb=2723 avail_mb=1186
+  ram kube-3 used_mb=2396 avail_mb=1513
+
+######## trivy (23:54:32 UTC)
+trivy-operator 0.39.0: "status":"deployed"
+  node-collector-74d76d49dc-d4bhr 1/1 Running kube-2
+  node-collector-754449d64b-cwsbb 0/1 ContainerCreating kube-1
+  scan-vulnerabilityreport-586b649cb7-ssszn 0/1 Init:0/1 kube-1
+  scan-vulnerabilityreport-58b9bc489b-862wl 0/1 Init:0/1 kube-3
+  scan-vulnerabilityreport-597dc79579-wfxqb 0/1 Init:0/1 kube-3
+  scan-vulnerabilityreport-65bf456655-8vz7k 0/1 Init:0/1 kube-1
+  scan-vulnerabilityreport-6b4bf9bd86-mrp77 0/1 Init:0/1 kube-2
+  scan-vulnerabilityreport-75b845b849-lxsl7 0/1 Init:0/1 kube-3
+  scan-vulnerabilityreport-7697f868df-88bsj 0/1 Init:0/1 kube-1
+  scan-vulnerabilityreport-7f4694c475-r6295 0/1 Init:0/1 kube-1
+  scan-vulnerabilityreport-869c9dcbdd-29gd2 0/1 Init:0/1 kube-2
+  scan-vulnerabilityreport-94bc7c5b9-pdcqk 0/1 Init:0/1 kube-1
+  scan-vulnerabilityreport-cc6fdd96-lrn7j 0/2 Init:0/1 kube-3
+  trivy-operator-5b68dd78c4-wqlw2 1/1 Running kube-1
+  ram kube-1 used_mb=2560 avail_mb=1349
+  ram kube-2 used_mb=2638 avail_mb=1271
+  ram kube-3 used_mb=2651 avail_mb=1258
+
+######## velero (23:55:04 UTC)
+velero 12.2.5: "status":"deployed"
+  velero-67858dc945-p6jbl 1/1 Running kube-2
+storage location: Available, test backup: Completed, items: 140
+  ram kube-1 used_mb=2635 avail_mb=1274
+  ram kube-2 used_mb=2556 avail_mb=1353
+  ram kube-3 used_mb=2460 avail_mb=1449
+
+######## kube-bench (23:56:32 UTC)
+== Summary total ==
+10 checks PASS
+7 checks FAIL
+38 checks WARN
+5 checks INFO
+
+  ram kube-1 used_mb=2687 avail_mb=1222
+  ram kube-2 used_mb=2680 avail_mb=1229
+  ram kube-3 used_mb=2345 avail_mb=1564
+
+######## done 23:57:07 UTC

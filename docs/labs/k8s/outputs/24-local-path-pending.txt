@@ -1,0 +1,20 @@
+# Part 6: local-path-provisioner v0.0.38 + test PVC/pod applied, state 40 s later
+namespace/local-path-storage created
+serviceaccount/local-path-provisioner-service-account created
+role.rbac.authorization.k8s.io/local-path-provisioner-role created
+clusterrole.rbac.authorization.k8s.io/local-path-provisioner-role created
+rolebinding.rbac.authorization.k8s.io/local-path-provisioner-bind created
+clusterrolebinding.rbac.authorization.k8s.io/local-path-provisioner-bind created
+deployment.apps/local-path-provisioner created
+storageclass.storage.k8s.io/local-path created
+configmap/local-path-config created
+persistentvolumeclaim/t-pvc created
+pod/t-pvc created
+NAME                          STATUS    VOLUME   CAPACITY   ACCESS MODES   STORAGECLASS   AGE
+persistentvolumeclaim/t-pvc   Pending                                      local-path     40s
+NAME           READY   STATUS      RESTARTS   AGE   IP          NODE     NOMINATED NODE
+pod/t-kube-1   0/1     Completed   0          15m   10.42.0.3   kube-1   <none>
+pod/t-kube-3   0/1     Completed   0          15m   10.42.2.3   kube-3   <none>
+pod/t-pvc      0/1     Pending     0          40s   <none>      <none>   kube-1
+NAME                                     READY   STATUS    RESTARTS   AGE
+local-path-provisioner-85c99f997-mzjbx   1/1     Running   0          40s

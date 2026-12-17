@@ -1,0 +1,22 @@
+# kubeadm init config for kube-1, round 1. only what differs from `kubeadm config print init-defaults` (outputs/10)
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+localAPIEndpoint:
+  advertiseAddress: 10.10.0.11   # default 1.2.3.4 is a placeholder
+nodeRegistration:
+  taints: []   # empty list = no taint, apps run here too. null (the default) = control-plane NoSchedule
+patches:
+  directory: /etc/kubeadm/patches   # spc_t for the control plane pods (roadblock 1)
+---
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+kubernetesVersion: v1.37.4   # default is the minor's .0
+clusterName: kubelab
+controlPlaneEndpoint: 10.10.0.10:6443   # kube-vip VIP. has to be set before the first init, else no clean control plane join
+networking:
+  podSubnet: 10.42.0.0/16      # the k3s ranges, so manifests carry over between rounds
+  serviceSubnet: 10.43.0.0/16  # default 10.96.0.0/12, clusterDNS follows it (10.43.0.10)
+---
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+serverTLSBootstrap: true   # kubelet serving cert from the cluster CA, approved by hand, so metrics-server can verify it (added after init, 2026-12-12)

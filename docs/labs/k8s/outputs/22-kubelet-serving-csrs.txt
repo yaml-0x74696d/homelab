@@ -1,0 +1,27 @@
+# Part 6: serverTLSBootstrap on, CSRs 10 s after the kubelet restarts
+configmap/kubelet-config replaced
+grep: /var/lib/kubelet/config.yaml: Permission denied   (×3, see Problem in log)
+NAME        AGE   SIGNERNAME                                    REQUESTOR                 REQUESTEDDURATION   CONDITION
+csr-65hs6   10s   kubernetes.io/kubelet-serving                 system:node:kube-2        <none>              Pending
+csr-99jhq   11s   kubernetes.io/kubelet-serving                 system:node:kube-1        <none>              Pending
+csr-tnfsm   15m   kubernetes.io/kube-apiserver-client-kubelet   system:bootstrap:<token-id>   <none>          Approved,Issued
+csr-wk4sx   17m   kubernetes.io/kube-apiserver-client-kubelet   system:node:kube-1        <none>              Approved,Issued
+csr-wwx6v   9s    kubernetes.io/kubelet-serving                 system:node:kube-3        <none>              Pending
+csr-zfbw7   15m   kubernetes.io/kube-apiserver-client-kubelet   system:bootstrap:<token-id>   <none>          Approved,Issued
+
+# what each serving CSR asks for (openssl req -noout -text)
+        Subject: O=system:nodes, CN=system:node:kube-2
+                    DNS:kube-2, IP Address:10.10.0.12
+        Subject: O=system:nodes, CN=system:node:kube-1
+                    DNS:kube-1, IP Address:10.10.0.11
+        Subject: O=system:nodes, CN=system:node:kube-3
+                    DNS:kube-3, IP Address:10.10.0.13
+
+# approved, then what kube-1's kubelet serves on :10250
+csr-65hs6   5m27s   kubernetes.io/kubelet-serving   system:node:kube-2   Approved,Issued
+csr-99jhq   5m28s   kubernetes.io/kubelet-serving   system:node:kube-1   Approved,Issued
+csr-wwx6v   5m26s   kubernetes.io/kubelet-serving   system:node:kube-3   Approved,Issued
+subject=O=system:nodes, CN=system:node:kube-1
+issuer=CN=kubernetes
+notBefore=Dec 12 18:35:02 2026 GMT
+notAfter=Dec 12 18:35:02 2027 GMT

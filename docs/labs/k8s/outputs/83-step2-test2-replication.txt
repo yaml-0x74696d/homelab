@@ -1,0 +1,7 @@
+== test 2 replication, start 22:21:42
+CREATE TABLE
+INSERT 0 1
+pg-2 reads: written on pg-1 at 22:21:42
+pg-2 write: ERROR:  cannot execute INSERT in a read-only transaction
+pg-3 reads: written on pg-1 at 22:21:42
+pg-3 write: ERROR:  cannot execute INSERT in a read-only transaction

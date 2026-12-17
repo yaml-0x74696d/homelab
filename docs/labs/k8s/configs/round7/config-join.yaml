@@ -1,0 +1,9 @@
+# /etc/rancher/k3s/config.yaml on kube-2/3, round 7 (debian, no selinux line). <token> and <node-ip> get filled on the node (k3s-join.sh)
+server: https://10.10.0.10:6443   # join through the vip, like the kubeadm rounds
+token: <token>
+node-ip: <node-ip>
+tls-san:
+- 10.10.0.10
+disable:                          # has to match kube-1, servers refuse to join with different settings
+- traefik
+- servicelb

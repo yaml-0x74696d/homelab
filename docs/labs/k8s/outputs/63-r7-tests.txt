@@ -1,0 +1,44 @@
+# round 7 (k3s on Debian 13): pod->pod, DNS, local-path, Traefik, netpol
+pod/t-kube-1 created
+pod/t-kube-3 created
+pod/t-client created
+persistentvolumeclaim/t-pvc created
+pod/t-pvc created
+STATUS: deployed
+Waiting for deployment "traefik" rollout to finish: 0 of 3 updated replicas are available...
+Waiting for deployment "traefik" rollout to finish: 1 of 3 updated replicas are available...
+Waiting for deployment "traefik" rollout to finish: 2 of 3 updated replicas are available...
+deployment "traefik" successfully rolled out
+namespace/demo created
+deployment.apps/whoami created
+service/whoami created
+ingress.networking.k8s.io/whoami created
+Waiting for deployment "whoami" rollout to finish: 0 of 3 updated replicas are available...
+Waiting for deployment "whoami" rollout to finish: 1 of 3 updated replicas are available...
+Waiting for deployment "whoami" rollout to finish: 2 of 3 updated replicas are available...
+deployment "whoami" successfully rolled out
+t-client Running 10.42.1.2 kube-2
+t-kube-1 Running 10.42.0.6 kube-1
+t-kube-3 Running 10.42.3.2 kube-3
+t-pvc Running 10.42.1.5 kube-2
+PING 10.42.3.2 (10.42.3.2): 56 data bytes
+64 bytes from 10.42.3.2: seq=0 ttl=62 time=3.718 ms
+64 bytes from 10.42.3.2: seq=1 ttl=62 time=0.625 ms
+64 bytes from 10.42.3.2: seq=2 ttl=62 time=0.715 ms
+
+--- 10.42.3.2 ping statistics ---
+3 packets transmitted, 3 packets received, 0% packet loss
+round-trip min/avg/max = 0.625/1.686/3.718 ms
+Address: 10.43.0.1
+
+t-pvc   Bound   pvc-4391eb4b-9e2a-40c9-a8e5-240c27790e5f   100Mi   RWO   local-path   <unset>   48s
+hello
+traefik   LoadBalancer   10.43.107.236   10.10.0.20   80:32132/TCP,443:32588/TCP   46s
+200 200 200 200 200 200 
+networkpolicy.networking.k8s.io/deny-all created
+networkpolicy.networking.k8s.io/allow-traefik created
+$ direct (should be refused):
+wget: can't connect to remote host (10.43.14.87): Connection refused
+command terminated with exit code 1
+$ via Traefik (should work):
+Hostname: whoami-66698d6646-wbb4c
