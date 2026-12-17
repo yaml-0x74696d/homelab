@@ -24,8 +24,9 @@ IN ACCEPT -source {{ pve_firewall_prometheus_ip }} -p tcp -dport {{ pve_firewall
 
 # egress (tier 2): full to the routing peers, dns + https to the lan dns/traefik (authentik),
 # dns to the gateway, relp to the log lxc, the backup client to pbs on pve-3, drop the rest of the lan; internet stays open.
+# logged for a week: the vm opened nothing to pod-2 in a spot check, drop the rule if this stays empty
 {% for ip in pve_firewall_routing_peers %}
-OUT ACCEPT -dest {{ ip }} -log nolog
+OUT ACCEPT -dest {{ ip }} -log info
 {% endfor %}
 {% for ip in pve_firewall_netbird_dns_https %}
 OUT ACCEPT -dest {{ ip }} -p udp -dport 53 -log nolog

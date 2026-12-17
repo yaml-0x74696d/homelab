@@ -44,7 +44,7 @@
 ## NetBird VM
 
 - In: 443 (the gRPC paths and the relay websocket), STUN on 3478/UDP, SSH + ICMP from the LAN only, node-exporter and the CrowdSec metrics from Prometheus' host only
-- Out: everything to the routing peers
+- Out: everything to the routing peers, logged (`-log info`, the host's pve-firewall.log) while we check the VM needs it
 - Out: DNS + HTTPS to `pve_firewall_netbird_dns_https`, DNS to the gateway, RELP to the log LXC, the PBS port on pve-3 (the backup client)
 - The same file is written for every VMID in `pve_firewall_netbird_vmids` (a restored old VM goes in there too, [cutover](../netbird_server/README.md#cutover))
 - A VM that runs the old NixOS NetBird also gets coturn's ports: TCP 3478, 5349 (TCP + UDP) and the relay range (`pve_firewall_netbird_coturn_vmids`, empty by default). The Rocky VM does not
