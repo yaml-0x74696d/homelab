@@ -1,7 +1,9 @@
-# default rules, plus one rendered example file: its "key" is a hash of the example vault value, not a secret
+# default rules, plus two known non-secrets: a rendered example file (its "key" is a hash of the example
+# vault value) and kubeadm's sample bootstrap token from `kubeadm config print init-defaults` (k8s study)
 [extend]
 useDefault = true
 
 [allowlist]
-description = "rendered example secrets made from example vault values"
+description = "example values, not secrets"
 paths = ['''^rendered_config/example/searxng/secrets/searxng-vpn-control$''']
+regexes = ['''abcdef\.0123456789abcdef''']
