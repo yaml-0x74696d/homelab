@@ -8,6 +8,9 @@ rsyslog_relp_port: "{{ log_relp_port }}"   # where clients send to
 rsyslog_journal_rate_interval: 600   # imjournal rate limit: seconds per interval
 rsyslog_journal_rate_burst: 20000   # imjournal rate limit: messages per interval before it drops
 
+rsyslog_pve_firewall_vmid: 0   # disabled unless set on proxmox
+rsyslog_pve_firewall_checkpoint_lines: 10
+
 # queue, reconnect, local rotation: group_vars/all/base.yml (shared with nixos/base)
 
 # server

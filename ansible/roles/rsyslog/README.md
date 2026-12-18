@@ -30,6 +30,8 @@
 | `rsyslog_rotate_command` | see `defaults/main.yml` | Reopens the log files after logrotate (vars/\<os_family>.yml) |
 | `rsyslog_journal_rate_interval` | `600` | Seconds of imjournal's rate limit window |
 | `rsyslog_journal_rate_burst` | `20000` | Messages per window before imjournal drops |
+| `rsyslog_pve_firewall_vmid` | `0` | Guest whose outbound Proxmox firewall records are forwarded, 0 disables the input |
+| `rsyslog_pve_firewall_checkpoint_lines` | `10` | Firewall log lines between imfile checkpoints |
 | `rsyslog_queue_max_disk` | - | Client queue size on disk while the log lxc is unreachable (group_vars base.yml) |
 | `rsyslog_resume_interval` | - | Seconds between reconnects (group_vars base.yml) |
 | `rsyslog_local_rotate` | - | Weeks of local logs kept on each host (group_vars base.yml) |
@@ -47,6 +49,8 @@ Also from `group_vars/all/base.yml` (shared with nixos/base): `rsyslog_queue_max
 - fail2ban reads the journal (`backend = systemd`), so it doesn't care about the file layout. It also logs to the journal (`logtarget = SYSTEMD-JOURNAL`, `lxc_base`, `vm_base`, `pve_fail2ban`), else its bans stay in a file rsyslog doesn't read
 - The local files on every host keep the traditional format (no year), only the remote files on the log LXC are RFC 3339
 - The pve nodes are in `rsyslog_server_hosts` already (inventory), their IPs are in `pve_firewall_log_sources`
+- Proxmox clients tail the active `/var/log/pve-firewall.log` and forward only outbound `tap<vmid>i<N>-OUT` records for `vmids.netbird`. The collector keeps the sender as `host` and uses `program="pve_firewall_out"`. Packet fields stay in the log body.
+- The file input starts at the beginning of the active file when it has no checkpoint. It resumes from local state after restart. Rotated archives are kept locally for review. Unread lines can be missed if rotation happens while rsyslog is down, and a crash can replay lines after the last checkpoint.
 
 ## Related
 
