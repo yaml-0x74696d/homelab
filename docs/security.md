@@ -133,6 +133,7 @@ Podman apps ([ADR 0021](adr/0021-podman-quadlets.md), [podman-layout.md](podman-
 - Prometheus and Grafana for metrics ([ADR 0041](adr/0041-grafana-dashboards-as-code.md))
 - Logs go over RELP to the log LXC, 90 days, from every guest and the PVE nodes. fail2ban's bans are in them too ([ADR 0043](adr/0043-central-logging-and-loki.md))
 - Loki on the log LXC makes them searchable for 30 days, the `lab-security` dashboard and Grafana's alert rules (failed SSH logins, password logins, bans, logins from unknown addresses) read it ([ADR 0043](adr/0043-central-logging-and-loki.md))
+- The [NetBird outbound firewall incident runbook](netbird-egress-runbook.md) covers unexpected egress from the NetBird VM, audit correlation, evidence collection, and manual containment.
 - ntfy is the one alert path: PBS, AIDE, login-notify, image updates, Gatus and Grafana's log rules, which send the host and a count only ([ADR 0019](adr/0019-ntfy-single-alert-channel.md))
 - Time is authenticated with NTS, so logs and TOTP agree ([ADR 0023](adr/0023-chrony-with-nts.md))
 
