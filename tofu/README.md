@@ -89,6 +89,24 @@ tofu apply
 - The pod VMs, the NetBird VM, edge and the HAOS VM have `prevent_destroy`, because their databases live on the VM disk (edge: a recreate takes LAN DNS and every route down)
 - Never apply a plan that replaces one of them
 
+## 4b. Add the incident evidence volume on an existing log CT
+
+The evidence mount has its own 16 GiB limit. It holds incident log
+exports and RAM-state artifacts, with CT backup and replication disabled.
+Keep it restricted to container root until an evidence writer is configured.
+
+1. On the node hosting CT 301, check its mount points and confirm `mp1` is
+   free and `vmdata` has space. The existing Loki mount uses `mp0`.
+2. From the controller checkout, run
+   `just tofu plan -target=proxmox_virtual_environment_container.log`.
+   Expect one in-place mount addition. Stop if the plan shows replacement,
+   removal, or changes to existing mounts.
+3. Apply the reviewed plan in a maintenance window. The provider reboots
+   a running CT after a mount point update.
+   [Provider mount update behavior](https://github.com/bpg/terraform-provider-proxmox/pull/3368)
+4. Confirm the new path is mounted inside CT 301. Set the mount root to
+   `root:root` and mode `0700`. Verify rsyslog, Alloy, and Loki are active.
+
 ## 5. Guest agent on a fresh build
 
 - `vms.tf` has `agent { enabled = true }`, but a fresh Debian guest has no agent yet, so the first apply can hang waiting for it
