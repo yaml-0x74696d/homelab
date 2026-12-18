@@ -1,0 +1,7 @@
+---
+# collect selected netbird audit events on ctl-1
+- name: Collect NetBird audit events
+  hosts: ctl-1
+  become: true
+  roles:
+    - netbird_audit

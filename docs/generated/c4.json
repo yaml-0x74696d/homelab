@@ -1,5 +1,5 @@
 {
- "digest": "eb2e1fc811138fe17c282e541071cb06c91fac41575424bb6ebce7cf849d55f1",
+ "digest": "d91fe0fef2607bec2d9eaed9a405d8f9292252f560b3827ce43090f70ed64874",
  "elements": {
   "admin": {
    "kind": "actor",
@@ -626,6 +626,16 @@
     "pve3"
    ]
   },
+  "observability.netbird-audit": {
+   "kind": "container",
+   "tags": [
+    "ops"
+   ],
+   "title": "NetBird audit watcher",
+   "views": [
+    "physical"
+   ]
+  },
   "observability.node-exporter": {
    "kind": "container",
    "tags": [
@@ -942,6 +952,7 @@
  "instances": {
   "home.ctl1.chrony": "ops.chrony",
   "home.ctl1.jumpbox": "ops.jumpbox",
+  "home.ctl1.netbird-audit": "observability.netbird-audit",
   "home.ctl1.node-exporter": "observability.node-exporter",
   "home.ctl1.podman-updates": "ops.podman-updates",
   "home.ctl1.rsyslog": "observability.rsyslog",
@@ -1709,6 +1720,18 @@
    "kind": "file",
    "title": "tailed by Alloy",
    "to": "observability.loki"
+  },
+  {
+   "from": "observability.netbird-audit",
+   "kind": "",
+   "title": "local journal",
+   "to": "observability.rsyslog"
+  },
+  {
+   "from": "observability.netbird-audit",
+   "kind": "https",
+   "title": "reads audit events",
+   "to": "remote.netbird.mgmt"
   },
   {
    "from": "observability.prometheus",

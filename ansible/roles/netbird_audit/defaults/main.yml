@@ -1,0 +1,8 @@
+---
+netbird_audit_fqdn: "{{ netbird_fqdn }}"
+netbird_audit_address: "{{ netbird_ip }}"
+netbird_audit_interval: 60s
+netbird_audit_request_timeout: 15
+netbird_audit_max_response_bytes: 33554432
+netbird_audit_batch_size: 100
+netbird_audit_credential_file: /etc/credstore.encrypted/netbird_audit_token

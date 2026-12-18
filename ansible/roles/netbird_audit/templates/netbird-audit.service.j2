@@ -1,0 +1,19 @@
+[Unit]
+Description=Collect NetBird security audit events
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=netbird-audit
+StateDirectoryMode=0700
+LoadCredentialEncrypted=netbird_audit_token:{{ netbird_audit_credential_file }}
+ExecStart=/usr/bin/python3 /usr/local/bin/netbird-audit.py \
+    {{ netbird_audit_fqdn }} {{ netbird_audit_address }} \
+    {{ netbird_audit_request_timeout }} {{ netbird_audit_max_response_bytes }} {{ netbird_audit_batch_size }}
+SyslogIdentifier=netbird_audit
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077

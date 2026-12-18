@@ -2,7 +2,7 @@
 
 Status: Accepted
 
-Touches: role:rsyslog, role:journald, service:log-server, service:loki, role:loki
+Touches: role:rsyslog, role:journald, service:log-server, service:loki, role:loki, role:netbird_audit
 
 Supersedes [0022](0022-central-logging-relp.md). The RELP decision is unchanged, Loki, the PVE nodes and RFC 3339 are new.
 
@@ -55,6 +55,7 @@ Loki and Alloy on the same LXC ([`roles/loki`](../../ansible/roles/loki/README.m
 - The data is its own 16 GB volume, so a full Loki can't stop rsyslog. The CT gets 1 GB RAM. The role refuses to run without that mount. The provider would replace the CT for a new mount point, so the volume is added by hand with `pct set` first and tofu is applied only when its plan shows no replacement
 - Retention 30 days through the compactor. The files keep 90, Loki is a disposable index of them
 - Alloy tails `/var/log/remote/*/*.log` only, with two labels, `host` and `program`, both from the path. User, source IP and pid are parsed at query time, never labels. It also reads the LXC's own auth log, which rsyslog doesn't forward
+- The [NetBird audit watcher](../../ansible/roles/netbird_audit/README.md) runs on ctl-1 and sends selected security events to its journal. The token is a host-encrypted systemd credential. The first run marks the existing history as backfill
 
 Grafana, still a Podman app on pod-2 ([0041](0041-grafana-dashboards-as-code.md)):
 - Loki is a second provisioned datasource, with a fixed uid

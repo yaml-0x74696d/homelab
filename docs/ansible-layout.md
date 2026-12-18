@@ -103,6 +103,7 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`. File, Hosts and Roles 
 | `deploy-pve-zfs.yml` | `proxmox` | `pve_zfs` | ARC cap and zpool metrics for node-exporter | by hand |
 | `deploy-login-notify.yml` | `proxmox`, `netbird_server` | `login_notify` | ntfy alert on SSH and PVE web logins | by hand |
 | `deploy-netbird-agent.yml` | `netbird_agent` | `netbird_agent` | NetBird peer on the LAN routing host | by hand |
+| `deploy-netbird-audit.yml` | `ctl-1` | `netbird_audit` | collect selected netbird audit events on ctl-1 | by hand |
 | `deploy-netbird.yml` | `netbird_server` | `podman_base`, `podman_app`, `netbird_server`, `crowdsec` | the NetBird VM: Podman, the NetBird containers, nginx + certs, CrowdSec | by hand |
 | `journald.yml` | `proxmox` | - | journal size cap | by hand |
 | `login-banner.yml` | all but `appliances`, `sandboxes`, `nixos_vms` | `login_banner` | fastfetch login banner | by hand |

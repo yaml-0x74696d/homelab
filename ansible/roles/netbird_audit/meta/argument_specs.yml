@@ -1,0 +1,26 @@
+---
+argument_specs:
+  main:
+    short_description: Poll NetBird security audit events with a read-only systemd credential
+    options:
+      netbird_audit_fqdn:
+        type: str
+        description: HTTPS hostname on the NetBird certificate
+      netbird_audit_address:
+        type: str
+        description: LAN IPv4 for the NetBird API
+      netbird_audit_interval:
+        type: str
+        description: systemd interval between completed polls
+      netbird_audit_request_timeout:
+        type: int
+        description: Seconds allowed for one API request
+      netbird_audit_max_response_bytes:
+        type: int
+        description: Largest API response to accept, in bytes
+      netbird_audit_batch_size:
+        type: int
+        description: Maximum security events forwarded in one poll
+      netbird_audit_credential_file:
+        type: path
+        description: Host-encrypted systemd credential containing the Auditor token

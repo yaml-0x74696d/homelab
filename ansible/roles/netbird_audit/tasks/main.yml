@@ -1,0 +1,64 @@
+---
+- name: Validate audit watcher limits
+  ansible.builtin.assert:
+    that:
+      - netbird_audit_request_timeout > 0
+      - netbird_audit_max_response_bytes > 0
+      - netbird_audit_batch_size > 0
+    quiet: true
+
+- name: Check that the encrypted Auditor credential exists
+  ansible.builtin.stat:
+    path: "{{ netbird_audit_credential_file }}"
+    get_checksum: false
+    get_mime: false
+    get_attributes: false
+  register: netbird_audit_credential
+
+- name: Require the encrypted Auditor credential
+  ansible.builtin.assert:
+    that:
+      - netbird_audit_credential.stat.isreg | default(false)
+      - netbird_audit_credential.stat.uid == 0
+      - netbird_audit_credential.stat.mode in ['0400', '0600']
+    fail_msg: Install the root-only encrypted Auditor credential before deploying.
+    quiet: true
+  when: not ansible_check_mode
+
+- name: Install audit watcher
+  ansible.builtin.copy:
+    src: netbird-audit.py
+    dest: /usr/local/bin/netbird-audit.py
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Install audit watcher units
+  ansible.builtin.template:
+    src: "netbird-audit.{{ item }}.j2"
+    dest: "/etc/systemd/system/netbird-audit.{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: [service, timer]
+  register: netbird_audit_units
+
+- name: Validate audit watcher units
+  ansible.builtin.command:
+    argv:
+      - systemd-analyze
+      - verify
+      - --man=no
+      - --recursive-errors=no
+      - /etc/systemd/system/netbird-audit.service
+      - /etc/systemd/system/netbird-audit.timer
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Enable the audit watcher timer
+  ansible.builtin.systemd_service:
+    name: netbird-audit.timer
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if netbird_audit_units.changed else 'started' }}"
+  when: not ansible_check_mode
