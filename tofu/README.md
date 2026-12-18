@@ -104,8 +104,11 @@ Keep it restricted to container root until an evidence writer is configured.
 3. Apply the reviewed plan in a maintenance window. The provider reboots
    a running CT after a mount point update.
    [Provider mount update behavior](https://github.com/bpg/terraform-provider-proxmox/pull/3368)
-4. Confirm the new path is mounted inside CT 301. Set the mount root to
-   `root:root` and mode `0700`. Verify rsyslog, Alloy, and Loki are active.
+4. Confirm the new path is mounted inside CT 301. On the controller, run
+   `ansible-playbook playbooks/deploy-loki.yml --tags incident_evidence`
+   from `ansible/`. The play sets `root:root` and mode `0700` on the
+   mounted volume. A normal Loki deployment also sets those permissions.
+   Verify rsyslog, Alloy, and Loki are active.
 
 ## 5. Guest agent on a fresh build
 
