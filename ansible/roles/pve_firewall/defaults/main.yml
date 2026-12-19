@@ -36,6 +36,30 @@ pve_firewall_netbird_crowdsec_port: "{{ crowdsec_metrics_port }}"   # prometheus
 pve_firewall_netbird_pbs_port: "{{ pbs_port }}"   # backup client, to pve-3
 pve_firewall_netbird_pbs_ip: "{{ pve3_ip }}"
 
+# log levels on the netbird vm's rules, the grafana alerts match on them (o1/o2/o5): change both together
+pve_firewall_netbird_drop_log: warning   # lan drop + v6 reject, the tripwire lands here too
+pve_firewall_netbird_egress_log: notice  # internet on a port outside the list below
+pve_firewall_netbird_peer_log: info      # anything to a routing peer
+# internet ports the netbird vm uses (images, dnf, acme, crowdsec, chrony's nts + ntp), unlogged. no 53, dns stays on the lan
+pve_firewall_netbird_egress_ports:
+  - { proto: tcp, port: 443 }
+  - { proto: tcp, port: 80 }
+  - { proto: tcp, port: 4460 }   # nts-ke
+  - { proto: udp, port: 123 }
+
+# containment (playbooks/netbird-isolate.yml): admins in, relp out, nothing else. set by the playbook, not here,
+# a plain deploy-pve-firewall.yml run renders the normal file again
+pve_firewall_netbird_isolated: false
+pve_firewall_netbird_isolate_vmid: "{{ vmids.netbird }}"   # the live vm, a restored old one keeps its normal file
+# ctl-1 and the admin_hosts (ctl-0) minus the build vm, like the haos admins
+pve_firewall_netbird_isolated_admins: >-
+  {{ [{'ip': ctl1_ip, 'c': 'ctl-1'}] + admin_hosts | rejectattr('ip', 'eq', build_ip) | list }}
+pve_firewall_netbird_isolated_ports: ["{{ ssh_port }}", 443]   # 443 for the dashboard, to remove a peer by hand
+pve_firewall_netbird_isolated_log: debug   # below every alert
+# pve-firewall applies on a 10 s loop, the playbook waits this long for it
+pve_firewall_apply_retries: 12
+pve_firewall_apply_delay: 5   # seconds
+
 # the log lxc: relp in only from these
 pve_firewall_log_vmid: "{{ vmids.log }}"
 pve_firewall_log_ip: "{{ log_ip }}"

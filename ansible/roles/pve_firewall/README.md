@@ -23,7 +23,7 @@
 | File | What |
 |---|---|
 | `/etc/pve/firewall/cluster.fw` | Master switch, default policy, ipsets, the `pve-mgmt` group |
-| `/etc/pve/firewall/<netbird vmid>.fw` | The NetBird VM's allow list and egress rules (one file per VMID in `pve_firewall_netbird_vmids`) |
+| `/etc/pve/firewall/<netbird vmid>.fw` | The NetBird VM's allow list and egress rules (one file per VMID in `pve_firewall_netbird_vmids`), or the isolated variant |
 | `/etc/pve/firewall/<log vmid>.fw` | The log LXC: RELP only from known hosts, Loki only from Grafana's and Gatus' host |
 | `/etc/pve/firewall/<iot vmid>.fw` | The IoT gateway LXC: inbound as its ufw, egress limited |
 | `/etc/pve/firewall/<squid vmid>.fw` | The squid LXC: the proxy port from its clients, 80/443 out |
@@ -44,11 +44,48 @@
 ## NetBird VM
 
 - In: 443 (the gRPC paths and the relay websocket), STUN on 3478/UDP, SSH + ICMP from the LAN only, node-exporter and the CrowdSec metrics from Prometheus' host only
-- Out: everything to the routing peers, logged (`-log info`, the host's pve-firewall.log) while we check the VM needs it
+- Out: everything to the routing peers, logged at `info` (O2 alert)
 - Out: DNS + HTTPS to `pve_firewall_netbird_dns_https`, DNS to the gateway, RELP to the log LXC, the PBS port on pve-3 (the backup client)
+- Out: the rest of the LAN is dropped and logged at `warning` (O1 alert). The tripwire of `roles/netbird_server` lands here on purpose, it's the heartbeat
+- IPv6: ICMPv6 passes (NDP, MLD), every other new v6 flow out is rejected and logged at `warning`. The NDP types are also accepted by pve's built-in `ndp` option, ahead of the rules. `-dest ::/0` makes the reject a v6-only rule, a rule without an address goes into both the v4 and v6 chains
+- Out to the internet: the ports in `pve_firewall_netbird_egress_ports` (TCP 443, 80, 4460 = NTS-KE, UDP 123 = NTP, chrony's `nts` servers) without a log line, then a catch-all `ACCEPT` logged at `notice` (O5 alert). No DNS to the internet, it stays on the LAN
+- Replies to inbound 443/3478 never reach these rules: pve accepts `ESTABLISHED,RELATED` in `PVEFW-FORWARD` before the VM's chains
 - The same file is written for every VMID in `pve_firewall_netbird_vmids` (a restored old VM goes in there too, [cutover](../netbird_server/README.md#cutover))
 - A VM that runs the old NixOS NetBird also gets coturn's ports: TCP 3478, 5349 (TCP + UDP) and the relay range (`pve_firewall_netbird_coturn_vmids`, empty by default). The Rocky VM does not
-- Out: the rest of the LAN is dropped, the internet is open
+
+### Log lines
+
+pvefw-logger writes every logged rule to `/var/log/pve-firewall.log` on the VM's node, `roles/rsyslog` forwards the VM's `-OUT` lines to the log LXC (`program="pve_firewall_out"`, `host` = the node). Format (`src/pvefw-logger.c`):
+
+```text
+<vmid> <level> tap<vmid>i<nic>-OUT <dd/Mon/yyyy:HH:MM:SS +zone> <ACTION>: IN=<br> OUT=<br> PHYSIN=tap<vmid>i<nic> PHYSOUT=<port> MAC=<..> SRC=<ip> DST=<ip> LEN=.. TOS=.. PREC=.. TTL=.. ID=.. [DF] PROTO=TCP SPT=<n> DPT=<n> SEQ=.. ACK=.. WINDOW=.. SYN ..
+250 4 tap250i0-OUT 19/Dec/2026:14:30:00 +0100 DROP: IN=fwbr250i0 OUT=fwbr250i0 PHYSIN=tap250i0 PHYSOUT=fwln250i0 MAC=... SRC=<netbird_ip> DST=<gateway_ip> LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=4242 DF PROTO=TCP SPT=40312 DPT=9 SEQ=... ACK=0 WINDOW=64240 SYN
+```
+
+- `<level>` is the syslog number of the rule's `-log`: `warning` = 4, `notice` = 5, `info` = 6, `debug` = 7
+- `<ACTION>` is the rule's own verb (`DROP`, `REJECT`, `ACCEPT`), a policy drop says `policy DROP`. UDP lines carry `SPT DPT LEN`, ICMPv6 `PROTO=ICMPV6`, v6 lines have v6 `SRC`/`DST`
+- Each logged rule has its own `-m limit --limit 1/sec` (burst 5, cluster option `log_ratelimit`), so a busy rule can't silence another one. A flood on one rule shows as 1 line a second, not every packet
+
+| level | rule | alert |
+|---|---|---|
+| 4 `warning` | LAN `DROP`, v6 `REJECT` (and the tripwire) | O1, critical |
+| 5 `notice` | internet catch-all `ACCEPT` | O5, critical |
+| 6 `info` | routing-peer `ACCEPT` | O2, critical |
+| 7 `debug` | isolated VM's `policy DROP` | none |
+
+### Containment
+
+`playbooks/netbird-isolate.yml` (Semaphore, survey `netbird_isolated: true|false`) uses `tasks_from: netbird_isolate`. It writes the live VM's file only (`pve_firewall_netbird_isolate_vmid`), never `cluster.fw` or `host.fw`.
+
+- `true` renders the isolated file:
+  - `policy_in` and `policy_out` `DROP`, logged at `debug` (`log_level_in/out`), below every alert
+  - In: SSH and 443 from ctl-1 and the `admin_hosts` without the build VM (ctl-0 is one), 443 so the dashboard works to remove a peer by hand
+  - Out: RELP to the log LXC
+  - NDP through pve's `ndp` option, nothing else
+- Then it waits for the VM's node to apply it: `pve-firewall status` compiles the config and diffs it against the live rules, it says `(pending changes)` until the 10 second loop applied them
+- Then it flushes the VM's tracked connections on that node, `conntrack -D -m <vmid>` for IPv4 and IPv6. pve sets `CONNMARK` to the VMID first thing in each of the VM's chains, and established flows are accepted before those chains, so they'd keep running without it. "0 flow entries" is fine
+- `false` renders the normal file again, no flush
+- While it's isolated, a `deploy-pve-firewall.yml` run writes the normal file back. Run that one with `-e pve_firewall_netbird_isolated=true` or undo first
 
 ## Log LXC
 
@@ -119,6 +156,17 @@ Every guest's network card has `firewall=1`, so turning on the master switch dro
 | `pve_firewall_netbird_crowdsec_port` | `crowdsec_metrics_port` | CrowdSec's Prometheus endpoint, from Prometheus only |
 | `pve_firewall_netbird_pbs_ip` | `pve3_ip` | The PBS host, target of the backup client |
 | `pve_firewall_netbird_pbs_port` | `pbs_port` | PBS port |
+| `pve_firewall_netbird_drop_log` | `warning` | Log level of the NetBird VM's LAN drop and IPv6 reject, the O1 alert matches it (and the tripwire) |
+| `pve_firewall_netbird_egress_log` | `notice` | Log level of the NetBird VM's internet catch-all (ports outside the list), the O5 alert matches it |
+| `pve_firewall_netbird_peer_log` | `info` | Log level of the NetBird VM's routing-peer rule, the O2 alert matches it |
+| `pve_firewall_netbird_egress_ports` | see `defaults/main.yml` | Internet ports the NetBird VM uses, accepted without a log line ({proto, port}) |
+| `pve_firewall_netbird_isolated` | `false` | Render the NetBird VM's isolated file (admins in, RELP out, drops at debug). Set by `playbooks/netbird-isolate.yml` |
+| `pve_firewall_netbird_isolate_vmid` | `vmids.netbird` | The VM `netbird-isolate.yml` isolates, the live one |
+| `pve_firewall_netbird_isolated_admins` | see `defaults/main.yml` | May reach the isolated VM, default ctl-1 + `admin_hosts` without the build VM |
+| `pve_firewall_netbird_isolated_ports` | `['{{ ssh_port }}', 443]` | TCP ports the admins keep while it's isolated |
+| `pve_firewall_netbird_isolated_log` | `debug` | Log level of the isolated VM's policy drops, below every alert |
+| `pve_firewall_apply_retries` | `12` | Checks of `pve-firewall status` before `netbird-isolate.yml` gives up |
+| `pve_firewall_apply_delay` | `5` | Seconds between those checks |
 | `pve_firewall_log_vmid` | `vmids.log` | The log LXC |
 | `pve_firewall_log_ip` | `log_ip` | The log LXC, target of the NetBird VM's RELP rule |
 | `pve_firewall_log_port` | `log_relp_port` | RELP port |
@@ -161,6 +209,8 @@ Every guest's network card has `firewall=1`, so turning on the master switch dro
 - `/etc/pve` is pmxcfs: copy can't create files there and there's no atomic rename. So the role creates the file first, then templates it with `unsafe_writes`
 - pmxcfs sets fixed file modes and doesn't allow chmod, hence the `noqa` on the mode
 - The NetBird egress follows `app_sources.edge`, `dns_ip` and the `netbird_agent` group. Any other LAN target needs a new OUT rule
+- The NetBird log levels are what the Grafana alerts match on, change `pve_firewall_netbird_*_log` and the alert rules together
+- Upstream facts above checked against `pve-firewall` master on 2026-12-19: `src/PVE/Firewall.pm` (`get_log_rule_base`, `ruleset_create_vm_chain`, `ruleset_chain_add_ndp`), `src/pvefw-logger.c`, `src/PVE/Service/pve_firewall.pm` (`status`), `debian/control` (`conntrack` is a dependency)
 
 ## Related
 

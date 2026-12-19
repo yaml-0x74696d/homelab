@@ -1,7 +1,29 @@
+{% if pve_firewall_netbird_isolated | bool %}
+# managed by ansible (roles/pve_firewall). netbird vm, isolated (playbooks/netbird-isolate.yml, undo: netbird_isolated=false)
+# only the admins in and relp out. every drop logs at debug, below the o1/o5 alerts. ndp is the built-in option
+[OPTIONS]
+
+enable: 1
+ndp: 1
+policy_in: DROP
+policy_out: DROP
+log_level_in: {{ pve_firewall_netbird_isolated_log }}
+log_level_out: {{ pve_firewall_netbird_isolated_log }}
+
+[RULES]
+
+{% for h in pve_firewall_netbird_isolated_admins %}
+{% for port in pve_firewall_netbird_isolated_ports %}
+IN ACCEPT -source {{ h.ip }} -p tcp -dport {{ port }} -log nolog # {{ h.c }}
+{% endfor %}
+{% endfor %}
+OUT ACCEPT -dest {{ pve_firewall_log_ip }} -p tcp -dport {{ pve_firewall_log_port }} -log nolog
+{% else %}
 # managed by ansible (roles/pve_firewall). netbird vm
 [OPTIONS]
 
 enable: 1
+ndp: 1
 policy_in: DROP
 policy_out: ACCEPT
 
@@ -23,10 +45,10 @@ IN ACCEPT -source {{ pve_firewall_prometheus_ip }} -p tcp -dport {{ node_exporte
 IN ACCEPT -source {{ pve_firewall_prometheus_ip }} -p tcp -dport {{ pve_firewall_netbird_crowdsec_port }} -log nolog
 
 # egress (tier 2): full to the routing peers, dns + https to the lan dns/traefik (authentik),
-# dns to the gateway, relp to the log lxc, the backup client to pbs on pve-3, drop the rest of the lan; internet stays open.
-# logged for a week: the vm opened nothing to pod-2 in a spot check, drop the rule if this stays empty
+# dns to the gateway, relp to the log lxc, the backup client to pbs on pve-3, drop the rest of the lan.
+# the log levels are what the grafana alerts match on (o1/o2/o5), keep them in step
 {% for ip in pve_firewall_routing_peers %}
-OUT ACCEPT -dest {{ ip }} -log info
+OUT ACCEPT -dest {{ ip }} -log {{ pve_firewall_netbird_peer_log }}
 {% endfor %}
 {% for ip in pve_firewall_netbird_dns_https %}
 OUT ACCEPT -dest {{ ip }} -p udp -dport 53 -log nolog
@@ -37,4 +59,16 @@ OUT ACCEPT -dest {{ pve_firewall_gateway_ip }} -p udp -dport 53 -log nolog
 OUT ACCEPT -dest {{ pve_firewall_gateway_ip }} -p tcp -dport 53 -log nolog
 OUT ACCEPT -dest {{ pve_firewall_log_ip }} -p tcp -dport {{ pve_firewall_log_port }} -log nolog
 OUT ACCEPT -dest {{ pve_firewall_netbird_pbs_ip }} -p tcp -dport {{ pve_firewall_netbird_pbs_port }} -log nolog
-OUT DROP -dest {{ pve_firewall_lan_cidr }} -log nolog
+OUT DROP -dest {{ pve_firewall_lan_cidr }} -log {{ pve_firewall_netbird_drop_log }}
+
+# v6: icmpv6 (ndp, mld) passes, every other new flow is rejected. ::/0 keeps the reject out of the v4 chain
+OUT ACCEPT -p icmpv6 -log nolog
+OUT REJECT -dest ::/0 -log {{ pve_firewall_netbird_drop_log }}
+
+# internet: the known ports quietly, anything else still goes out but logs (each rule has its own log limit,
+# so the quiet ones don't eat the catch-all's)
+{% for e in pve_firewall_netbird_egress_ports %}
+OUT ACCEPT -p {{ e.proto }} -dport {{ e.port }} -log nolog
+{% endfor %}
+OUT ACCEPT -log {{ pve_firewall_netbird_egress_log }}
+{% endif %}

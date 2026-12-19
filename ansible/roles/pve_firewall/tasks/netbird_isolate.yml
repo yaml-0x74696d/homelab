@@ -1,0 +1,75 @@
+---
+# containment: only the live netbird vm's file, isolated or back to normal (pve_firewall_netbird_isolated).
+# cluster.fw and host.fw stay as they are. playbooks/netbird-isolate.yml calls this (tasks_from)
+- name: Read where the netbird vm runs
+  ansible.builtin.command: pvesh get /cluster/resources --type vm --output-format json
+  register: pve_firewall_cluster_vms
+  changed_when: false
+  check_mode: false
+  run_once: true
+
+- name: Find the netbird vm's node
+  ansible.builtin.set_fact:
+    pve_firewall_isolate_node: >-
+      {{ (pve_firewall_cluster_vms.stdout | from_json
+          | selectattr('vmid', 'equalto', pve_firewall_netbird_isolate_vmid | int)
+          | selectattr('type', 'equalto', 'qemu') | first | default({})).node | default('') }}
+  run_once: true
+
+- name: Check the node is in the inventory
+  ansible.builtin.assert:
+    that: pve_firewall_isolate_node in groups['proxmox']
+    fail_msg: "VM {{ pve_firewall_netbird_isolate_vmid }} isn't on an inventory proxmox node ({{ pve_firewall_isolate_node }})"
+    quiet: true
+  run_once: true
+
+- name: Pre-create the netbird fw file
+  ansible.builtin.command: "touch /etc/pve/firewall/{{ pve_firewall_netbird_isolate_vmid }}.fw"
+  args:
+    creates: "/etc/pve/firewall/{{ pve_firewall_netbird_isolate_vmid }}.fw"
+  run_once: true
+
+# loop of one: the template reads item, like the main entry's loop
+- name: Netbird dmz firewall ({{ 'isolated' if pve_firewall_netbird_isolated | bool else 'normal' }})
+  ansible.builtin.template:  # noqa: risky-file-permissions
+    src: netbird.fw.j2
+    dest: "/etc/pve/firewall/{{ item }}.fw"
+    unsafe_writes: true
+  loop: ["{{ pve_firewall_netbird_isolate_vmid }}"]
+  run_once: true
+
+- name: Verify the ruleset compiles
+  ansible.builtin.command: pve-firewall compile
+  changed_when: false
+  run_once: true
+
+# status compiles the config and diffs it against the live rules, "(pending changes)" until the loop applied it
+- name: Wait until the vm's node applied it
+  ansible.builtin.command: pve-firewall status
+  register: pve_firewall_apply_status
+  until: pve_firewall_apply_status.stdout is search('running') and pve_firewall_apply_status.stdout is not search('pending changes')
+  retries: "{{ pve_firewall_apply_retries }}"
+  delay: "{{ pve_firewall_apply_delay }}"
+  changed_when: false
+  delegate_to: "{{ pve_firewall_isolate_node }}"
+  run_once: true
+  when: not ansible_check_mode
+
+# pve sets CONNMARK = vmid on every flow through the vm's tap chains, so -m drops just this vm's flows.
+# established ones skip the tap chains, without the flush they'd keep running. undo needs no flush
+- name: Flush the vm's tracked connections
+  ansible.builtin.command: "conntrack -D -m {{ pve_firewall_netbird_isolate_vmid }} -f {{ item }}"
+  loop: [ipv4, ipv6]
+  register: pve_firewall_flush
+  changed_when: pve_firewall_flush.stderr is search('[1-9][0-9]* flow entries')
+  failed_when: pve_firewall_flush.rc != 0 and pve_firewall_flush.stderr is not search(' 0 flow entries')
+  delegate_to: "{{ pve_firewall_isolate_node }}"
+  run_once: true
+  when: pve_firewall_netbird_isolated | bool and not ansible_check_mode
+
+- name: Report the netbird vm's state
+  ansible.builtin.debug:
+    msg: >-
+      VM {{ pve_firewall_netbird_isolate_vmid }} on {{ pve_firewall_isolate_node }}:
+      {{ 'isolated, connections flushed' if pve_firewall_netbird_isolated | bool else 'normal rules' }}
+  run_once: true
