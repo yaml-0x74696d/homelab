@@ -176,4 +176,5 @@ Drill log:
 
 | Date | From | Result |
 |---|---|---|
-| 2026-12-19 | LAN (ctl-0), not yet over the WireGuard fallback | steps 2-5 passed: isolated in 9 s, 85 level-7 drops, no alert, undo identical. The audit watcher kept running |
+| 2026-12-19 | LAN (ctl-0) | steps 2-5 passed: isolated in 9 s, 85 level-7 drops, no alert, undo identical. The audit watcher kept running |
+| 2026-12-19 | mobile data, router WireGuard, then ctl-1 | passed: SSH to VM 250 through ctl-1, `curl 1.1.1.1` timed out (rc 28) and logged at level 7, NetBird back after the undo |
