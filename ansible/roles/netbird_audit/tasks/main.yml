@@ -5,6 +5,8 @@
       - netbird_audit_request_timeout > 0
       - netbird_audit_max_response_bytes > 0
       - netbird_audit_batch_size > 0
+      - netbird_audit_token_expires | length == 0 or netbird_audit_token_expires is match('^\\d{4}-\\d{2}-\\d{2}$')
+      - netbird_audit_known_initiators | select('search', '\\s') | list | length == 0
     quiet: true
 
 - name: Check that the encrypted Auditor credential exists
@@ -32,6 +34,22 @@
     owner: root
     group: root
     mode: '0644'
+
+- name: Audit watcher settings
+  ansible.builtin.template:
+    src: netbird-audit.default.j2
+    dest: /etc/default/netbird-audit
+    owner: root
+    group: root
+    mode: '0600'
+
+# after a netbird db rebuild the history no longer overlaps: start over, the next poll backfills
+- name: Drop the checkpoint
+  ansible.builtin.file:
+    path: "/var/lib/private/netbird-audit/{{ item }}"
+    state: absent
+  loop: [checkpoint.json, checkpoint.tmp]
+  when: netbird_audit_reset | bool
 
 - name: Install audit watcher units
   ansible.builtin.template:

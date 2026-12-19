@@ -1,0 +1,15 @@
+---
+# block one netbird peer at the routing peer, or cut all vpn routing. undo = the same run with false.
+# semaphore survey: peer_ip + blocked (true/false), or cut_all (true/false)
+- name: Block or unblock netbird peers at the routing peer
+  hosts: netbird_agent
+  gather_facts: false
+  tasks:
+    - name: Peer block
+      ansible.builtin.include_role:
+        name: netbird_agent
+        tasks_from: peer_block
+      vars:
+        netbird_agent_peer_ip: "{{ peer_ip | default('') }}"
+        netbird_agent_peer_blocked: "{{ blocked | default('') }}"
+        netbird_agent_cut_all: "{{ cut_all | default('') }}"

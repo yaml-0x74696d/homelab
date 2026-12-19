@@ -1,0 +1,9 @@
+# managed by ansible (roles/netbird_audit), read by netbird-audit.py
+NETBIRD_AUDIT_HOSTNAME={{ netbird_audit_fqdn }}
+NETBIRD_AUDIT_ADDRESS={{ netbird_audit_address }}
+NETBIRD_AUDIT_TIMEOUT={{ netbird_audit_request_timeout }}
+NETBIRD_AUDIT_MAX_BYTES={{ netbird_audit_max_response_bytes }}
+NETBIRD_AUDIT_BATCH_SIZE={{ netbird_audit_batch_size }}
+NETBIRD_AUDIT_KNOWN_INITIATORS="{{ netbird_audit_known_initiators | join(' ') }}"
+NETBIRD_AUDIT_LOGIN_CODES="{{ netbird_audit_login_codes | join(' ') }}"
+NETBIRD_AUDIT_TOKEN_EXPIRES={{ netbird_audit_token_expires }}

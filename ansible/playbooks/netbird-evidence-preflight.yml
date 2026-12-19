@@ -4,8 +4,7 @@
   hosts: log
   gather_facts: false
   vars:
-    evidence_storage_node: pve-3
-    evidence_probe: netbird-evidence-preflight
+    evidence_storage_node: "{{ guest_nodes.log }}"
     evidence_known_hosts: >-
       {{ lookup('ansible.builtin.env', 'ANSIBLE_SSH_EXTRA_ARGS')
          | regex_search('(?<=-oUserKnownHostsFile=)[^ ]+')
@@ -80,21 +79,6 @@
           - evidence_permissions.stat.mode == '0700'
         quiet: true
 
-    - name: Verify the runner-to-collector byte stream
-      ansible.builtin.command:
-        argv: "{{ evidence_ssh + ['root@' ~ hostvars[evidence_storage_node].ansible_host,
-          'pct', 'exec', vmids.log | string, '--', 'sha256sum'] }}"
-        stdin: "{{ evidence_probe }}"
-        stdin_add_newline: false
-      delegate_to: localhost
-      become: false
-      register: evidence_stream
-      failed_when: >-
-        evidence_stream.rc != 0
-        or evidence_stream.stdout.split() | first | default('') != evidence_probe | hash('sha256')
-      changed_when: false
-      check_mode: false
-
     - name: Check Loki from the collector
       ansible.builtin.command:
         argv: [curl, --fail, --silent, --show-error, --noproxy, "*", "http://{{ log_ip }}:{{ loki_port }}/ready"]
@@ -103,4 +87,4 @@
 
     - name: Report the capture host
       ansible.builtin.debug:
-        msg: "VM {{ vmids.netbird }} on {{ evidence_vm.node }}. Collector mount, SSH transfer, and Loki are ready."
+        msg: "VM {{ vmids.netbird }} on {{ evidence_vm.node }}. Collector mount and Loki are ready."

@@ -1,0 +1,9 @@
+[Unit]
+Description=Hash the netbird network map
+
+[Timer]
+OnActiveSec={{ netbird_agent_map_interval }}
+OnUnitInactiveSec={{ netbird_agent_map_interval }}
+
+[Install]
+WantedBy=timers.target

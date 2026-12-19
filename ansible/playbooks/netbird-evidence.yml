@@ -1,10 +1,10 @@
 ---
-# preserve the loki window and move one verified ram capture per incident
+# export the loki window and keep one ram snapshot per incident on the vm's node, until review
 - name: Preserve NetBird incident evidence
   hosts: log
   gather_facts: false
   vars:
-    evidence_storage_node: pve-3
+    evidence_storage_node: "{{ guest_nodes.log }}"   # runs pct exec into the log ct, and asks pvesh where the vm is
     evidence_known_hosts: >-
       {{ lookup('ansible.builtin.env', 'ANSIBLE_SSH_EXTRA_ARGS')
          | regex_search('(?<=-oUserKnownHostsFile=)[^ ]+')

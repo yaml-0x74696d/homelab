@@ -1,0 +1,9 @@
+[Unit]
+Description=Re-apply the overlay_log nft table
+
+[Timer]
+OnActiveSec={{ netbird_agent_overlay_log_interval }}
+OnUnitInactiveSec={{ netbird_agent_overlay_log_interval }}
+
+[Install]
+WantedBy=timers.target

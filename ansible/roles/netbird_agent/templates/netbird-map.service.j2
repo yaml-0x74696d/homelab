@@ -1,0 +1,24 @@
+[Unit]
+Description=Log a hash of the netbird network map
+After=netbird.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/default/netbird-map
+ExecStart=/usr/bin/python3 -I /usr/local/bin/netbird-map.py
+SyslogIdentifier=netbird_map
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+# talks to the daemon's unix socket only; families loose until checked live
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+UMask=0077

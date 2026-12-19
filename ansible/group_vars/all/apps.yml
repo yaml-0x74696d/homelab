@@ -629,7 +629,7 @@ apps:
     homepage: {group: Tools, icon: sh-ntfy, label: ntfy}
     routes:
       - host: ntfy
-        middlewares: [local-only]
+        middlewares: [local-only-ntfy]   # local-only + ntfy.sh, for topics on the public server
 
   # household chores: recurring by due or done date, rotation between people. sso only, reminders to ntfy
   donetick:

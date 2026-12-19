@@ -1,6 +1,6 @@
 # netbird_server
 
-- The host side of the NetBird VM (Rocky Linux 9): nginx in front of the containers, certbot certificates, the lan-only fail2ban jail, kernel args, the nightly reboot
+- The host side of the NetBird VM (Rocky Linux 9): nginx in front of the containers, certbot certificates, the lan-only fail2ban jail, kernel args, the nightly reboot, the firewall tripwire
 - The NetBird containers themselves are `apps/netbird` (`roles/podman_app`), the community blocklist is `roles/crowdsec`. Why: [ADR 0051](../../../docs/adr/0051-netbird-vm-on-rocky-linux-9.md), [ADR 0052](../../../docs/adr/0052-crowdsec-on-the-netbird-vm.md)
 
 ## Runs on
@@ -23,6 +23,7 @@
 5. fail2ban (installed by `vm_base`): defaults `maxretry 3`, `bantime 1h` growing with repeat offenders, and the jail `nginx-lan-only` for a `444` in nginx's access log (5 hits in 10 minutes). The ban action is the EL package default (firewalld)
 6. Kernel args with `grubby` (`slab_nomerge`, `init_on_alloc=1`, `init_on_free=1`, `page_alloc.shuffle=1`, `randomize_kstack_offset=on`, `debugfs=off`). They apply at the next boot. kdump is removed and `crashkernel=` dropped ([ADR 0059](../../../docs/adr/0059-no-kdump-on-the-netbird-vm.md)), the reserved memory goes back to the apps
 7. `netbird-reboot.timer`: every night at the start of the reboot window (`netbird_reboot_window` in `schedules.yml`, 03:00 to 04:00) plus a random delay. The script reboots only when `needs-restarting -r` says so and the time is inside the window. `dnf-automatic` (`roles/vm_base`) installs the security updates, this restarts the VM for them
+8. `netbird-tripwire.timer`: every `netbird_server_tripwire_interval` (30 minutes, first 5 minutes after boot) one TCP connect to the router on port 9 (`netbird_server_tripwire_port`), with bash's `/dev/tcp` and a 3 second `timeout`, no extra package. The PVE firewall's LAN drop on this VM catches it, so the node logs a level 4 `DROP` line (`roles/pve_firewall`) for it every interval. That line is the heartbeat of the O1 alert: no line in 2.5 intervals means the drop, the node's log or the path to Loki broke. The O1 alert itself leaves out exactly this destination and port. A timeout is the good case. An answer (connect or refused) means the drop is gone and the unit fails. The unit runs as a dynamic user without capabilities and may only reach the router (`IPAddressAllow`)
 
 ## Ingress observations
 
@@ -71,6 +72,12 @@ an upstream status, so use the expected response for the test.
 | `netbird_server_kdump_package` | `kexec-tools` | The package that brings kdump and resets crashkernel on kernel updates |
 | `netbird_server_reboot_window` | `netbird_reboot_window` | lower and upper (HH:MM), the nightly reboot only happens in between |
 | `netbird_server_reboot_delay` | `45min` | Random delay after the window opens, shorter than the window |
+| `netbird_server_prefer_ipv4` | `true` | Sort IPv4 first in getaddrinfo (/etc/gai.conf), so programs don't try the rejected IPv6 out first |
+| `netbird_server_tripwire_target` | `gateway_ip` | Address the tripwire probes, one the PVE firewall's LAN drop covers and that answers ARP (the router) |
+| `netbird_server_tripwire_port` | `netbird_tripwire_port` | TCP port of the probe, nothing may listen there. The O1 alert leaves out exactly this address + port |
+| `netbird_server_tripwire_interval` | `netbird_tripwire_interval` | systemd time span between probes, the heartbeat alert fires after 2.5 times this |
+| `netbird_server_tripwire_timeout` | `3` | Seconds the probe waits, a timeout is the good case (dropped) |
+| `netbird_server_tripwire_boot_delay` | `5min` | First probe after boot, systemd time span |
 <!-- settings:end -->
 
 Group vars of the VM (`group_vars/netbird_server.yml`): login, cockpit off, the extra sshd lines (explicit `Ciphers`, `KexAlgorithms`, `MACs`), the extra sysctls (IPv6 stays on, user namespaces stay on for rootless Podman) and the firewalld rules (443/tcp and 3478/udp from anywhere, SSH from the LAN, node-exporter and the CrowdSec metrics from Prometheus only).
@@ -275,9 +282,12 @@ The peer DNS names move from `<peer>.netbird.selfhosted` to `<peer>.nb.<domain>`
 - nginx can't connect to a backend (502, `Permission denied` in `/var/log/nginx/error.log`): `ausearch -m AVC -c nginx`, `semanage port -l | grep http_port_t` lists the two ports and `getsebool httpd_can_network_relay` is `on`, the label alone isn't enough ([troubleshooting](../../../docs/troubleshooting.md#netbird-vm-rocky-linux))
 - A peer can't reach `/relay`: the WAN rule in `netbird.fw` and the router forward for 443/tcp
 - A wrong ban: [troubleshooting](../../../docs/troubleshooting.md#netbird-vm-rocky-linux)
+- Tripwire heartbeat missing: `systemctl status netbird-tripwire.service` on the VM. `dropped` in its journal means the probe left and the node side is the problem: `grep ' DPT=9 ' /var/log/pve-firewall.log` on the VM's node, then the forward to the log LXC (`roles/rsyslog`)
 
 ## Related
 
+- [NetBird WAN detection](../../../docs/netbird-wan-detection.md): how this part fits the detection, verify and troubleshooting, and the [incident runbook](../../../docs/netbird-egress-runbook.md)
+- [ADR 0071: WAN detection and containment for the NetBird VM](../../../docs/adr/0071-netbird-wan-detection-and-containment.md)
 - [ADR 0051: NetBird VM on Rocky Linux 9](../../../docs/adr/0051-netbird-vm-on-rocky-linux-9.md)
 - [ADR 0003: NetBird instead of port forwards](../../../docs/adr/0003-netbird-instead-of-port-forwards.md)
 - `apps/netbird` (the containers), `roles/crowdsec`, `roles/pve_firewall` (`netbird.fw`)

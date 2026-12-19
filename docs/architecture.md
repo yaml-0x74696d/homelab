@@ -192,7 +192,7 @@ Authentik is the single login for the apps.
 - Apps that support OIDC log in through Authentik: Gitea, OpenCloud (web client only, roles from a claim), Immich, Paperless, Vaultwarden, Grafana, Jellyfin, Actual Budget, linkding, Memos, Donetick, NetBird, Semaphore
 - Each of those apps keeps a local admin as a break-glass account, except Vaultwarden, Actual Budget, linkding and Donetick (SSO only)
 - UIs without their own login sit behind Traefik's forward-auth (`authentik@file`): Traefik dashboard, AdGuard Home, Prometheus, the Gatus status page, the Vaultwarden admin page, Excalidraw, Docmost (plus its own login, its OIDC is enterprise-only) and Cockpit. Which route gets it is `middlewares:` in `apps.yml`
-- CyberChef and ntfy have no login at all: their routes carry only `local-only` and the LAN is the boundary ([ADR 0064](adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md))
+- CyberChef and ntfy have no login at all: their routes carry only `local-only` (ntfy: `local-only-ntfy`, plus ntfy.sh for its web app) and the LAN is the boundary ([ADR 0064](adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md))
 - Containers can't resolve internal names, so each app that logs in through Authentik pins `auth.<domain>` to edge with `AddHost=` (`app_sources.edge`)
 
 ## Remote access

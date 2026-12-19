@@ -50,6 +50,8 @@ admin_hosts:
   - { ip: 192.168.178.198, c: build }   # build_ip: ansible + tofu on the nodes (ADR 0061)
 # extra devices for the pve ui only (no ssh)
 admin_ui_hosts: []
+# the router's wireguard client range (fallback vpn): let into the netbird vm while it is isolated. empty = none
+router_wg_cidr: ""
 
 # ctl-0's syncthing device id (`syncthing device-id` there, 2.x), roles/ctl_base pairs ctl-1 with it
 syncthing_ctl0_id: ""
@@ -75,3 +77,10 @@ netbird_peers:
   admin: []
   household: []
   routing: []
+
+# overlay ips of the peers allowed through pod-2 (dashboard peer page); any other nb_overlay source alerts critical
+netbird_known_peer_ips: []   # - CHANGE_ME-overlay-ip
+
+# netbird user ids whose admin changes are mine (dashboard users page, or initiator_id in the audit lines).
+# their changes alert as warning, everyone else's as critical
+netbird_audit_known_initiators: []   # - CHANGE_ME-user-id

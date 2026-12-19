@@ -1,5 +1,5 @@
 {
- "digest": "d91fe0fef2607bec2d9eaed9a405d8f9292252f560b3827ce43090f70ed64874",
+ "digest": "2a230d2b10b7ca2370255e03c5037dbda713e1cc2a8dd61aa761ca442de316ff",
  "elements": {
   "admin": {
    "kind": "actor",
@@ -1872,6 +1872,12 @@
    "to": "ntfy"
   },
   {
+   "from": "ops.proxmox",
+   "kind": "",
+   "title": "netbird vm firewall log",
+   "to": "observability.rsyslog"
+  },
+  {
    "from": "ops.semaphore",
    "kind": "http",
    "title": "imports the docs (docs-publish)",
@@ -1930,6 +1936,12 @@
    "kind": "",
    "title": "ACME DNS-01",
    "to": "cloudflare"
+  },
+  {
+   "from": "remote.router-peer",
+   "kind": "",
+   "title": "overlay flows, map hash",
+   "to": "observability.rsyslog"
   },
   {
    "from": "remote.router-peer",

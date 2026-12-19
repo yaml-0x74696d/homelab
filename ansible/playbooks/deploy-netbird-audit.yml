@@ -1,5 +1,5 @@
 ---
-# collect selected netbird audit events on ctl-1
+# every netbird audit event to the journal on ctl-1. -e netbird_audit_reset=true after a netbird db rebuild
 - name: Collect NetBird audit events
   hosts: ctl-1
   become: true

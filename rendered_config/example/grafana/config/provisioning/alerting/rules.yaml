@@ -240,3 +240,653 @@ groups:
               conditions:
                 - evaluator: { type: gt, params: [0] }
               datasource: { type: __expr__, uid: __expr__ }
+  # the netbird vm (wan-detect). critical goes out urgent (notifications.yaml)
+  - orgId: 1
+    name: netbird
+    folder: lab
+    interval: 5m
+    rules:
+      - uid: lab-netbird-lan
+        title: netbird vm to the lan
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.host }}: {{ printf "%.0f" $values.B.Value }} blocked netbird vm connection(s) to the lan'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                sum by (host) (count_over_time({host=~"pve-.*", program="pve_firewall_out"}
+                |~ ` 4 tap[0-9]+i[0-9]+-OUT ` !~ `SRC=[0-9a-fA-F]*:` !~ `DST=192\.168\.178\.1 .*DPT=9 ` [10m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-netbird-v6
+        title: netbird vm ipv6 out
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.host }}: {{ printf "%.0f" $values.B.Value }} rejected netbird vm ipv6 connection(s) to an unexpected port'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                sum by (host) (count_over_time({host=~"pve-.*", program="pve_firewall_out"}
+                |~ ` 4 tap[0-9]+i[0-9]+-OUT ` |~ `SRC=[0-9a-fA-F]*:` !~ `DPT=(443|80|4460|123) ` [10m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-netbird-tripwire
+        title: netbird firewall log quiet
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: warning
+        annotations:
+          summary: 'netbird: no tripwire probe in the firewall log for 75 minutes'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 4500, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                absent_over_time({host=~"pve-.*", program="pve_firewall_out"}
+                |~ ` 4 tap[0-9]+i[0-9]+-OUT ` |~ `DST=192\.168\.178\.1 .*DPT=9 ` [75m])
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-netbird-routing-peer
+        title: netbird vm to the routing peer
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.host }}: {{ printf "%.0f" $values.B.Value }} netbird vm connection(s) to the routing peer'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                sum by (host) (count_over_time({host=~"pve-.*", program="pve_firewall_out"}
+                |~ ` 6 tap[0-9]+i[0-9]+-OUT ` [10m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-netbird-egress
+        title: netbird vm egress off the allowlist
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.host }}: {{ printf "%.0f" $values.B.Value }} netbird vm connection(s) out on an unexpected port'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                sum by (host) (count_over_time({host=~"pve-.*", program="pve_firewall_out"}
+                |~ ` 5 tap[0-9]+i[0-9]+-OUT ` [10m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-netbird-traefik
+        title: netbird vm on traefik beyond authentik
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: critical
+        annotations:
+          summary: 'edge: {{ printf "%.0f" $values.B.Value }} netbird vm request(s) to a route other than authentik'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                sum(count_over_time({host="edge", program="traefik"}
+                |~ `(^|\s)192\.168\.178\.250 - \S+ \[` !~ ` "authentik@file" ` [10m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-netbird-audit-change
+        title: netbird change by an unknown initiator
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: critical
+        annotations:
+          summary: 'netbird: {{ printf "%.0f" $values.B.Value }} {{ $labels.activity_code }} by an unknown initiator'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                sum by (activity_code) (count_over_time({host="ctl-1", program="netbird_audit"}
+                |= `"class":"change"` |= `"backfill":false` |= `"initiator_known":false`
+                | regexp `"activity_code":"(?P<activity_code>[^"]+)"` [10m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-netbird-audit-change-known
+        title: netbird change by a known initiator
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: warning
+        annotations:
+          summary: 'netbird: {{ printf "%.0f" $values.B.Value }} {{ $labels.activity_code }} by a known initiator'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                sum by (activity_code) (count_over_time({host="ctl-1", program="netbird_audit"}
+                |= `"class":"change"` |= `"backfill":false` |= `"initiator_known":true`
+                | regexp `"activity_code":"(?P<activity_code>[^"]+)"` [10m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-netbird-audit-login
+        title: netbird login
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: warning
+        annotations:
+          summary: 'netbird: {{ printf "%.0f" $values.B.Value }} {{ $labels.activity_code }}'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                sum by (activity_code) (count_over_time({host="ctl-1", program="netbird_audit"}
+                |= `"class":"login"` |= `"backfill":false`
+                | regexp `"activity_code":"(?P<activity_code>[^"]+)"` [10m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-netbird-audit-tamper
+        title: netbird audit history changed
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: critical
+        annotations:
+          summary: 'netbird: {{ printf "%.0f" $values.B.Value }} audit watcher stop(s) on changed or missing history'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                sum(count_over_time({host="ctl-1", program="netbird_audit"}
+                |= `"tamper":true` [10m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-netbird-audit-quiet
+        title: netbird audit watcher quiet
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: warning
+        annotations:
+          summary: 'ctl-1: no netbird audit poll for 5 minutes'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                absent_over_time({host="ctl-1", program="netbird_audit"}
+                |= `"heartbeat":true` [5m])
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-netbird-audit-token
+        title: netbird auditor token expires
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: warning
+        annotations:
+          summary: 'ctl-1: the netbird auditor token runs out in {{ printf "%.0f" $values.B.Value }} days'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                min(min_over_time({host="ctl-1", program="netbird_audit"}
+                |= `"heartbeat":true` |~ `"token_days_left":-?[0-9]` | regexp `"token_days_left":(?P<days>-?[0-9]+)`
+                | unwrap days | __error__="" [10m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: lt, params: [30] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-netbird-overlay-peer
+        title: unknown overlay peer through pod-2
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: critical
+        annotations:
+          summary: 'pod-2: {{ printf "%.0f" $values.B.Value }} new flow(s) from an unknown netbird peer'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                sum(count_over_time({host="pod-2", program="kernel"}
+                |= `nb_overlay ` | regexp ` SRC=(?P<src>\S+) `
+                | src !~ `^()$` [10m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-netbird-overlay-quiet
+        title: pod-2 overlay log not loaded
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: warning
+        annotations:
+          summary: 'pod-2: overlay log table not loaded for 120 minutes'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 7200, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                absent_over_time({host="pod-2", program="overlay_log"}
+                |= `loaded` [120m])
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-netbird-map-change
+        title: netbird network map changed
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: critical
+        annotations:
+          summary: 'pod-2: {{ printf "%.0f" $values.B.Value }} different netbird network maps'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                count(sum by (map_hash) (count_over_time({host="pod-2", program="netbird_map"}
+                |= `"map_hash":"` | regexp `"map_hash":"(?P<map_hash>[^"]+)"` [20m])))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [1] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-netbird-map-quiet
+        title: netbird map watcher quiet
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: warning
+        annotations:
+          summary: 'pod-2: no netbird map check for 15 minutes'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                absent_over_time({host="pod-2", program="netbird_map"}
+                |= `map_hash` [15m])
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }

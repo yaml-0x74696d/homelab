@@ -34,7 +34,7 @@ Login:
 - CyberChef: none. The route has `local-only` (`nixos/edge/traefik.nix`), the CSP that keeps the page on its own origin
 - Docmost: the `authentik` forward-auth middleware and `local-only` on the route, then Docmost's own local login behind it. `APP_SECRET` and the database password are Podman secrets (`docmost_app_secret`, `docmost_db_pass`)
 - Vikunja: OIDC through Authentik only, `VIKUNJA_AUTH_LOCAL_ENABLED=false` and `VIKUNJA_SERVICE_ENABLEREGISTRATION=false`. The client secret, the JWT secret and the database password are Podman secrets (`vikunja_oidc_secret`, `vikunja_jwt_secret`, `vikunja_db_pass`)
-- ntfy: none, no `auth-file`. The route has `local-only`
+- ntfy: none, no `auth-file`. The route has `local-only-ntfy`, `local-only` plus `https://ntfy.sh wss://ntfy.sh` in `connect-src`, so the web app can subscribe to topics on the public server
 
 ntfy for Vikunja only:
 - `NTFY_BASE_URL` is `https://ntfy.<domain>`, `NTFY_CACHE_FILE` is in `/srv/apps/ntfy/data`, `NTFY_CACHE_DURATION` is `ntfy_cache_duration` (72h), `NTFY_BEHIND_PROXY` is true, `upstream-base-url` is not set

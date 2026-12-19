@@ -1,7 +1,7 @@
 ---
 argument_specs:
   main:
-    short_description: Poll NetBird security audit events with a read-only systemd credential
+    short_description: Forward every NetBird audit event with tamper and heartbeat lines, read-only systemd credential
     options:
       netbird_audit_fqdn:
         type: str
@@ -20,7 +20,21 @@ argument_specs:
         description: Largest API response to accept, in bytes
       netbird_audit_batch_size:
         type: int
-        description: Maximum security events forwarded in one poll
+        description: Maximum events forwarded in one poll
       netbird_audit_credential_file:
         type: path
         description: Host-encrypted systemd credential containing the Auditor token
+      netbird_audit_known_initiators:
+        type: list
+        elements: str
+        description: "NetBird user IDs whose changes are expected (`initiator_known: true`), set in private.yml"
+      netbird_audit_login_codes:
+        type: list
+        elements: str
+        description: "Activity codes that get `class: login`; every other code is `change`"
+      netbird_audit_token_expires:
+        type: str
+        description: "Expiry date of the Auditor token, `YYYY-MM-DD`, for `token_days_left`; empty = `null`"
+      netbird_audit_reset:
+        type: bool
+        description: "`true` removes the checkpoint, the next poll backfills (after a NetBird database rebuild)"

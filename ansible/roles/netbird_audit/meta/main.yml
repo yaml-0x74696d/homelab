@@ -2,7 +2,7 @@
 galaxy_info:
   role_name: netbird_audit
   author: tim
-  description: Export NetBird security audit events to the journal
+  description: Export NetBird audit events to the journal
   license: MIT
   min_ansible_version: "2.15"
   platforms:
