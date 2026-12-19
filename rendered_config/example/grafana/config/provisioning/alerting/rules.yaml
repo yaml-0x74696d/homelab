@@ -295,7 +295,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: '{{ $labels.host }}: {{ printf "%.0f" $values.B.Value }} rejected netbird vm ipv6 connection(s)'
+          summary: '{{ $labels.host }}: {{ printf "%.0f" $values.B.Value }} rejected netbird vm ipv6 connection(s) to an unexpected port'
         data:
           - refId: A
             relativeTimeRange: { from: 600, to: 0 }
@@ -307,7 +307,7 @@ groups:
               editorMode: code
               expr: >-
                 sum by (host) (count_over_time({host=~"pve-.*", program="pve_firewall_out"}
-                |~ ` 4 tap[0-9]+i[0-9]+-OUT ` |~ `SRC=[0-9a-fA-F]*:` [10m]))
+                |~ ` 4 tap[0-9]+i[0-9]+-OUT ` |~ `SRC=[0-9a-fA-F]*:` !~ `DPT=(443|80|4460|123) ` [10m]))
           - refId: B
             datasourceUid: __expr__
             model:
