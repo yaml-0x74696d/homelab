@@ -176,4 +176,3 @@ Drill log:
 | Date | From | Result |
 |---|---|---|
 | 2026-12-19 | LAN (ctl-0), not yet over the WireGuard fallback | steps 2-5 passed: isolated in 9 s, 85 level-7 drops, no alert, undo identical. The audit watcher kept running |
-
