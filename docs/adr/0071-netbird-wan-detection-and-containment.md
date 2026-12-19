@@ -1,6 +1,6 @@
 # 71. WAN detection and containment for the NetBird VM
 
-Status: Proposed
+Status: Accepted
 
 Touches: role:pve_firewall, role:netbird_server, role:netbird_agent, role:netbird_audit, app:grafana, host:netbird, host:pod-2, host:ctl-1, playbook:netbird-isolate.yml, playbook:netbird-peer-block.yml, playbook:netbird-evidence-preflight.yml, playbook:netbird-evidence.yml
 

@@ -53,4 +53,4 @@ Runtime: podman. Source: [`ansible/apps/ntfy/`](../../../ansible/apps/ntfy/).
 - [0064](../../adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md) CyberChef, Docmost, Vikunja and ntfy on pod-3 (proposed)
 - [0066](../../adr/0066-donetick-for-household-chores.md) Donetick for household chores (proposed)
 - [0067](../../adr/0067-park-vikunja.md) Park Vikunja (proposed)
-- [0071](../../adr/0071-netbird-wan-detection-and-containment.md) WAN detection and containment for the NetBird VM (proposed)
+- [0071](../../adr/0071-netbird-wan-detection-and-containment.md) WAN detection and containment for the NetBird VM

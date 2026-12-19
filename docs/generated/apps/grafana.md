@@ -47,4 +47,4 @@ Runtime: podman. Source: [`ansible/apps/grafana/`](../../../ansible/apps/grafana
 - [0046](../../adr/0046-full-disk-encryption-with-tpm2-and-secure-boot.md) Full-disk encryption with TPM2 and Secure Boot
 - [0052](../../adr/0052-crowdsec-on-the-netbird-vm.md) CrowdSec on the NetBird VM
 - [0065](../../adr/0065-pull-based-rollout-from-main.md) Pull-based rollout from main
-- [0071](../../adr/0071-netbird-wan-detection-and-containment.md) WAN detection and containment for the NetBird VM (proposed)
+- [0071](../../adr/0071-netbird-wan-detection-and-containment.md) WAN detection and containment for the NetBird VM
