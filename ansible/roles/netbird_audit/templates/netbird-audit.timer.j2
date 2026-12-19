@@ -1,0 +1,9 @@
+[Unit]
+Description=Poll the NetBird audit API
+
+[Timer]
+OnActiveSec={{ netbird_audit_interval }}
+OnUnitInactiveSec={{ netbird_audit_interval }}
+
+[Install]
+WantedBy=timers.target

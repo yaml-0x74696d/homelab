@@ -42,6 +42,7 @@ Role: pve node.
 - [`deploy-storage.yml`](../../../ansible/playbooks/deploy-storage.yml)
 - [`journald.yml`](../../../ansible/playbooks/journald.yml)
 - [`login-banner.yml`](../../../ansible/playbooks/login-banner.yml)
+- [`netbird-isolate.yml`](../../../ansible/playbooks/netbird-isolate.yml)
 - [`push-keys.yml`](../../../ansible/playbooks/push-keys.yml)
 - [`reboot.yml`](../../../ansible/playbooks/reboot.yml)
 - [`update.yml`](../../../ansible/playbooks/update.yml)

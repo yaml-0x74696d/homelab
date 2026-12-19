@@ -143,6 +143,7 @@ deployment {
       instanceOf ops.semaphore
       instanceOf ops.jumpbox
       instanceOf ops.podman-updates
+      instanceOf observability.netbird-audit
       instanceOf observability.node-exporter
       instanceOf observability.rsyslog
       instanceOf ops.chrony

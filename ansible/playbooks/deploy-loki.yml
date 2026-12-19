@@ -8,5 +8,26 @@
 # after: aide.yml -l log
 - name: Loki and Alloy
   hosts: log
+  pre_tasks:
+    - name: Secure the evidence volume
+      tags: [incident_evidence]
+      block:
+        - name: Check the evidence mount
+          ansible.builtin.command:
+            argv: [mountpoint, --quiet, --nofollow, "{{ incident_evidence_dir }}"]
+          register: incident_evidence_mount
+          changed_when: false
+          failed_when: false
+          check_mode: false
+
+        - name: Restrict the evidence mount
+          ansible.builtin.file:
+            path: "{{ incident_evidence_dir }}"
+            state: directory
+            owner: root
+            group: root
+            mode: "0700"
+          when: incident_evidence_mount.rc == 0
+
   roles:
     - loki

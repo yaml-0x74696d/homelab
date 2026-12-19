@@ -62,3 +62,4 @@ Runtime: podman. Source: [`ansible/apps/netbird/`](../../../ansible/apps/netbird
 - [0060](../../adr/0060-post-quantum-key-exchange.md) Post-quantum key exchange where the software has it (proposed)
 - [0061](../../adr/0061-ctl-1-as-the-remote-jumpbox.md) ctl-1 as the remote jumpbox, with a build CT next to it
 - [0068](../../adr/0068-build-box-as-a-nixos-vm.md) Build box as a NixOS VM
+- [0071](../../adr/0071-netbird-wan-detection-and-containment.md) WAN detection and containment for the NetBird VM (proposed)

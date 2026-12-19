@@ -93,3 +93,104 @@
         path: "{{ netbird_agent_keyfile.path }}"
         state: absent
       when: netbird_agent_keyfile.path is defined
+
+# overlay log: own table + unit, nftables.service's flush ruleset would wipe netbird's tables
+- name: Overlay log state dir
+  ansible.builtin.file:
+    path: "{{ netbird_agent_state_file | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+# never overwrite: holds the live blocks
+- name: Empty overlay log state
+  ansible.builtin.copy:
+    content: "{{ {'blocked': [], 'cut_all': false} | to_nice_json }}\n"
+    dest: "{{ netbird_agent_state_file }}"
+    owner: root
+    group: root
+    mode: '0600'
+    force: false
+
+- name: Overlay log table
+  ansible.builtin.template:
+    src: overlay-log.nft.j2
+    dest: "{{ netbird_agent_nft_file }}"
+    owner: root
+    group: root
+    mode: '0644'
+    validate: nft -c -f %s
+  register: netbird_agent_nft
+
+- name: Overlay log and map watcher settings
+  ansible.builtin.template:
+    src: "{{ item }}.default.j2"
+    dest: "/etc/default/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: [overlay-log, netbird-map]
+  register: netbird_agent_defaults
+
+- name: Overlay log and map watcher scripts
+  ansible.builtin.copy:
+    src: "{{ item }}.py"
+    dest: "/usr/local/bin/{{ item }}.py"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: [overlay-log, netbird-map]
+  register: netbird_agent_scripts
+
+- name: Overlay log and map watcher units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - overlay-log.service
+    - overlay-log.timer
+    - netbird-map.service
+    - netbird-map.timer
+  register: netbird_agent_units
+
+- name: Validate overlay log and map watcher units
+  ansible.builtin.command:
+    argv:
+      - systemd-analyze
+      - verify
+      - --man=no
+      - --recursive-errors=no
+      - /etc/systemd/system/overlay-log.service
+      - /etc/systemd/system/overlay-log.timer
+      - /etc/systemd/system/netbird-map.service
+      - /etc/systemd/system/netbird-map.timer
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Enable the overlay log at boot
+  ansible.builtin.systemd_service:
+    name: overlay-log.service
+    daemon_reload: true
+    enabled: true
+  when: not ansible_check_mode
+
+# a start re-applies the table now
+- name: Load the overlay log table
+  ansible.builtin.systemd_service:
+    name: overlay-log.service
+    state: started
+  when:
+    - not ansible_check_mode
+    - netbird_agent_nft.changed or netbird_agent_defaults.changed or netbird_agent_scripts.changed or netbird_agent_units.changed
+
+- name: Enable the overlay log and map watcher timers
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: "{{ 'restarted' if netbird_agent_units.changed else 'started' }}"
+  loop: [overlay-log.timer, netbird-map.timer]
+  when: not ansible_check_mode

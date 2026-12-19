@@ -16,6 +16,20 @@ let
   dynamicFile = "/etc/traefik/dynamic.yml";
   yaml = pkgs.formats.yaml { };
 
+  # the browser may only talk to the app's own origin (+ extra for connect-src)
+  csp = extra: lib.concatStringsSep "; " [
+    "default-src 'self'"
+    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'"
+    "style-src 'self' 'unsafe-inline'"
+    "img-src 'self' data: blob:"
+    "font-src 'self' data:"
+    "connect-src 'self' data: blob:${lib.optionalString (extra != "") " ${extra}"}"
+    "worker-src 'self' blob:"
+    "object-src 'none'"
+    "frame-ancestors 'self'"
+  ];
+  ntfyUpstream = "https://ntfy.sh wss://ntfy.sh";   # topics of the public server, ntfy's web app only
+
   authentikPath = "/outpost.goauthentik.io/auth/traefik";
   authentik = facts.apps.authentik;
 
@@ -96,17 +110,9 @@ let
         };
         # the browser may only talk to the app's own origin: excalidraw's share, collab and
         # library calls to excalidraw.com fail, the drawing never leaves the lab
-        local-only.headers.contentSecurityPolicy = lib.concatStringsSep "; " [
-          "default-src 'self'"
-          "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'"
-          "style-src 'self' 'unsafe-inline'"
-          "img-src 'self' data: blob:"
-          "font-src 'self' data:"
-          "connect-src 'self' data: blob:"
-          "worker-src 'self' blob:"
-          "object-src 'none'"
-          "frame-ancestors 'self'"
-        ];
+        local-only.headers.contentSecurityPolicy = csp "";
+        # the same, plus the public ntfy server: the web app subscribes to topics there
+        local-only-ntfy.headers.contentSecurityPolicy = csp ntfyUpstream;
       };
     };
   };

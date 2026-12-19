@@ -1,0 +1,21 @@
+---
+# containment for the netbird vm (semaphore, survey netbird_isolated: true|false). true: only ssh + 443 from
+# ctl-1, the admin hosts and the router wireguard range in, relp out, its open connections flushed. false: the normal rules again.
+# only the vm's own fw file changes. while isolated, a deploy-pve-firewall.yml run undoes it
+- name: Isolate the netbird vm
+  hosts: proxmox
+  gather_facts: false
+  vars:
+    pve_firewall_netbird_isolated: "{{ netbird_isolated | bool }}"
+  pre_tasks:
+    - name: Require netbird_isolated
+      ansible.builtin.assert:
+        that: netbird_isolated is defined and netbird_isolated | string | lower in ['true', 'false']
+        fail_msg: Set netbird_isolated to true (isolate) or false (undo).
+        quiet: true
+      run_once: true
+  tasks:
+    - name: Netbird vm firewall
+      ansible.builtin.include_role:
+        name: pve_firewall
+        tasks_from: netbird_isolate

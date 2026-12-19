@@ -153,6 +153,15 @@ resource "proxmox_virtual_environment_container" "log" {
     backup = false
   }
 
+  # separate space limit for captures with live memory
+  mount_point {
+    volume    = local.datastore[local.lxcs.log.node]
+    size      = local.lxcs.log.evidence_disk
+    path      = "/srv/incident-evidence"
+    backup    = false
+    replicate = false
+  }
+
   # template and first user only count at creation: a new template is for new cts, existing ones update
   # through apt; the api never returns keys/password, so an imported ct would otherwise always be replaced
   # the logs are the audit copy (ADR 0043): a replace would lose them

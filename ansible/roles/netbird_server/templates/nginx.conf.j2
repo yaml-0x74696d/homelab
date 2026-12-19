@@ -15,6 +15,11 @@ http {
                     '$status $body_bytes_sent "$http_referer" "$http_user_agent" "$http_x_forwarded_for"';
     access_log /var/log/nginx/access.log main;
 
+    log_format netbird_ingress escape=json
+        '{"source_class":"$ingress_source","route_class":"$ingress_route",'
+        '"status":"$status","upstream_status":"$upstream_status"}';
+    access_log syslog:server=unix:/dev/log,facility=daemon,tag=netbird_ingress,nohostname netbird_ingress;
+
     sendfile on;
     tcp_nopush on;
     keepalive_timeout 65;
@@ -29,6 +34,18 @@ http {
     geo $from_lan {
         default 0;
         {{ netbird_server_lan_cidr }} 1;
+    }
+
+    map $from_lan $ingress_source {
+        1 lan;
+        default wan;
+    }
+
+    # match the public locations below without logging the uri
+    map $uri $ingress_route {
+        ~^/(signalexchange\.SignalExchange|management\.ManagementService)/ public_grpc;
+        ~^/relay public_relay;
+        default lan_only;
     }
 
 {% if netbird_server_limit_conn %}

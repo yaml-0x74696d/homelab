@@ -44,3 +44,4 @@ heartbeat_daily_margin: 2         # hours, covers the timer delays and the run
 heartbeat_weekly_margin: 24
 heartbeat_daily: "{{ 24 + heartbeat_daily_margin }}h"
 heartbeat_weekly: "{{ 7 * 24 + heartbeat_weekly_margin }}h"
+netbird_tripwire_interval: 30min  # netbird vm tripwire probe, systemd time span. the grafana absent alert waits 2.5x this

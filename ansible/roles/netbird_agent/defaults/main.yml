@@ -4,3 +4,23 @@ netbird_agent_mgmt_url: "https://nb.{{ domain }}"   # the management server
 netbird_agent_setup_key: "{{ vault_netbird_setup_key | default('') }}"
 # routing peer forwards lan traffic; netbird sets this too, we persist it
 netbird_agent_enable_forwarding: true
+
+# overlay log: own nft table, its own unit, never nftables.service (flush ruleset)
+netbird_agent_iface: wt0   # netbird's default wireguard iface
+netbird_agent_overlay_cidr: "{{ netbird_overlay_cidr }}"   # block and cut-all only take ips inside it
+netbird_agent_log_rate: 5   # nb_overlay lines per second
+netbird_agent_log_burst: 20   # packets over the rate before the limit kicks in
+netbird_agent_block_log_rate: 5   # nb_block lines per second, the drop itself isn't limited
+netbird_agent_overlay_log_interval: 1h   # re-apply in case something wiped the table
+netbird_agent_nft_file: /etc/overlay-log.nft
+# blocked peers + cut-all, written by netbird-peer-block.yml, read on every load
+netbird_agent_state_file: /var/lib/overlay-log/state.json
+
+# map watcher: hash of peer keys, overlay ips and routes
+netbird_agent_map_interval: 5min   # the absent alert waits 2x this
+netbird_agent_map_timeout: 30   # seconds for `netbird status --json`
+
+# set by netbird-peer-block.yml (tasks_from: peer_block), "" = not given
+netbird_agent_peer_ip: ""
+netbird_agent_peer_blocked: ""   # true = block, false = unblock
+netbird_agent_cut_all: ""   # true = drop every overlay source, false = undo

@@ -1,6 +1,12 @@
 # managed by ansible (roles/rsyslog): everything to the log lxc, acked per message (relp)
 module(load="omrelp")
 
+{% set firewall_vmid = rsyslog_pve_firewall_vmid | int %}
+{% if firewall_vmid > 0 %}
+module(load="imfile")
+
+ruleset(name="forward_to_log") {
+{% endif %}
 action(type="omrelp"
        target="{{ rsyslog_server }}"
        port="{{ rsyslog_relp_port }}"
@@ -11,3 +17,20 @@ action(type="omrelp"
        queue.saveOnShutdown="on"
        action.resumeRetryCount="-1"
        action.resumeInterval="{{ rsyslog_resume_interval }}")
+{% if firewall_vmid > 0 %}
+}
+
+call forward_to_log
+
+ruleset(name="pve_firewall_out") {
+  if re_match($msg, "^{{ firewall_vmid }}[[:blank:]]+[0-9]+[[:blank:]]+tap{{ firewall_vmid }}i[0-9]+-OUT[[:blank:]]") then {
+    call forward_to_log
+  }
+}
+
+input(type="imfile"
+      File="/var/log/pve-firewall.log"
+      Tag="pve_firewall_out:"
+      PersistStateInterval="{{ rsyslog_pve_firewall_checkpoint_lines | int }}"
+      Ruleset="pve_firewall_out")
+{% endif %}

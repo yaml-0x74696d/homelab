@@ -5,23 +5,32 @@
 apiVersion: 1
 {# empty ntfy_url = no contact point, grafana keeps its default. same as gatus #}
 {% if ntfy_url %}
+{# the same webhook twice, the urgent one with ntfy's priority in the query (p=) #}
+{% set ntfy_webhook = ntfy_url ~ "?tpl=1&t=%7B%7B.title%7D%7D&m=%7B%7Brange%20.alerts%7D%7D%7B%7B.annotations.summary%7D%7D%5Cn%7B%7Bend%7D%7D" %}
 contactPoints:
+{% for cp in [{'name': 'ntfy', 'uid': 'lab-ntfy', 'url': ntfy_webhook},
+              {'name': 'ntfy-urgent', 'uid': 'lab-ntfy-urgent', 'url': ntfy_webhook ~ '&p=' ~ alert_ntfy_urgent_priority}] %}
   - orgId: 1
-    name: ntfy
+    name: {{ cp.name }}
     receivers:
-      - uid: lab-ntfy
+      - uid: {{ cp.uid }}
         type: webhook
         disableResolveMessage: true   # an event that's over isn't news
         settings:
           httpMethod: POST
-          url: "{{ ntfy_url }}?tpl=1&t=%7B%7B.title%7D%7D&m=%7B%7Brange%20.alerts%7D%7D%7B%7B.annotations.summary%7D%7D%5Cn%7B%7Bend%7D%7D"
+          url: "{{ cp.url }}"
 {% if ntfy_token %}
           authorization_scheme: Bearer
           authorization_credentials: "{{ ntfy_token }}"
 {% endif %}
+{% endfor %}
 
-# the whole tree is one resource: everything goes to ntfy
+# one tree: severity=critical goes out urgent, the rest at ntfy's default
 policies:
   - orgId: 1
     receiver: ntfy
+    routes:
+      - receiver: ntfy-urgent
+        object_matchers:
+          - ["severity", "=", "critical"]
 {% endif %}

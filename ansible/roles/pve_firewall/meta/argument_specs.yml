@@ -70,6 +70,59 @@ argument_specs:
       pve_firewall_netbird_pbs_port:
         type: raw
         description: PBS port
+      pve_firewall_netbird_drop_log:
+        type: str
+        description: Log level of the NetBird VM's LAN drop and IPv6 reject, the O1 alert matches it (and the tripwire)
+      pve_firewall_netbird_egress_log:
+        type: str
+        description: Log level of the NetBird VM's internet catch-all (ports outside the list), the O5 alert matches it
+      pve_firewall_netbird_peer_log:
+        type: str
+        description: Log level of the NetBird VM's routing-peer rule, the O2 alert matches it
+      pve_firewall_netbird_egress_ports:
+        type: list
+        elements: dict
+        description: Internet ports the NetBird VM uses, accepted without a log line ({proto, port})
+        options:
+          proto:
+            type: str
+            required: true
+            choices: [tcp, udp]
+            description: Protocol
+          port:
+            type: raw
+            required: true
+            description: Port or range
+      pve_firewall_netbird_isolated: &isolated
+        type: bool
+        description: Render the NetBird VM's isolated file (admins in, RELP out, drops at debug). Set by `playbooks/netbird-isolate.yml`
+      pve_firewall_netbird_isolate_vmid: &isolate_vmid
+        type: raw
+        description: The VM `netbird-isolate.yml` isolates, the live one
+      pve_firewall_netbird_isolated_admins: &isolated_admins
+        type: list
+        elements: dict
+        description: May reach the isolated VM, default ctl-1 + `admin_hosts` without the build VM
+        options: *hosts
+      pve_firewall_netbird_isolated_wg_cidr:
+        type: str
+        description: The router's WireGuard client range, let in on the isolated ports too. Empty = none
+      pve_firewall_netbird_isolate_backup:
+        type: str
+        description: Where the isolate play keeps the live fw file before switching, restored if the switch fails
+      pve_firewall_netbird_isolated_ports: &isolated_ports
+        type: list
+        elements: raw
+        description: TCP ports the admins keep while it's isolated
+      pve_firewall_netbird_isolated_log: &isolated_log
+        type: str
+        description: Log level of the isolated VM's policy drops, below every alert
+      pve_firewall_apply_retries: &apply_retries
+        type: int
+        description: Checks of `pve-firewall status` before `netbird-isolate.yml` gives up
+      pve_firewall_apply_delay: &apply_delay
+        type: int
+        description: Seconds between those checks
       pve_firewall_log_vmid:
         type: raw
         description: The log LXC
@@ -186,3 +239,13 @@ argument_specs:
         type: list
         elements: raw
         description: VMIDs that stay unfiltered, default edge, pod-1/2/3, storage, sandbox
+  netbird_isolate:
+    short_description: Only the live NetBird VM's file, isolated or normal, then waits for pve-firewall and flushes its connections
+    options:
+      pve_firewall_netbird_isolated: *isolated
+      pve_firewall_netbird_isolate_vmid: *isolate_vmid
+      pve_firewall_netbird_isolated_admins: *isolated_admins
+      pve_firewall_netbird_isolated_ports: *isolated_ports
+      pve_firewall_netbird_isolated_log: *isolated_log
+      pve_firewall_apply_retries: *apply_retries
+      pve_firewall_apply_delay: *apply_delay

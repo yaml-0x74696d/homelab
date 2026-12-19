@@ -1,0 +1,10 @@
+# managed by ansible (roles/netbird_server)
+[Unit]
+Description=tripwire probe every {{ netbird_server_tripwire_interval }}
+
+[Timer]
+OnBootSec={{ netbird_server_tripwire_boot_delay }}
+OnUnitActiveSec={{ netbird_server_tripwire_interval }}
+
+[Install]
+WantedBy=timers.target

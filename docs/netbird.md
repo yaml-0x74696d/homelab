@@ -43,6 +43,7 @@ Devices join with a one-off setup key, not with a login: the IdP isn't reachable
 
    must show no changes
 5. Test from the device on mobile data, not from the home Wi-Fi: Homepage and one app by name
+6. Add its NetBird IP to `netbird_known_peer_ips` in `private.yml` and run `deploy-app.yml -e app=grafana`, else its traffic through pod-2 pages as an unknown peer. Enrolling also pages `netbird network map changed`, that's your own change ([alerts during admin work](netbird-wan-detection.md#admin-work-that-fires-alerts))
 
 A household device that stays without access runs an older client than `netbird_min_client_version`: update NetBird on it.
 
@@ -106,3 +107,5 @@ Checks run in the dashboard, `tofu/` on the controller, or on the device.
 - [tofu/README.md, step 6](../tofu/README.md#6-netbird): the first apply on a fresh lab
 - [netbird-by-hand.md](netbird-by-hand.md): adopting a dashboard made by hand
 - [`roles/netbird_agent`](../ansible/roles/netbird_agent/README.md): pod-2's client
+- [NetBird WAN detection](netbird-wan-detection.md): how VM 250 is watched from outside, the alerts, verify and troubleshooting
+- [NetBird incident runbook](netbird-egress-runbook.md): what to do when an alert fires

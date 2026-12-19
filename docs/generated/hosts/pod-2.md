@@ -39,6 +39,7 @@ Role: guest, on [pve-2](pve-2.md).
 - [`deploy-squid.yml`](../../../ansible/playbooks/deploy-squid.yml)
 - [`drift-check.yml`](../../../ansible/playbooks/drift-check.yml)
 - [`login-banner.yml`](../../../ansible/playbooks/login-banner.yml)
+- [`netbird-peer-block.yml`](../../../ansible/playbooks/netbird-peer-block.yml)
 - [`postgres-major.yml`](../../../ansible/playbooks/postgres-major.yml)
 - [`push-keys.yml`](../../../ansible/playbooks/push-keys.yml)
 - [`reboot.yml`](../../../ansible/playbooks/reboot.yml)

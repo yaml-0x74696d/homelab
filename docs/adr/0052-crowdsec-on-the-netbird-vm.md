@@ -44,4 +44,4 @@ The setup:
 - Accepted: local detection mostly duplicates the 444 jail, it is kept for the logs and the metrics
 - Accepted: the vendor repo is a third-party source for packages, signed by its key
 
-- Related: [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0009](0009-aide-with-manual-accept.md) (AIDE), [0051](0051-netbird-vm-on-rocky-linux-9.md) (NetBird VM)
+- Related: [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0009](0009-aide-with-manual-accept.md) (AIDE), [0051](0051-netbird-vm-on-rocky-linux-9.md) (NetBird VM), [0071](0071-netbird-wan-detection-and-containment.md) (WAN detection)

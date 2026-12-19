@@ -51,4 +51,4 @@ The setup:
 - Accepted: the setup keys are plaintext in the local state
 - Accepted: household devices reach every route on edge:443, the admin routes (pve, pbs, dns, traefik, pod-N for cockpit) included. Only a login stands between them (Authentik, or PVE/PBS's own login on pve-N and pbs), and Traefik cannot tell household from admin because VPN traffic arrives masqueraded as pod-2
 
-- Related: [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0001](0001-tofu-and-cloud-init-for-vms.md) (OpenTofu), [0022](0022-central-logging-relp.md) (logging)
+- Related: [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0001](0001-tofu-and-cloud-init-for-vms.md) (OpenTofu), [0022](0022-central-logging-relp.md) (logging), [0071](0071-netbird-wan-detection-and-containment.md) (WAN detection)

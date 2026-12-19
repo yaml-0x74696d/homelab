@@ -2,7 +2,7 @@
 
 Status: Accepted
 
-Touches: role:rsyslog, role:journald, service:log-server, service:loki, role:loki
+Touches: role:rsyslog, role:journald, service:log-server, service:loki, role:loki, role:netbird_audit
 
 Supersedes [0022](0022-central-logging-relp.md). The RELP decision is unchanged, Loki, the PVE nodes and RFC 3339 are new.
 
@@ -55,6 +55,7 @@ Loki and Alloy on the same LXC ([`roles/loki`](../../ansible/roles/loki/README.m
 - The data is its own 16 GB volume, so a full Loki can't stop rsyslog. The CT gets 1 GB RAM. The role refuses to run without that mount. The provider would replace the CT for a new mount point, so the volume is added by hand with `pct set` first and tofu is applied only when its plan shows no replacement
 - Retention 30 days through the compactor. The files keep 90, Loki is a disposable index of them
 - Alloy tails `/var/log/remote/*/*.log` only, with two labels, `host` and `program`, both from the path. User, source IP and pid are parsed at query time, never labels. It also reads the LXC's own auth log, which rsyslog doesn't forward
+- The [NetBird audit watcher](../../ansible/roles/netbird_audit/README.md) runs on ctl-1 and sends selected security events to its journal. The token is a host-encrypted systemd credential. The first run marks the existing history as backfill
 
 Grafana, still a Podman app on pod-2 ([0041](0041-grafana-dashboards-as-code.md)):
 - Loki is a second provisioned datasource, with a fixed uid
@@ -84,4 +85,4 @@ Grafana, still a Podman app on pod-2 ([0041](0041-grafana-dashboards-as-code.md)
 - Accepted: Loki's 30 days are shorter than the files' 90, older events are `grep` again
 - Accepted: the trusted-address list for the login alert is wide (pod-2 stands for every VPN login, the PVE nodes for each other)
 
-- Related: [0007](0007-group-vars-single-source-of-truth.md) (ports, ips), [0009](0009-aide-with-manual-accept.md) (AIDE), [0019](0019-ntfy-single-alert-channel.md) (a new alert sender), [0022](0022-central-logging-relp.md) (superseded), [0032](0032-edge-vm-traefik-adguard-on-nixos.md) (edge), [0035](0035-nixos-for-netbird-and-edge.md) (NixOS VMs), [0041](0041-grafana-dashboards-as-code.md) (dashboards now carry alert rules too), [0042](0042-aide-auto-accept-after-package-upgrades.md) (configs outside package paths)
+- Related: [0007](0007-group-vars-single-source-of-truth.md) (ports, ips), [0009](0009-aide-with-manual-accept.md) (AIDE), [0019](0019-ntfy-single-alert-channel.md) (a new alert sender), [0022](0022-central-logging-relp.md) (superseded), [0032](0032-edge-vm-traefik-adguard-on-nixos.md) (edge), [0035](0035-nixos-for-netbird-and-edge.md) (NixOS VMs), [0041](0041-grafana-dashboards-as-code.md) (dashboards now carry alert rules too), [0042](0042-aide-auto-accept-after-package-upgrades.md) (configs outside package paths), [0071](0071-netbird-wan-detection-and-containment.md) (WAN detection)

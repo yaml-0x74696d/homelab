@@ -63,7 +63,7 @@ Apps:
 - OIDC for the apps that support it, NetBird and Semaphore included. OpenCloud's web client is a public client (PKCE, no secret) and its roles come from a claim: a user in none of the three Authentik groups can't log in. WebDAV from ctl-0 uses an app token the user makes, shown once and revocable
 - Forward-auth (`authentik` middleware in [`nixos/edge/traefik.nix`](../nixos/edge/traefik.nix)) for UIs without their own login: the Traefik dashboard, AdGuard Home, Prometheus, the Gatus status page, the Vaultwarden admin page, Excalidraw, Docmost and Cockpit. Docmost keeps its own local login behind it (its OIDC is enterprise-only). Which route gets it is `middlewares:` in `apps.yml`
 - Each OIDC app keeps a local admin as break-glass, except Vaultwarden, Actual Budget, linkding and Donetick (SSO only)
-- No login on purpose: CyberChef and ntfy (pod-3). Their routes carry only the `local-only` middleware, they are reachable from the LAN and the VPN like every route, and a request that reaches them is trusted. ntfy has no accounts, so anyone on the LAN can read and publish to any topic, nothing secret goes in a topic ([ADR 0064](adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md))
+- No login on purpose: CyberChef and ntfy (pod-3). Their routes carry only the `local-only` CSP (ntfy: `local-only-ntfy`, which also lets the web app reach topics on ntfy.sh), they are reachable from the LAN and the VPN like every route, and a request that reaches them is trusted. ntfy has no accounts, so anyone on the LAN can read and publish to any topic, nothing secret goes in a topic ([ADR 0064](adr/0064-cyberchef-docmost-vikunja-and-ntfy-on-pod-3.md))
 - The PVE and PBS web UIs keep their own login
 
 Hosts:
@@ -133,6 +133,8 @@ Podman apps ([ADR 0021](adr/0021-podman-quadlets.md), [podman-layout.md](podman-
 - Prometheus and Grafana for metrics ([ADR 0041](adr/0041-grafana-dashboards-as-code.md))
 - Logs go over RELP to the log LXC, 90 days, from every guest and the PVE nodes. fail2ban's bans are in them too ([ADR 0043](adr/0043-central-logging-and-loki.md))
 - Loki on the log LXC makes them searchable for 30 days, the `lab-security` dashboard and Grafana's alert rules (failed SSH logins, password logins, bans, logins from unknown addresses) read it ([ADR 0043](adr/0043-central-logging-and-loki.md))
+- The NetBird VM is watched from outside it, so root there can't silence it: the PVE firewall logs its LAN drops, IPv6 and egress off the allowlist, pod-2 logs overlay flows and hashes the network map, ctl-1 forwards every NetBird audit event. 16 Grafana rules, critical ones at ntfy priority 5 ([how it works](netbird-wan-detection.md), [ADR 0071](adr/0071-netbird-wan-detection-and-containment.md))
+- The [NetBird incident runbook](netbird-egress-runbook.md) maps each alert to a step: block a peer or cut all routing at pod-2, isolate the VM, snapshot and logs, rebuild and rotate. Each is a Semaphore template with an undo
 - ntfy is the one alert path: PBS, AIDE, login-notify, image updates, Gatus and Grafana's log rules, which send the host and a count only ([ADR 0019](adr/0019-ntfy-single-alert-channel.md))
 - Time is authenticated with NTS, so logs and TOTP agree ([ADR 0023](adr/0023-chrony-with-nts.md))
 

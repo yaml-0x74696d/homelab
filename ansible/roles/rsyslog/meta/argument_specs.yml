@@ -26,6 +26,12 @@ argument_specs:
       rsyslog_journal_rate_burst:
         type: int
         description: Messages per window before imjournal drops
+      rsyslog_pve_firewall_vmid:
+        type: int
+        description: Guest whose outbound Proxmox firewall records are forwarded, 0 disables the input
+      rsyslog_pve_firewall_checkpoint_lines:
+        type: int
+        description: Firewall log lines between imfile checkpoints
       rsyslog_queue_max_disk:
         type: str
         description: Client queue size on disk while the log lxc is unreachable (group_vars base.yml)
