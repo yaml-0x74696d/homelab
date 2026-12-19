@@ -1,7 +1,7 @@
-"""Preserve one NetBird RAM capture and its Loki window per incident."""
+"""Keep one NetBird RAM snapshot on its node and export its Loki window, per incident."""
 
 import argparse
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
@@ -19,16 +19,15 @@ MAX_METADATA_PERCENT = 90
 CAPTURE_TIMEOUT = 300
 SSH_TIMEOUT = 10
 REMOTE_TIMEOUT = 90
-TRANSFER_TIMEOUT = 600
 LOKI_LIMIT = 5000
 LOKI_MAX_BYTES = 32 * 1024**2
 REVIEW_HOURS = 72
 STATE_STORAGE = "local-lvm"
-STREAM_HEADER_BYTES = 8
 QUERIES = {
-    "firewall": '{program="pve_firewall_out"}',
+    "firewall": '{host=~"pve-.*", program="pve_firewall_out"}',
     "ingress": '{host="netbird", program="netbird_ingress"}',
     "audit": '{host="ctl-1", program="netbird_audit"}',
+    "vm": '{host="netbird"}',
 }
 
 
@@ -62,6 +61,7 @@ class Evidence:
         self.receipt = f"{self.directory}/capture.json"
         self.snapshot = "evidence-" + hashlib.sha256(args.incident.encode()).hexdigest()[:24]
         self.volume = f"{STATE_STORAGE}:vm-{args.vmid}-state-{self.snapshot}"
+        self.description = f"incident {args.incident}"
         self.changed = False
 
     def ssh(self, node, *command):
@@ -172,23 +172,19 @@ class Evidence:
         ))
         vm = next((guest for guest in json.loads(result.stdout)
                    if guest["vmid"] == self.args.vmid and guest["type"] == "qemu"), {})
-        if vm.get("name") != "netbird" or vm.get("node") not in self.nodes or vm.get("status") != "running":
-            raise EvidenceError("The configured NetBird VM must be running on an inventory Proxmox node.")
-        return vm["node"]
+        if vm.get("name") != "netbird" or vm.get("node") not in self.nodes:
+            raise EvidenceError("The configured NetBird VM must be on an inventory Proxmox node.")
+        return vm["node"], vm.get("status")
 
     def idle(self, node):
         vmid = str(self.args.vmid)
-        if self.vm_node() != node:
+        if self.vm_node()[0] != node:
             raise EvidenceError("VM placement changed; inspect the saved snapshot before continuing.")
         active = self.run(self.ssh(node, "pvenode", "task", "list", "--source", "active", "--vmid", vmid))
         config = fields(self.run(self.ssh(node, "qm", "config", vmid)).stdout.decode())
         if active.stdout.strip() or config.get("lock"):
             raise EvidenceError("The NetBird VM has an active Proxmox task or lock.")
         return config
-
-    def archive_free(self):
-        usage = self.ct("df", "-PB1", "--", self.args.root).stdout.splitlines()[-1].split()
-        return int(usage[3])
 
     def check_snapshot_capacity(self, node):
         config = self.idle(node)
@@ -207,143 +203,136 @@ class Evidence:
         if len(row) < 6 or row[1:3] != ["lvmthin", "active"] or int(row[5]) * 1024 < minimum:
             raise EvidenceError("The local-lvm pool has insufficient free space for RAM capture.")
         thin_pool = self.run(self.ssh(node, "lvs", "--noheadings", "-o", "metadata_percent", "pve/data"))
-        if float(thin_pool.stdout) >= MAX_METADATA_PERCENT or self.archive_free() < minimum:
-            raise EvidenceError("Thin-pool metadata or archive space is insufficient.")
+        if float(thin_pool.stdout) >= MAX_METADATA_PERCENT:
+            raise EvidenceError("Thin-pool metadata is too full for RAM capture.")
 
-    def start_snapshot(self, node):
+    def start_snapshot(self):
+        node, status = self.vm_node()
+        if status != "running":
+            # nothing in ram to keep, the logs still go out
+            state = {"phase": "skipped", "node": node, "vm_status": status}
+            self.json_write(self.receipt, state)
+            return state
         self.check_snapshot_capacity(node)
-        state = {"phase": "pending", "node": node, "snapshot": self.snapshot, "volume": self.volume}
+        state = {"phase": "pending", "node": node, "snapshot": self.snapshot, "volume": self.volume,
+                 "description": self.description}
         self.json_write(self.receipt, state)
         self.run(self.ssh(
             node, "systemd-run", f"--unit={self.snapshot}", "--property=Type=exec",
             "--property=RemainAfterExit=yes", "/usr/sbin/qm", "snapshot", str(self.args.vmid),
-            self.snapshot, "--vmstate", "1",
+            self.snapshot, "--vmstate", "1", "--description", self.description,
         ))
         return state
+
+    def snapshot_names(self, node):
+        snapshots = self.run(self.ssh(node, "pvesh", "get",
+                                      f"/nodes/{node}/qemu/{self.args.vmid}/snapshot", "--output-format", "json"))
+        return {snap["name"] for snap in json.loads(snapshots.stdout)}
 
     def snapshot_config(self, node):
         return fields(self.run(self.ssh(
             node, "qm", "config", str(self.args.vmid), "--snapshot", self.snapshot,
         )).stdout.decode())
 
+    def unit_state(self, node):
+        props = self.run(self.ssh(node, "systemctl", "show", f"{self.snapshot}.service",
+                                  "-p", "LoadState", "-p", "ActiveState", "-p", "SubState", "-p", "Result"))
+        return dict(line.split("=", 1) for line in props.stdout.decode().splitlines() if "=" in line)
+
+    def complete_snapshot(self, node):
+        config = self.snapshot_config(node)
+        if config.get("snapstate") or config.get("vmstate") != self.volume:
+            raise EvidenceError("The snapshot is unfinished or lacks the RAM volume; inspect it before retrying.")
+        return config
+
     def wait_snapshot(self, node):
         deadline = time.monotonic() + CAPTURE_TIMEOUT
         while time.monotonic() < deadline:
-            props = self.run(self.ssh(node, "systemctl", "show", f"{self.snapshot}.service",
-                                      "-p", "LoadState", "-p", "ActiveState", "-p", "SubState", "-p", "Result"))
-            state = dict(line.split("=", 1) for line in props.stdout.decode().splitlines() if "=" in line)
-            if state.get("LoadState") != "loaded" or state.get("Result") != "success":
-                raise EvidenceError("Snapshot task status is uncertain or failed; inspect the named unit.")
-            if state.get("SubState") == "exited" and state.get("ActiveState") == "active":
-                config = self.snapshot_config(node)
-                if config.get("snapstate") or config.get("vmstate") != self.volume:
-                    raise EvidenceError("The completed snapshot does not contain the expected RAM volume.")
-                return config
-            if state.get("ActiveState") not in {"active", "activating"}:
-                raise EvidenceError("Snapshot task is neither running nor successful.")
+            state = self.unit_state(node)
+            if state.get("LoadState") != "loaded" or state.get("Result") != "success" or \
+                    state.get("ActiveState") not in {"active", "activating"}:
+                # unit gone (node reboot) or failed: the snapshot list decides
+                if self.snapshot in self.snapshot_names(node):
+                    return self.complete_snapshot(node)
+                return None
+            if state.get("SubState") == "exited":
+                return self.complete_snapshot(node)
             time.sleep(2)
         raise EvidenceError("Snapshot did not complete in time. Retry this incident ID to recheck the same task.")
 
-    def transfer(self, node, path, expected_bytes):
-        if self.archive_free() < expected_bytes:
-            raise EvidenceError("The archive cannot fit the uncompressed RAM export.")
-        source = self.ssh(node, "timeout", str(TRANSFER_TIMEOUT), "pvesm", "export", self.volume, "raw+size", "-")
-        sink = self.collector(
-            "timeout", str(TRANSFER_TIMEOUT), "sh", "-c",
-            'umask 077; exec dd of="$1" bs=4M conv=fsync status=none', "ram-stage", path,
-        )
-        digest, size = hashlib.sha256(), 0
-        with (
-            subprocess.Popen(source, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as reader,
-            subprocess.Popen(sink, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL) as writer,
-        ):
-            try:
-                for block in iter(lambda: reader.stdout.read(1024**2), b""):
-                    size += len(block)
-                    if size > expected_bytes:
-                        raise EvidenceError("The export exceeded its advertised size.")
-                    digest.update(block)
-                    writer.stdin.write(block)
-                writer.stdin.close()
-                if reader.wait(timeout=TRANSFER_TIMEOUT) or writer.wait(timeout=TRANSFER_TIMEOUT):
-                    raise EvidenceError("The RAM export or receiver failed.")
-            finally:
-                for process in (reader, writer):
-                    if process.poll() is None:
-                        process.kill()
-        if size != expected_bytes or self.archive_digest(path, expected_bytes) != digest.hexdigest():
-            raise EvidenceError("The received RAM artifact failed length or checksum verification.")
-        return digest.hexdigest()
+    def release_unit(self, node):
+        unit = f"{self.snapshot}.service"
+        self.run(self.ssh(node, "systemctl", "stop", unit), allowed=(0, 5))
+        self.run(self.ssh(node, "systemctl", "reset-failed", unit), allowed=(0, 1, 5))
 
-    def archive_digest(self, path, expected_bytes):
-        stat = self.ct("stat", "-c", "%s:%u:%g:%a", path).stdout.strip()
-        if stat != f"{expected_bytes}:0:0:600".encode():
-            raise EvidenceError("The RAM artifact failed size, ownership, or mode verification.")
-        return self.ct("sha256sum", "--", path).stdout.decode().split()[0]
+    def ram_start(self):
+        if self.exists(self.receipt):
+            state = self.read_json(self.receipt)
+            if state["phase"] != "failed":
+                return state
+        return self.start_snapshot()
 
-    def finish_capture(self, state):
+    def ram_finish(self, state):
+        if state["phase"] == "skipped":
+            print(f"RAM skipped: the VM was {state['vm_status']} on {state['node']}.")
+            return
+        if state["snapshot"] != self.snapshot or state["volume"] != self.volume:
+            raise EvidenceError("Incident state names a different snapshot.")
         node = state["node"]
-        config = self.wait_snapshot(node)
-        self.idle(node)
-        device = self.run(self.ssh(node, "pvesm", "path", self.volume)).stdout.decode().strip()
-        size = int(self.run(self.ssh(node, "blockdev", "--getsize64", device)).stdout) + STREAM_HEADER_BYTES
-        part = f"{self.directory}/.ram.raw+size.part"
-        if self.exists(part):
-            self.ct("rm", "--", part)
+        if state["phase"] == "pending":
+            config = self.wait_snapshot(node)
+            self.release_unit(node)
+            if config is None:
+                self.json_write(self.receipt, dict(state, phase="failed"))
+                raise EvidenceError("The snapshot task ended without a snapshot; rerun this incident ID to retry.")
+            captured = datetime.fromtimestamp(int(config["snaptime"]), timezone.utc)
+            state.update(phase="complete", captured=captured.isoformat(),
+                         review_after=(captured + timedelta(hours=REVIEW_HOURS)).isoformat())
+            self.json_write(self.receipt, state)
+        if state["phase"] != "complete":
+            raise EvidenceError("Unexpected incident capture state.")
+        print(f"RAM kept in snapshot {self.snapshot} of VM {self.args.vmid} on {node}. "
+              f"Review after {state['review_after']}, then qm delsnapshot by hand.")
+
+    def report(self):
+        # hashes and the receipt go to the job output too, so semaphore keeps a copy off the volume
+        manifest = f"{self.directory}/logs.json"
+        if self.exists(manifest):
+            for entry in self.read_json(manifest)["files"]:
+                print(f"{entry['sha256']}  {entry['file']}")
+        if self.exists(self.receipt):
+            print("receipt: " + json.dumps(self.read_json(self.receipt), sort_keys=True))
+
+
+def collect(evidence):
+    errors = (EvidenceError, OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError)
+    failed = False
+    state = None
+    # ram first: the snapshot runs detached while the logs export. a held ram lock still lets the logs out
+    with ExitStack() as held:
         try:
-            sha256 = self.transfer(node, part, size)
-        except (EvidenceError, OSError, subprocess.SubprocessError):
-            if self.exists(part):
-                self.ct("rm", "--", part)
-            raise
-        captured = datetime.fromtimestamp(int(config["snaptime"]), timezone.utc)
-        state.update(phase="verified", sha256=sha256, size=size, captured=captured.isoformat(),
-                     review_after=(captured + timedelta(hours=REVIEW_HOURS)).isoformat())
-        self.json_write(self.receipt, state)
-
-    def remove_source(self, state):
-        part = f"{self.directory}/.ram.raw+size.part"
-        archive = f"{self.directory}/ram.raw+size"
-        if not self.exists(archive):
-            if self.archive_digest(part, state["size"]) != state["sha256"]:
-                raise EvidenceError("The staged artifact no longer matches the verified transfer.")
-            self.ct("mv", "-nT", "--", part, archive)
-        if self.archive_digest(archive, state["size"]) != state["sha256"]:
-            raise EvidenceError("The final artifact failed verification; the source was preserved.")
-        self.atomic_write(f"{self.directory}/SHA256SUMS", f"{state['sha256']}  ram.raw+size\n".encode())
-        node = state["node"]
-        self.idle(node)
-        snapshots = self.run(self.ssh(node, "pvesh", "get",
-                                      f"/nodes/{node}/qemu/{self.args.vmid}/snapshot", "--output-format", "json"))
-        if any(snap["name"] == self.snapshot for snap in json.loads(snapshots.stdout)):
-            config = self.snapshot_config(node)
-            if config.get("snapstate") or config.get("vmstate") != self.volume:
-                raise EvidenceError("The named source snapshot changed; inspect before deleting it.")
-            self.run(self.ssh(node, "qm", "delsnapshot", str(self.args.vmid), self.snapshot),
-                     timeout=TRANSFER_TIMEOUT)
-        volumes = self.run(self.ssh(node, "lvs", "-a", "--noheadings", "-o", "lv_name", "pve"))
-        if any(self.snapshot in name for name in volumes.stdout.decode().split()):
-            raise EvidenceError("A source logical volume still exists; inspect the snapshot cleanup.")
-        self.idle(node)
-        self.json_write(self.receipt, dict(state, phase="complete"))
-        print(f"RAM evidence verified. Review after {state['review_after']}.")
-
-    def ram(self):
-        with self.lock(f"{self.args.root}/.ram-move-lock"):
-            if self.exists(self.receipt):
-                state = self.read_json(self.receipt)
-            else:
-                state = self.start_snapshot(self.vm_node())
-            if state["snapshot"] != self.snapshot or state["volume"] != self.volume:
-                raise EvidenceError("Incident state names a different snapshot.")
-            if state["phase"] == "complete":
-                print("RAM capture already completed for this incident.")
-                return
-            if state["phase"] == "pending":
-                self.finish_capture(state)
-            if state["phase"] != "verified":
-                raise EvidenceError("Unexpected incident capture state.")
-            self.remove_source(state)
+            held.enter_context(evidence.lock(f"{evidence.args.root}/.ram-lock"))
+            state = evidence.ram_start()
+        except errors as error:
+            print(f"RAM capture failed: {error}", file=sys.stderr)
+            failed = True
+        steps = [("Loki export", evidence.logs)]
+        if state:
+            steps.append(("RAM capture", lambda: evidence.ram_finish(state)))
+        for label, action in steps:
+            try:
+                action()
+            except errors as error:
+                print(f"{label} failed: {error}", file=sys.stderr)
+                failed = True
+    try:
+        evidence.report()
+    except errors as error:
+        print(f"Report failed: {error}", file=sys.stderr)
+        failed = True
+    if evidence.changed:
+        print("Evidence updated.")
+    return int(failed)
 
 
 def main():
@@ -361,16 +350,7 @@ def main():
     except errors as error:
         print(f"Evidence setup failed: {error}", file=sys.stderr)
         return 1
-    failed = False
-    for label, action in (("Loki export", evidence.logs), ("RAM capture", evidence.ram)):
-        try:
-            action()
-        except errors as error:
-            print(f"{label} failed: {error}", file=sys.stderr)
-            failed = True
-    if evidence.changed:
-        print("Evidence updated.")
-    return int(failed)
+    return collect(evidence)
 
 
 if __name__ == "__main__":

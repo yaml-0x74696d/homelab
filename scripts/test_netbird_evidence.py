@@ -1,14 +1,13 @@
-"""Exercise the evidence lifecycle without connecting to Proxmox."""
+"""Exercise the evidence job without connecting to Proxmox."""
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
-import os
 from pathlib import Path
 import tempfile
-import threading
 import unittest
 
 
@@ -16,7 +15,7 @@ MODULE = Path(__file__).resolve().parents[1] / "ansible/playbooks/files/netbird-
 SPEC = importlib.util.spec_from_file_location("netbird_evidence", MODULE)
 evidence = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(evidence)
-RAM_BYTES = bytes(range(256)) * 8192
+LOADED_UNIT = "LoadState=loaded\nActiveState=active\nSubState=exited\nResult=success\n"
 
 
 class Fixture(evidence.Evidence):
@@ -35,6 +34,7 @@ class Fixture(evidence.Evidence):
 
     def ct(self, *command, **kwargs):
         if command[:3] == ("curl", "--fail", "--silent"):
+            self.shared["calls"].append("loki")
             query_range = [value for value in command if value.startswith(("start=", "end="))]
             start, end = [int(value.split("=")[1]) for value in query_range]
             rows = evidence.LOKI_LIMIT if self.shared.get("split") and end - start == self.window[1] - self.window[0] else 0
@@ -43,7 +43,7 @@ class Fixture(evidence.Evidence):
         return super().ct(*command, **kwargs)
 
     def vm_node(self):
-        return "pve-2"
+        return "pve-2", self.shared.get("status", "running")
 
     def idle(self, node):
         return {}
@@ -51,134 +51,123 @@ class Fixture(evidence.Evidence):
     def check_snapshot_capacity(self, node):
         pass
 
-    def wait_snapshot(self, node):
-        if self.snapshot not in self.shared["snapshots"]:
-            raise evidence.EvidenceError("Missing test snapshot")
-        return self.snapshot_config(node)
-
     def snapshot_config(self, node):
+        if self.snapshot not in self.shared["snapshots"]:
+            raise evidence.EvidenceError("no such snapshot")
         return {"vmstate": self.volume, "snaptime": "1797604282"}
 
     def ssh(self, node, *command):
-        match command[0]:
-            case "systemd-run":
-                self.shared["started"].append(self.snapshot)
+        match command[:2]:
+            case ("systemd-run", _):
+                self.shared["calls"].append("snapshot")
+                self.shared["started"].append(command)
                 self.shared["snapshots"].add(self.snapshot)
                 return ("true",)
-            case "pvesm" if command[1] == "path":
-                return ("printf", "%s\n", "/unused")
-            case "blockdev":
-                return ("printf", "%s\n", str(len(RAM_BYTES) - evidence.STREAM_HEADER_BYTES))
-            case "timeout":
-                self.shared["streams"] += 1
-                if self.shared.pop("interrupt", False):
-                    return ("sh", "-c", 'head -c 1024 "$1"; exit 1', "partial", self.shared["fixture"])
-                return ("cat", self.shared["fixture"])
-            case "pvesh":
+            case ("systemctl", "show"):
+                return ("printf", "%s", self.shared.get("unit", LOADED_UNIT))
+            case ("systemctl", verb):
+                self.shared["calls"].append(verb)
+                return ("true",)
+            case ("pvesh", _):
                 snapshots = [{"name": snap} for snap in sorted(self.shared["snapshots"])]
                 return ("printf", "%s\n", json.dumps(snapshots))
-            case "qm" if command[1] == "delsnapshot":
-                self.shared["deletions"] += 1
-                self.archive_digest(f"{self.directory}/ram.raw+size", len(RAM_BYTES))
-                if self.shared.pop("cleanup_failure", False):
-                    return ("false",)
-                self.shared["snapshots"].remove(self.snapshot)
-                return ("true",)
-            case "lvs":
-                return ("printf", "%s\n", self.volume if self.snapshot in self.shared["snapshots"] else "")
             case _:
                 raise AssertionError(command)
 
-    def archive_digest(self, path, expected_bytes):
-        artifact = Path(path)
-        assert artifact.stat().st_size == expected_bytes
-        assert artifact.stat().st_mode & 0o777 == 0o600
-        assert artifact.stat().st_uid == os.getuid()
-        return hashlib.sha256(artifact.read_bytes()).hexdigest()
 
-
-class EvidenceLifecycle(unittest.TestCase):
+class EvidenceJob(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        fixture = self.root / "source.raw"
-        fixture.write_bytes(RAM_BYTES)
-        self.shared = {"fixture": str(fixture), "snapshots": set(), "started": [],
-                       "streams": 0, "deletions": 0}
+        self.shared = {"snapshots": set(), "started": [], "calls": []}
 
     def job(self, incident="incident-a"):
         return Fixture(self.root, incident, self.shared)
 
-    def test_interrupted_transfer_reuses_snapshot(self):
-        self.shared["interrupt"] = True
-        with self.assertRaisesRegex(evidence.EvidenceError, "export or receiver failed"):
-            self.job().ram()
-        self.assertEqual(self.shared["deletions"], 0)
-        self.assertFalse((self.root / "incident-a/.ram.raw+size.part").exists())
-        self.job().ram()
+    def run_job(self, job=None):
+        job = job or self.job()
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            failed = evidence.collect(job)
+        return job, failed, out.getvalue(), err.getvalue()
+
+    def test_snapshot_first_and_kept_on_the_node(self):
+        job, failed, out, _ = self.run_job()
+        self.assertEqual(failed, 0)
+        self.assertEqual(self.shared["calls"][0], "snapshot")
+        self.assertIn("loki", self.shared["calls"])
+        self.assertEqual(self.shared["calls"][-2:], ["stop", "reset-failed"])
+        self.assertIn("incident incident-a", self.shared["started"][0])
+        self.assertIn(job.snapshot, self.shared["snapshots"])
+        receipt = job.read_json(job.receipt)
+        self.assertEqual(receipt["phase"], "complete")
+        self.assertIn("review_after", receipt)
+        self.assertIn("receipt: ", out)
+
+    def test_rerun_doesnt_snapshot_twice(self):
+        self.run_job()
+        _, failed, _, _ = self.run_job()
+        self.assertEqual(failed, 0)
         self.assertEqual(len(self.shared["started"]), 1)
-        self.assertEqual(self.shared["streams"], 2)
-        self.assertEqual(self.shared["deletions"], 1)
 
-    def test_verified_transfer_retries_only_cleanup(self):
-        self.shared["cleanup_failure"] = True
-        with self.assertRaises(evidence.EvidenceError):
-            self.job().ram()
-        self.job().ram()
-        self.job().ram()
+    def test_stopped_vm_skips_ram_but_exports_logs(self):
+        self.shared["status"] = "stopped"
+        job, failed, out, _ = self.run_job()
+        self.assertEqual(failed, 0)
+        self.assertEqual(self.shared["started"], [])
+        self.assertTrue((Path(job.directory) / "logs.json").exists())
+        self.assertEqual(job.read_json(job.receipt)["phase"], "skipped")
+        self.assertIn("RAM skipped", out)
+
+    def test_gone_unit_with_a_finished_snapshot_completes(self):
+        job = self.job()
+        job.json_write(job.receipt, {"phase": "pending", "node": "pve-2", "snapshot": job.snapshot,
+                                     "volume": job.volume, "description": job.description})
+        self.shared["snapshots"].add(job.snapshot)
+        self.shared["unit"] = "LoadState=not-found\nActiveState=inactive\nSubState=dead\nResult=success\n"
+        _, failed, _, _ = self.run_job(job)
+        self.assertEqual(failed, 0)
+        self.assertEqual(self.shared["started"], [])
+        self.assertEqual(job.read_json(job.receipt)["phase"], "complete")
+
+    def test_failed_unit_without_a_snapshot_allows_a_restart(self):
+        job = self.job()
+        job.json_write(job.receipt, {"phase": "pending", "node": "pve-2", "snapshot": job.snapshot,
+                                     "volume": job.volume, "description": job.description})
+        self.shared["unit"] = "LoadState=loaded\nActiveState=failed\nSubState=failed\nResult=exit-code\n"
+        _, failed, _, err = self.run_job(job)
+        self.assertEqual(failed, 1)
+        self.assertIn("rerun", err)
+        self.assertEqual(job.read_json(job.receipt)["phase"], "failed")
+        del self.shared["unit"]
+        _, failed, _, _ = self.run_job(self.job())
+        self.assertEqual(failed, 0)
         self.assertEqual(len(self.shared["started"]), 1)
-        self.assertEqual(self.shared["streams"], 1)
-        self.assertEqual(self.shared["deletions"], 2)
-        self.assertEqual((self.root / "incident-a/ram.raw+size").read_bytes(), RAM_BYTES)
-        self.assertEqual(self.job().read_json(self.job().receipt)["phase"], "complete")
-        self.assertIn(hashlib.sha256(RAM_BYTES).hexdigest(),
-                      (self.root / "incident-a/SHA256SUMS").read_text())
+        self.assertEqual(job.read_json(job.receipt)["phase"], "complete")
 
-    def test_bad_archive_never_deletes_the_source(self):
-        first = self.job()
-        first.archive_digest = lambda path, size: "wrong"
-        with self.assertRaisesRegex(evidence.EvidenceError, "checksum verification"):
-            first.ram()
-        self.assertIn(first.snapshot, self.shared["snapshots"])
-        self.assertEqual(self.shared["deletions"], 0)
-        self.assertFalse((Path(first.directory) / "ram.raw+size").exists())
+    def test_held_ram_lock_still_exports_logs(self):
+        (self.root / ".ram-lock").mkdir()
+        job, failed, _, err = self.run_job()
+        self.assertEqual(failed, 1)
+        self.assertIn("holds", err)
+        self.assertEqual(self.shared["started"], [])
+        self.assertTrue((Path(job.directory) / "logs.json").exists())
 
-    def test_repeated_and_distinct_incidents_are_blocked_while_transfer_runs(self):
-        ready, resume = threading.Event(), threading.Event()
-        first = self.job()
-        transfer = first.transfer
-
-        def held_transfer(*args):
-            ready.set()
-            if not resume.wait(20):
-                raise AssertionError("Test did not release its transfer")
-            return transfer(*args)
-
-        first.transfer = held_transfer
-        with ThreadPoolExecutor() as threads:
-            owner = threads.submit(first.ram)
-            try:
-                self.assertTrue(ready.wait(20))
-                for incident in ("incident-a", "incident-b"):
-                    blocked = self.job(incident)
-                    blocked.logs()
-                    self.assertTrue((Path(blocked.directory) / "logs.json").exists())
-                    with self.assertRaisesRegex(evidence.EvidenceError, "holds"):
-                        blocked.ram()
-            finally:
-                resume.set()
-            owner.result(timeout=20)
-        self.assertEqual(len(self.shared["started"]), 1)
-        self.assertEqual(self.shared["streams"], 1)
+    def test_log_hashes_go_to_the_job_output(self):
+        job, _, out, _ = self.run_job()
+        for entry in job.read_json(f"{job.directory}/logs.json")["files"]:
+            data = (Path(job.directory) / entry["file"]).read_bytes()
+            self.assertIn(f"{hashlib.sha256(data).hexdigest()}  {entry['file']}", out)
 
     def test_split_loki_windows_share_an_exclusive_boundary(self):
         self.shared["split"] = True
         job = self.job()
         job.logs()
         manifest = job.read_json(f"{job.directory}/logs.json")
-        self.assertEqual(len(manifest["files"]), 6)
-        for index in range(0, 6, 2):
+        count = 2 * len(evidence.QUERIES)
+        self.assertEqual(len(manifest["files"]), count)
+        for index in range(0, count, 2):
             earlier, later = manifest["files"][index:index + 2]
             self.assertEqual(earlier["start_ns"], job.window[0])
             self.assertEqual(earlier["end_exclusive_ns"], later["start_ns"])
