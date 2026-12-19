@@ -8,8 +8,6 @@
 # after: aide.yml -l log
 - name: Loki and Alloy
   hosts: log
-  vars:
-    incident_evidence_dir: /srv/incident-evidence
   pre_tasks:
     - name: Secure the evidence volume
       tags: [incident_evidence]

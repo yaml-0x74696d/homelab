@@ -24,6 +24,8 @@ Role: guest, on [pve-3](pve-3.md).
 - [`deploy-loki.yml`](../../../ansible/playbooks/deploy-loki.yml)
 - [`deploy-squid.yml`](../../../ansible/playbooks/deploy-squid.yml)
 - [`login-banner.yml`](../../../ansible/playbooks/login-banner.yml)
+- [`netbird-evidence-preflight.yml`](../../../ansible/playbooks/netbird-evidence-preflight.yml)
+- [`netbird-evidence.yml`](../../../ansible/playbooks/netbird-evidence.yml)
 - [`push-keys.yml`](../../../ansible/playbooks/push-keys.yml)
 - [`reboot.yml`](../../../ansible/playbooks/reboot.yml)
 - [`update.yml`](../../../ansible/playbooks/update.yml)

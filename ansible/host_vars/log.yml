@@ -1,2 +1,3 @@
 ---
 rsyslog_mode: server
+incident_evidence_dir: /srv/incident-evidence

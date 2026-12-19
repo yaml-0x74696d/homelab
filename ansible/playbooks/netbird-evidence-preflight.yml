@@ -1,0 +1,106 @@
+---
+# check the semaphore runner and evidence volume before capturing netbird state
+- name: Check NetBird evidence capture prerequisites
+  hosts: log
+  gather_facts: false
+  vars:
+    evidence_storage_node: pve-3
+    evidence_probe: netbird-evidence-preflight
+    evidence_known_hosts: >-
+      {{ lookup('ansible.builtin.env', 'ANSIBLE_SSH_EXTRA_ARGS')
+         | regex_search('(?<=-oUserKnownHostsFile=)[^ ]+')
+         | default(lookup('ansible.builtin.env', 'HOME') ~ '/.ssh/known_hosts', true) }}
+    evidence_ssh:
+      - ssh
+      - -oBatchMode=yes
+      - -oStrictHostKeyChecking=yes
+      - "-oUserKnownHostsFile={{ evidence_known_hosts }}"
+  tasks:
+    - name: Check the runner's SSH agent
+      ansible.builtin.assert:
+        that: lookup('ansible.builtin.env', 'SSH_AUTH_SOCK') | length > 0
+        fail_msg: Select the existing SSH key in the Semaphore inventory.
+        quiet: true
+
+    - name: Read VM placement through the runner
+      ansible.builtin.command:
+        argv: "{{ evidence_ssh + ['root@' ~ hostvars[evidence_storage_node].ansible_host,
+          'pvesh', 'get', '/cluster/resources', '--type', 'vm', '--output-format', 'json'] }}"
+      delegate_to: localhost
+      become: false
+      register: evidence_cluster
+      changed_when: false
+      check_mode: false
+
+    - name: Find the NetBird VM
+      ansible.builtin.set_fact:
+        evidence_vm: >-
+          {{ evidence_cluster.stdout | from_json
+             | selectattr('vmid', 'equalto', vmids.netbird | int)
+             | selectattr('type', 'equalto', 'qemu') | first | default({}) }}
+
+    - name: Check VM placement
+      ansible.builtin.assert:
+        that:
+          - evidence_vm.node | default('') in groups['proxmox']
+          - evidence_vm.status | default('') == 'running'
+        fail_msg: The configured NetBird VM must be running on an inventory Proxmox node.
+        quiet: true
+
+    - name: Check SSH access to the VM's host
+      ansible.builtin.command:
+        argv: "{{ evidence_ssh + ['root@' ~ hostvars[evidence_vm.node].ansible_host,
+          'qm', 'status', vmids.netbird | string] }}"
+      delegate_to: localhost
+      become: false
+      register: evidence_qm_status
+      failed_when: >-
+        evidence_qm_status.rc != 0 or evidence_qm_status.stdout != 'status: running'
+      changed_when: false
+      check_mode: false
+
+    - name: Check the collector mount
+      ansible.builtin.command:
+        argv: [mountpoint, --quiet, --nofollow, "{{ incident_evidence_dir }}"]
+      changed_when: false
+      check_mode: false
+
+    - name: Read the evidence mount permissions
+      ansible.builtin.stat:
+        path: "{{ incident_evidence_dir }}"
+        get_checksum: false
+      register: evidence_permissions
+
+    - name: Check the evidence mount permissions
+      ansible.builtin.assert:
+        that:
+          - evidence_permissions.stat.isdir | default(false)
+          - evidence_permissions.stat.uid == 0
+          - evidence_permissions.stat.gid == 0
+          - evidence_permissions.stat.mode == '0700'
+        quiet: true
+
+    - name: Verify the runner-to-collector byte stream
+      ansible.builtin.command:
+        argv: "{{ evidence_ssh + ['root@' ~ hostvars[evidence_storage_node].ansible_host,
+          'pct', 'exec', vmids.log | string, '--', 'sha256sum'] }}"
+        stdin: "{{ evidence_probe }}"
+        stdin_add_newline: false
+      delegate_to: localhost
+      become: false
+      register: evidence_stream
+      failed_when: >-
+        evidence_stream.rc != 0
+        or evidence_stream.stdout.split() | first | default('') != evidence_probe | hash('sha256')
+      changed_when: false
+      check_mode: false
+
+    - name: Check Loki from the collector
+      ansible.builtin.command:
+        argv: [curl, --fail, --silent, --show-error, --noproxy, "*", "http://{{ log_ip }}:{{ loki_port }}/ready"]
+      changed_when: false
+      check_mode: false
+
+    - name: Report the capture host
+      ansible.builtin.debug:
+        msg: "VM {{ vmids.netbird }} on {{ evidence_vm.node }}. Collector mount, SSH transfer, and Loki are ready."

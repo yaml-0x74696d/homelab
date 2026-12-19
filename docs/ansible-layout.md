@@ -107,6 +107,8 @@ Run from `ansible/`: `ansible-playbook playbooks/<file>`. File, Hosts and Roles 
 | `deploy-netbird.yml` | `netbird_server` | `podman_base`, `podman_app`, `netbird_server`, `crowdsec` | the NetBird VM: Podman, the NetBird containers, nginx + certs, CrowdSec | by hand |
 | `journald.yml` | `proxmox` | - | journal size cap | by hand |
 | `login-banner.yml` | all but `appliances`, `sandboxes`, `nixos_vms` | `login_banner` | fastfetch login banner | by hand |
+| `netbird-evidence-preflight.yml` | `log` | - | check the semaphore runner and evidence volume before capturing netbird state | by hand |
+| `netbird-evidence.yml` | `log` | - | preserve the loki window and move one verified ram capture per incident | by hand |
 | `netbird-idp-files.yml` | `netbird` | - | the two input files of netbird-idp-migrate (cutover step 6), written on the controller from the vault, nothing in shell history. | by hand |
 | `nixos-secrets.yml` | `localhost` | - | edge's `/var/lib/secrets` from the vault, for `nixos-anywhere --extra-files` (bootstrap step 4) | by hand |
 | `push-keys.yml` | all but `appliances`, `sandboxes`, `nixos_vms` | - | admin and Semaphore keys into `authorized_keys` | by hand |
