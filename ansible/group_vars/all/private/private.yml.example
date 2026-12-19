@@ -75,3 +75,10 @@ netbird_peers:
   admin: []
   household: []
   routing: []
+
+# overlay ips of the peers allowed through pod-2 (dashboard peer page); any other nb_overlay source alerts critical
+netbird_known_peer_ips: []   # - CHANGE_ME-overlay-ip
+
+# netbird user ids whose admin changes are mine (dashboard users page, or initiator_id in the audit lines).
+# their changes alert as warning, everyone else's as critical
+netbird_audit_known_initiators: []   # - CHANGE_ME-user-id
