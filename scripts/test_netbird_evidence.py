@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 
 MODULE = Path(__file__).resolve().parents[1] / "ansible/playbooks/files/netbird-evidence.py"
@@ -173,6 +174,27 @@ class EvidenceJob(unittest.TestCase):
             self.assertEqual(earlier["end_exclusive_ns"], later["start_ns"])
             self.assertEqual(later["end_exclusive_ns"], job.window[1])
 
+
+
+class SshReuse(unittest.TestCase):
+    def test_one_master_per_node_and_closed_at_the_end(self):
+        args = argparse.Namespace(
+            incident="drill", start="2026-01-01T10:00:00Z", end="2026-01-01T10:10:00Z", root="/unused",
+            collector="pve-3", nodes='{"pve-2":"example.test"}', known_hosts="/unused",
+            vmid=250, ctid=301, loki="http://example.test",
+        )
+        with mock.patch.object(evidence.subprocess, "run") as run:
+            job = evidence.Evidence(args)
+            first = job.ssh("pve-2", "qm", "status", "250")
+            job.ssh("pve-2", "qm", "config", "250")
+            masters = [call.args[0] for call in run.call_args_list if "-oControlMaster=yes" in call.args[0]]
+            self.assertEqual(len(masters), 1)
+            self.assertIn("-oControlMaster=no", first)
+            path = next(option for option in first if option.startswith("-oControlPath="))
+            self.assertIn(path, masters[0])
+            job.close()
+            self.assertIn("exit", run.call_args_list[-1].args[0])
+        self.assertFalse(Path(job.control).exists())
 
 if __name__ == "__main__":
     unittest.main()
