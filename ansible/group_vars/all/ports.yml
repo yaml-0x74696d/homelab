@@ -17,3 +17,9 @@ netbird_server_port: 8081      # netbird server (api, grpc, relay websocket), 12
 netbird_dashboard_port: 8082   # netbird dashboard, 127.0.0.1 only
 crowdsec_metrics_port: 6060    # prometheus endpoint of crowdsec on the netbird vm, prometheus only
 netbird_tripwire_port: 9         # the netbird vm probes the gateway here, the pve fw drops + logs it (o1 heartbeat)
+# the netbird vm's quiet internet ports: the pve firewall lets them out unlogged, the v6 alert ignores them
+netbird_egress_ports:
+  - { proto: tcp, port: 443 }
+  - { proto: tcp, port: 80 }
+  - { proto: tcp, port: 4460 }   # nts-ke
+  - { proto: udp, port: 123 }

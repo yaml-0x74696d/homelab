@@ -41,11 +41,7 @@ pve_firewall_netbird_drop_log: warning   # lan drop + v6 reject, the tripwire la
 pve_firewall_netbird_egress_log: notice  # internet on a port outside the list below
 pve_firewall_netbird_peer_log: info      # anything to a routing peer
 # internet ports the netbird vm uses (images, dnf, acme, crowdsec, chrony's nts + ntp), unlogged. no 53, dns stays on the lan
-pve_firewall_netbird_egress_ports:
-  - { proto: tcp, port: 443 }
-  - { proto: tcp, port: 80 }
-  - { proto: tcp, port: 4460 }   # nts-ke
-  - { proto: udp, port: 123 }
+pve_firewall_netbird_egress_ports: "{{ netbird_egress_ports }}"   # group_vars/all/ports.yml, the v6 alert reads it too
 
 # containment (playbooks/netbird-isolate.yml): admins in, relp out, nothing else. set by the playbook, not here,
 # a plain deploy-pve-firewall.yml run renders the normal file again

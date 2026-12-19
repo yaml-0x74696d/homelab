@@ -22,7 +22,7 @@ Critical alerts go to ntfy at priority 5 (urgent), warnings at the default prior
 | `lab-netbird-map-change` | critical | pod-2's network map (peers, routes) changed | check the audit log, then decide |
 | `lab-netbird-audit-change` | critical | a NetBird change by an initiator not in `netbird_audit_known_initiators` | check the audit log, then decide |
 | `lab-netbird-audit-tamper` | critical | audit history went backwards or IDs vanished | treat the server as compromised |
-| `lab-netbird-v6` | warning | VM 250 tried IPv6 out (rejected) | [IPv6 noise](#ipv6-noise) |
+| `lab-netbird-v6` | warning | VM 250 tried IPv6 out on an unusual port (rejected) | [IPv6 noise](#ipv6-noise) |
 | `lab-netbird-audit-change-known` | warning | a change by a known initiator | confirm it was you |
 | `lab-netbird-audit-login` | warning | a login or session | confirm it was you |
 | `lab-netbird-audit-token` | warning | the auditor PAT expires in < 30 days | [rotate it](#rotation-list) |
@@ -150,8 +150,8 @@ More checks and their expected output: [verify](netbird-wan-detection.md#verify)
 
 ## IPv6 noise
 
-VM 250 rejects every new IPv6 flow out (ICMPv6 is allowed). `/etc/gai.conf` sorts IPv4 first (`netbird_server_prefer_ipv4`), so normal lookups don't try IPv6.
-A reject is then something that picked IPv6 on its own: find it by DST and port. If it's harmless, turn IPv6 off for that service. Don't open IPv6.
+VM 250 rejects every new IPv6 flow out (ICMPv6 is allowed). CrowdSec and NetBird (Go) still try IPv6 first, on 443, every 30 min: those rejects stay in Loki and don't alert.
+`lab-netbird-v6` only fires for IPv6 to a port off `netbird_egress_ports`: find it by DST and DPT. If it's harmless, turn IPv6 off for that program. Don't open IPv6.
 
 ## Not covered
 
@@ -167,7 +167,8 @@ Each step has to pass before the next:
 2. `netbird-isolate` with `netbird_isolated: true`. Passes when the job ends with `isolated, connections flushed`
 3. From ctl-0: `ssh netbird` works, on VM 250 `timeout 5 bash -c 'exec 3<>/dev/tcp/1.1.1.1/443'` and the same to the Traefik IP on 443 both time out (exit 124),
    NetBird clients show the management server unreachable, `{host=~"pve-.*", program="pve_firewall_out"} |~ " 7 tap250i"` shows drops
-4. `netbird-isolate` with `netbird_isolated: false`. Passes when both connections from step 3 open again and a NetBird client reconnects
+4. `netbird-isolate` with `netbird_isolated: false`. Passes when both connections from step 3 open again and a NetBird client reconnects.
+   Expect one `lab-netbird-egress` page right after: the flush dropped the open WAN connections, so NetBird's next replies (`SPT=443` to a client's high port) look new and hit the catch-all
 5. `deploy-pve-firewall.yml --check --diff` shows no change for `250.fw`: the undo restored exactly the normal rules
 6. Add a line to the log below, with anything that didn't pass
 

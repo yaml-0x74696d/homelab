@@ -27,8 +27,8 @@ Logs travel the usual way: journal or file → rsyslog → RELP → log CT → L
 | allowed LAN paths (pod-2, DNS, Authentik on Traefik, RELP, PBS) | VM → `.200:443` | allowed | nolog, pod-2 at 6 | pod-2: critical |
 | rest of the LAN | VM → `.200:80` | **dropped** | 4 (warning) | `lab-netbird-lan`, critical |
 | ICMPv6 (NDP, MLD) | | allowed | nolog | |
-| any other IPv6 | VM → `[2606:…]:443` | **rejected** | 4 (warning) | `lab-netbird-v6`, warning |
-| internet on `pve_firewall_netbird_egress_ports` (443, 80, 4460 NTS, 123/udp) | VM → `1.1.1.1:443` | allowed | nolog | |
+| any other IPv6 | VM → `[2606:…]:443` | **rejected** | 4 (warning) | `lab-netbird-v6`, warning, only for ports off `netbird_egress_ports` |
+| internet on `netbird_egress_ports` (443, 80, 4460 NTS, 123/udp) | VM → `1.1.1.1:443` | allowed | nolog | |
 | internet on any other port (catch-all) | VM → `1.1.1.1:8080` | **allowed** | 5 (notice) | `lab-netbird-egress`, critical |
 
 The log level is the contract between the firewall and the alerts: 4 = LAN drop or IPv6 reject, 5 = egress off the allowlist, 6 = to pod-2, 7 = while isolated (no alert).
@@ -40,7 +40,8 @@ Why the catch-all allows instead of drops:
 - once the catch-all has stayed quiet for weeks it can become `OUT DROP -log notice`, one line in the template, the alert then reports blocked attempts
 
 IPv6: every new flow out is rejected. `/etc/gai.conf` on VM 250 sorts IPv4 first (`netbird_server_prefer_ipv4`), so programs using the system resolver don't try IPv6.
-Go programs (CrowdSec, cscli) bring their own resolver and still try IPv6 briefly, that's the rare `lab-netbird-v6` warning after a deploy ([Go name resolution](https://pkg.go.dev/net#hdr-Name_Resolution)).
+Go programs bring their own resolver and still try IPv6 first ([Go name resolution](https://pkg.go.dev/net#hdr-Name_Resolution)): CrowdSec's central API and NetBird's version check (`pkgs.netbird.io`) each every 30 min, both on 443.
+So `lab-netbird-v6` leaves the quiet ports out, like the IPv4 rules: IPv6 to 443 is what IPv4 does unlogged anyway. IPv6 to any other port still warns. The rejects all stay in Loki.
 
 ## The tripwire
 
@@ -82,7 +83,7 @@ Critical goes to the contact point `ntfy-urgent`, the same ntfy topic at priorit
 | `lab-netbird-map-change` | critical | pod-2 map watcher | a second map hash in 20 min |
 | `lab-netbird-audit-change` | critical | audit watcher | a change by an unknown initiator |
 | `lab-netbird-audit-tamper` | critical | audit watcher | audit history went backwards |
-| `lab-netbird-v6` | warning | PVE firewall, level 4, IPv6 | VM 250 tried IPv6 out |
+| `lab-netbird-v6` | warning | PVE firewall, level 4, IPv6 | VM 250 tried IPv6 out on a port off `netbird_egress_ports` |
 | `lab-netbird-audit-change-known` | warning | audit watcher | a change by you or tofu |
 | `lab-netbird-audit-login` | warning | audit watcher | a login or session |
 | `lab-netbird-audit-token` | warning | audit heartbeat | the Auditor token runs out in < 30 days |
@@ -102,7 +103,6 @@ Log lines keep rsyslog's prefix (`<time> <host> <program>: `), so the rules matc
 | log in to the NetBird dashboard | `netbird login` | warning |
 | add or remove a peer | known change + `map changed` | warning + **critical** |
 | `tofu apply` on NetBird | known change, `map changed` when peers or routes change | warning (+ **critical**) |
-| `deploy-netbird.yml` | sometimes `ipv6 out` (CrowdSec's Go resolver) | warning |
 | a new device, before it's in `netbird_known_peer_ips` | `unknown overlay peer` | **critical** |
 | isolate VM 250 | `tripwire` after 75 min, `map quiet`, Prometheus and Gatus checks of VM 250 | warning |
 
@@ -121,8 +121,9 @@ A new admin who changes NetBird goes into `netbird_audit_known_initiators` (the 
 
 `lab-netbird-egress` fired and the destination is legitimate:
 1. Find DST and DPT: `{host=~"pve-.*", program="pve_firewall_out"} |~ " 5 tap250i"` in Explore
-2. Add the port to `pve_firewall_netbird_egress_ports`
-3. `ansible-playbook playbooks/deploy-pve-firewall.yml --check --diff`, then without `--check`
+2. Add the port to `netbird_egress_ports` in `group_vars/all/ports.yml` (the firewall and the IPv6 alert both read it)
+3. The firewall deploy below, then `deploy-app.yml -e app=grafana`
+4. `ansible-playbook playbooks/deploy-pve-firewall.yml --check --diff`, then without `--check`
 
 Not legitimate: [runbook](netbird-egress-runbook.md#3-contain).
 
@@ -159,8 +160,9 @@ Fire one alert end to end: `ssh netbird "timeout 3 bash -c 'exec 3<>/dev/tcp/<tr
 **`lab-netbird-overlay-quiet`**
 - `sudo systemctl status overlay-log.service` and `sudo nft list table inet overlay_log` on pod-2. Something that flushes the whole ruleset (`nftables.service`) removes the table until the next hourly load
 
-**`lab-netbird-v6` after a deploy**
-- Expected once in a while (Go). Every time: `getent ahosts <host>` on VM 250 must show IPv4 first, else `/etc/gai.conf` is missing
+**`lab-netbird-v6` fires**
+- Something tried IPv6 on an unusual port: find it by DST and DPT. `getent hosts <dst>` on VM 250 names known hosts
+- IPv6 rejects on 443 are normal (Go programs) and don't alert, see them with `|~ " 4 tap250i" |= "SRC=2a"` in Explore
 
 **A peer block "doesn't log"**
 - Test on mobile data: on the home Wi-Fi the phone reaches the LAN directly, not through pod-2

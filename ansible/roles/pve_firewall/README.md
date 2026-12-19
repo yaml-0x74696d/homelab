@@ -48,7 +48,7 @@
 - Out: DNS + HTTPS to `pve_firewall_netbird_dns_https`, DNS to the gateway, RELP to the log LXC, the PBS port on pve-3 (the backup client)
 - Out: the rest of the LAN is dropped and logged at `warning` (O1 alert). The tripwire of `roles/netbird_server` lands here on purpose, it's the heartbeat
 - IPv6: ICMPv6 passes (NDP, MLD), every other new v6 flow out is rejected and logged at `warning`. The NDP types are also accepted by pve's built-in `ndp` option, ahead of the rules. `-dest ::/0` makes the reject a v6-only rule, a rule without an address goes into both the v4 and v6 chains
-- Out to the internet: the ports in `pve_firewall_netbird_egress_ports` (TCP 443, 80, 4460 = NTS-KE, UDP 123 = NTP, chrony's `nts` servers) without a log line, then a catch-all `ACCEPT` logged at `notice` (O5 alert). No DNS to the internet, it stays on the LAN
+- Out to the internet: the ports in `pve_firewall_netbird_egress_ports` (default `netbird_egress_ports`, group_vars/all/ports.yml) (TCP 443, 80, 4460 = NTS-KE, UDP 123 = NTP, chrony's `nts` servers) without a log line, then a catch-all `ACCEPT` logged at `notice` (O5 alert). No DNS to the internet, it stays on the LAN
 - Replies to inbound 443/3478 never reach these rules: pve accepts `ESTABLISHED,RELATED` in `PVEFW-FORWARD` before the VM's chains
 - The same file is written for every VMID in `pve_firewall_netbird_vmids` (a restored old VM goes in there too, [cutover](../netbird_server/README.md#cutover))
 - A VM that runs the old NixOS NetBird also gets coturn's ports: TCP 3478, 5349 (TCP + UDP) and the relay range (`pve_firewall_netbird_coturn_vmids`, empty by default). The Rocky VM does not
@@ -159,7 +159,7 @@ Every guest's network card has `firewall=1`, so turning on the master switch dro
 | `pve_firewall_netbird_drop_log` | `warning` | Log level of the NetBird VM's LAN drop and IPv6 reject, the O1 alert matches it (and the tripwire) |
 | `pve_firewall_netbird_egress_log` | `notice` | Log level of the NetBird VM's internet catch-all (ports outside the list), the O5 alert matches it |
 | `pve_firewall_netbird_peer_log` | `info` | Log level of the NetBird VM's routing-peer rule, the O2 alert matches it |
-| `pve_firewall_netbird_egress_ports` | see `defaults/main.yml` | Internet ports the NetBird VM uses, accepted without a log line ({proto, port}) |
+| `pve_firewall_netbird_egress_ports` | `netbird_egress_ports` | Internet ports the NetBird VM uses, accepted without a log line ({proto, port}) |
 | `pve_firewall_netbird_isolated` | `false` | Render the NetBird VM's isolated file (admins in, RELP out, drops at debug). Set by `playbooks/netbird-isolate.yml` |
 | `pve_firewall_netbird_isolate_vmid` | `vmids.netbird` | The VM `netbird-isolate.yml` isolates, the live one |
 | `pve_firewall_netbird_isolated_admins` | see `defaults/main.yml` | May reach the isolated VM, default ctl-1 + `admin_hosts` without the build VM |

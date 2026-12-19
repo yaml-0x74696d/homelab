@@ -293,6 +293,8 @@ groups:
 {% set tripwire_quiet = (tripwire_every * alert_netbird_tripwire_quiet_factor) | round(0, 'ceil') | int %}
 {# v6 rejects share level 4 with the v4 lan drop: a source with a colon is v6 #}
 {% set v6 = '`SRC=[0-9a-fA-F]*:`' %}
+{# v6 to a quiet port is what v4 does unlogged (go programs try v6 first), only other ports alert #}
+{% set v6_quiet = '`DPT=(' ~ (netbird_egress_ports | map(attribute='port') | map('string') | unique | join('|')) ~ ') `' %}
 {# loki lines carry rsyslog's prefix, so no | json: substrings on the watcher's compact json, regexp for the fields.
    a null token_days_left (no expiry set) is skipped #}
 {% set audit = '{host="ctl-1", program="netbird_audit"}' %}
@@ -309,8 +311,8 @@ groups:
    '{{ $labels.host }}: ' ~ count_n ~ ' blocked netbird vm connection(s) to the lan',
    'sum by (host) (count_over_time(' ~ fw ~ '\n' ~ (fw_level | format(4)) ~ ' !~ ' ~ v6 ~ ' !~ ' ~ tripwire ~ ' [' ~ w ~ 'm]))', w) }}
 {{ loki_rule('lab-netbird-v6', 'netbird vm ipv6 out', 'warning',
-   '{{ $labels.host }}: ' ~ count_n ~ ' rejected netbird vm ipv6 connection(s)',
-   'sum by (host) (count_over_time(' ~ fw ~ '\n' ~ (fw_level | format(4)) ~ ' |~ ' ~ v6 ~ ' [' ~ w ~ 'm]))', w) }}
+   '{{ $labels.host }}: ' ~ count_n ~ ' rejected netbird vm ipv6 connection(s) to an unexpected port',
+   'sum by (host) (count_over_time(' ~ fw ~ '\n' ~ (fw_level | format(4)) ~ ' |~ ' ~ v6 ~ ' !~ ' ~ v6_quiet ~ ' [' ~ w ~ 'm]))', w) }}
 {{ loki_rule('lab-netbird-tripwire', 'netbird firewall log quiet', 'warning',
    'netbird: no tripwire probe in the firewall log for ' ~ tripwire_quiet ~ ' minutes',
    'absent_over_time(' ~ fw ~ '\n' ~ (fw_level | format(4)) ~ ' |~ ' ~ tripwire ~ ' [' ~ tripwire_quiet ~ 'm])', tripwire_quiet) }}
