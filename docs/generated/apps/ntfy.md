@@ -9,7 +9,7 @@ Runtime: podman. Source: [`ansible/apps/ntfy/`](../../../ansible/apps/ntfy/).
 
 ## Routes
 
-- `https://ntfy.<domain>`, middlewares `local-only`
+- `https://ntfy.<domain>`, middlewares `local-only-ntfy`
 
 ## Allowed from
 
