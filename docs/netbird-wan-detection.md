@@ -105,6 +105,8 @@ Log lines keep rsyslog's prefix (`<time> <host> <program>: `), so the rules matc
 | `tofu apply` on NetBird | known change, `map changed` when peers or routes change | warning (+ **critical**) |
 | a new device, before it's in `netbird_known_peer_ips` | `unknown overlay peer` | **critical** |
 | isolate VM 250 | `tripwire` after 75 min, `map quiet`, Prometheus and Gatus checks of VM 250 | warning |
+| undo the isolation | `egress off the allowlist` once: the flush dropped the open WAN connections, NetBird's replies (`SPT=443`) look new | **critical** |
+| `netbird-evidence` | `login on` the VM's node and the log CT's node, once each (one SSH connection per node) | login notify |
 
 `map changed` stays critical on purpose: it is the only signal for a change made in NetBird's database without the API.
 

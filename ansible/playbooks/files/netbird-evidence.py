@@ -7,8 +7,10 @@ import hashlib
 import json
 import re
 import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 
@@ -18,6 +20,7 @@ MIN_FREE_BYTES = 5 * GIB
 MAX_METADATA_PERCENT = 90
 CAPTURE_TIMEOUT = 300
 SSH_TIMEOUT = 10
+SSH_PERSIST = 60   # an orphaned master connection closes after this many idle seconds
 REMOTE_TIMEOUT = 90
 LOKI_LIMIT = 5000
 LOKI_MAX_BYTES = 32 * 1024**2
@@ -63,14 +66,37 @@ class Evidence:
         self.volume = f"{STATE_STORAGE}:vm-{args.vmid}-state-{self.snapshot}"
         self.description = f"incident {args.incident}"
         self.changed = False
+        # one ssh login per node: every check rides one master connection, login-notify fires once
+        self.control = tempfile.mkdtemp(prefix="nb-evidence-")
+        self.masters = set()
+
+    def ssh_options(self, node):
+        return [
+            "-oBatchMode=yes", "-oStrictHostKeyChecking=yes",
+            f"-oConnectTimeout={SSH_TIMEOUT}", f"-oServerAliveInterval={SSH_TIMEOUT}",
+            f"-oUserKnownHostsFile={self.args.known_hosts}", f"-oControlPath={self.control}/%C",
+            f"root@{self.nodes[node]}",
+        ]
+
+    def master(self, node):
+        if node in self.masters:
+            return
+        self.masters.add(node)
+        # detached with its output on /dev/null, or run() would wait on its pipes. if it fails, ssh() connects directly
+        subprocess.run(["ssh", "-fN", "-oControlMaster=yes", f"-oControlPersist={SSH_PERSIST}", *self.ssh_options(node)],
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       timeout=SSH_TIMEOUT * 2, check=False)
+
+    def close(self):
+        for node in self.masters:
+            subprocess.run(["ssh", "-O", "exit", *self.ssh_options(node)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=SSH_TIMEOUT, check=False)
+        self.masters.clear()
+        shutil.rmtree(self.control, ignore_errors=True)
 
     def ssh(self, node, *command):
-        return [
-            "ssh", "-T", "-oBatchMode=yes", "-oStrictHostKeyChecking=yes",
-            f"-oConnectTimeout={SSH_TIMEOUT}", f"-oServerAliveInterval={SSH_TIMEOUT}",
-            f"-oUserKnownHostsFile={self.args.known_hosts}",
-            f"root@{self.nodes[node]}", shlex.join(command),
-        ]
+        self.master(node)
+        return ["ssh", "-T", "-oControlMaster=no", *self.ssh_options(node), shlex.join(command)]
 
     def collector(self, *command):
         return self.ssh(
@@ -344,13 +370,19 @@ def main():
     parser.add_argument("loki")
     args = parser.parse_args()
     errors = (EvidenceError, OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError)
+    evidence = None
     try:
         evidence = Evidence(args)
         evidence.prepare()
     except errors as error:
         print(f"Evidence setup failed: {error}", file=sys.stderr)
+        if evidence:
+            evidence.close()
         return 1
-    return collect(evidence)
+    try:
+        return collect(evidence)
+    finally:
+        evidence.close()
 
 
 if __name__ == "__main__":
