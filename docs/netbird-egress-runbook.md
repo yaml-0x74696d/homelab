@@ -1,128 +1,144 @@
-# NetBird outbound firewall incident runbook
+# NetBird incident runbook
 
-Use this when the NetBird VM makes an unexpected outbound connection.
-Keep an independent recovery session open over the router's WireGuard
-connection before considering containment.
+Use this when a `lab-netbird-*` alert fires, or when you think the NetBird VM (VM 250) is compromised.
+Why the alerts exist and what they cover: [ADR 0071](adr/0071-netbird-wan-detection-and-containment.md).
 
-## Confirm the event
+Before any containment, open a recovery session that doesn't depend on NetBird:
+the router's WireGuard (fallback VPN) to ctl-0 or ctl-1.
+The router can push a notification on each WireGuard login (O7). Turn that on in its UI.
 
-In Grafana Explore, select Loki, switch to Code, and set an absolute time
-range around the report. Start with this query and narrow the results by
-destination or destination port.
+## 1. Which alert, how bad
+
+Critical alerts go to ntfy at priority 5 (urgent), warnings at the default priority.
+[ntfy priority](https://docs.ntfy.sh/publish/#message-priority)
+
+| Alert | Severity | Means | Go to |
+|---|---|---|---|
+| `lab-netbird-lan` | critical | VM 250 tried a LAN address that isn't allowed (IPv4) | [contain](#3-contain) |
+| `lab-netbird-routing-peer` | critical | VM 250 opened a connection to pod-2 | [contain](#3-contain) |
+| `lab-netbird-egress` | critical | VM 250 went out on a port off the allowlist | [contain](#3-contain) |
+| `lab-netbird-traefik` | critical | VM 250 reached Traefik beyond Authentik | [contain](#3-contain) |
+| `lab-netbird-overlay-peer` | critical | an overlay address not in `netbird_known_peer_ips` came through pod-2 | [block the peer](#block-one-peer) |
+| `lab-netbird-map-change` | critical | pod-2's network map (peers, routes) changed | check the audit log, then decide |
+| `lab-netbird-audit-change` | critical | a NetBird change by an initiator not in `netbird_audit_known_initiators` | check the audit log, then decide |
+| `lab-netbird-audit-tamper` | critical | audit history went backwards or IDs vanished | treat the server as compromised |
+| `lab-netbird-v6` | warning | VM 250 tried IPv6 out (rejected) | [IPv6 noise](#ipv6-noise) |
+| `lab-netbird-audit-change-known` | warning | a change by a known initiator | confirm it was you |
+| `lab-netbird-audit-login` | warning | a login or session | confirm it was you |
+| `lab-netbird-audit-token` | warning | the auditor PAT expires in < 30 days | [rotate it](#rotation-list) |
+| `lab-netbird-tripwire`, `-audit-quiet`, `-overlay-quiet`, `-map-quiet` | warning | a pipe went quiet | [silent pipes](#silent-pipes) |
+
+## 2. Confirm the event
+
+Grafana → Explore → Loki → Code, absolute time range around the alert.
 
 ```logql
-{program="pve_firewall_out"}
+{host=~"pve-.*", program="pve_firewall_out"}
 ```
 
-Record the packet timestamp and timezone, Loki `host`, VMID, verdict,
-protocol, source, and destination. An `ACCEPT` on a TCP SYN shows the
-firewall allowed the attempt. Check independently collected logs on the
-destination or service to establish whether the connection completed.
-Coverage depends on which firewall rules log. [Proxmox firewall logging](https://github.com/proxmox/pve-docs/blob/master/pve-firewall.adoc)
+Firewall log levels (`roles/pve_firewall`): 4 = LAN drop + IPv6 reject, 5 = egress off the allowlist, 6 = to pod-2, 7 = while isolated.
+The tripwire probe (gateway, `netbird_tripwire_port`, every `netbird_tripwire_interval`) is normal, the alerts leave it out.
 
-From the controller, check the VM's current placement. Use a reachable
-cluster node for the query, and check the VMID against the inventory.
-
-```bash
-ssh root@pve-2 'pvesh get /cluster/resources --type vm --output-format json' |
-  jq -e '.[] | select(.vmid == 250) | {vmid, name, node, status}'
-```
-
-The Loki `host` identifies where the packet was logged. If the VM has
-moved, use that host to look for the original record in
-`/var/log/pve-firewall.log` and its rotations. On the collector, look under
-`/var/log/remote/<host>/pve_firewall_out.log` and its rotations.
-
-## Check related events
-
-Run these separately in Explore. Extend the audit range past the firewall
-event to allow for polling and forwarding delays.
+Related streams:
 
 ```logql
 {host="ctl-1", program="netbird_audit"} |= `"backfill":false`
-```
-
-```logql
+{host="pod-2", program="kernel"} |~ `nb_overlay |nb_block `
+{host="pod-2", program="netbird_map"}
 {host="netbird", program="netbird_ingress"}
 ```
 
-Compare audit `event_time` with the packet timestamp. Check for peer,
-setup-key, policy, or group changes. The watcher emits event IDs and codes.
-Use Auditor access if you need to inspect actors or targets. If the
-audit query is empty, check the watcher on `ctl-1` for the incident window.
-Enter both times in `YYYY-MM-DD HH:MM:SS` format.
+Write down time + zone, host, level, SRC, DST and ports. An ACCEPT on a SYN means the attempt was allowed, not that it worked.
+[Proxmox firewall logging](https://pve.proxmox.com/pve-docs/chapter-pve-firewall.html#pve_firewall_logging)
 
-```bash
-read -rp 'Incident start (UTC): ' incident_start &&
-  read -rp 'Incident end (UTC): ' incident_end &&
-  sudo journalctl -u netbird-audit.service \
-    --since "$incident_start UTC" --until "$incident_end UTC" --utc --no-pager
-```
+## 3. Contain
 
-Record gaps in coverage. The ingress stream contains route and source
-classes and HTTP status codes. Use timing to guide the investigation.
-Attributing the outbound connection to a request requires independent
-evidence.
+Order matters: the dashboard needs Authentik, which an isolated VM can't reach.
 
-## Preserve evidence and decide on containment
+1. **Block the peer** at pod-2 (below), if one peer is involved.
+2. **Remove the peer** in the NetBird dashboard (Peers → delete), and its setup key if it came from one.
+3. **Isolate VM 250** (below).
+4. **Evidence:** snapshot first, then logs ([section 4](#4-evidence)).
 
-Save relevant host and collector records with the raw Loki export in
-restricted evidence storage outside the checkout. Record the exact
-queries, absolute time ranges, exporter, collection time in UTC, and any
-missing data or export limits. Keep peer addresses out of notifications.
-From the evidence directory, run `sha256sum` on the exported files and
-save the result in a manifest. Check it with `sha256sum -c SHA256SUMS`.
-[Grafana log exports](https://grafana.com/docs/grafana/latest/visualizations/explore/logs-integration/)
+Each step is a Semaphore template, made by hand ([bootstrap](bootstrap.md)). Undo = the same template with `false`.
 
-The operator decides whether to isolate the VM or remove a peer. Confirm
-recovery access and the rollback path before a manual action. Record the
-time, operator, and action taken. If activity is ongoing, preserve what is
-available and bring the containment decision forward while evidence
-collection continues.
+### Block one peer
 
-## Collect evidence in Semaphore
+`ansible/playbooks/netbird-peer-block.yml`, survey `peer_ip` + `blocked: true`.
+Drops everything from that overlay address at pod-2 before masquerade, and logs it as `nb_block` (rate-limited).
+The play checks that the live table shows the change. If that check fails, run it again.
 
-Use the existing inventory SSH key and vault password. The repository
-must point to the reviewed revision. Run
-`ansible/playbooks/netbird-evidence-preflight.yml` first. It checks SSH,
-VM placement, the root-only evidence mount, binary transport, and Loki
-from the collector.
+### Cut all VPN routing
 
-Create a manual Ansible template for
-`ansible/playbooks/netbird-evidence.yml`. Supply three survey variables
-when launching it:
+Same template, survey `cut_all: true`. Nothing from the overlay gets through pod-2 to the LAN.
+Use it when you can't tell which peer, or the server itself is in doubt. IPv4 only.
+
+### Isolate VM 250
+
+`ansible/playbooks/netbird-isolate.yml`, survey `netbird_isolated: true`.
+
+- Lets in only SSH + 443 from ctl-1, the admin hosts and the router WireGuard range (`router_wg_cidr`). Out only RELP to the log CT.
+- Flushes the VM's tracked connections, so nothing already open keeps running.
+- If the new rules don't compile or apply, the play puts the old file back and stops.
+- NetBird stops working for everyone while isolated. That's the point.
+- **A normal `deploy-pve-firewall.yml` run undoes the isolation.** Don't run it until you undo on purpose.
+- The tripwire warning fires while isolated (the probe drops at level 7). Silence `lab-netbird-tripwire` for the incident.
+  [Grafana silences](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/create-silence/)
+
+## 4. Evidence
+
+Semaphore template for `ansible/playbooks/netbird-evidence.yml`, survey:
 
 | Variable | Value |
 |---|---|
-| `incident_id` | Stable lowercase ID using letters, digits, or hyphens, such as `netbird-incident-01` |
-| `incident_start` | Start of the Loki window in `YYYY-MM-DDTHH:MM:SSZ` UTC format |
-| `incident_end` | Exclusive end of the Loki window in the same format |
+| `incident_id` | lowercase letters, digits, hyphens, e.g. `netbird-2026-12-19` |
+| `incident_start` | `YYYY-MM-DDTHH:MM:SSZ` UTC |
+| `incident_end` | same format, exclusive |
 
-Confirm independent recovery access before a live capture. The job
-exports firewall, ingress, and audit streams to the incident directory
-on the evidence volume. It splits queries at the line limit and records
-their ranges and checksums. [Loki range query reference](https://grafana.com/docs/loki/latest/reference/loki-http-api/#query-logs-within-a-range-of-time)
+What it does, RAM first ([RFC 3227 order of volatility](https://www.rfc-editor.org/rfc/rfc3227#section-2.1)):
 
-The RAM path supports the rehearsed `local-lvm` configuration. It checks
-free space on both ends and thin-pool metadata before submitting the
-detached Proxmox task. The preflight requires at least 5 GiB free on
-each end, more for VMs with larger memory settings, and thin-pool
-metadata below 90%. It verifies the transferred byte count and
-SHA-256 before removing the source snapshot. It uses one shared lock for
-RAM capture and transfer. Log collection can still succeed when RAM
-capture is blocked. The archive is a RAM-state export for investigation.
+1. Takes a snapshot with RAM of VM 250, description `incident <id>`. It stays on the VM's node.
+2. Exports the firewall, ingress and audit streams from Loki to the evidence volume on the log CT while the snapshot runs.
+3. Prints the log hashes and the receipt to the job output. Copy them into your notes.
 
-Retry with the same incident ID and exact UTC window. The receipt
-`capture.json` records the source snapshot and archive verification.
-After a transfer failure, the retry uses the same snapshot. After an
-archive succeeds, the retry checks it again and continues source cleanup.
-If the detached task state is uncertain, inspect the named unit and
-Proxmox task before proceeding. After a runner crash, check that the
-Semaphore job and Proxmox task have stopped before clearing a stale lock.
+A rerun with the same ID and window continues: a finished snapshot isn't taken again, a failed one is retried.
+A stopped VM gets a `skipped` snapshot receipt, and its logs still export.
 
-Review the RAM artifact 72 hours after capture. Keep or delete the
-artifact by hand and retain the incident receipt to preserve
-deduplication. The job leaves routine log retention unchanged.
+Review the snapshot within 72 hours, then delete it by hand (Proxmox UI → VM 250 → Snapshots). Keep the receipt.
 
-See [Security](security.md) for the controls and
-[central logging](adr/0043-central-logging-and-loki.md) for the collector path.
+## 5. After a breach
+
+Assume everything VM 250 held is known to the attacker. Rebuild it, don't clean it:
+
+1. Keep it isolated. Leave the snapshot for review.
+2. Rebuild from tofu + ansible ([netbird](netbird.md)), then set `netbird_audit_reset: true` once so the watcher backfills the new database.
+3. Rotate everything on the list below.
+4. Re-add peers one by one, and update `netbird_known_peer_ips`.
+5. Undo the isolation, then undo the peer blocks.
+
+### Rotation list
+
+- NetBird: setup keys, the auditor PAT (and `netbird_audit_token_expires`), relay secret, datastore key, session cookie key, owner password
+- Authentik: the NetBird OIDC client secret. Log yourself out everywhere
+- the Cloudflare DNS token (`cloudflare.ini` on the VM, for certificates)
+- the VM's SSH host keys
+- WireGuard keys of every peer that was online
+
+## Silent pipes
+
+| Alert | Check |
+|---|---|
+| `lab-netbird-tripwire` | `systemctl status netbird-tripwire.timer` on VM 250, then rsyslog on the node VM 250 runs on |
+| `lab-netbird-audit-quiet` | `journalctl -u netbird-audit.service` on ctl-1, the PAT, the NetBird API |
+| `lab-netbird-overlay-quiet` | `systemctl status overlay-log.service` on pod-2, `nft list table inet overlay_log` |
+| `lab-netbird-map-quiet` | `journalctl -u netbird-map.service` on pod-2, `netbird status` |
+
+## IPv6 noise
+
+VM 250 rejects every new IPv6 flow out (ICMPv6 is allowed). Services that try IPv6 first (chrony, dnf, certbot) log a reject and fall back to IPv4.
+If one keeps firing, find it by DST and port, then turn IPv6 off for that service. Don't open IPv6.
+
+## Not covered
+
+Whatever happens inside VM 250's memory, traffic that only uses the allowed egress ports to the internet,
+and an attacker with root on a Proxmox node.

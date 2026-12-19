@@ -96,7 +96,7 @@ model {
     }
     router-peer = container "Routing peer" {
       technology "netbird agent"
-      description "Advertises the LAN route, on pod-2 only"
+      description "Advertises the LAN route, on pod-2 only. Logs overlay flows before masquerade, holds the peer block, hashes the network map"
     }
   }
 
@@ -211,7 +211,7 @@ model {
     netbird-audit = container "NetBird audit watcher" {
       #ops
       technology "systemd timer"
-      description "On ctl-1, reads NetBird security changes and writes selected events to the journal"
+      description "On ctl-1, forwards every NetBird audit event to the journal, with tamper and heartbeat lines"
     }
   }
 
@@ -415,6 +415,8 @@ model {
   ops.semaphore -[http]-> observability.gatus "heartbeat after a good run"
   observability.netbird-audit -[https]-> remote.netbird.mgmt "reads audit events"
   observability.netbird-audit -> observability.rsyslog "local journal"
+  remote.router-peer -> observability.rsyslog "overlay flows, map hash"
+  ops.proxmox -> observability.rsyslog "netbird vm firewall log"
   observability.rsyslog -[relp]-> observability.log-server "forwards every log line"
   observability.log-server -[file]-> observability.loki "tailed by Alloy"
 

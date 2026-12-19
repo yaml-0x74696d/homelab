@@ -62,4 +62,4 @@ The fallback:
 - Accepted: user and group sync from the IdP is turned off (Authentik's machine auth answered 405). Users still log in through OIDC
 - Accepted: the server secrets come from the Ansible vault ([0016](0016-ansible-vault-for-secrets.md))
 
-- Related: [0010](0010-lan-dns-on-a-service-ip.md) (LAN DNS), [0051](0051-netbird-vm-on-rocky-linux-9.md) (Rocky VM), [0040](0040-netbird-policy-as-code.md) (policy as code)
+- Related: [0010](0010-lan-dns-on-a-service-ip.md) (LAN DNS), [0051](0051-netbird-vm-on-rocky-linux-9.md) (Rocky VM), [0040](0040-netbird-policy-as-code.md) (policy as code), [0071](0071-netbird-wan-detection-and-containment.md) (WAN detection)

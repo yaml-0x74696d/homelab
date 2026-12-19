@@ -1,6 +1,6 @@
 ---
 # containment for the netbird vm (semaphore, survey netbird_isolated: true|false). true: only ssh + 443 from
-# ctl-1 and the admin hosts in, relp out, its open connections flushed. false: the normal rules again.
+# ctl-1, the admin hosts and the router wireguard range in, relp out, its open connections flushed. false: the normal rules again.
 # only the vm's own fw file changes. while isolated, a deploy-pve-firewall.yml run undoes it
 - name: Isolate the netbird vm
   hosts: proxmox
