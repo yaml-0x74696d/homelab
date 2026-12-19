@@ -2,7 +2,7 @@
 
 Status: Proposed
 
-Touches: role:pve_firewall, role:netbird_server, role:netbird_agent, role:netbird_audit, app:grafana, host:netbird, host:pod-2, host:ctl-1, playbook:netbird-isolate.yml, playbook:netbird-peer-block.yml, playbook:netbird-evidence.yml
+Touches: role:pve_firewall, role:netbird_server, role:netbird_agent, role:netbird_audit, app:grafana, host:netbird, host:pod-2, host:ctl-1, playbook:netbird-isolate.yml, playbook:netbird-peer-block.yml, playbook:netbird-evidence-preflight.yml, playbook:netbird-evidence.yml
 
 ## Context
 
@@ -30,7 +30,7 @@ The setup:
 - Evidence: `netbird-evidence.yml` takes a RAM snapshot that stays on the VM's node, then exports the Loki streams to the log CT
 
 How it runs:
-1. An alert fires, the runbook (`docs/netbird-egress-runbook.md`) maps it to a step. How the parts work and how to check them: `docs/netbird-wan-detection.md`
+1. An alert fires, the [runbook](../netbird-egress-runbook.md) maps it to a step. How the parts work and how to check them: [NetBird WAN detection](../netbird-wan-detection.md)
 2. Block the peer, remove it in the dashboard, then isolate VM 250
 3. Snapshot and logs, then rebuild and rotate
 

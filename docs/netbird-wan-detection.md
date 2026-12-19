@@ -173,8 +173,18 @@ Fire one alert end to end: `ssh netbird "timeout 3 bash -c 'exec 3<>/dev/tcp/<tr
 **sudo asks for a password over ssh**
 - Use `ssh -t` so sudo gets a terminal
 
-**After a NetBird update on pod-2**
-- The table was checked against NetBird 0.83 and runs with 0.85. After an update, `sudo nft list tables` must still show `inet overlay_log` and its rules unchanged
+
+## After updates
+
+Some signals have no heartbeat of their own and break quietly when a format changes. Check them after the update named:
+
+| After | Check | Good |
+|---|---|---|
+| NetBird on pod-2 | `ssh pod-2 "sudo nft list tables"` | `inet overlay_log` still there, its rules unchanged (checked against 0.83, runs with 0.85) |
+| NetBird on pod-2 | map watcher, see [verify](#verify) | `routes` keeps its count (2 at the time). It counts the `networks` of each peer: if a new `netbird status --json` renames that field, the count drops to 0 and the line still arrives |
+| Traefik or edge's logging | from VM 250: `curl -s -o /dev/null --resolve <authentik host>:443:<traefik ip> https://<authentik host>/`, then the same for any other route | the first stays quiet, the second pages `lab-netbird-traefik` within 5 min. Nothing else tells you the rule went blind: the access line must keep the client IP first and the router as ` "authentik@file" ` |
+| Loki, Alloy or rsyslog | fire one alert end to end, see [verify](#verify) | the page arrives |
+| CrowdSec or NetBird on VM 250 | the no-unexpected-traffic check in [verify](#verify) after a day | no level 5 lines. A new port: [adding an egress port](#adding-an-egress-port) |
 
 ## Deploying it
 
