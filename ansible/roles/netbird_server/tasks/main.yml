@@ -185,3 +185,41 @@
     enabled: true
     daemon_reload: true
   ignore_errors: "{{ ansible_check_mode }}"
+
+# tripwire: proves the drop -> node log -> loki path works while nothing else hits it
+- name: Tripwire settings
+  ansible.builtin.template:
+    src: netbird-tripwire.default.j2
+    dest: /etc/default/netbird-tripwire
+    mode: "0644"
+
+- name: Tripwire script
+  ansible.builtin.copy:
+    src: netbird-tripwire.sh
+    dest: /usr/local/sbin/netbird-tripwire
+    owner: root
+    group: root
+    mode: "0755"   # the dynamic user runs it
+
+- name: Tripwire units
+  ansible.builtin.template:
+    src: "netbird-tripwire.{{ item }}.j2"
+    dest: "/etc/systemd/system/netbird-tripwire.{{ item }}"
+    mode: "0644"
+  loop: [service, timer]
+  notify: Reload systemd
+
+# no validate: verify wants the real unit name and the service next to the timer
+- name: Check the tripwire units
+  ansible.builtin.command: systemd-analyze verify /etc/systemd/system/netbird-tripwire.service /etc/systemd/system/netbird-tripwire.timer
+  changed_when: false
+  check_mode: false
+  ignore_errors: "{{ ansible_check_mode }}"   # not there yet on a first --check
+
+- name: Enable the tripwire timer
+  ansible.builtin.systemd:
+    name: netbird-tripwire.timer
+    state: started
+    enabled: true
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"

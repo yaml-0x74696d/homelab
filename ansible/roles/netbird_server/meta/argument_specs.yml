@@ -68,3 +68,18 @@ argument_specs:
       netbird_server_reboot_delay:
         type: str
         description: Random delay after the window opens, shorter than the window
+      netbird_server_tripwire_target:
+        type: str
+        description: Address the tripwire probes, one the PVE firewall's LAN drop covers and that answers ARP (the router)
+      netbird_server_tripwire_port:
+        type: int
+        description: TCP port of the probe, nothing may listen there. The O1 alert leaves out exactly this address + port
+      netbird_server_tripwire_interval:
+        type: str
+        description: systemd time span between probes, the heartbeat alert fires after 2.5 times this
+      netbird_server_tripwire_timeout:
+        type: int
+        description: Seconds the probe waits, a timeout is the good case (dropped)
+      netbird_server_tripwire_boot_delay:
+        type: str
+        description: First probe after boot, systemd time span
