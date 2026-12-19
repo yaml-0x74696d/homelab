@@ -240,3 +240,110 @@ groups:
               conditions:
                 - evaluator: { type: gt, params: [0] }
               datasource: { type: __expr__, uid: __expr__ }
+
+{#- one loki rule: count (or absence) over a window, compared to a threshold. no data = nothing happened, or for
+    absent_over_time: the heartbeat is there #}
+{% macro loki_rule(uid, title, severity, summary, expr, window_min, op='gt', threshold=0) %}
+      - uid: {{ uid }}
+        title: {{ title }}
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: {{ severity }}
+        annotations:
+          summary: '{{ summary }}'
+        data:
+          - refId: A
+            relativeTimeRange: { from: {{ window_min * 60 }}, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                {{ expr | indent(16) }}
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: {{ op }}, params: [{{ threshold }}] }
+              datasource: { type: __expr__, uid: __expr__ }
+{% endmacro %}
+{% set w = alert_event_window_min %}
+{% set fw = '{host=~"pve-.*", program="pve_firewall_out"}' %}
+{# pve fw log levels (roles/pve_firewall): 4 lan drop + v6 reject, 5 egress off the allowlist, 6 the routing peers, 7 isolation #}
+{% set fw_level = '|~ ` %s tap[0-9]+i[0-9]+-OUT `' %}
+{% set tripwire = '`DST=' ~ (alert_netbird_tripwire_dst | regex_escape) ~ ' .*DPT=' ~ alert_netbird_tripwire_port ~ ' `' %}
+{# loki lines carry rsyslog's prefix, so no | json: substrings on the watcher's compact json, regexp for the fields #}
+{% set audit = '{host="ctl-1", program="netbird_audit"}' %}
+{% set code = '| regexp `"activity_code":"(?P<activity_code>[^"]+)"`' %}
+{% set count_n = '{{ printf "%.0f" $values.B.Value }}' %}
+
+  # the netbird vm (wan-detect). critical goes out urgent (notifications.yaml)
+  - orgId: 1
+    name: netbird
+    folder: lab
+    interval: {{ alert_eval_interval }}
+    rules:
+{{ loki_rule('lab-netbird-lan', 'netbird vm to the lan', 'critical',
+   '{{ $labels.host }}: ' ~ count_n ~ ' blocked netbird vm connection(s) to the lan',
+   'sum by (host) (count_over_time(' ~ fw ~ '\n' ~ (fw_level | format(4)) ~ ' !~ ' ~ tripwire ~ ' [' ~ w ~ 'm]))', w) }}
+{{ loki_rule('lab-netbird-tripwire', 'netbird firewall log quiet', 'warning',
+   'netbird: no tripwire probe in the firewall log for ' ~ alert_netbird_tripwire_quiet_min ~ ' minutes',
+   'absent_over_time(' ~ fw ~ '\n|~ ' ~ tripwire ~ ' [' ~ alert_netbird_tripwire_quiet_min ~ 'm])', alert_netbird_tripwire_quiet_min) }}
+{{ loki_rule('lab-netbird-routing-peer', 'netbird vm to the routing peer', 'critical',
+   '{{ $labels.host }}: ' ~ count_n ~ ' netbird vm connection(s) to the routing peer',
+   'sum by (host) (count_over_time(' ~ fw ~ '\n' ~ (fw_level | format(6)) ~ ' [' ~ w ~ 'm]))', w) }}
+{{ loki_rule('lab-netbird-egress', 'netbird vm egress off the allowlist', 'critical',
+   '{{ $labels.host }}: ' ~ count_n ~ ' netbird vm connection(s) out on an unexpected port',
+   'sum by (host) (count_over_time(' ~ fw ~ '\n' ~ (fw_level | format(5)) ~ ' [' ~ w ~ 'm]))', w) }}
+{# traefik's common log format: "<client> - <user> [<time>] ...", later the router as "<name>@file" #}
+{{ loki_rule('lab-netbird-traefik', 'netbird vm on traefik beyond authentik', 'critical',
+   'edge: ' ~ count_n ~ ' netbird vm request(s) to a route other than authentik',
+   'sum(count_over_time({host="edge", program="traefik"}\n|~ `(^|\\s)' ~ (netbird_ip | regex_escape) ~ ' - \\S+ \\[` !~ ` "' ~ alert_netbird_traefik_allowed_router ~ '@file" ` [' ~ w ~ 'm]))', w) }}
+{{ loki_rule('lab-netbird-audit-change', 'netbird change by an unknown initiator', 'critical',
+   'netbird: ' ~ count_n ~ ' {{ $labels.activity_code }} by an unknown initiator',
+   'sum by (activity_code) (count_over_time(' ~ audit ~ '\n|= `"class":"change"` |= `"backfill":false` |= `"initiator_known":false`\n' ~ code ~ ' [' ~ w ~ 'm]))', w) }}
+{{ loki_rule('lab-netbird-audit-change-known', 'netbird change by a known initiator', 'warning',
+   'netbird: ' ~ count_n ~ ' {{ $labels.activity_code }} by a known initiator',
+   'sum by (activity_code) (count_over_time(' ~ audit ~ '\n|= `"class":"change"` |= `"backfill":false` |= `"initiator_known":true`\n' ~ code ~ ' [' ~ w ~ 'm]))', w) }}
+{{ loki_rule('lab-netbird-audit-login', 'netbird login', 'warning',
+   'netbird: ' ~ count_n ~ ' {{ $labels.activity_code }}',
+   'sum by (activity_code) (count_over_time(' ~ audit ~ '\n|= `"class":"login"` |= `"backfill":false`\n' ~ code ~ ' [' ~ w ~ 'm]))', w) }}
+{{ loki_rule('lab-netbird-audit-tamper', 'netbird audit history changed', 'critical',
+   'netbird: ' ~ count_n ~ ' audit watcher stop(s) on changed or missing history',
+   'sum(count_over_time(' ~ audit ~ '\n|= `"tamper":true` [' ~ w ~ 'm]))', w) }}
+{{ loki_rule('lab-netbird-audit-quiet', 'netbird audit watcher quiet', 'warning',
+   'ctl-1: no netbird audit poll for ' ~ alert_netbird_audit_quiet_min ~ ' minutes',
+   'absent_over_time(' ~ audit ~ '\n|= `"heartbeat":true` [' ~ alert_netbird_audit_quiet_min ~ 'm])', alert_netbird_audit_quiet_min) }}
+{{ loki_rule('lab-netbird-audit-token', 'netbird auditor token expires', 'warning',
+   'ctl-1: the netbird auditor token runs out in ' ~ count_n ~ ' days',
+   'min(min_over_time(' ~ audit ~ '\n|= `"heartbeat":true` | regexp `"token_days_left":(?P<days>-?[0-9]+)` | unwrap days [' ~ w ~ 'm]))',
+   w, 'lt', alert_netbird_token_warn_days) }}
+{{ loki_rule('lab-netbird-overlay-peer', 'unknown overlay peer through pod-2', 'critical',
+   'pod-2: ' ~ count_n ~ ' new flow(s) from an unknown netbird peer',
+   'sum(count_over_time({host="pod-2", program="kernel"}\n|= `nb_overlay ` | regexp ` SRC=(?P<src>\\S+) `\n| src !~ `^(' ~ (netbird_known_peer_ips | map('regex_escape') | join('|')) ~ ')$` [' ~ w ~ 'm]))', w) }}
+{{ loki_rule('lab-netbird-overlay-quiet', 'pod-2 overlay log not loaded', 'warning',
+   'pod-2: overlay log table not loaded for ' ~ alert_netbird_overlay_quiet_min ~ ' minutes',
+   'absent_over_time({host="pod-2", program="overlay_log"}\n|= `loaded` [' ~ alert_netbird_overlay_quiet_min ~ 'm])', alert_netbird_overlay_quiet_min) }}
+{{ loki_rule('lab-netbird-map-change', 'netbird network map changed', 'critical',
+   'pod-2: ' ~ count_n ~ ' different netbird network maps',
+   'count(sum by (map_hash) (count_over_time({host="pod-2", program="netbird_map"}\n|= `"map_hash":"` | regexp `"map_hash":"(?P<map_hash>[^"]+)"` [' ~ alert_netbird_map_window_min ~ 'm])))',
+   alert_netbird_map_window_min, 'gt', 1) }}
+{{ loki_rule('lab-netbird-map-quiet', 'netbird map watcher quiet', 'warning',
+   'pod-2: no netbird map check for ' ~ alert_netbird_map_quiet_min ~ ' minutes',
+   'absent_over_time({host="pod-2", program="netbird_map"}\n|= `map_hash` [' ~ alert_netbird_map_quiet_min ~ 'm])', alert_netbird_map_quiet_min) }}
