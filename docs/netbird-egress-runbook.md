@@ -135,8 +135,8 @@ Assume everything VM 250 held is known to the attacker. Rebuild it, don't clean 
 
 ## IPv6 noise
 
-VM 250 rejects every new IPv6 flow out (ICMPv6 is allowed). Services that try IPv6 first (chrony, dnf, certbot) log a reject and fall back to IPv4.
-If one keeps firing, find it by DST and port, then turn IPv6 off for that service. Don't open IPv6.
+VM 250 rejects every new IPv6 flow out (ICMPv6 is allowed). `/etc/gai.conf` sorts IPv4 first (`netbird_server_prefer_ipv4`), so normal lookups don't try IPv6.
+A reject is then something that picked IPv6 on its own: find it by DST and port. If it's harmless, turn IPv6 off for that service. Don't open IPv6.
 
 ## Not covered
 

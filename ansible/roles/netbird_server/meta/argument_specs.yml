@@ -68,6 +68,9 @@ argument_specs:
       netbird_server_reboot_delay:
         type: str
         description: Random delay after the window opens, shorter than the window
+      netbird_server_prefer_ipv4:
+        type: bool
+        description: Sort IPv4 first in getaddrinfo (/etc/gai.conf), so programs don't try the rejected IPv6 out first
       netbird_server_tripwire_target:
         type: str
         description: Address the tripwire probes, one the PVE firewall's LAN drop covers and that answers ARP (the router)

@@ -40,6 +40,10 @@ netbird_server_kdump_package: kexec-tools   # kdump on el 9, kdump-utils from el
 netbird_server_reboot_window: "{{ netbird_reboot_window }}"
 netbird_server_reboot_delay: 45min
 
+# v4 first for outgoing lookups: the pve firewall rejects new v6 out, so dnf and crowdsec stop trying it first.
+# inbound v6 is untouched. false = glibc's default order
+netbird_server_prefer_ipv4: true
+
 # tripwire, the o1 heartbeat: a syn into the pve firewall's lan drop on every interval, the node logs it.
 # the router: it's in the lan drop (only 53 passes) and answers arp, an unused ip never gets a packet out
 netbird_server_tripwire_target: "{{ gateway_ip }}"

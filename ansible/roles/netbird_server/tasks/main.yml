@@ -10,6 +10,17 @@
     state: present
 
 # the newest stream appstream has. a host that already runs another stream needs dnf module reset nginx first
+# a precedence line replaces glibc's whole table, this one alone ranks v4-mapped (v4) above every v6 address
+- name: Prefer ipv4 for outgoing connections
+  ansible.builtin.lineinfile:
+    path: /etc/gai.conf
+    regexp: '^#?\s*precedence\s+::ffff:0:0/96\s'
+    line: "{{ '' if netbird_server_prefer_ipv4 else '#' }}precedence ::ffff:0:0/96  100"
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+
 - name: Install nginx from the appstream stream
   ansible.builtin.dnf:
     name: "@nginx:{{ netbird_server_nginx_stream }}/common"

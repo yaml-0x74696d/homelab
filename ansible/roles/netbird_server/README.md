@@ -72,6 +72,7 @@ an upstream status, so use the expected response for the test.
 | `netbird_server_kdump_package` | `kexec-tools` | The package that brings kdump and resets crashkernel on kernel updates |
 | `netbird_server_reboot_window` | `netbird_reboot_window` | lower and upper (HH:MM), the nightly reboot only happens in between |
 | `netbird_server_reboot_delay` | `45min` | Random delay after the window opens, shorter than the window |
+| `netbird_server_prefer_ipv4` | `true` | Sort IPv4 first in getaddrinfo (/etc/gai.conf), so programs don't try the rejected IPv6 out first |
 | `netbird_server_tripwire_target` | `gateway_ip` | Address the tripwire probes, one the PVE firewall's LAN drop covers and that answers ARP (the router) |
 | `netbird_server_tripwire_port` | `netbird_tripwire_port` | TCP port of the probe, nothing may listen there. The O1 alert leaves out exactly this address + port |
 | `netbird_server_tripwire_interval` | `netbird_tripwire_interval` | systemd time span between probes, the heartbeat alert fires after 2.5 times this |
