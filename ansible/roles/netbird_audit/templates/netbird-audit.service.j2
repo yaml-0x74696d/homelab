@@ -1,5 +1,5 @@
 [Unit]
-Description=Collect NetBird security audit events
+Description=Collect NetBird audit events
 
 [Service]
 Type=oneshot
@@ -7,13 +7,27 @@ DynamicUser=yes
 StateDirectory=netbird-audit
 StateDirectoryMode=0700
 LoadCredentialEncrypted=netbird_audit_token:{{ netbird_audit_credential_file }}
-ExecStart=/usr/bin/python3 /usr/local/bin/netbird-audit.py \
-    {{ netbird_audit_fqdn }} {{ netbird_audit_address }} \
-    {{ netbird_audit_request_timeout }} {{ netbird_audit_max_response_bytes }} {{ netbird_audit_batch_size }}
+EnvironmentFile=/etc/default/netbird-audit
+ExecStart=/usr/bin/python3 -I /usr/local/bin/netbird-audit.py
 SyslogIdentifier=netbird_audit
 NoNewPrivileges=yes
+CapabilityBoundingSet=
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+MemoryDenyWriteExecute=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+# the netbird api only
+IPAddressDeny=any
+IPAddressAllow={{ netbird_audit_address }}
+RestrictAddressFamilies=AF_UNIX AF_INET
 UMask=0077

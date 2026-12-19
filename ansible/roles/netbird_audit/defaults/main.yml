@@ -6,3 +6,15 @@ netbird_audit_request_timeout: 15
 netbird_audit_max_response_bytes: 33554432
 netbird_audit_batch_size: 100
 netbird_audit_credential_file: /etc/credstore.encrypted/netbird_audit_token
+# user ids whose changes are mine (warning, not critical), set in private.yml
+netbird_audit_known_initiators: []
+# codes that count as logins/sessions, everything else is a change
+netbird_audit_login_codes:
+  - user.peer.login
+  - user.peer.session.extend
+  - peer.login.expire
+  - dashboard.login
+  - mcp.session.start
+  - mcp.session.revoke
+netbird_audit_token_expires: ""   # YYYY-MM-DD of the auditor token; empty = token_days_left null
+netbird_audit_reset: false   # true = drop the checkpoint, the next poll backfills (after a netbird db rebuild)
