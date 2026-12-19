@@ -293,7 +293,7 @@ groups:
         noDataState: OK
         execErrState: OK
         labels:
-          severity: critical
+          severity: warning
         annotations:
           summary: '{{ $labels.host }}: {{ printf "%.0f" $values.B.Value }} rejected netbird vm ipv6 connection(s)'
         data:
@@ -347,7 +347,7 @@ groups:
               editorMode: code
               expr: >-
                 absent_over_time({host=~"pve-.*", program="pve_firewall_out"}
-                |~ `DST=192\.168\.178\.1 .*DPT=9 ` [75m])
+                |~ ` 4 tap[0-9]+i[0-9]+-OUT ` |~ `DST=192\.168\.178\.1 .*DPT=9 ` [75m])
           - refId: B
             datasourceUid: __expr__
             model:
@@ -752,7 +752,7 @@ groups:
               expr: >-
                 sum(count_over_time({host="pod-2", program="kernel"}
                 |= `nb_overlay ` | regexp ` SRC=(?P<src>\S+) `
-                | src !~ `^(100\.64\.0\.10|100\.64\.0\.11)$` [10m]))
+                | src !~ `^()$` [10m]))
           - refId: B
             datasourceUid: __expr__
             model:
