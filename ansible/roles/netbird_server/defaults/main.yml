@@ -43,7 +43,7 @@ netbird_server_reboot_delay: 45min
 # tripwire, the o1 heartbeat: a syn into the pve firewall's lan drop on every interval, the node logs it.
 # the router: it's in the lan drop (only 53 passes) and answers arp, an unused ip never gets a packet out
 netbird_server_tripwire_target: "{{ gateway_ip }}"
-netbird_server_tripwire_port: 9   # discard, nothing listens. the alerts exclude exactly this dst + port
-netbird_server_tripwire_interval: 30min   # the absent alert waits 2.5x this
+netbird_server_tripwire_port: "{{ netbird_tripwire_port }}"   # group_vars/all/ports.yml, the alerts read it too
+netbird_server_tripwire_interval: "{{ netbird_tripwire_interval }}"   # group_vars/all/schedules.yml
 netbird_server_tripwire_timeout: 3   # seconds, the kernel sends 2-3 syns in it
 netbird_server_tripwire_boot_delay: 5min

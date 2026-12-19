@@ -77,10 +77,9 @@ alert_netbird_ingress_quiet_min: 5   # minutes without the LAN API response expe
 alert_ssh_trusted_ips: "{{ [ctl1_ip, build_ip, pod2_ip, pve1_ip, pve2_ip, pve3_ip] + admin_hosts | map(attribute='ip') | list }}"
 # the netbird vm (wan-detect): critical goes to a second ntfy contact point at this priority
 alert_ntfy_urgent_priority: 5   # ntfy's max, rings through do-not-disturb on most phones
-# the tripwire: the vm probes the gateway on a port the lan drop catches, the o1 alert skips exactly that pair
+# the tripwire: the vm probes the gateway on netbird_tripwire_port (the lan drop catches it), the o1 alert skips exactly that pair
 alert_netbird_tripwire_dst: "{{ gateway_ip }}"
-alert_netbird_tripwire_port: "{{ netbird_tripwire_port }}"
-alert_netbird_tripwire_quiet_min: 75   # 2.5 x the probe's 30 min interval
+alert_netbird_tripwire_quiet_factor: 2.5   # quiet after this many netbird_tripwire_interval without a probe line
 alert_netbird_traefik_allowed_router: authentik   # the one edge router the vm may use (its idp connector)
 alert_netbird_audit_quiet_min: 5   # minutes without a watcher heartbeat, it polls every minute
 alert_netbird_token_warn_days: 30   # days before the auditor token runs out

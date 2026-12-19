@@ -287,8 +287,14 @@ groups:
 {% set fw = '{host=~"pve-.*", program="pve_firewall_out"}' %}
 {# pve fw log levels (roles/pve_firewall): 4 lan drop + v6 reject, 5 egress off the allowlist, 6 the routing peers, 7 isolation #}
 {% set fw_level = '|~ ` %s tap[0-9]+i[0-9]+-OUT `' %}
-{% set tripwire = '`DST=' ~ (alert_netbird_tripwire_dst | regex_escape) ~ ' .*DPT=' ~ alert_netbird_tripwire_port ~ ' `' %}
-{# loki lines carry rsyslog's prefix, so no | json: substrings on the watcher's compact json, regexp for the fields #}
+{% set tripwire = '`DST=' ~ (alert_netbird_tripwire_dst | regex_escape) ~ ' .*DPT=' ~ netbird_tripwire_port ~ ' `' %}
+{# netbird_tripwire_interval is a systemd time span: 30min, 30m or 1h #}
+{% set tripwire_every = (netbird_tripwire_interval | regex_search('^[0-9]+') | int) * (60 if netbird_tripwire_interval is search('^[0-9]+\\s*h') else 1) %}
+{% set tripwire_quiet = (tripwire_every * alert_netbird_tripwire_quiet_factor) | round(0, 'ceil') | int %}
+{# v6 rejects share level 4 with the v4 lan drop: a source with a colon is v6 #}
+{% set v6 = '`SRC=[0-9a-fA-F]*:`' %}
+{# loki lines carry rsyslog's prefix, so no | json: substrings on the watcher's compact json, regexp for the fields.
+   a null token_days_left (no expiry set) is skipped #}
 {% set audit = '{host="ctl-1", program="netbird_audit"}' %}
 {% set code = '| regexp `"activity_code":"(?P<activity_code>[^"]+)"`' %}
 {% set count_n = '{{ printf "%.0f" $values.B.Value }}' %}
@@ -301,10 +307,13 @@ groups:
     rules:
 {{ loki_rule('lab-netbird-lan', 'netbird vm to the lan', 'critical',
    '{{ $labels.host }}: ' ~ count_n ~ ' blocked netbird vm connection(s) to the lan',
-   'sum by (host) (count_over_time(' ~ fw ~ '\n' ~ (fw_level | format(4)) ~ ' !~ ' ~ tripwire ~ ' [' ~ w ~ 'm]))', w) }}
+   'sum by (host) (count_over_time(' ~ fw ~ '\n' ~ (fw_level | format(4)) ~ ' !~ ' ~ v6 ~ ' !~ ' ~ tripwire ~ ' [' ~ w ~ 'm]))', w) }}
+{{ loki_rule('lab-netbird-v6', 'netbird vm ipv6 out', 'critical',
+   '{{ $labels.host }}: ' ~ count_n ~ ' rejected netbird vm ipv6 connection(s)',
+   'sum by (host) (count_over_time(' ~ fw ~ '\n' ~ (fw_level | format(4)) ~ ' |~ ' ~ v6 ~ ' [' ~ w ~ 'm]))', w) }}
 {{ loki_rule('lab-netbird-tripwire', 'netbird firewall log quiet', 'warning',
-   'netbird: no tripwire probe in the firewall log for ' ~ alert_netbird_tripwire_quiet_min ~ ' minutes',
-   'absent_over_time(' ~ fw ~ '\n|~ ' ~ tripwire ~ ' [' ~ alert_netbird_tripwire_quiet_min ~ 'm])', alert_netbird_tripwire_quiet_min) }}
+   'netbird: no tripwire probe in the firewall log for ' ~ tripwire_quiet ~ ' minutes',
+   'absent_over_time(' ~ fw ~ '\n|~ ' ~ tripwire ~ ' [' ~ tripwire_quiet ~ 'm])', tripwire_quiet) }}
 {{ loki_rule('lab-netbird-routing-peer', 'netbird vm to the routing peer', 'critical',
    '{{ $labels.host }}: ' ~ count_n ~ ' netbird vm connection(s) to the routing peer',
    'sum by (host) (count_over_time(' ~ fw ~ '\n' ~ (fw_level | format(6)) ~ ' [' ~ w ~ 'm]))', w) }}
@@ -332,7 +341,7 @@ groups:
    'absent_over_time(' ~ audit ~ '\n|= `"heartbeat":true` [' ~ alert_netbird_audit_quiet_min ~ 'm])', alert_netbird_audit_quiet_min) }}
 {{ loki_rule('lab-netbird-audit-token', 'netbird auditor token expires', 'warning',
    'ctl-1: the netbird auditor token runs out in ' ~ count_n ~ ' days',
-   'min(min_over_time(' ~ audit ~ '\n|= `"heartbeat":true` | regexp `"token_days_left":(?P<days>-?[0-9]+)` | unwrap days [' ~ w ~ 'm]))',
+   'min(min_over_time(' ~ audit ~ '\n|= `"heartbeat":true` |~ `"token_days_left":-?[0-9]` | regexp `"token_days_left":(?P<days>-?[0-9]+)`\n| unwrap days | __error__="" [' ~ w ~ 'm]))',
    w, 'lt', alert_netbird_token_warn_days) }}
 {{ loki_rule('lab-netbird-overlay-peer', 'unknown overlay peer through pod-2', 'critical',
    'pod-2: ' ~ count_n ~ ' new flow(s) from an unknown netbird peer',

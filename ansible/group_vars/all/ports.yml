@@ -16,3 +16,4 @@ netbird_stun_port: 3478        # udp, the netbird server's built-in stun, publis
 netbird_server_port: 8081      # netbird server (api, grpc, relay websocket), 127.0.0.1 only, nginx in front
 netbird_dashboard_port: 8082   # netbird dashboard, 127.0.0.1 only
 crowdsec_metrics_port: 6060    # prometheus endpoint of crowdsec on the netbird vm, prometheus only
+netbird_tripwire_port: 9         # the netbird vm probes the gateway here, the pve fw drops + logs it (o1 heartbeat)

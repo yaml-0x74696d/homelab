@@ -73,8 +73,8 @@ an upstream status, so use the expected response for the test.
 | `netbird_server_reboot_window` | `netbird_reboot_window` | lower and upper (HH:MM), the nightly reboot only happens in between |
 | `netbird_server_reboot_delay` | `45min` | Random delay after the window opens, shorter than the window |
 | `netbird_server_tripwire_target` | `gateway_ip` | Address the tripwire probes, one the PVE firewall's LAN drop covers and that answers ARP (the router) |
-| `netbird_server_tripwire_port` | `9` | TCP port of the probe, nothing may listen there. The O1 alert leaves out exactly this address + port |
-| `netbird_server_tripwire_interval` | `30min` | systemd time span between probes, the heartbeat alert fires after 2.5 times this |
+| `netbird_server_tripwire_port` | `netbird_tripwire_port` | TCP port of the probe, nothing may listen there. The O1 alert leaves out exactly this address + port |
+| `netbird_server_tripwire_interval` | `netbird_tripwire_interval` | systemd time span between probes, the heartbeat alert fires after 2.5 times this |
 | `netbird_server_tripwire_timeout` | `3` | Seconds the probe waits, a timeout is the good case (dropped) |
 | `netbird_server_tripwire_boot_delay` | `5min` | First probe after boot, systemd time span |
 <!-- settings:end -->

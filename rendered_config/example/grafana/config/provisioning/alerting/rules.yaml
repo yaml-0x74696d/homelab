@@ -267,7 +267,47 @@ groups:
               editorMode: code
               expr: >-
                 sum by (host) (count_over_time({host=~"pve-.*", program="pve_firewall_out"}
-                |~ ` 4 tap[0-9]+i[0-9]+-OUT ` !~ `DST=192\.168\.178\.1 .*DPT=9 ` [10m]))
+                |~ ` 4 tap[0-9]+i[0-9]+-OUT ` !~ `SRC=[0-9a-fA-F]*:` !~ `DST=192\.168\.178\.1 .*DPT=9 ` [10m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              datasource: { type: __expr__, uid: __expr__ }
+
+      - uid: lab-netbird-v6
+        title: netbird vm ipv6 out
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.host }}: {{ printf "%.0f" $values.B.Value }} rejected netbird vm ipv6 connection(s)'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: lab-loki
+            model:
+              refId: A
+              datasource: { type: loki, uid: lab-loki }
+              queryType: instant
+              editorMode: code
+              expr: >-
+                sum by (host) (count_over_time({host=~"pve-.*", program="pve_firewall_out"}
+                |~ ` 4 tap[0-9]+i[0-9]+-OUT ` |~ `SRC=[0-9a-fA-F]*:` [10m]))
           - refId: B
             datasourceUid: __expr__
             model:
@@ -670,7 +710,8 @@ groups:
               editorMode: code
               expr: >-
                 min(min_over_time({host="ctl-1", program="netbird_audit"}
-                |= `"heartbeat":true` | regexp `"token_days_left":(?P<days>-?[0-9]+)` | unwrap days [10m]))
+                |= `"heartbeat":true` |~ `"token_days_left":-?[0-9]` | regexp `"token_days_left":(?P<days>-?[0-9]+)`
+                | unwrap days | __error__="" [10m]))
           - refId: B
             datasourceUid: __expr__
             model:
