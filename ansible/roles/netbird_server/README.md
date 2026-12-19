@@ -286,6 +286,8 @@ The peer DNS names move from `<peer>.netbird.selfhosted` to `<peer>.nb.<domain>`
 
 ## Related
 
+- [NetBird WAN detection](../../../docs/netbird-wan-detection.md): how this part fits the detection, verify and troubleshooting, and the [incident runbook](../../../docs/netbird-egress-runbook.md)
+- [ADR 0071: WAN detection and containment for the NetBird VM](../../../docs/adr/0071-netbird-wan-detection-and-containment.md)
 - [ADR 0051: NetBird VM on Rocky Linux 9](../../../docs/adr/0051-netbird-vm-on-rocky-linux-9.md)
 - [ADR 0003: NetBird instead of port forwards](../../../docs/adr/0003-netbird-instead-of-port-forwards.md)
 - `apps/netbird` (the containers), `roles/crowdsec`, `roles/pve_firewall` (`netbird.fw`)

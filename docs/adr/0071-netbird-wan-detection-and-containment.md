@@ -2,7 +2,7 @@
 
 Status: Proposed
 
-Touches: role:pve_firewall, role:netbird_server, role:netbird_agent, role:netbird_audit, app:grafana, host:netbird, host:pod-2, host:ctl-1
+Touches: role:pve_firewall, role:netbird_server, role:netbird_agent, role:netbird_audit, app:grafana, host:netbird, host:pod-2, host:ctl-1, playbook:netbird-isolate.yml, playbook:netbird-peer-block.yml, playbook:netbird-evidence.yml
 
 ## Context
 
@@ -21,7 +21,7 @@ Touches: role:pve_firewall, role:netbird_server, role:netbird_agent, role:netbir
 ## Decision
 
 The setup:
-- Proxmox firewall on VM 250 (`roles/pve_firewall`, `netbird.fw.j2`): LAN drops and IPv6 rejects logged, egress allowed only on `pve_firewall_netbird_egress_ports` (443, 80, 4460, 123/udp), everything else out allowed but logged. Logs reach Loki through the node's rsyslog ([0043](0043-central-logging-and-loki.md))
+- Proxmox firewall on VM 250 (`roles/pve_firewall`, `netbird.fw.j2`): LAN drops and IPv6 rejects logged, egress allowed only on `pve_firewall_netbird_egress_ports` (443, 80, 4460, 123/udp), everything else out allowed but logged. IPv6 out is rejected and `/etc/gai.conf` prefers IPv4 (`netbird_server_prefer_ipv4`). Logs reach Loki through the node's rsyslog ([0043](0043-central-logging-and-loki.md))
 - A tripwire on VM 250 (`roles/netbird_server`) probes the gateway on `netbird_tripwire_port` every `netbird_tripwire_interval`. The drop it causes is the heartbeat for the LAN alert
 - pod-2, the routing peer (`roles/netbird_agent`): nft table `inet overlay_log` in prerouting logs overlay flows before masquerade and holds the peer block and cut-all sets. A timer hashes the network map
 - ctl-1 (`roles/netbird_audit`): every audit event from the NetBird API, classed as login, change or tamper, with a heartbeat and the token's days left
@@ -30,7 +30,7 @@ The setup:
 - Evidence: `netbird-evidence.yml` takes a RAM snapshot that stays on the VM's node, then exports the Loki streams to the log CT
 
 How it runs:
-1. An alert fires, the runbook (`docs/netbird-egress-runbook.md`) maps it to a step
+1. An alert fires, the runbook (`docs/netbird-egress-runbook.md`) maps it to a step. How the parts work and how to check them: `docs/netbird-wan-detection.md`
 2. Block the peer, remove it in the dashboard, then isolate VM 250
 3. Snapshot and logs, then rebuild and rotate
 
@@ -50,5 +50,7 @@ How it runs:
 - Accepted: egress on the allowed ports and what happens in the VM's memory stay unseen
 - Accepted: block and cut-all at pod-2 cover IPv4 only
 - Accepted: IPv6 rejects only warn, routine services trying IPv6 would page otherwise
+- Accepted: the catch-all lets unknown ports out and only alerts, 443 has to stay open anyway and a block would break a legitimate new port quietly
+- Accepted: a peer change of my own pages `netbird network map changed` as critical, it is the only signal of a change made in NetBird's database without the API
 
 - Related: [0003](0003-netbird-instead-of-port-forwards.md) (NetBird), [0022](0022-central-logging-relp.md) (RELP), [0040](0040-netbird-policy-as-code.md) (policy as code), [0043](0043-central-logging-and-loki.md) (Loki), [0051](0051-netbird-vm-on-rocky-linux-9.md) (NetBird VM), [0052](0052-crowdsec-on-the-netbird-vm.md) (CrowdSec)

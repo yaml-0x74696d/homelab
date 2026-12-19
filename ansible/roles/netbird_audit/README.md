@@ -103,3 +103,9 @@ To pause collection, run `sudo systemctl stop netbird-audit.timer` on
 | `netbird_audit_token_expires` | `""` | Expiry date of the Auditor token, `YYYY-MM-DD`, for `token_days_left`; empty = `null` |
 | `netbird_audit_reset` | `false` | `true` removes the checkpoint, the next poll backfills (after a NetBird database rebuild) |
 <!-- settings:end -->
+
+## Related
+
+- [NetBird WAN detection](../../../docs/netbird-wan-detection.md): how this part fits the detection, verify and troubleshooting, and the [incident runbook](../../../docs/netbird-egress-runbook.md)
+- [ADR 0071: WAN detection and containment for the NetBird VM](../../../docs/adr/0071-netbird-wan-detection-and-containment.md)
+- [NetBird](../../../docs/netbird.md)

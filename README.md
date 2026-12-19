@@ -129,7 +129,7 @@ Host comes from `apps.yml` for the rows that are apps there (`scripts/docgen`), 
 ## Docs
 
 - Where things go and which value wins: [Ansible](docs/ansible-layout.md), [OpenTofu](docs/tofu-layout.md), [Podman](docs/podman-layout.md), [NixOS](docs/nixos-layout.md)
-- Running it: [updates](docs/updates.md), [adding and removing apps](docs/apps.md), [troubleshooting](docs/troubleshooting.md), [new hardware](docs/new-hardware.md), [security](docs/security.md), [authentik](docs/authentik.md), [netbird](docs/netbird.md), [checks](docs/checks.md), from bare hardware: [bootstrap](docs/bootstrap.md)
+- Running it: [updates](docs/updates.md), [adding and removing apps](docs/apps.md), [troubleshooting](docs/troubleshooting.md), [new hardware](docs/new-hardware.md), [security](docs/security.md), [authentik](docs/authentik.md), [netbird](docs/netbird.md), [netbird wan detection](docs/netbird-wan-detection.md), [netbird incidents](docs/netbird-egress-runbook.md), [checks](docs/checks.md), from bare hardware: [bootstrap](docs/bootstrap.md)
 - Labs: [Kubernetes study](docs/labs/k8s/README.md), which Kubernetes fits on 8 GB nodes, with the full lab log
 - Generated from the config, one page each: [apps](docs/generated/apps/README.md), [hosts](docs/generated/hosts/README.md) (`scripts/docgen`, don't edit by hand)
 - Docs hub: graph, docs and ADRs in one page, at `web.<domain>/hub/` (`playbooks/docs-hub.yml`) and `<pages>/hub/` on GitHub Pages, built by `scripts/docgen --site`. What it can't classify: [gaps](docs/generated/gaps.md)

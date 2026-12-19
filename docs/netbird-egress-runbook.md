@@ -1,7 +1,7 @@
 # NetBird incident runbook
 
 Use this when a `lab-netbird-*` alert fires, or when you think the NetBird VM (VM 250) is compromised.
-Why the alerts exist and what they cover: [ADR 0071](adr/0071-netbird-wan-detection-and-containment.md).
+How the parts and alerts work, how to verify and troubleshoot them: [NetBird WAN detection](netbird-wan-detection.md). Why: [ADR 0071](adr/0071-netbird-wan-detection-and-containment.md).
 
 Before any containment, open a recovery session that doesn't depend on NetBird:
 the router's WireGuard (fallback VPN) to ctl-0 or ctl-1.
@@ -82,7 +82,8 @@ Use it when you can't tell which peer, or the server itself is in doubt. IPv4 on
 - If the new rules don't compile or apply, the play puts the old file back and stops.
 - NetBird stops working for everyone while isolated. That's the point.
 - **A normal `deploy-pve-firewall.yml` run undoes the isolation.** Don't run it until you undo on purpose.
-- The tripwire warning fires while isolated (the probe drops at level 7). Silence `lab-netbird-tripwire` for the incident.
+- While isolated these warn, silence them for the incident: `lab-netbird-tripwire` (the probe drops at level 7 after 75 min), `lab-netbird-map-quiet`,
+  and the Prometheus and Gatus checks of VM 250 (scrapes from pod-2 are dropped too). The audit watcher keeps running, ctl-1 stays allowed.
   [Grafana silences](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/create-silence/)
 
 ## 4. Evidence
@@ -126,10 +127,12 @@ Assume everything VM 250 held is known to the attacker. Rebuild it, don't clean 
 
 ## Silent pipes
 
+More checks and their expected output: [verify](netbird-wan-detection.md#verify), [troubleshooting](netbird-wan-detection.md#troubleshooting).
+
 | Alert | Check |
 |---|---|
 | `lab-netbird-tripwire` | `systemctl status netbird-tripwire.timer` on VM 250, then rsyslog on the node VM 250 runs on |
-| `lab-netbird-audit-quiet` | `journalctl -u netbird-audit.service` on ctl-1, the PAT, the NetBird API |
+| `lab-netbird-audit-quiet` | `systemctl is-enabled netbird-audit.timer` and `journalctl -u netbird-audit.service` on ctl-1 (`ssh -t` for sudo), the PAT, the NetBird API |
 | `lab-netbird-overlay-quiet` | `systemctl status overlay-log.service` on pod-2, `nft list table inet overlay_log` |
 | `lab-netbird-map-quiet` | `journalctl -u netbird-map.service` on pod-2, `netbird status` |
 
