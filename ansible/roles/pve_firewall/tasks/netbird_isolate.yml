@@ -91,5 +91,6 @@
   ansible.builtin.debug:
     msg: >-
       VM {{ pve_firewall_netbird_isolate_vmid }} on {{ pve_firewall_isolate_node }}:
-      {{ 'isolated, connections flushed' if pve_firewall_netbird_isolated | bool else 'normal rules' }}
+      {{ 'would be ' if ansible_check_mode else '' }}{{ 'isolated, connections flushed' if pve_firewall_netbird_isolated | bool
+         else 'back on the normal rules' }}
   run_once: true

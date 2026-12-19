@@ -52,8 +52,9 @@ pve_firewall_netbird_egress_ports:
 pve_firewall_netbird_isolated: false
 pve_firewall_netbird_isolate_vmid: "{{ vmids.netbird }}"   # the live vm, a restored old one keeps its normal file
 # ctl-1 and the admin_hosts (ctl-0) minus the build vm, like the haos admins
+# ctl-1 first, then the admin hosts without build and ctl-1 (often listed there too)
 pve_firewall_netbird_isolated_admins: >-
-  {{ [{'ip': ctl1_ip, 'c': 'ctl-1'}] + admin_hosts | rejectattr('ip', 'eq', build_ip) | list
+  {{ [{'ip': ctl1_ip, 'c': 'ctl-1'}] + admin_hosts | rejectattr('ip', 'in', [build_ip, ctl1_ip]) | list
      + ([{'ip': pve_firewall_netbird_isolated_wg_cidr, 'c': 'router wireguard'}] if pve_firewall_netbird_isolated_wg_cidr else []) }}
 pve_firewall_netbird_isolated_wg_cidr: "{{ router_wg_cidr | default('') }}"   # the router's wireguard clients (private.yml), empty = none
 pve_firewall_netbird_isolate_backup: /root/netbird-fw.before   # the live file before a switch, put back if it fails
