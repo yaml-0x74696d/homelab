@@ -1,0 +1,27 @@
+# managed by ansible (roles/netbird_agent). overlay-log.py adds the state file's elements and loads it in one transaction
+# prerouting: netbird puts `iifname {{ netbird_agent_iface }} accept` on top of every foreign input/forward chain, not here
+destroy table inet overlay_log
+
+table inet overlay_log {
+  # filled from the state file
+  set blocked_peers {
+    type ipv4_addr
+  }
+
+  # the overlay cidr while cut-all is on, else empty
+  set cut_ranges {
+    type ipv4_addr
+    flags interval
+  }
+
+  # after conntrack (-200), before netbird's dnat (-100)
+  chain prerouting {
+    type filter hook prerouting priority -150; policy accept;
+
+    iifname "{{ netbird_agent_iface }}" ip saddr @blocked_peers limit rate {{ netbird_agent_block_log_rate }}/second log prefix "nb_block " level warn
+    iifname "{{ netbird_agent_iface }}" ip saddr @blocked_peers drop
+    iifname "{{ netbird_agent_iface }}" ip saddr @cut_ranges limit rate {{ netbird_agent_block_log_rate }}/second log prefix "nb_block " level warn
+    iifname "{{ netbird_agent_iface }}" ip saddr @cut_ranges drop
+    iifname "{{ netbird_agent_iface }}" ct state new limit rate {{ netbird_agent_log_rate }}/second burst {{ netbird_agent_log_burst }} packets log prefix "nb_overlay " level info
+  }
+}

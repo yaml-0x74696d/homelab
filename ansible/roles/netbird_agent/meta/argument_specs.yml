@@ -1,0 +1,56 @@
+---
+argument_specs:
+  main:
+    short_description: NetBird routing peer with an overlay flow log, peer blocks and a network-map hash
+    options:
+      netbird_agent_mgmt_url:
+        type: str
+        description: The management server
+      netbird_agent_setup_key:
+        type: str
+        description: "One-off setup key, from `tofu output -json netbird_setup_keys`; empty = install only, enroll by hand"
+      netbird_agent_enable_forwarding:
+        type: bool
+        description: Routing peer forwards LAN traffic; NetBird sets this too, we persist it
+      netbird_agent_iface:
+        type: str
+        description: NetBird's WireGuard interface, the overlay log only matches packets coming in on it
+      netbird_agent_overlay_cidr:
+        type: str
+        description: NetBird peer range; block and cut-all only take addresses inside it
+      netbird_agent_log_rate:
+        type: int
+        description: "`nb_overlay` kernel log lines per second (new flows over it go unlogged, not dropped)"
+      netbird_agent_log_burst:
+        type: int
+        description: Packets over the rate before the `nb_overlay` limit starts
+      netbird_agent_block_log_rate:
+        type: int
+        description: "`nb_block` kernel log lines per second; the drop itself has no limit"
+      netbird_agent_overlay_log_interval:
+        type: str
+        description: systemd interval to re-apply the table, in case something wiped it
+      netbird_agent_nft_file:
+        type: path
+        description: The overlay_log table file overlay-log.py loads
+      netbird_agent_state_file:
+        type: path
+        description: "Blocked peers + cut-all as JSON, written by `netbird-peer-block.yml`, never overwritten by a deploy"
+      netbird_agent_map_interval:
+        type: str
+        description: systemd interval between `netbird_map` lines; the absent alert waits twice this
+      netbird_agent_map_timeout:
+        type: int
+        description: "Seconds allowed for `netbird status --json`"
+  peer_block:
+    short_description: Block or unblock one peer, or cut all overlay sources, then reload the table (`netbird-peer-block.yml`)
+    options:
+      netbird_agent_peer_ip:
+        type: str
+        description: Overlay IPv4 of the peer to block or unblock; empty with cut-all
+      netbird_agent_peer_blocked:
+        type: raw
+        description: "`true` = block the peer, `false` = unblock; empty with cut-all"
+      netbird_agent_cut_all:
+        type: raw
+        description: "`true` = drop every overlay source, `false` = undo; empty with a peer change"

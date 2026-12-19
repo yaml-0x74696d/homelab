@@ -1,0 +1,36 @@
+---
+# one peer (ip + blocked) or every peer (cut_all); "" = not given. overlay-log.py checks the ip against the overlay cidr
+- name: Require one peer change or cut-all
+  ansible.builtin.assert:
+    that: >-
+      (netbird_agent_peer_ip | length > 0
+       and (netbird_agent_peer_blocked | string | lower) in ['true', 'false']
+       and netbird_agent_cut_all | string | length == 0)
+      or (netbird_agent_peer_ip | length == 0
+          and netbird_agent_peer_blocked | string | length == 0
+          and (netbird_agent_cut_all | string | lower) in ['true', 'false'])
+    fail_msg: Give peer_ip + blocked (true/false), or cut_all (true/false), not both.
+    quiet: true
+
+# --dry-run in check mode: validates, prints the new state, writes nothing
+- name: Update the state and reload the table
+  ansible.builtin.command:
+    argv: >-
+      {{ ['/usr/bin/python3', '-I', '/usr/local/bin/overlay-log.py']
+         + (['--dry-run'] if ansible_check_mode else [])
+         + (['cut', 'on' if netbird_agent_cut_all | bool else 'off'] if netbird_agent_cut_all | string | length > 0
+            else ['block' if netbird_agent_peer_blocked | bool else 'unblock', netbird_agent_peer_ip]) }}
+  check_mode: false
+  register: netbird_agent_block_result
+  changed_when: "'changed' in netbird_agent_block_result.stdout_lines or 'would change' in netbird_agent_block_result.stdout_lines"
+
+- name: Read the live table
+  ansible.builtin.command:
+    argv: [nft, list, table, inet, overlay_log]
+  check_mode: false
+  changed_when: false
+  register: netbird_agent_block_table
+
+- name: Show the result
+  ansible.builtin.debug:
+    msg: "{{ netbird_agent_block_result.stdout_lines + netbird_agent_block_table.stdout_lines }}"
