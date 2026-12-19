@@ -163,6 +163,8 @@ Every guest's network card has `firewall=1`, so turning on the master switch dro
 | `pve_firewall_netbird_isolated` | `false` | Render the NetBird VM's isolated file (admins in, RELP out, drops at debug). Set by `playbooks/netbird-isolate.yml` |
 | `pve_firewall_netbird_isolate_vmid` | `vmids.netbird` | The VM `netbird-isolate.yml` isolates, the live one |
 | `pve_firewall_netbird_isolated_admins` | see `defaults/main.yml` | May reach the isolated VM, default ctl-1 + `admin_hosts` without the build VM |
+| `pve_firewall_netbird_isolated_wg_cidr` | `router_wg_cidr \| default('')` | The router's WireGuard client range, let in on the isolated ports too. Empty = none |
+| `pve_firewall_netbird_isolate_backup` | `/root/netbird-fw.before` | Where the isolate play keeps the live fw file before switching, restored if the switch fails |
 | `pve_firewall_netbird_isolated_ports` | `['{{ ssh_port }}', 443]` | TCP ports the admins keep while it's isolated |
 | `pve_firewall_netbird_isolated_log` | `debug` | Log level of the isolated VM's policy drops, below every alert |
 | `pve_firewall_apply_retries` | `12` | Checks of `pve-firewall status` before `netbird-isolate.yml` gives up |

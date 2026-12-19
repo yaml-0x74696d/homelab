@@ -29,31 +29,51 @@
     creates: "/etc/pve/firewall/{{ pve_firewall_netbird_isolate_vmid }}.fw"
   run_once: true
 
-# loop of one: the template reads item, like the main entry's loop
-- name: Netbird dmz firewall ({{ 'isolated' if pve_firewall_netbird_isolated | bool else 'normal' }})
-  ansible.builtin.template:  # noqa: risky-file-permissions
-    src: netbird.fw.j2
-    dest: "/etc/pve/firewall/{{ item }}.fw"
-    unsafe_writes: true
-  loop: ["{{ pve_firewall_netbird_isolate_vmid }}"]
-  run_once: true
-
-- name: Verify the ruleset compiles
-  ansible.builtin.command: pve-firewall compile
+# a copy of the live file first: a failed compile or apply puts it back instead of leaving a half change
+- name: Keep the live netbird fw file
+  ansible.builtin.command: "cp -p /etc/pve/firewall/{{ pve_firewall_netbird_isolate_vmid }}.fw {{ pve_firewall_netbird_isolate_backup }}"
   changed_when: false
-  run_once: true
-
-# status compiles the config and diffs it against the live rules, "(pending changes)" until the loop applied it
-- name: Wait until the vm's node applied it
-  ansible.builtin.command: pve-firewall status
-  register: pve_firewall_apply_status
-  until: pve_firewall_apply_status.stdout is search('running') and pve_firewall_apply_status.stdout is not search('pending changes')
-  retries: "{{ pve_firewall_apply_retries }}"
-  delay: "{{ pve_firewall_apply_delay }}"
-  changed_when: false
-  delegate_to: "{{ pve_firewall_isolate_node }}"
   run_once: true
   when: not ansible_check_mode
+
+- name: Switch the netbird fw file, roll back on failure
+  run_once: true
+  block:
+    # loop of one: the template reads item, like the main entry's loop
+    - name: Netbird dmz firewall ({{ 'isolated' if pve_firewall_netbird_isolated | bool else 'normal' }})
+      ansible.builtin.template:  # noqa: risky-file-permissions
+        src: netbird.fw.j2
+        dest: "/etc/pve/firewall/{{ item }}.fw"
+        unsafe_writes: true
+      loop: ["{{ pve_firewall_netbird_isolate_vmid }}"]
+      run_once: true
+
+    - name: Verify the ruleset compiles
+      ansible.builtin.command: pve-firewall compile
+      changed_when: false
+      run_once: true
+
+    # status compiles the config and diffs it against the live rules, "(pending changes)" until the loop applied it
+    - name: Wait until the vm's node applied it
+      ansible.builtin.command: pve-firewall status
+      register: pve_firewall_apply_status
+      until: pve_firewall_apply_status.stdout is search('running') and pve_firewall_apply_status.stdout is not search('pending changes')
+      retries: "{{ pve_firewall_apply_retries }}"
+      delay: "{{ pve_firewall_apply_delay }}"
+      changed_when: false
+      delegate_to: "{{ pve_firewall_isolate_node }}"
+      run_once: true
+      when: not ansible_check_mode
+
+  rescue:
+    - name: Put the previous netbird fw file back
+      ansible.builtin.command: "cp -p {{ pve_firewall_netbird_isolate_backup }} /etc/pve/firewall/{{ pve_firewall_netbird_isolate_vmid }}.fw"
+      changed_when: true
+      when: not ansible_check_mode
+
+    - name: Stop after the rollback
+      ansible.builtin.fail:
+        msg: the new netbird fw file didn't compile or apply, the previous one is back. nothing was flushed
 
 # pve sets CONNMARK = vmid on every flow through the vm's tap chains, so -m drops just this vm's flows.
 # established ones skip the tap chains, without the flush they'd keep running. undo needs no flush

@@ -104,6 +104,12 @@ argument_specs:
         elements: dict
         description: May reach the isolated VM, default ctl-1 + `admin_hosts` without the build VM
         options: *hosts
+      pve_firewall_netbird_isolated_wg_cidr:
+        type: str
+        description: The router's WireGuard client range, let in on the isolated ports too. Empty = none
+      pve_firewall_netbird_isolate_backup:
+        type: str
+        description: Where the isolate play keeps the live fw file before switching, restored if the switch fails
       pve_firewall_netbird_isolated_ports: &isolated_ports
         type: list
         elements: raw

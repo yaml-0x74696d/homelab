@@ -10,7 +10,6 @@ import sys
 
 
 DEFAULTS = Path("/etc/default/overlay-log")
-UNIT = "overlay-log.service"
 NFT = "/usr/sbin/nft"
 EMPTY = {"blocked": [], "cut_all": False}
 
@@ -111,15 +110,15 @@ def main():
             print("checked" if args.dry_run else "loaded")
             return
         new = change(state, args, cidr)
-        nft(transaction(table, new, cidr), check=True)
         print(json.dumps(new, separators=(",", ":")))
+        # live table first, the state file only after nft took it: a failed load is retried, never skipped
+        nft(transaction(table, new, cidr), check=args.dry_run)
         if new == state:
             print("unchanged")
             return
         print("would change" if args.dry_run else "changed")
         if not args.dry_run:
             save_state(state_file, new)
-            subprocess.run(["/usr/bin/systemctl", "start", UNIT], check=True)
     except (ValueError, KeyError) as error:
         sys.exit(f"overlay-log: {error}")
     except (OSError, subprocess.CalledProcessError) as error:

@@ -53,7 +53,10 @@ pve_firewall_netbird_isolated: false
 pve_firewall_netbird_isolate_vmid: "{{ vmids.netbird }}"   # the live vm, a restored old one keeps its normal file
 # ctl-1 and the admin_hosts (ctl-0) minus the build vm, like the haos admins
 pve_firewall_netbird_isolated_admins: >-
-  {{ [{'ip': ctl1_ip, 'c': 'ctl-1'}] + admin_hosts | rejectattr('ip', 'eq', build_ip) | list }}
+  {{ [{'ip': ctl1_ip, 'c': 'ctl-1'}] + admin_hosts | rejectattr('ip', 'eq', build_ip) | list
+     + ([{'ip': pve_firewall_netbird_isolated_wg_cidr, 'c': 'router wireguard'}] if pve_firewall_netbird_isolated_wg_cidr else []) }}
+pve_firewall_netbird_isolated_wg_cidr: "{{ router_wg_cidr | default('') }}"   # the router's wireguard clients (private.yml), empty = none
+pve_firewall_netbird_isolate_backup: /root/netbird-fw.before   # the live file before a switch, put back if it fails
 pve_firewall_netbird_isolated_ports: ["{{ ssh_port }}", 443]   # 443 for the dashboard, to remove a peer by hand
 pve_firewall_netbird_isolated_log: debug   # below every alert
 # pve-firewall applies on a 10 s loop, the playbook waits this long for it

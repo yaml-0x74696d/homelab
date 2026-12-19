@@ -308,12 +308,12 @@ groups:
 {{ loki_rule('lab-netbird-lan', 'netbird vm to the lan', 'critical',
    '{{ $labels.host }}: ' ~ count_n ~ ' blocked netbird vm connection(s) to the lan',
    'sum by (host) (count_over_time(' ~ fw ~ '\n' ~ (fw_level | format(4)) ~ ' !~ ' ~ v6 ~ ' !~ ' ~ tripwire ~ ' [' ~ w ~ 'm]))', w) }}
-{{ loki_rule('lab-netbird-v6', 'netbird vm ipv6 out', 'critical',
+{{ loki_rule('lab-netbird-v6', 'netbird vm ipv6 out', 'warning',
    '{{ $labels.host }}: ' ~ count_n ~ ' rejected netbird vm ipv6 connection(s)',
    'sum by (host) (count_over_time(' ~ fw ~ '\n' ~ (fw_level | format(4)) ~ ' |~ ' ~ v6 ~ ' [' ~ w ~ 'm]))', w) }}
 {{ loki_rule('lab-netbird-tripwire', 'netbird firewall log quiet', 'warning',
    'netbird: no tripwire probe in the firewall log for ' ~ tripwire_quiet ~ ' minutes',
-   'absent_over_time(' ~ fw ~ '\n|~ ' ~ tripwire ~ ' [' ~ tripwire_quiet ~ 'm])', tripwire_quiet) }}
+   'absent_over_time(' ~ fw ~ '\n' ~ (fw_level | format(4)) ~ ' |~ ' ~ tripwire ~ ' [' ~ tripwire_quiet ~ 'm])', tripwire_quiet) }}
 {{ loki_rule('lab-netbird-routing-peer', 'netbird vm to the routing peer', 'critical',
    '{{ $labels.host }}: ' ~ count_n ~ ' netbird vm connection(s) to the routing peer',
    'sum by (host) (count_over_time(' ~ fw ~ '\n' ~ (fw_level | format(6)) ~ ' [' ~ w ~ 'm]))', w) }}

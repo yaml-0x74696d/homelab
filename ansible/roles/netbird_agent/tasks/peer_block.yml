@@ -34,3 +34,14 @@
 - name: Show the result
   ansible.builtin.debug:
     msg: "{{ netbird_agent_block_result.stdout_lines + netbird_agent_block_table.stdout_lines }}"
+
+- name: Check the live table matches the request
+  ansible.builtin.assert:
+    that: >-
+      (netbird_agent_cut_all | string | length > 0
+       and ((netbird_agent_overlay_cidr in netbird_agent_block_table.stdout) == (netbird_agent_cut_all | bool)))
+      or (netbird_agent_cut_all | string | length == 0
+       and ((netbird_agent_peer_ip in netbird_agent_block_table.stdout) == (netbird_agent_peer_blocked | bool)))
+    fail_msg: the live overlay_log table doesn't show the change, run it again or check the loader on pod-2
+    quiet: true
+  when: not ansible_check_mode
