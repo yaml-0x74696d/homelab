@@ -47,6 +47,8 @@ IN ACCEPT -source {{ pve_firewall_prometheus_ip }} -p tcp -dport {{ pve_firewall
 # egress (tier 2): full to the routing peers, dns + https to the lan dns/traefik (authentik),
 # dns to the gateway, relp to the log lxc, the backup client to pbs on pve-3, drop the rest of the lan.
 # the log levels are what the grafana alerts match on (o1/o2/o5), keep them in step
+# gatus sits on a routing peer, its heartbeat goes first so it stays out of the peer log
+OUT ACCEPT -dest {{ pve_firewall_netbird_heartbeat_ip }} -p tcp -dport {{ pve_firewall_netbird_heartbeat_port }} -log nolog
 {% for ip in pve_firewall_routing_peers %}
 OUT ACCEPT -dest {{ ip }} -log {{ pve_firewall_netbird_peer_log }}
 {% endfor %}

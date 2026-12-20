@@ -35,6 +35,8 @@ pve_firewall_netbird_coturn_relay_range: "49160:49200"
 pve_firewall_netbird_crowdsec_port: "{{ crowdsec_metrics_port }}"   # prometheus only
 pve_firewall_netbird_pbs_port: "{{ pbs_port }}"   # backup client, to pve-3
 pve_firewall_netbird_pbs_ip: "{{ pve3_ip }}"
+pve_firewall_netbird_heartbeat_ip: "{{ gatus_ip }}"   # backup heartbeat to gatus, kept out of the peer log
+pve_firewall_netbird_heartbeat_port: "{{ apps.gatus.port }}"
 
 # log levels on the netbird vm's rules, the grafana alerts match on them (o1/o2/o5): change both together
 pve_firewall_netbird_drop_log: warning   # lan drop + v6 reject, the tripwire lands here too
