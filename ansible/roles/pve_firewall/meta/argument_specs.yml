@@ -70,6 +70,12 @@ argument_specs:
       pve_firewall_netbird_pbs_port:
         type: raw
         description: PBS port
+      pve_firewall_netbird_heartbeat_ip:
+        type: str
+        description: Gatus, target of the backup heartbeat (unlogged, so the O2 alert skips it)
+      pve_firewall_netbird_heartbeat_port:
+        type: raw
+        description: Gatus port
       pve_firewall_netbird_drop_log:
         type: str
         description: Log level of the NetBird VM's LAN drop and IPv6 reject, the O1 alert matches it (and the tripwire)

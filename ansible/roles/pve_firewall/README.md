@@ -156,6 +156,8 @@ Every guest's network card has `firewall=1`, so turning on the master switch dro
 | `pve_firewall_netbird_crowdsec_port` | `crowdsec_metrics_port` | CrowdSec's Prometheus endpoint, from Prometheus only |
 | `pve_firewall_netbird_pbs_ip` | `pve3_ip` | The PBS host, target of the backup client |
 | `pve_firewall_netbird_pbs_port` | `pbs_port` | PBS port |
+| `pve_firewall_netbird_heartbeat_ip` | `gatus_ip` | Gatus, target of the backup heartbeat (unlogged, so the O2 alert skips it) |
+| `pve_firewall_netbird_heartbeat_port` | `apps.gatus.port` | Gatus port |
 | `pve_firewall_netbird_drop_log` | `warning` | Log level of the NetBird VM's LAN drop and IPv6 reject, the O1 alert matches it (and the tripwire) |
 | `pve_firewall_netbird_egress_log` | `notice` | Log level of the NetBird VM's internet catch-all (ports outside the list), the O5 alert matches it |
 | `pve_firewall_netbird_peer_log` | `info` | Log level of the NetBird VM's routing-peer rule, the O2 alert matches it |
